@@ -1,0 +1,155 @@
+import {cheapest,distanceKm,perHalf,type Offer,type Venue} from './domain';
+
+export type RoutePlace={id:string;name:string;detail?:string;latitude:number;longitude:number};
+export type LngLat=[number,number];
+export type WalkingRoute={coordinates:LngLat[];distance:number;duration:number};
+export type RouteStop={venue:Venue;offer:Offer};
+export type WalkingMatrix={durations:(number|null)[][];distances:(number|null)[][]};
+export type RoutePlan={start:RoutePlace;end:RoutePlace;stops:RouteStop[];walk:WalkingRoute;direct:WalkingRoute;considered:number;requestedStops:number;maxExtraSeconds:number};
+export type WalkingClient={walk:(points:RoutePlace[],signal?:AbortSignal)=>Promise<WalkingRoute>;matrix:(points:RoutePlace[],signal?:AbortSignal)=>Promise<WalkingMatrix>};
+export const ROUTING_ORIGIN='https://routing.openstreetmap.de/routed-foot';
+export const SEARCH_ORIGIN='https://photon.komoot.io';
+export const OSLO_PLACES:RoutePlace[]=[
+ {id:'oslo-s',name:'Oslo S',detail:'Central station',latitude:59.91103,longitude:10.75216},
+ {id:'nationaltheatret',name:'Nationaltheatret',detail:'Station by Karl Johans gate',latitude:59.91468,longitude:10.73143},
+ {id:'majorstuen',name:'Majorstuen',detail:'Metro station',latitude:59.92947,longitude:10.71548},
+ {id:'gronland',name:'Grønland',detail:'Metro station',latitude:59.91208,longitude:10.7601},
+ {id:'birkelunden',name:'Birkelunden',detail:'Grünerløkka',latitude:59.92545,longitude:10.75895},
+ {id:'opera',name:'Operaen',detail:'Bjørvika',latitude:59.90746,longitude:10.75316},
+ {id:'st-hanshaugen',name:'St. Hanshaugen',detail:'Park entrance',latitude:59.92586,longitude:10.74186},
+ {id:'aker-brygge',name:'Aker Brygge',detail:'Bryggetorget',latitude:59.90918,longitude:10.72556},
+];
+export function withinOslo(p:{latitude:number;longitude:number}){return Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&p.latitude>=59.8&&p.latitude<=60.04&&p.longitude>=10.58&&p.longitude<=10.98;}
+const normalized=(s:string)=>s.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+export function localPlaces(query:string,venues:Venue[]):RoutePlace[]{
+ const q=normalized(query.trim());
+ const places=[...OSLO_PLACES,...venues.filter(v=>v.latitude!==null&&v.longitude!==null&&withinOslo({latitude:v.latitude,longitude:v.longitude})).map(v=>({id:'venue-'+v.id,name:v.name,detail:v.address,latitude:v.latitude!,longitude:v.longitude!}))];
+ return places.filter(p=>!q||normalized(p.name+' '+(p.detail||'')).includes(q)).slice(0,6);
+}
+export function venuePlace(v:Venue):RoutePlace{return{id:'venue-'+v.id,name:v.name,detail:v.address,latitude:v.latitude!,longitude:v.longitude!};}
+// Local tangent-plane projection keeps corridor tests accurate over city-scale walks.
+export function metresFromPath(point:{latitude:number;longitude:number},path:LngLat[]):number{
+ if(!path.length)return Infinity;
+ const scaleX=111320*Math.cos(point.latitude*Math.PI/180),scaleY=111320;
+ let nearest=Infinity;
+ for(let i=0;i<path.length;i++){
+  const a=path[i],b=path[Math.min(i+1,path.length-1)];
+  const ax=(a[0]-point.longitude)*scaleX,ay=(a[1]-point.latitude)*scaleY;
+  const bx=(b[0]-point.longitude)*scaleX,by=(b[1]-point.latitude)*scaleY;
+  const dx=bx-ax,dy=by-ay,length=dx*dx+dy*dy;
+  const t=length?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/length)):0;
+  nearest=Math.min(nearest,Math.hypot(ax+t*dx,ay+t*dy));
+ }
+ return nearest;
+}
+export function corridorStops(venues:Venue[],walk:WalkingRoute,date:Date,extraSeconds:number,exactHalf=false):RouteStop[]{
+ const width=Math.max(120,extraSeconds*1.4/2+80);
+ return venues.flatMap(venue=>{
+  if(venue.latitude===null||venue.longitude===null||!withinOslo({latitude:venue.latitude,longitude:venue.longitude}))return[];
+  const offer=cheapest(venue,date,false,exactHalf);
+  return offer&&metresFromPath({latitude:venue.latitude,longitude:venue.longitude},walk.coordinates)<=width?[{venue,offer}]:[];
+ }).sort((a,b)=>perHalf(a.offer)-perHalf(b.offer)||a.offer.price-b.offer.price||a.venue.id.localeCompare(b.venue.id)).slice(0,24);
+}
+// Beam search compares price first within a hard walking-time budget. Matrix rows:
+// start, candidates..., end. Keep shortest ordering for identical subsets/endpoints.
+export function chooseStops(candidates:RouteStop[],matrix:WalkingMatrix,wanted:number,maxSeconds:number):number[]{
+ const count=Math.min(5,Math.max(0,Math.floor(wanted))),end=candidates.length+1;
+ type State={indices:number[];mask:number;last:number;seconds:number;cost:number};
+ let states:State[]=[{indices:[],mask:0,last:0,seconds:0,cost:0}],best:State|undefined;
+ const value=(a:number,b:number)=>{const v=matrix.durations[a]?.[b];return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:Infinity;};
+ for(let depth=0;depth<count;depth++){
+  const next=new Map<string,State>();
+  for(const s of states)for(let i=0;i<candidates.length;i++){
+   if(s.mask&(1<<i))continue;
+   const last=i+1,seconds=s.seconds+value(s.last,last);
+   if(seconds+value(last,end)>maxSeconds)continue;
+   const state={indices:[...s.indices,i],mask:s.mask|(1<<i),last,seconds,cost:s.cost+perHalf(candidates[i].offer)};
+   const key=state.mask+':'+last,prior=next.get(key);
+   if(!prior||state.seconds<prior.seconds)next.set(key,state);
+  }
+  states=[...next.values()].sort((a,b)=>a.cost-b.cost||(a.seconds+value(a.last,end))-(b.seconds+value(b.last,end))).slice(0,500);
+  if(!states.length)break;
+  best=states[0];
+ }
+ return best?.indices||[];
+}
+function aborted(signal?:AbortSignal){if(signal?.aborted)throw new Error('Route cancelled.');}
+export async function planBeerRoute(options:{start:RoutePlace;end:RoutePlace;venues:Venue[];stopCount:number;maxExtraMinutes:number;exactHalf?:boolean;date?:Date;signal?:AbortSignal},client:WalkingClient=walkingClient):Promise<RoutePlan>{
+ const {start,end,signal}=options;
+ if(!withinOslo(start)||!withinOslo(end))throw new Error('Choose a start and destination in the Oslo area.');
+ if(distanceKm(start,end)<0.03)throw new Error('Choose different start and end places.');
+ const requestedStops=Math.max(1,Math.min(5,Math.floor(options.stopCount))),maxExtraSeconds=Math.max(0,Math.min(60,options.maxExtraMinutes))*60;
+ const date=options.date||new Date();
+ const direct=await client.walk([start,end],signal);aborted(signal);
+ const candidates=corridorStops(options.venues,direct,date,maxExtraSeconds,options.exactHalf);
+ const base={start,end,direct,considered:candidates.length,requestedStops,maxExtraSeconds};
+ if(!candidates.length)return{...base,stops:[],walk:direct};
+ const matrix=await client.matrix([start,...candidates.map(s=>venuePlace(s.venue)),end],signal);aborted(signal);
+ const indices=chooseStops(candidates,matrix,requestedStops,direct.duration+maxExtraSeconds);
+ if(!indices.length)return{...base,stops:[],walk:direct};
+ let stops=indices.map(i=>candidates[i]);
+ let walk=await client.walk([start,...stops.map(s=>venuePlace(s.venue)),end],signal);aborted(signal);
+ // Different waypoint snapping/turn penalties can differ from the matrix. Never
+ // show a plan outside the promised budget: remove stops and recheck if needed.
+ while(stops.length&&walk.duration>direct.duration+maxExtraSeconds+1){
+  let remove=0,biggest=-Infinity;
+  for(let i=0;i<stops.length;i++){
+   const prev=i?venuePlace(stops[i-1].venue):start,next=i<stops.length-1?venuePlace(stops[i+1].venue):end,here=venuePlace(stops[i].venue);
+   const extra=distanceKm(prev,here)+distanceKm(here,next)-distanceKm(prev,next);
+   if(extra>biggest){biggest=extra;remove=i;}
+  }
+  stops=stops.filter((_,i)=>i!==remove);
+  walk=stops.length?await client.walk([start,...stops.map(s=>venuePlace(s.venue)),end],signal):direct;aborted(signal);
+ }
+ return{...base,stops,walk};
+}
+
+// FOSSGIS asks for <=1 request/sec. Serialize requests across the route + search
+// clients, including rapid repeated taps, and cache successful responses.
+let queue=Promise.resolve(),lastRequest=0;
+const cache=new Map<string,{at:number;value:unknown}>();
+async function requestJson<T>(url:string,signal?:AbortSignal):Promise<T>{
+ aborted(signal);const saved=cache.get(url);if(saved&&Date.now()-saved.at<30*60000)return saved.value as T;
+ const task=queue.then(async()=>{
+  aborted(signal);const delay=Math.max(0,1100-(Date.now()-lastRequest));
+  if(delay)await new Promise(r=>setTimeout(r,delay));aborted(signal);lastRequest=Date.now();
+  const controller=new AbortController(),onAbort=()=>controller.abort();signal?.addEventListener('abort',onAbort);
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  try{
+   const response=await fetch(url,{headers:{'User-Agent':'GautesBeerCorner/1.0 (personal Oslo walking planner)','Accept':'application/json'},signal:controller.signal});
+   if(!response.ok)throw new Error('The walking or place service is unavailable. Try again.');
+   const value=await response.json();cache.set(url,{at:Date.now(),value});if(cache.size>80)cache.delete(cache.keys().next().value!);return value as T;
+  }catch(error){if(signal?.aborted)throw new Error('Route cancelled.');if(controller.signal.aborted)throw new Error('The walking service took too long. Try again.');throw error;}
+  finally{clearTimeout(timeout);signal?.removeEventListener('abort',onAbort);}
+ });
+ queue=task.then(()=>{},()=>{});return task;
+}
+const coordinateString=(points:RoutePlace[])=>points.map(p=>p.longitude.toFixed(6)+','+p.latitude.toFixed(6)).join(';');
+export const walkingClient:WalkingClient={
+ async walk(points,signal){
+  const result=await requestJson<{code:string;routes?:{distance:number;duration:number;geometry:{coordinates:LngLat[]}}[]}>(ROUTING_ORIGIN+'/route/v1/foot/'+coordinateString(points)+'?overview=full&geometries=geojson&steps=false&continue_straight=false',signal);
+  const r=result.routes?.[0];
+  if(result.code!=='Ok'||!r||!Number.isFinite(r.duration)||r.duration<0||!Number.isFinite(r.distance)||!Array.isArray(r.geometry?.coordinates)||r.geometry.coordinates.length<2)throw new Error('No walking route found between those places.');
+  return{coordinates:r.geometry.coordinates,distance:r.distance,duration:r.duration};
+ },
+ async matrix(points,signal){
+  const result=await requestJson<{code:string;durations:WalkingMatrix['durations'];distances:WalkingMatrix['distances']}>(ROUTING_ORIGIN+'/table/v1/foot/'+coordinateString(points)+'?annotations=duration,distance',signal);
+  if(result.code!=='Ok'||!Array.isArray(result.durations)||result.durations.length!==points.length||!Array.isArray(result.distances))throw new Error('Could not compare walking distances. Try again.');
+  return result;
+ },
+};
+export async function searchOsloPlaces(query:string,signal?:AbortSignal):Promise<RoutePlace[]>{
+ const q=query.trim();if(q.length<2)return[];
+ const params=new URLSearchParams({q,limit:'6',lat:'59.918',lon:'10.75',bbox:'10.58,59.80,10.98,60.04',lang:'en'});
+ const result=await requestJson<{features?:{geometry?:{coordinates?:number[]};properties?:Record<string,string|number>}[]}>(SEARCH_ORIGIN+'/api/?'+params,signal);
+ return(result.features||[]).flatMap((f,i)=>{
+  const [longitude,latitude]=f.geometry?.coordinates||[],p=f.properties||{};
+  if(!withinOslo({latitude,longitude}))return[];
+  const street=[p.street,p.housenumber].filter(Boolean).join(' ');
+  return[{id:'photon-'+p.osm_type+'-'+p.osm_id+'-'+i,name:String(p.name||street||query),detail:[street,p.district||p.city].filter(Boolean).join(' · '),latitude,longitude}];
+ });
+}
+export function walkingDirectionsUrl(plan:RoutePlan){
+ const coords=(p:RoutePlace)=>p.latitude+','+p.longitude;
+ return'https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',origin:coords(plan.start),destination:coords(plan.end),travelmode:'walking',...(plan.stops.length?{waypoints:plan.stops.map(s=>coords(venuePlace(s.venue))).join('|')}:{})});
+}
