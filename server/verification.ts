@@ -9,6 +9,7 @@ export type VerificationEntry = {
   corrections?: { name?: string; address?: string; website?: string; latitude?: number; longitude?: number };
   correctionSource?: string;
   notices?: {text:string;source:string}[];
+  operation?: {status:'active'|'closed'|'replaced'|'seasonal'|'event-only';source:string;notes:string};
   notes?: string;
 };
 export type VerificationFile = { observedAt: string; scope: string[]; entries: VerificationEntry[] };
@@ -19,7 +20,7 @@ const validDate=(date:string)=>typeof date==='string'&&Number.isFinite(Date.pars
 export function importVerification(input:VerificationFile) {
   if(!validDate(input.observedAt)||!Array.isArray(input.scope)||!Array.isArray(input.entries))throw new Error('Invalid verification file');
   const scope=new Set(input.scope),seen=new Set<string>();
-  let checks=0,hours=0,corrections=0;
+  let checks=0,hours=0,corrections=0,operations=0;
   const putCheck=db.prepare('INSERT OR REPLACE INTO venue_checks VALUES(?,?,?,?,?,?)');
   const putFact=db.prepare(`INSERT INTO venue_facts VALUES(?,?,?,?,?,?,?) ON CONFLICT(venue_id,field,source) DO UPDATE SET value=excluded.value,source_kind=excluded.source_kind,checked_at=excluded.checked_at,notes=excluded.notes WHERE julianday(excluded.checked_at)>=julianday(venue_facts.checked_at)`);
   db.exec('BEGIN IMMEDIATE');
@@ -35,6 +36,11 @@ export function importVerification(input:VerificationFile) {
       if(opening){
         if(!opening.text?.trim()||opening.text.length>4000||!validDate(opening.checkedAt)||!['official','listing','osm'].includes(opening.sourceKind)||!entry.sources.some(s=>s.url===opening.source&&s.kind===opening.sourceKind&&s.status==='checked'))throw new Error('Opening hours lack checked supporting source: '+entry.venueId);
         putFact.run(entry.venueId,'openingHours',JSON.stringify(opening.text.trim()),opening.source,opening.sourceKind,opening.checkedAt,opening.notes||'');hours++;
+      }
+      if(entry.operation){
+        const operation=entry.operation,source=entry.sources.find(s=>s.url===operation.source&&s.kind!=='guide'&&s.status==='checked');
+        if(!['active','closed','replaced','seasonal','event-only'].includes(operation.status)||!operation.notes?.trim()||operation.notes.length>2000||!source)throw new Error('Operating status lacks checked source: '+entry.venueId);
+        putFact.run(entry.venueId,'operation',JSON.stringify(operation.status),source.url,source.kind,entry.checkedAt,operation.notes.trim());operations++;
       }
       const notices=new Map<string,{kind:string;texts:string[]}>();
       for(const notice of entry.notices||[]){
@@ -60,5 +66,5 @@ export function importVerification(input:VerificationFile) {
     if(seen.size!==scope.size)throw new Error('Missing scoped verification entries');
     db.exec('COMMIT');
   } catch(error){db.exec('ROLLBACK');throw error;}
-  return {venues:seen.size,checks,hours,corrections,digest:createHash('sha256').update(JSON.stringify(input)).digest('hex')};
+  return {venues:seen.size,checks,hours,corrections,operations,digest:createHash('sha256').update(JSON.stringify(input)).digest('hex')};
 }

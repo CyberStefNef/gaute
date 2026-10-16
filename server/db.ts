@@ -47,15 +47,23 @@ export function catalogue(): Catalogue {
       const id=String(r.id),review=reviews.find(x=>String(x.venue_id)===id),discovery=discoveries.find(x=>String(x.venue_id)===id),verified=facts.get(id);
       const value=<T,>(field:string,fallback:T):T=>{const fact=verified?.get(field);return fact?JSON.parse(String(fact.value)) as T:fallback;};
       const hours=verified?.get('openingHours');
+      const operation=verified?.get('operation'),status=operation?JSON.parse(String(operation.value)) as string:undefined;
+      const offersWithheld=status==='closed'||status==='replaced';
+      const notices=factRows.filter(f=>String(f.venue_id)===id&&f.field==='notice').map(f=>({text:JSON.parse(String(f.value)) as string,source:String(f.source),checkedAt:String(f.checked_at)}));
+      if(offersWithheld&&operation){
+        const prior=notices.find(n=>n.source===String(operation.source));
+        if(prior){if(!prior.text.includes(String(operation.notes)))prior.text+='\n\n'+String(operation.notes);}
+        else notices.push({text:String(operation.notes),source:String(operation.source),checkedAt:String(operation.checked_at)});
+      }
       return {
         id,name:value('name',String(r.name)),address:value('address',String(r.address)),
         latitude:value('latitude',r.latitude as number|null),longitude:value('longitude',r.longitude as number|null),
-        offers:groups.get(id)||[],menuUrl:r.menu_url as string|undefined,menuStatus:r.menu_status as string|undefined,menuCheckedAt:r.menu_checked_at as string|undefined,
+        offers:offersWithheld?[]:groups.get(id)||[],menuUrl:r.menu_url as string|undefined,menuStatus:r.menu_status as string|undefined,menuCheckedAt:r.menu_checked_at as string|undefined,
         evidenceUrl:review?.evidence_path?'https://stef-laptop.tail2c84a9.ts.net:8443/evidence/'+review.evidence_path:undefined,reviewNotes:review?.notes as string|undefined,
         discoveryUrl:discovery?.discovery_url as string|undefined,discoveryWebsite:discovery?.website as string|undefined,discoveryMenuUrl:discovery?.menu_url as string|undefined,
         discoveryReviewStatus:discovery?(review?'reviewed' as const:'pending' as const):undefined,
         website:value('website',undefined as string|undefined),
-        notices:factRows.filter(f=>String(f.venue_id)===id&&f.field==='notice').map(f=>({text:JSON.parse(String(f.value)) as string,source:String(f.source),checkedAt:String(f.checked_at)})),
+        notices,
         openingHours:hours?{text:JSON.parse(String(hours.value)) as string,source:String(hours.source),sourceKind:hours.source_kind as 'official'|'listing'|'osm',checkedAt:String(hours.checked_at),notes:String(hours.notes)||undefined}:discovery?.opening_hours?{text:String(discovery.opening_hours),source:String(discovery.discovery_url),sourceKind:'osm' as const,checkedAt:String(discovery.discovered_at),notes:'Imported OpenStreetMap hours; not confirmed by the venue.'}:undefined,
       };
     }).filter(v=>v.latitude===null||v.longitude===null||(v.latitude>=59.75&&v.latitude<=60.25&&v.longitude>=10.35&&v.longitude<=11.15)),
