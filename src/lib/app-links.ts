@@ -1,7 +1,7 @@
 import {SHARED_BASE_URL,parseInvite,isViewToken,inviteUrl} from './shared-protocol';
 export type QueueJoinParams={invite?:string;session?:string;view?:string;route?:string;'#'?:string};
 
-/** Hash invitations stay out of HTTP requests and remain compatible with older links. */
+/** Hash invitations stay out of HTTP requests. */
 export function joinParameters(params:QueueJoinParams,hash=''){
  const fragment=new URLSearchParams((hash||params['#']||'').replace(/^#/,'')),hasView=fragment.has('view')||params.view!==undefined;
  const view=fragment.has('view')?fragment.get('view')||'':params.view||'';
@@ -17,7 +17,8 @@ function queueLink(value:string){
 /** Used on every render so warm Android intents replace the previous target too. */
 export function queueJoinTarget(params:QueueJoinParams,hash='',nativeURL:string|null=null){
  // Android intents carry fragments in the raw URL even when Router omits its hash parameter.
- if(nativeURL){const url=new URL(nativeURL);if(url.protocol==='https:'&&url.pathname==='/join'&&!params.invite)params={invite:nativeURL};}
+ const hasParameters=!!hash||params.invite!==undefined||params.session!==undefined||params.view!==undefined||params['#']!==undefined;
+ if(nativeURL&&!hasParameters){const url=new URL(nativeURL);if(url.protocol==='https:'&&url.pathname==='/join')params={invite:nativeURL};}
  const incoming=joinParameters(params,hash);
  const value=incoming.invite??(incoming.view!==undefined?SHARED_BASE_URL+'/join#view='+encodeURIComponent(incoming.view):incoming.session);
  const target=queueLink(value),route=target.route||routeId(incoming.route);
@@ -25,6 +26,20 @@ export function queueJoinTarget(params:QueueJoinParams,hash='',nativeURL:string|
 }
 /** Only public invite capability and route survive; member/admin query fields are discarded. */
 export function nativeQueueLink(invite:string){
- const target=queueJoinTarget({invite}),params=new URLSearchParams({invite:target.invite});
+ const target=queueJoinTarget({invite}),params=new URLSearchParams({[target.viewer?'view':'session']:target.token});
+ if(target.route)params.set('route',target.route);
  return 'gaute:///join?'+params;
+}
+
+/** Normalize full OS URLs before Router drops fragments or mounts the join screen. */
+export function nativeSystemPath(path:string){
+ try{
+  const url=new URL(path,'gaute:///');
+  const nativeJoin=url.protocol==='gaute:'&&(url.pathname==='/join'||url.hostname==='join');
+  if((url.origin===SHARED_BASE_URL&&url.pathname==='/join')||nativeJoin){
+   const target=queueJoinTarget(Object.fromEntries(url.searchParams),url.hash);
+   return '/join?'+new URLSearchParams({[target.viewer?'view':'session']:target.token,...(target.route?{route:target.route}:{})});
+  }
+  return path;
+ }catch{return '/join';}
 }
