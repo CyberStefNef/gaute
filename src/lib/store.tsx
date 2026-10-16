@@ -5,10 +5,10 @@ import * as Haptics from 'expo-haptics';
 import type { Catalogue,Venue,Offer,PlannedBeer } from './domain';
 import {readState,writeState} from './storage';
 import seed from '../data/catalogue.json';
-import {SharedQueueSync,type SharedStatus} from './shared-queue';
+import {SharedQueueSync,type SharedStatus,type SavedGroup} from './shared-queue';
 import type {GroupMember,GroupRatingRound,SavedGroupRoute} from './shared-protocol';
 import type {RoutePlan} from './routes';
-type Store={catalogue:Catalogue;plan:PlannedBeer[];ready:boolean;refreshing:boolean;message:string;refresh:()=>Promise<void>;add:(v:Venue,o:Offer)=>void;toggle:(id:string)=>void;remove:(id:string)=>void;note:(id:string,note:string)=>void;move:(id:string,delta:number)=>void;clearDone:()=>void;shared:boolean;sharedStatus:SharedStatus;shareUrl:string;pendingChanges:number;sharedError:string;createShared:(name?:string)=>Promise<void>;joinShared:(invite:string,name?:string)=>Promise<void>;leaveShared:()=>Promise<void>;syncShared:()=>Promise<void>;moveQueueOnline:()=>Promise<void>;groupMembers:GroupMember[];groupRounds:GroupRatingRound[];groupCurrentVenueId?:string;groupCurrentRoundId?:string;currentMemberId?:string;memberName:string;isGroupAdmin:boolean;renameMember:(name:string)=>Promise<void>;startRatingRound:(venueId:string,venueName:string)=>Promise<void>;voteRating:(roundId:string,score:number)=>Promise<void>;revealRatingRound:(roundId:string)=>Promise<void>;sharedRoutes:SavedGroupRoute[];saveRoute:(name:string,plan:RoutePlan)=>Promise<{route:SavedGroupRoute;invite:string}>;removeRoute:(id:string)=>Promise<void>};
+type Store={catalogue:Catalogue;plan:PlannedBeer[];ready:boolean;refreshing:boolean;message:string;refresh:()=>Promise<void>;add:(v:Venue,o:Offer)=>void;toggle:(id:string)=>void;remove:(id:string)=>void;note:(id:string,note:string)=>void;move:(id:string,delta:number)=>void;clearDone:()=>void;shared:boolean;savedGroups:SavedGroup[];sharedStatus:SharedStatus;shareUrl:string;pendingChanges:number;sharedError:string;createShared:(name?:string)=>Promise<void>;joinShared:(invite:string,name?:string)=>Promise<void>;leaveShared:()=>Promise<void>;syncShared:()=>Promise<void>;moveQueueOnline:()=>Promise<void>;groupMembers:GroupMember[];groupRounds:GroupRatingRound[];groupCurrentVenueId?:string;groupCurrentRoundId?:string;currentMemberId?:string;memberName:string;isGroupAdmin:boolean;renameMember:(name:string)=>Promise<void>;startRatingRound:(venueId:string,venueName:string)=>Promise<void>;voteRating:(roundId:string,score:number)=>Promise<void>;revealRatingRound:(roundId:string)=>Promise<void>;sharedRoutes:SavedGroupRoute[];saveRoute:(name:string,plan:RoutePlan)=>Promise<{route:SavedGroupRoute;invite:string}>;removeRoute:(id:string)=>Promise<void>};
 const C=createContext<Store|null>(null);
 export function StoreProvider({children}:{children:React.ReactNode}){
   const [catalogue,setCatalogue]=useState<Catalogue>(seed as unknown as Catalogue),[plan,setPlan]=useState<PlannedBeer[]>([]),[ready,setReady]=useState(false),[refreshing,setRefreshing]=useState(false),[message,setMessage]=useState('Saved prices');
@@ -46,7 +46,7 @@ export function StoreProvider({children}:{children:React.ReactNode}){
     note:(id,note)=>{if(shared.session)shared.patch(id,{note});else setPlan(p=>p.map(x=>x.id===id?{...x,note}:x));},
     move:(id,d)=>{if(shared.session)shared.move(id,d);else setPlan(p=>{const a=[...p],i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=a.length)return p;[a[i],a[j]]=[a[j],a[i]];return a;});},
     clearDone:()=>{if(shared.session)plan.filter(x=>x.done).forEach(x=>shared.remove(x.id));else setPlan(p=>p.filter(x=>!x.done));},
-    shared:!!shared.session,sharedStatus:shared.status,shareUrl:shared.shareUrl,pendingChanges:shared.pending,sharedError:shared.error,
+    shared:!!shared.session,savedGroups:shared.savedGroups,sharedStatus:shared.status,shareUrl:shared.shareUrl,pendingChanges:shared.pending,sharedError:shared.error,
     createShared:async name=>{if(!shared.session)await writeState('personalPlan',plan);await shared.create(plan,name);},
     joinShared:async (invite,name)=>{if(!shared.session)await writeState('personalPlan',plan);await shared.join(invite,name);},
     leaveShared:async()=>{const personal=await readState<PlannedBeer[]>('personalPlan');await shared.leave();setPlan(personal||[]);},

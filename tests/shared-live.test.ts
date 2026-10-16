@@ -36,7 +36,7 @@ function harness(initial:SharedSession|null=session()){
   legacyStorage:()=>({getItem:key=>legacy.get(key)??null,setItem:(key,value)=>{legacy.set(key,value);}}),
  };
  const sync=new SharedQueueSync(plan=>{plans.push(plan);statuses.push(sync.status);},deps);
- return {sync,state,legacy,sockets,plans,statuses,requests,timers,
+ return {sync,state,legacy,sockets,plans,statuses,requests,timers,deps,
   handle:(next:typeof handler)=>{handler=next;},
   async start(){await sync.hydrate();sync.setActive(true);await settle();sockets.at(-1)!.open();sockets.at(-1)!.frame({type:'snapshot',snapshot:sync.session!.snapshot});await settle();},
   async advance(ms:number){const end=now+ms;while(true){const next=[...timers].filter(([,timer])=>timer.due<=end).sort((a,b)=>a[1].due-b[1].due)[0];if(!next)break;now=next[1].due;timers.delete(next[0]);next[1].callback();await settle();}now=end;await settle();},
@@ -161,4 +161,39 @@ test('edits made while offline remain saved and report offline until the connect
  const h=harness();await h.sync.hydrate();h.sync.patch('beer',{done:true});await settle();
  assert.equal(h.sync.status,'offline');assert.equal(h.sync.pending,1);assert.equal(h.requests.length,0);
  assert.equal((h.state.get('sharedSession') as SharedSession).outbox[0].patch?.done,true);
+});
+
+
+test('browser-style reload restores the active group and secrets without joining or renaming a second member',async()=>{
+ const initial=session();initial.snapshot={...snapshot(),metadata:{members:[{id:'host',name:'Original host'},{id:'friend',name:'Friend'}],adminMemberId:'host',rounds:[],routes:[]}};
+ const h=harness(initial);await h.start();h.sync.setActive(false);
+ const restored=new SharedQueueSync(()=>{},h.deps);await restored.hydrate();restored.setActive(true);await settle();
+ const requestCount=h.requests.length;await restored.join(token);await settle();
+ assert.equal(h.requests.length,requestCount,'same persisted invitation needs no member registration');
+ assert.equal(restored.session?.memberToken,memberToken);assert.equal(restored.session?.adminToken,adminToken);assert.equal(restored.session?.memberId,'host');assert.equal(restored.session?.memberName,'Original host');
+ assert.deepEqual(restored.savedGroups,[{invite:SHARED_BASE_URL+'/join#session='+token,label:'Original host · Friend',memberName:'Original host',current:true}]);
+ assert.deepEqual(Object.keys(restored.savedGroups[0]).sort(),['current','invite','label','memberName']);
+ restored.setActive(false);await restored.leave();
+ const reopened=new SharedQueueSync(()=>{},h.deps);await reopened.hydrate();assert.equal(reopened.session,null);assert.equal(reopened.savedGroups.length,1);assert.equal(reopened.savedGroups[0].current,false);
+ h.handle(async(url,input)=>{
+  assert.ok(url.endsWith('/api/members'));const headers=input?.headers as Record<string,string>;
+  assert.equal(headers['X-Queue-Member'],memberToken);assert.equal(headers['X-Queue-Admin'],adminToken);
+  assert.equal(JSON.parse(input?.body as string).name,'Original host');
+  return {memberToken,memberId:'host',snapshot:initial.snapshot} as unknown as QueueSnapshot;
+ });
+ await reopened.join(reopened.savedGroups[0].invite);assert.equal((reopened.session as SharedSession|null)?.adminToken,adminToken);assert.equal(reopened.savedGroups[0].current,true);
+ reopened.patch('beer',{note:'Saved before switching'});await settle();const before=reopened.session;
+ await assert.rejects(()=>reopened.join('z'.repeat(43)),/pending changes/);assert.equal(reopened.session,before);assert.equal(reopened.pending,1);
+});
+
+
+test('saving from a stale browser tab retains a group saved by another tab after hydration',async()=>{
+ const h=harness();await h.sync.hydrate();const other='o'.repeat(43),key=SHARED_BASE_URL+'#'+other;
+ h.state.set('sharedGroupIdentities',{[key]:{memberToken:'p'.repeat(43),memberId:'other',memberName:'Other friend',label:'Other group'}});
+ h.sync.patch('beer',{note:'Current tab edit'});await settle();
+ const stored=h.state.get('sharedGroupIdentities') as Record<string,{memberToken:string}>;
+ assert.equal(Object.keys(stored).length,2);assert.equal(stored[key].memberToken,'p'.repeat(43));
+ const reloaded=new SharedQueueSync(()=>{},h.deps);await reloaded.hydrate();
+ assert.equal(reloaded.savedGroups.length,2);assert.ok(reloaded.savedGroups.some(g=>g.invite.endsWith(other)&&g.label==='Other group'));
+ assert.equal(reloaded.session?.memberToken,memberToken);assert.equal(reloaded.pending,1);
 });

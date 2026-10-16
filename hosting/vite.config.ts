@@ -17,8 +17,6 @@ const managedLinux = readExecutionProfile() === "managed-linux";
 const localBindingConfig = {
   main: "./build/sites-worker.ts",
   assets: { binding: "ASSETS" },
-  durable_objects: { bindings: [{ name: "QUEUE_LIVE", class_name: "QueueLive" }] },
-  migrations: [{ tag: "queue-live-v1", new_sqlite_classes: ["QueueLive"] }],
   compatibility_flags: ["nodejs_compat"],
   d1_databases: d1
     ? [

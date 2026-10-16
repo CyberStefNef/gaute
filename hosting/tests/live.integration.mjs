@@ -4,20 +4,29 @@ async function api(path,data,auth={}){
  const response=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...(auth.token?{Authorization:'Bearer '+auth.token}:{}),...(auth.memberToken?{'X-Queue-Member':auth.memberToken}:{}),...(auth.adminToken?{'X-Queue-Admin':auth.adminToken}:{})},body:JSON.stringify(data)});
  const result=await response.json();assert.ok(response.ok,JSON.stringify(result));return result;
 }
-const sockets=[];
+const subscriptions=[];
 async function subscribe(auth){
- const socket=new WebSocket(base.replace(/^http/,'ws')+'/api/live');sockets.push(socket);
+ const controller=new AbortController();subscriptions.push(controller);
  const messages=[];let wake;
- socket.addEventListener('message',event=>{const value=JSON.parse(String(event.data));if(value.type==='snapshot'){messages.push(value.snapshot);wake?.();}});
- await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',()=>reject(Error('WebSocket upgrade failed')),{once:true});});
+ let failure;
+ void(async()=>{
+  try{while(!controller.signal.aborted){
+   const response=await fetch(base+'/api/live-sse',{headers:{Accept:'text/event-stream',Authorization:'Bearer '+auth.token,...(auth.memberToken?{'X-Queue-Member':auth.memberToken}:{})},signal:controller.signal});
+   assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/text\/event-stream/);
+   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+   try{while(true){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let index;while((index=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,index);buffer=buffer.slice(index+2);if(!frame.startsWith('event: snapshot\n'))continue;messages.push(JSON.parse(frame.slice(frame.indexOf('data: ')+6)));wake?.();}}}
+   finally{await reader.cancel();reader.releaseLock();}
+  }}catch(error){if(!controller.signal.aborted){failure=error;wake?.();}}
+ })();
  async function next(predicate=()=>true){
   const deadline=Date.now()+5000;
-  for(;;){const index=messages.findIndex(predicate);if(index>=0)return messages.splice(index,1)[0];if(Date.now()>deadline)throw Error('Live snapshot timed out');await new Promise(resolve=>{const timer=setTimeout(resolve,Math.min(100,deadline-Date.now()));wake=()=>{clearTimeout(timer);resolve();};});}
+  for(;;){if(failure)throw failure;const index=messages.findIndex(predicate);if(index>=0)return messages.splice(index,1)[0];if(Date.now()>deadline)throw Error('Live snapshot timed out');await new Promise(resolve=>{const timer=setTimeout(resolve,Math.min(100,deadline-Date.now()));wake=()=>{clearTimeout(timer);resolve();};});}
  }
- socket.send(JSON.stringify({type:'subscribe',token:auth.token,memberToken:auth.memberToken}));
- await next();return {socket,next,messages};
+ await next();return {next,messages};
 }
 try{
+ const unauthorized=await fetch(base+'/api/live-sse');assert.equal(unauthorized.status,401);
+ const preflight=await fetch(base+'/api/live-sse',{method:'OPTIONS'});assert.equal(preflight.status,204);
  const host=await api('/api/queues',{name:'Live host'}),invite={token:host.token};
  const friend={...invite,...await api('/api/members',{name:'Live friend'},invite)};
  const unrelated=await api('/api/queues',{name:'Other group'});
@@ -42,5 +51,5 @@ try{
  snapshot=await api('/api/queue',{operations:[{id:crypto.randomUUID(),type:'patch',itemId:item.id,patch:{note:'Pushed without reload',done:true}}]},friend);
  const patched=await h.next(s=>s.revision===snapshot.revision);assert.equal(patched.items[0].done,true);assert.equal(patched.items[0].note,'Pushed without reload');
  assert.equal(other.messages.length,0);
- console.log(JSON.stringify({passed:true,transport:'WebSocket',httpQueuePolls:0,addToFriendMilliseconds:latency,checks:['initial snapshots','instant peer edits','private personalized scores','automatic reveal','group isolation','notes and completion pushed']}));
-}finally{for(const socket of sockets)socket.close(1000);}
+ console.log(JSON.stringify({passed:true,transport:'authenticated event stream',httpQueuePolls:0,addToFriendMilliseconds:latency,checks:['initial event arrives before stream completion','live peer edits','private personalized scores','automatic reveal','group isolation','notes and completion pushed']}));
+}finally{for(const controller of subscriptions)controller.abort();}
