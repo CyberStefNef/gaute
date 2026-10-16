@@ -22,6 +22,7 @@
     "web-build",
     "dist-update",
     "artifacts",
+    "output",
     "evidence",
     "updates",
     "hosting"

@@ -1,14 +1,35 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {nativeQueueLink,queueJoinTarget,joinParameters} from '../src/lib/app-links';
+import {nativeQueueLink,nativeSystemPath,queueJoinTarget,joinParameters} from '../src/lib/app-links';
 import {SHARED_BASE_URL} from '../src/lib/shared-protocol';
 const token='e'.repeat(43),other='f'.repeat(43),view='view.'+'b'.repeat(64)+'.'+'v'.repeat(43);
-test('cold Gaute links carry only the full public invite and saved route',()=>{
+test('native handoff carries one capability and saved route without nested HTTPS URLs',()=>{
  const invite=SHARED_BASE_URL+'/join#session='+token+'&route=walk-123';
  const url=new URL(nativeQueueLink(invite));
  assert.equal(url.protocol,'gaute:');assert.equal(url.pathname,'/join');
- assert.deepEqual([...url.searchParams.keys()],['invite']);
+ assert.deepEqual([...url.searchParams.keys()],['session','route']);
+ assert.equal(url.toString().includes('https'),false);
  assert.deepEqual(queueJoinTarget(Object.fromEntries(url.searchParams)),queueJoinTarget({invite}));
+});
+
+test('fresh warm route parameters take priority over the preceding raw Android URL',()=>{
+ const stale=SHARED_BASE_URL+'/join#session='+token;
+ const next=queueJoinTarget({view},'',stale);
+ assert.equal(next.token,view);assert.equal(next.viewer,true);
+ assert.equal(queueJoinTarget({session:other},'',stale).token,other);
+ assert.throws(()=>queueJoinTarget({view:'invalid'},'',stale));
+});
+
+test('system intents preserve complete invitations before Router parses fragments',()=>{
+ for(const invite of [SHARED_BASE_URL+'/join#session='+token,SHARED_BASE_URL+'/join#view='+view+'&route=walk']){
+  for(const incoming of [invite,nativeQueueLink(invite)]){
+   const routed=new URL(nativeSystemPath(incoming),'gaute:///');
+   assert.equal(routed.hash,'');
+   assert.deepEqual(queueJoinTarget(Object.fromEntries(routed.searchParams)),queueJoinTarget({invite}));
+  }
+ }
+ assert.equal(nativeSystemPath(SHARED_BASE_URL+'/join#view=invalid&session='+token),'/join');
+ assert.equal(nativeSystemPath(SHARED_BASE_URL+'/route'),SHARED_BASE_URL+'/route');
 });
 test('warm route parameters replace the preceding invitation and view links never gain edit fallback',()=>{
  const first=queueJoinTarget({session:token});const next=queueJoinTarget({session:other});
