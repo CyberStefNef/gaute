@@ -1,8 +1,25 @@
 # BEGIN GAUTE MANAGED
 www.gaute.beer {
+ # Keep a shorter, RSA certificate chain for Safari compatibility.
+ tls {
+  key_type rsa2048
+  issuer acme {
+   preferred_chains {
+    root_common_name "ISRG Root X1"
+   }
+  }
+ }
  redir https://gaute.beer{uri} permanent
 }
 gaute.beer {
+ tls {
+  key_type rsa2048
+  issuer acme {
+   preferred_chains {
+    root_common_name "ISRG Root X1"
+   }
+  }
+ }
  encode zstd gzip
  reverse_proxy 172.19.0.1:4790 {
   flush_interval -1

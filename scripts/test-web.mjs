@@ -6,7 +6,7 @@ const context=await browser.newContext({viewport:{width:390,height:844}});const 
 try{
  await page.goto('http://localhost:8088',{waitUntil:'networkidle'});
  await expect(page.getByRole('tab',{name:'Prices',exact:true})).toBeVisible();
- await expect(page.getByRole('button',{name:'Near me',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Locate me on map',exact:true})).toBeVisible();
  await page.waitForTimeout(700);await page.screenshot({path:'artifacts/app-web-map.png'});
  await page.getByRole('tab',{name:'Prices',exact:true}).click();
  await page.getByRole('textbox',{name:'Search bars, areas or beers'}).fill('Phuket');
@@ -29,6 +29,6 @@ try{
  await page.getByRole('button',{name:'Venue directory',exact:true}).click();
  await page.getByRole('textbox',{name:'Search venue directory'}).fill('KosKos');await expect(page.getByRole('button',{name:/Review KosKos/})).toBeVisible();
  if(errors.length)throw new Error(errors.join('\n'));
- writeFileSync('artifacts/web-test.json',JSON.stringify({passed:true,checks:['nearby filter available','map render','first party Phuket69','add beer','notes','complete','reload persistence','clear completed','directory'],errors},null,2));
+ writeFileSync('artifacts/web-test.json',JSON.stringify({passed:true,checks:['GPS map control available','map render','first party Phuket69','add beer','notes','complete','reload persistence','clear completed','directory'],errors},null,2));
  console.log('Web workflow checks passed');
 }finally{await browser.close();}

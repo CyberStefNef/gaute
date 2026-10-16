@@ -11,6 +11,7 @@ import { AppState, Platform } from "react-native";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import type { Catalogue, Venue, Offer, PlannedBeer } from "./domain";
+import { restoreState } from "./restore-state";
 import { readState, writeState } from "./storage";
 import seed from "../data/catalogue.json";
 import { publicOffer, publicPlannedBeer } from "./public-prices";
@@ -42,7 +43,8 @@ type Store = {
   refreshing: boolean;
   message: string;
   refresh: () => Promise<void>;
-  add: (v: Venue, o: Offer) => void;
+  add: (v: Venue, o: Offer) => boolean;
+  remainingSlots: number;
   toggle: (id: string) => void;
   remove: (id: string) => void;
   note: (id: string, note: string) => void;
@@ -59,7 +61,7 @@ type Store = {
   shareUrl: string;
   pendingChanges: number;
   sharedError: string;
-  createShared: (name?: string) => Promise<void>;
+  createShared: (name?: string) => Promise<string>;
   joinShared: (invite: string, name?: string) => Promise<void>;
   leaveShared: () => Promise<void>;
   syncShared: () => Promise<void>;
@@ -92,7 +94,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [plan, setPlan] = useState<PlannedBeer[]>([]),
     [ready, setReady] = useState(false),
     [refreshing, setRefreshing] = useState(false),
-    [message, setMessage] = useState("Saved prices");
+    [message, setMessage] = useState("Saved prices"),
+    [storageMessage, setStorageMessage] = useState("");
+  const planReadable = useRef(false);
   const [, sharedTick] = useState(0);
   const [shared] = useState(() => new SharedQueueSync(() => {}));
   const inFlight = useRef(false),
@@ -109,34 +113,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [shared]);
   useEffect(() => {
     let live = true;
-    Promise.all([
-      readState<Catalogue>("catalogue"),
-      readState<PlannedBeer[]>("plan"),
-    ])
-      .then(([c, p]) => {
-        if (!live) return;
-        if (c?.venues?.length) setCatalogue(publicCatalogue(c));
-        if (Array.isArray(p)) setPlan(p.map(publicPlannedBeer));
-        return shared.hydrate().then((personal) => {
-          if (live && personal) setPlan(personal.map(publicPlannedBeer));
-        });
-      })
-      .catch(() => {
-        if (live) setMessage("Using bundled prices");
-      })
-      .finally(() => {
-        if (live) setReady(true);
-      });
+    const restore = async () => {
+      const local = await restoreState(readState);
+      if (!live) return;
+      planReadable.current = local.planReadable;
+      if (!local.planReadable) setStorageMessage("Saved plan could not be read. This session’s personal edits cannot be saved; your stored plan is preserved.");
+      try {
+        if (local.catalogue?.venues?.length) setCatalogue(publicCatalogue(local.catalogue));
+      } catch { /* A damaged price cache must not discard the saved plan. */ }
+      if (local.plan) setPlan(local.plan.map(publicPlannedBeer));
+      try {
+        const personal = await shared.hydrate();
+        if (live && personal) setPlan(personal.map(publicPlannedBeer));
+      } catch {
+        if (live) setStorageMessage("Could not restore saved groups. Check this browser’s storage settings before joining again.");
+      }
+    };
+    void restore().catch(() => {
+      planReadable.current = false;
+      if (live) setStorageMessage("Could not restore Tonight. Your stored plan is preserved; this session’s personal edits cannot be saved.");
+    }).finally(() => { if (live) setReady(true); });
     return () => {
       live = false;
     };
   }, [shared]);
   useEffect(() => {
-    if (ready)
+    if (ready && planReadable.current)
       writes.current = writes.current
         .catch(() => {})
         .then(() => writeState("plan", plan))
-        .catch(() => setMessage("Could not save checklist — try again"));
+        .catch(() => setStorageMessage("Could not save Tonight on this device. Keep the app open and check available storage."));
   }, [plan, ready]);
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
@@ -167,9 +173,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       )
         throw new Error("Invalid data");
       const cleaned = publicCatalogue(c);
-      await writeState("catalogue", cleaned);
       setCatalogue(cleaned);
       setMessage("Prices synced");
+      try { await writeState("catalogue", cleaned); }
+      catch { setStorageMessage("Latest prices loaded, but could not be saved for offline use. Check available storage."); }
     } catch {
       setMessage("Offline · saved prices");
     } finally {
@@ -239,10 +246,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         sourceKind: o.sourceKind,
         addedAt: new Date().toISOString(),
       });
-      if (shared.session) shared.add(item);
-      else setPlan((p) => [...p, item]);
+      if (shared.session && !shared.add(item)) return false;
+      if (!shared.session) setPlan((p) => [...p, item]);
       usage.record("beer_added");
-      if (Platform.OS !== "web") void Haptics.selectionAsync();
+      if (Platform.OS !== "web") void Haptics.selectionAsync().catch(() => {});
+      return true;
     },
     [shared, usage],
   );
@@ -251,9 +259,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     plan,
     ready,
     refreshing,
-    message,
+    message: storageMessage || message,
     refresh,
     add,
+    remainingSlots: shared.session ? shared.remainingSlots : Infinity,
     toggle: (id) => {
       if (shared.readonly) throw new Error("This group is view-only.");
       const item = plan.find((x) => x.id === id);
@@ -304,6 +313,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!shared.session) await writeState("personalPlan", plan);
       await shared.create(plan, name);
       usage.record("group_created");
+      return shared.shareUrl;
     },
     joinShared: async (invite, name) => {
       if (!shared.session) await writeState("personalPlan", plan);

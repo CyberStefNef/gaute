@@ -1,7 +1,6 @@
 import React, {createContext, useContext, useEffect, useRef, useState} from 'react';
 import {usePathname} from 'expo-router';
-import {Platform, ScrollView, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {Platform, View} from 'react-native';
 import {Text} from '@/components/ui/text';
 import {Button} from '@/components/ui/button';
 import {readState, writeState} from './storage';
@@ -105,7 +104,7 @@ export function AnalyticsProvider({children}: {children: React.ReactNode}) {
   }
 
   return <Context.Provider value={{consent, ready, configured, busy, error, choose}}>
-    <View className="flex-1">{children}<ConsentPopover/></View>
+    <View className="flex-1">{children}</View>
   </Context.Provider>;
 }
 
@@ -132,26 +131,4 @@ export function AnalyticsSettings() {
     </View>}
     {!!error && <Text accessibilityRole="alert" className="mt-3 text-sm">{error}</Text>}
   </View>;
-}
-
-function ConsentPopover() {
-  const {consent, ready, configured, busy, error, choose} = useAnalyticsConsent();
-  const [details, setDetails] = useState(false);
-  if (!configured || !ready || consent) return null;
-  return <SafeAreaView
-    edges={['bottom', 'left', 'right']}
-    pointerEvents="box-none"
-    style={{position: 'absolute', bottom: 60, left: 12, right: 12, zIndex: 100}}
-  >
-    <View role="dialog" accessibilityLabel="Analytics preference" className="gap-2 rounded-2xl border border-border bg-card p-3 shadow-lg" style={{maxWidth: 360, width: '100%', alignSelf: 'center'}}>
-      <Text className="text-sm leading-5">Allow anonymous usage analytics via PostHog EU? Optional; change anytime in Settings.</Text>
-      {details && <ScrollView style={{maxHeight: 180, flexGrow: 0}}><AnalyticsNotice/></ScrollView>}
-      <View className="flex-row gap-2">
-        <Button size="sm" variant="outline" className="flex-1" disabled={busy} onPress={() => void choose('declined')}><Text>Decline</Text></Button>
-        <Button size="sm" variant="outline" className="flex-1" disabled={busy} onPress={() => void choose('accepted')}><Text>Allow</Text></Button>
-        <Button size="sm" variant="link" accessibilityLabel="Privacy details" accessibilityState={{expanded: details}} onPress={() => setDetails(!details)}><Text>{details ? 'Hide' : 'Details'}</Text></Button>
-      </View>
-      {!!error && <Text accessibilityRole="alert" className="text-sm">{error}</Text>}
-    </View>
-  </SafeAreaView>;
 }

@@ -51,7 +51,7 @@ export default function VenueDetail() {
     id: string;
     offer?: string;
   }>();
-  const { catalogue, add, plan, readonly } = useStore();
+  const { catalogue, add, plan, readonly, sharedError } = useStore();
   const venue = catalogue.venues.find((v) => v.id === id);
   const [added, setAdded] = useState(false),
     [sourceDetails, setSourceDetails] = useState(false);
@@ -186,8 +186,7 @@ export default function VenueDetail() {
               <Button
                 className="mt-4"
                 onPress={() => {
-                  add(venue, offer);
-                  setAdded(true);
+                  setAdded(add(venue, offer));
                 }}
               >
                 <Plus size={16} color="white" />
@@ -204,6 +203,7 @@ export default function VenueDetail() {
             description="We haven’t confirmed a beer price for this venue. Check the menu or website below."
           />
         )}
+        {!!sharedError && <Text accessibilityRole="alert" className="mb-4 text-sm text-destructive">{sharedError}</Text>}
         {added && !readonly && (
           <View className="mb-5 flex-row items-center gap-2 rounded-xl bg-accent p-3">
             <Check size={16} color="#6A0DAD" />

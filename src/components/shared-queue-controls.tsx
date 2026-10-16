@@ -1,14 +1,6 @@
-import { useLocalUsage } from "@/lib/local-usage";
 import React, { useState } from "react";
 import { View, Platform } from "react-native";
-import {
-  Users,
-  Share2,
-  ChevronDown,
-  Eye,
-  Smartphone,
-  Link,
-} from "lucide-react-native";
+import { Users, ChevronDown, Smartphone, Link } from "lucide-react-native";
 import { Text } from "./ui/text";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
@@ -19,21 +11,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "./ui/collapsible";
-import { openQueueInApp, shareLink } from "@/lib/link-actions";
+import { openQueueInApp } from "@/lib/link-actions";
 
 export function SharedQueueControls() {
-  const usage = useLocalUsage(),
-    s = useStore();
+  const s = useStore();
   const [invite, setInvite] = useState(""),
     [expanded, setExpanded] = useState(false),
     [joining, setJoining] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [shownLink, setShownLink] = useState<{
-    url: string;
-    view: boolean;
-    owner: string;
-  }>();
   const [nameDraft, setNameDraft] = useState<{
     member?: string;
     value: string;
@@ -59,21 +45,6 @@ export function SharedQueueControls() {
       setBusy(false);
     }
   }
-  async function share(view: boolean) {
-    usage.record("share_started");
-    const url = view
-      ? s.readonly
-        ? s.shareUrl
-        : await s.createViewLink()
-      : s.shareUrl;
-    try {
-      if (await shareLink(url)) return;
-    } catch (e) {
-      if (e instanceof Error && e.name === "AbortError") return;
-    }
-    usage.record("share_fallback");
-    setShownLink({ url, view, owner: s.shareUrl });
-  }
   return (
     <Card className="mb-3 gap-0 p-3">
       <Collapsible open={expanded} onOpenChange={setExpanded}>
@@ -86,7 +57,7 @@ export function SharedQueueControls() {
           >
             <Users size={18} color="#6A0DAD" />
             <Text className="flex-1 text-left">
-              {s.shared ? "Sharing & group settings" : "Plan with friends"}
+              {s.shared ? "Group settings" : "Plan with friends"}
             </Text>
             <ChevronDown size={16} color="#75647D" />
           </Button>
@@ -102,32 +73,6 @@ export function SharedQueueControls() {
                       ? `${s.memberName} · Group host`
                       : `${s.memberName} · Group member`}
                 </Text>
-                <View className="flex-row gap-2">
-                  {!s.readonly && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1"
-                      disabled={busy}
-                      accessibilityLabel="Share an edit invite"
-                      onPress={() => void run(() => share(false))}
-                    >
-                      <Share2 size={15} color="#6A0DAD" />
-                      <Text>Invite friends</Text>
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    disabled={busy}
-                    accessibilityLabel="Share a view-only link"
-                    onPress={() => void run(() => share(true))}
-                  >
-                    <Eye size={15} color="#6A0DAD" />
-                    <Text>View link</Text>
-                  </Button>
-                </View>
                 {s.sharedStatus === "offline" && (
                   <Button
                     variant="outline"
@@ -139,25 +84,6 @@ export function SharedQueueControls() {
                   </Button>
                 )}
               </>
-            )}
-            {shownLink && shownLink.owner === s.shareUrl && s.shared && (
-              <View className="gap-2 rounded-lg bg-background p-3">
-                <Text className="text-xs font-semibold">
-                  {shownLink.view ? "View-only link" : "Edit invite"}
-                </Text>
-                <Text
-                  selectable
-                  className="text-xs leading-5"
-                  style={{ flexShrink: 1 }}
-                >
-                  {shownLink.url}
-                </Text>
-                <Text className="text-xs text-muted-foreground">
-                  {shownLink.view
-                    ? "People with this link can see the plan, check-ins and revealed ratings."
-                    : "People with this link can edit the plan and join ratings."}
-                </Text>
-              </View>
             )}
             {!s.readonly && (
               <>
@@ -228,7 +154,6 @@ export function SharedQueueControls() {
                     void run(async () => {
                       await s.joinShared(invite, name.trim() || undefined);
                       setInvite("");
-                      setShownLink(undefined);
                       setJoining(false);
                       setExpanded(false);
                     })
