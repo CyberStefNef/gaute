@@ -123,9 +123,9 @@ export default function About() {
         </Text>
         <Text className="mt-4 text-sm leading-6 text-muted-foreground">
           Your personal checklist stays on this device. Shared queue edits are
-          saved online; edit invites allow changes, and view links are
-          read-only. Location is used for distances. Place searches go to
-          Photon; route coordinates go to FOSSGIS.
+          saved online. Use Invite and choose Join & edit to plan together or View
+          only for read-only access. Location is used for distances. Place searches
+          go to Photon; route coordinates go to FOSSGIS.
         </Text>
         <Text className="mt-4 text-xs text-muted-foreground">
           Map & directory © OpenStreetMap contributors · ODbL

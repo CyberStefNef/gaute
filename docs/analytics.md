@@ -6,7 +6,7 @@ This change is separate from the published Gaute 1.1.2 and link-fix releases. No
 
 The integration requires only a public project key and `EXPO_PUBLIC_POSTHOG_ENABLED=true`. **There is no personal-name, company-name or controller-name configuration field or runtime prerequisite.** The existing key for EU project 308913 is saved in ignored `.env.local`. No personal name or email is populated from Google login. `EXPO_PUBLIC_PRIVACY_EMAIL` and `EXPO_PUBLIC_POSTHOG_RETENTION_NOTICE` are optional public notice text, not technical enablement gates.
 
-The shared `.env.local` keeps the enable flag false to prevent another release task from silently publishing analytics. Use an explicit environment override in a dedicated preview or a separate analytics release. The project's cookieless setting is enabled independently on PostHog. After enabling the integration, each app user must still explicitly allow analytics; decline prevents collection entirely. Cookieless measurement does not run after a decline.
+The shared `.env.local` keeps the enable flag false to prevent another release task from silently publishing analytics. Use an explicit environment override in a dedicated preview or a separate analytics release. The project's cookieless setting is enabled independently on PostHog. After enabling the integration, each app user must still explicitly allow analytics in Sources & settings. The first visit has no analytics popover; collection stays off until a saved opt-in. Decline prevents collection entirely. Cookieless measurement does not run after a decline.
 
 ## What the documentation means
 

@@ -5,6 +5,8 @@ import { MapPin, ChevronRight, Check, X, Users } from "lucide-react-native";
 import { useStore } from "@/lib/store";
 import { Button } from "./ui/button";
 import { Text } from "./ui/text";
+import { Input } from "./ui/input";
+import { matchesSearch } from "@/lib/venue-search";
 import { Card } from "./ui/card";
 
 function since(value: string | undefined, now: number) {
@@ -38,7 +40,8 @@ export default function CurrentBar({
   if (!s.shared) return null;
   const venues = [
     ...new Map(
-      s.plan.map((p) => [p.venueId, { id: p.venueId, name: p.venue }]),
+      [...s.plan.map((p) => [p.venueId, { id: p.venueId, name: p.venue }] as const),
+       ...s.catalogue.venues.map((v) => [v.id, {id:v.id,name:v.name,address:v.address}] as const)],
     ).values(),
   ];
   const currentName =
@@ -248,15 +251,20 @@ function VenueChoices({
   scope,
   onChoose,
 }: {
-  venues: { id: string; name: string }[];
+  venues: { id: string; name: string; address?: string }[];
   current?: string;
   busy: boolean;
   scope: string;
   onChoose: (id: string | null) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const matches = venues.filter(v => matchesSearch(`${v.name} ${v.address || ""}`, query));
   return (
     <View className="gap-1 border-t border-border pt-2">
-      {venues.map((venue) => (
+      <Input accessibilityLabel={`Search venues for ${scope}`} placeholder="Search any venue or street"
+        value={query} onChangeText={setQuery} autoCorrect={false} />
+      <Text className="text-xs text-muted-foreground">{query ? `${matches.length} matching venues` : "Bars in your plan first · or search the directory"}</Text>
+      {matches.slice(0, 8).map((venue) => (
         <Button
           key={venue.id}
           variant={venue.id === current ? "secondary" : "ghost"}
@@ -269,9 +277,9 @@ function VenueChoices({
           {venue.id === current && <Check size={17} color="#6A0DAD" />}
         </Button>
       ))}
-      {!venues.length && (
+      {!matches.length && (
         <Text className="py-2 text-sm text-muted-foreground">
-          Add a bar to the plan to choose it here.
+          No venues found. Try another name or street.
         </Text>
       )}
       {!!current && (

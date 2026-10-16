@@ -6,23 +6,25 @@ import {
   contentStyle,
   EmptyState,
 } from "@/components/screen";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ArrowUpRight, Search } from "lucide-react-native";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
+import { matchesSearch } from "@/lib/venue-search";
 import { cheapest, money, perHalf } from "@/lib/domain";
 
 export default function Directory() {
   const { catalogue } = useStore();
-  const [query, setQuery] = useState("");
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(q || "");
   const venues = useMemo(
     () =>
       catalogue.venues
         .filter((v) =>
-          `${v.name} ${v.address}`.toLowerCase().includes(query.toLowerCase()),
+          matchesSearch(`${v.name} ${v.address}`, query),
         )
         .sort((a, b) => a.name.localeCompare(b.name)),
     [catalogue, query],

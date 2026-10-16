@@ -20,7 +20,10 @@ function document(template: string, title: string, description: string, route: s
   html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, () => '<link rel="canonical" href="' + escapeHtml(privatePage ? origin + '/' : url) + '" />');
   if (schema) html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => '<script type="application/ld+json">' + json(schema) + '</script>');
   if (privatePage) html = html.replace('</head>', '<meta name="robots" content="noindex, nofollow" /></head>');
-  return html.replace('<div id="root"></div>', () => '<div id="root"><main style="overflow:auto;max-width:760px;margin:auto;padding:24px;font:16px/1.6 system-ui"><a href="/">Gaute</a>' + content + '</main></div>');
+  const launch = '<div class="app-launch" role="status" aria-label="Loading Gaute"><img src="/brand/icon-192.png" alt="Gaute’s Beer Corner" width="80" height="80" /><div class="app-launch-spinner" aria-hidden="true"></div><div class="app-launch-help"><p>Taking longer than usual to open Gaute.</p><button type="button" id="app-reload">Try again</button><button type="button" id="app-basic">Use basic version</button></div></div>';
+  // React replaces this with its matching launch screen. Static content is for
+  // non-JavaScript readers and must never flash before the interactive app.
+  return html.replace('<div id="root"></div>', () => '<div id="root">' + launch + '<noscript id="app-basic-content"><main style="overflow:auto;max-width:760px;margin:auto;padding:24px;font:16px/1.6 system-ui"><a href="/">Gaute</a>' + content + '</main></noscript></div>');
 }
 export function publicPages(template: string, catalogue: Catalogue) {
   const pages = new Map<string, string>();

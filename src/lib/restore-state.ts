@@ -1,0 +1,20 @@
+import type { Catalogue, PlannedBeer } from './domain';
+
+function validBeer(value: unknown): value is PlannedBeer {
+  if (!value || typeof value !== 'object') return false;
+  const beer = value as PlannedBeer;
+  return ['id', 'venueId', 'venue', 'beer', 'note', 'condition', 'addedAt'].every(key => typeof beer[key as keyof PlannedBeer] === 'string')
+    && typeof beer.done === 'boolean' && Number.isFinite(beer.price) && beer.price > 0 && Number.isFinite(beer.ml) && beer.ml > 0;
+}
+
+export async function restoreState(read: <T>(key: string) => Promise<T | null>) {
+  const [catalogue, plan] = await Promise.allSettled([
+    read<Catalogue>('catalogue'), read<PlannedBeer[]>('plan'),
+  ]);
+  const planReadable = plan.status === 'fulfilled' && (plan.value === null || (Array.isArray(plan.value) && plan.value.every(validBeer)));
+  return {
+    catalogue: catalogue.status === 'fulfilled' ? catalogue.value : null,
+    plan: planReadable && plan.status === 'fulfilled' ? plan.value : null,
+    planReadable,
+  };
+}

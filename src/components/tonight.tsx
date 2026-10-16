@@ -25,6 +25,7 @@ import { GroupRatings } from "./group-ratings";
 import { SharedQueueControls } from "./shared-queue-controls";
 import SavedGroups from "./saved-groups";
 import SavedRoutes from "./saved-routes";
+import { InviteButton } from "./invite-button";
 
 type Panel = "plan" | "people" | "ratings";
 export default function Tonight({
@@ -37,6 +38,8 @@ export default function Tonight({
   const s = useStore();
   const [panel, setPanel] = useState<Panel>(initialPanel);
   const [showDone, setShowDone] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const currentPanel = s.shared ? panel : "plan";
   const pending = s.plan.filter((p) => !p.done),
     completed = s.plan.filter((p) => p.done);
@@ -51,17 +54,17 @@ export default function Tonight({
   const currentGroup = s.savedGroups.find((g) => g.current);
   return (
     <View className="min-h-0 flex-1">
-      {s.shared && (
-        <View className="border-b border-border bg-card px-3 pb-2">
-          <View className="w-full max-w-3xl self-center">
-            <View className="min-h-8 flex-row items-center gap-2">
-              <Users size={13} color="#75647D" />
-              <Text
-                numberOfLines={1}
-                className="min-w-0 flex-1 text-xs text-muted-foreground"
-              >
-                {currentGroup?.label || "Shared group"}
-              </Text>
+      <View className="border-b border-border bg-card px-3 pb-2">
+        <View className="w-full max-w-3xl self-center">
+          <View className="min-h-8 flex-row items-center gap-2">
+            <Users size={13} color="#75647D" />
+            <Text
+              numberOfLines={1}
+              className="min-w-0 flex-1 text-xs text-muted-foreground"
+            >
+              {s.shared ? currentGroup?.label || "Shared group" : "Your plan"}
+            </Text>
+            {s.shared && (
               <Text
                 numberOfLines={1}
                 style={{ maxWidth: "45%" }}
@@ -69,66 +72,71 @@ export default function Tonight({
               >
                 {s.readonly ? "View only" : `You: ${s.memberName}`}
               </Text>
-            </View>
-            <View
-              accessibilityRole="tablist"
-              accessibilityLabel="Tonight sections"
-              className="flex-row rounded-xl bg-background p-1"
-            >
-              {(
-                [
-                  { key: "plan", label: "Plan" },
-                  { key: "people", label: "People" },
-                  { key: "ratings", label: "Ratings" },
-                ] as const
-              ).map(({ key, label }) => (
-                <Pressable
-                  key={key}
-                  accessibilityRole="tab"
-                  accessibilityLabel={
-                    label +
-                    (key === "ratings" && voting.length
-                      ? ", your rating needed"
-                      : "")
-                  }
-                  accessibilityState={{ selected: currentPanel === key }}
-                  aria-selected={currentPanel === key}
-                  onPress={() => setPanel(key)}
-                  className={
-                    "min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-lg " +
-                    (currentPanel === key ? "bg-secondary" : "")
-                  }
-                >
-                  <Text
+            )}
+            <InviteButton />
+          </View>
+          {s.shared && (
+            <>
+              <View
+                accessibilityRole="tablist"
+                accessibilityLabel="Tonight sections"
+                className="flex-row rounded-xl bg-background p-1"
+              >
+                {(
+                  [
+                    { key: "plan", label: "Plan" },
+                    { key: "people", label: "People" },
+                    { key: "ratings", label: "Ratings" },
+                  ] as const
+                ).map(({ key, label }) => (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="tab"
+                    accessibilityLabel={
+                      label +
+                      (key === "ratings" && voting.length
+                        ? ", your rating needed"
+                        : "")
+                    }
+                    accessibilityState={{ selected: currentPanel === key }}
+                    aria-selected={currentPanel === key}
+                    onPress={() => setPanel(key)}
                     className={
-                      "text-sm " +
-                      (currentPanel === key
-                        ? "font-semibold text-primary"
-                        : "text-muted-foreground")
+                      "min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-lg " +
+                      (currentPanel === key ? "bg-secondary" : "")
                     }
                   >
-                    {label}
+                    <Text
+                      className={
+                        "text-sm " +
+                        (currentPanel === key
+                          ? "font-semibold text-primary"
+                          : "text-muted-foreground")
+                      }
+                    >
+                      {label}
+                    </Text>
+                    {key === "ratings" && voting.length > 0 && (
+                      <View className="h-2 w-2 rounded-full bg-primary" />
+                    )}
+                  </Pressable>
+                ))}
+              </View>
+              {(s.sharedStatus === "offline" || !!s.sharedError) && (
+                <View className="mt-2 gap-1">
+                  <Text accessibilityRole="alert" className="text-xs text-destructive">
+                    {s.sharedError || (s.pendingChanges ? "Offline · edits saved on this device" : "Offline · showing last saved group update")}
                   </Text>
-                  {key === "ratings" && voting.length > 0 && (
-                    <View className="h-2 w-2 rounded-full bg-primary" />
-                  )}
-                </Pressable>
-              ))}
-            </View>
-            {s.sharedStatus === "offline" && (
-              <Text
-                accessibilityRole="alert"
-                className="mt-2 text-xs text-destructive"
-              >
-                Offline ·{" "}
-                {s.pendingChanges
-                  ? "edits saved on this device"
-                  : "showing last saved group update"}
-              </Text>
-            )}
-          </View>
+                  <Button variant="outline" size="sm" className="self-start" disabled={retrying}
+                    onPress={() => { setRetrying(true); void s.syncShared().finally(() => setRetrying(false)); }}>
+                    <Text>{retrying ? "Connecting…" : "Retry connection"}</Text>
+                  </Button>
+                </View>
+              )}
+            </>
+          )}
         </View>
-      )}
+      </View>
       <ScrollView
         key={currentPanel}
         keyboardShouldPersistTaps="handled"
@@ -179,7 +187,7 @@ export default function Tonight({
                 <Text className="font-semibold">No beers planned</Text>
                 <Button className="self-start" onPress={onExplore}>
                   <Plus size={18} color="white" />
-                  <Text>Add a beer</Text>
+                  <Text>{s.readonly ? "Explore bars" : "Add a beer"}</Text>
                 </Button>
               </View>
             )}
@@ -211,11 +219,15 @@ export default function Tonight({
                         variant="ghost"
                         size="sm"
                         className="self-start"
-                        onPress={s.clearDone}
+                        onPress={() => {
+                          if (confirmClear) { s.clearDone(); setConfirmClear(false); }
+                          else setConfirmClear(true);
+                        }}
                       >
-                        <Text>Clear finished beers</Text>
+                        <Text>{confirmClear ? `Remove ${completed.length} finished beers? Tap to confirm` : "Clear finished beers"}</Text>
                       </Button>
                     )}
+                    {confirmClear && <Button variant="ghost" size="sm" onPress={() => setConfirmClear(false)}><Text>Keep finished beers</Text></Button>}
                   </>
                 )}
               </View>
@@ -228,7 +240,7 @@ export default function Tonight({
                 onPress={onExplore}
               >
                 <Plus size={17} color="#6A0DAD" />
-                <Text>Add a beer</Text>
+                <Text>{s.readonly ? "Explore bars" : "Add a beer"}</Text>
               </Button>
             )}
             {!s.shared && (
@@ -257,6 +269,7 @@ export default function Tonight({
 function BeerRow({ beer: p }: { beer: PlannedBeer }) {
   const s = useStore();
   const [editing, setEditing] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const index = s.plan.findIndex((b) => b.id === p.id);
   const peers = s.plan.filter((b) => b.done === p.done);
   const peerIndex = peers.findIndex((b) => b.id === p.id);
@@ -274,7 +287,7 @@ function BeerRow({ beer: p }: { beer: PlannedBeer }) {
           accessibilityState={{ checked: p.done, disabled: s.readonly }}
           disabled={s.readonly}
           onPress={() => s.toggle(p.id)}
-          className="h-11 w-8 items-center justify-center"
+          className="h-11 w-11 items-center justify-center"
         >
           <View
             className={
@@ -339,6 +352,13 @@ function BeerRow({ beer: p }: { beer: PlannedBeer }) {
             onChangeText={(t) => s.note(p.id, t)}
             className="text-sm"
           />
+          {confirmRemove && <View className="gap-2 rounded-xl bg-secondary p-3">
+            <Text className="text-sm">Remove {p.beer} from the plan?</Text>
+            <View className="flex-row gap-2">
+              <Button variant="destructive" size="sm" onPress={() => s.remove(p.id)}><Text>Remove beer</Text></Button>
+              <Button variant="outline" size="sm" onPress={() => setConfirmRemove(false)}><Text>Keep beer</Text></Button>
+            </View>
+          </View>}
           <View className="flex-row items-center gap-1">
             <Button
               variant="ghost"
@@ -362,7 +382,7 @@ function BeerRow({ beer: p }: { beer: PlannedBeer }) {
               variant="ghost"
               size="icon"
               accessibilityLabel={"Remove " + p.beer + " from tonight"}
-              onPress={() => s.remove(p.id)}
+              onPress={() => setConfirmRemove(true)}
             >
               <Trash2 size={18} color="#A34431" />
             </Button>
@@ -370,7 +390,7 @@ function BeerRow({ beer: p }: { beer: PlannedBeer }) {
               variant="ghost"
               size="sm"
               className="ml-auto"
-              onPress={() => setEditing(false)}
+              onPress={() => { setEditing(false); setConfirmRemove(false); }}
             >
               <Text>Done</Text>
             </Button>

@@ -4,6 +4,15 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { publicPages, serviceWorkerSource } from '../scripts/web-public';
 
+test('browser startup shows the app launch screen while static content stays in noscript', () => {
+  const pages = publicPages(readFileSync('public/index.html', 'utf8'), { fetchedAt:'2026-10-16', source:'test', venues:[] });
+  for (const html of pages.values()) {
+    assert.match(html, /class="app-launch" role="status" aria-label="Loading Gaute"/);
+    assert.match(html, /<noscript id="app-basic-content"><main[\s\S]*?<\/main><\/noscript>/);
+    assert.ok(!html.includes('#FFF5D6'));
+  }
+});
+
 test('public venue HTML escapes catalogue content and separates private plans', () => {
   const pages = publicPages(readFileSync('public/index.html', 'utf8'), {
     fetchedAt: '2026-10-16', source: 'test', venues: [{

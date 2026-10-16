@@ -50,7 +50,7 @@ function validatePlan(value:unknown){
 }
 export class CloudQueue{
  db:D1Database;
- constructor(db:D1Database){this.db=db;}
+ constructor(db:D1Database,private findVenue?:(id:string)=>{id:string;name:string}|undefined){this.db=db;}
  async create(name?:unknown){const creatorName=cleanName(name,'Host');const token=randomToken(),adminToken=randomToken(),memberToken=randomToken(),id=await digest(token),memberId=crypto.randomUUID(),now=new Date().toISOString(),metadata:Metadata={members:[{id:memberId,name:creatorName,tokenHash:await digest(memberToken)}],adminMemberId:memberId,rounds:[],routes:[]};await this.db.prepare('INSERT INTO shared_queues(id,revision,mutation_id,admin_hash,metadata,created_at,updated_at) VALUES(?,0,?,?,?,?,?)').bind(id,crypto.randomUUID(),await digest(adminToken),JSON.stringify(metadata),now,now).run();const state:InternalState={row:{id,revision:0,mutation_id:'',admin_hash:'',metadata:JSON.stringify(metadata)},metadata,items:[]};return {token,adminToken,memberToken,memberId,adminMemberId:memberId,snapshot:project(state,await digest(memberToken))};}
  private async load(id:string){const results=await this.db.batch([this.db.prepare('SELECT * FROM shared_queues WHERE id=?').bind(id),this.db.prepare('SELECT value FROM shared_items WHERE queue_id=?').bind(id)]);const row=results[0].results[0] as unknown as QueueRow|undefined;if(!row)throw new QueueError(404,'Queue not found');return {row,metadata:JSON.parse(row.metadata) as Metadata,items:(results[1].results as {value:unknown}[]).map(r=>JSON.parse(String(r.value)) as SharedItem)};}
  async resolveId(token:string){const view=VIEW_TOKEN.exec(token);if(view)return view[1];if(!EDIT_TOKEN.test(token))throw new QueueError(401,'Invite required');return digest(token);}
@@ -82,9 +82,10 @@ export class CloudQueue{
     else{delete state.metadata.currentVenueId;delete state.metadata.currentVenueName;}
     return;
    }
-   if(!text(venueId,120)||!venueId)throw new QueueError(400,'Choose a bar in this queue');
-   const item=state.items.find(x=>!x.deleted&&x.venueId===venueId);
-   if(!item)throw new QueueError(400,'Choose a bar in this queue');
+   if(!text(venueId,120)||!venueId)throw new QueueError(400,'Choose a known venue');
+   const known=this.findVenue?.(venueId);
+   const item=known?{venueId:known.id,venue:known.name}:state.items.find(x=>!x.deleted&&x.venueId===venueId);
+   if(!item)throw new QueueError(400,'Choose a venue from the directory or plan');
    if(personal){member.checkedInVenueId=item.venueId;member.checkedInVenueName=item.venue;member.checkedInAt=new Date().toISOString();}
    else{state.metadata.currentVenueId=item.venueId;state.metadata.currentVenueName=item.venue;}
   });

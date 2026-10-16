@@ -28,7 +28,6 @@ import {
   Info,
   Route,
   SlidersHorizontal,
-  BookOpen,
   X,
   Ellipsis,
 } from "lucide-react-native";
@@ -38,19 +37,18 @@ import { Input } from "@/components/ui/input";
 import BeerMap from "@/components/beer-map";
 import { VenueCard } from "@/components/venue-card";
 import { useStore } from "@/lib/store";
-import { cheapest, perHalf, distanceKm, type Venue } from "@/lib/domain";
+import { cheapest, money, perHalf, type Offer, type Venue } from "@/lib/domain";
+import { searchVenues, type VenueResult } from "@/lib/venue-search";
 import { needsSyncNotice } from "@/lib/copy";
 type Tab = "map" | "list" | "tonight";
 export default function Home() {
-  const { catalogue, plan, ready, refreshing, refresh, message } = useStore();
+  const { catalogue, plan, ready, refreshing, refresh, message, sharedError, readonly } = useStore();
   const params = useLocalSearchParams<{
     venue?: string;
     view?: string;
     section?: string;
   }>();
-  const [nearby, setNearby] = useState(false),
-    [radius, setRadius] = useState(2),
-    [locating, setLocating] = useState(false),
+  const [locating, setLocating] = useState(false),
     [focus, setFocus] = useState<Position>(),
     [mapTarget, setMapTarget] = useState<Venue>();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -64,7 +62,8 @@ export default function Home() {
     [regular, setRegular] = useState(false),
     [exact, setExact] = useState(false),
     [time, setTime] = useState("now"),
-    [max, setMax] = useState(150),
+    [max, setMax] = useState(999),
+    [sort, setSort] = useState<"price" | "nearby">("price"),
     [selected, setSelected] = useState<string>(),
     [position, setPosition] = useState<{
       latitude: number;
@@ -95,49 +94,11 @@ export default function Home() {
       .value.replace("GMT", "");
     return new Date(oslo + "T" + time + ":00:00" + offset);
   }, [clock, time]);
-  const points = useMemo(
-    () =>
-      catalogue.venues
-        .map((venue) => ({
-          venue,
-          offer: cheapest(venue, date, regular, exact),
-        }))
-        .filter(
-          (
-            p,
-          ): p is {
-            venue: typeof p.venue;
-            offer: NonNullable<typeof p.offer>;
-          } => !!p.offer,
-        )
-        .filter(
-          (p) =>
-            perHalf(p.offer) <= max &&
-            [p.venue.name, p.venue.address, p.offer.beer]
-              .join(" ")
-              .toLowerCase()
-              .includes(query.toLowerCase()),
-        )
-        .map((p) => ({
-          ...p,
-          distance:
-            position && p.venue.latitude != null && p.venue.longitude != null
-              ? distanceKm(position, {
-                  latitude: p.venue.latitude,
-                  longitude: p.venue.longitude,
-                })
-              : undefined,
-        }))
-        .filter(
-          (p) => !nearby || (p.distance !== undefined && p.distance <= radius),
-        )
-        .sort(
-          (a, b) =>
-            perHalf(a.offer) - perHalf(b.offer) ||
-            (a.distance ?? 0) - (b.distance ?? 0),
-        ),
-    [catalogue, date, regular, exact, max, query, position, nearby, radius],
+  const results = useMemo(
+    () => searchVenues(catalogue.venues, { query, date, regular, exact, max, position, sort }),
+    [catalogue, date, regular, exact, max, query, position, sort],
   );
+  const points = useMemo(() => results.filter((p): p is VenueResult & { offer: Offer } => !!p.offer), [results]);
   const unpricedTarget =
     mapTarget && !query.trim() && !cheapest(mapTarget, date, regular, exact)
       ? mapTarget
@@ -169,27 +130,27 @@ export default function Home() {
         setMax(999);
         setRegular(false);
         setExact(false);
-        setNearby(false);
         setTime("now");
         if (venue?.latitude != null && venue.longitude != null)
           setFocus({ latitude: venue.latitude, longitude: venue.longitude });
       }
-      router.setParams({
+      if (params.venue || params.section) router.setParams({
         venue: undefined,
-        view: undefined,
         section: undefined,
+        view: params.venue ? "map" : params.view,
       });
     }, 0);
     return () => clearTimeout(timer);
   }, [params.venue, params.view, params.section, catalogue]);
-  async function locate(enableNearby = false) {
+  async function locate() {
     setLocating(true);
     setLocationMessage("");
     try {
       const p = await getPosition();
       setPosition(p);
-      setFocus(p);
-      if (enableNearby) setNearby(true);
+      setSort("nearby");
+      setFocus({ latitude: p.latitude, longitude: p.longitude });
+      dismissSelection();
     } catch (error) {
       setLocationMessage(
         error instanceof Error
@@ -215,12 +176,15 @@ export default function Home() {
         />
       </SafeAreaView>
     );
+  function selectTab(next: Tab) {
+    setTab(next);
+    router.setParams({ view: next });
+  }
   const filterCount =
     Number(regular) +
     Number(exact) +
     Number(time !== "now") +
-    Number(max !== 150) +
-    Number(nearby);
+    Number(max !== 999);
   function dismissSelection() {
     setSelected(undefined);
     setMapTarget(undefined);
@@ -231,8 +195,7 @@ export default function Home() {
     setRegular(false);
     setExact(false);
     setTime("now");
-    setMax(150);
-    setNearby(false);
+    setMax(999);
     dismissSelection();
   }
   const noMatches = (
@@ -241,9 +204,14 @@ export default function Home() {
       description="Try another search or loosen your filters to see more places."
       className="px-5 py-5"
     >
-      <Button variant="outline" onPress={resetFilters}>
-        <Text>Reset search & filters</Text>
-      </Button>
+      <View className="gap-2">
+        <Button variant="outline" onPress={resetFilters}>
+          <Text>Reset search & filters</Text>
+        </Button>
+        <Button variant="ghost" onPress={() => router.push({ pathname: "/directory", params: { q: query } })}>
+          <Text>Browse all venues</Text>
+        </Button>
+      </View>
     </EmptyState>
   );
   return (
@@ -274,7 +242,10 @@ export default function Home() {
                     setQuery(value);
                     dismissSelection();
                   }}
+                  autoCorrect={false}
+                  autoCapitalize="none"
                   returnKeyType="search"
+                  onSubmitEditing={() => selectTab("list")}
                   className="h-11 min-w-0 flex-1 border-0 bg-transparent px-2 py-2 shadow-none"
                 />
                 {!!query && (
@@ -336,15 +307,11 @@ export default function Home() {
                 <Route size={19} color="#6A0DAD" />
                 <Text>Plan a bar route</Text>
               </Button>
-              <Button
-                variant="ghost"
-                className="justify-start"
-                onPress={() => {
-                  setMenuOpen(false);
-                  router.push("/directory");
-                }}
-              >
-                <BookOpen size={19} color="#6A0DAD" />
+              <Button variant="ghost" className="justify-start" onPress={() => {
+                setMenuOpen(false);
+                router.push({ pathname: "/directory", params: { q: query } });
+              }}>
+                <List size={19} color="#6A0DAD" />
                 <Text>All venues</Text>
               </Button>
               <Button
@@ -378,6 +345,19 @@ export default function Home() {
               </Button>
             </View>
           )}
+          {tab !== "tonight" && (
+            <View className="mt-1 flex-row items-center justify-between px-2">
+              <Text accessibilityLiveRegion="polite" className="min-w-0 flex-1 text-xs text-muted-foreground">
+                Oslo · {results.length} {query.trim() ? "matches" : "beer prices"} · kr / 0.5 L
+              </Text>
+              <Button variant="ghost" size="sm" onPress={() => router.push("/route")}>
+                <Route size={15} color="#6A0DAD" />
+                <Text>Plan a route</Text>
+              </Button>
+            </View>
+          )}
+          {tab !== "tonight" && readonly && <Button variant="ghost" size="sm" onPress={() => { router.setParams({view:"tonight",section:"people"}); }}><Text>Viewing a shared plan · Switch to your plan in People</Text></Button>}
+          {tab !== "tonight" && !!sharedError && <Text accessibilityRole="alert" className="px-2 text-xs text-destructive">{sharedError}</Text>}
           {needsSyncNotice(message) && (
             <Text
               accessibilityLiveRegion="polite"
@@ -401,49 +381,6 @@ export default function Home() {
                 keyboardShouldPersistTaps="handled"
               >
                 <View className="w-full max-w-6xl self-center gap-4 border-b border-border px-4 py-3">
-                  <Button
-                    variant={nearby ? "secondary" : "outline"}
-                    size="sm"
-                    disabled={locating}
-                    accessibilityState={{ selected: nearby }}
-                    onPress={() => {
-                      if (nearby) setNearby(false);
-                      else void locate(true);
-                    }}
-                  >
-                    <LocateFixed size={16} color="#6A0DAD" />
-                    <Text>
-                      {locating
-                        ? "Locating…"
-                        : nearby
-                          ? `Within ${radius} km`
-                          : "Near me"}
-                    </Text>
-                  </Button>
-                  {nearby && (
-                    <ToggleGroup
-                      type="single"
-                      value={String(radius)}
-                      accessibilityLabel="Nearby radius"
-                      onValueChange={(v) => {
-                        if (v) setRadius(Number(v));
-                      }}
-                      variant="outline"
-                      className="w-full"
-                    >
-                      {[0.5, 1, 2, 5].map((km, i) => (
-                        <ToggleGroupItem
-                          key={km}
-                          value={String(km)}
-                          isFirst={i === 0}
-                          isLast={i === 3}
-                          className="min-h-11 flex-1"
-                        >
-                          <Text>{km} km</Text>
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                  )}
                   <View>
                     <Text className="mb-2 text-sm font-semibold">
                       Offer time · Oslo
@@ -569,6 +506,25 @@ export default function Home() {
                 selected={active?.venue.id}
                 onDismiss={dismissSelection}
               />
+              {!!query.trim() && results.length > 0 && !active && !unpricedTarget && (
+                <View className="absolute left-3 right-16 top-3 max-w-sm rounded-xl border border-border bg-card p-2 shadow-sm">
+                  {results.slice(0, 3).map((result) => (
+                    <Pressable key={result.venue.id} accessibilityRole="button"
+                      accessibilityLabel={"Show " + result.venue.name}
+                      className="min-h-11 justify-center border-b border-border px-2 py-2"
+                      onPress={() => {
+                        if (result.offer && result.venue.latitude != null && result.venue.longitude != null) {
+                          setSelected(result.venue.id);
+                          setFocus({latitude:result.venue.latitude,longitude:result.venue.longitude});
+                        } else router.push({pathname:"/venue/[id]",params:{id:result.venue.id,offer:result.offer?.id}});
+                      }}>
+                      <Text numberOfLines={1} className="text-sm font-semibold">{result.venue.name}</Text>
+                      <Text numberOfLines={1} className="text-xs text-muted-foreground">{result.offer ? `${result.offer.beer} · ${money(perHalf(result.offer))} kr / 0.5 L` : "No matching price · View venue"}</Text>
+                    </Pressable>
+                  ))}
+                  <Button variant="ghost" size="sm" onPress={() => selectTab("list")}><Text>See all {results.length} results</Text></Button>
+                </View>
+              )}
               <View className="absolute right-4 top-3">
                 <Button
                   variant="outline"
@@ -578,10 +534,17 @@ export default function Home() {
                   disabled={locating}
                   onPress={() => void locate()}
                 >
-                  <LocateFixed size={21} color="#6A0DAD" />
+                  {locating ? (
+                    <ActivityIndicator
+                      color="#6A0DAD"
+                      accessibilityLabel="Finding your position"
+                    />
+                  ) : (
+                    <LocateFixed size={21} color="#6A0DAD" />
+                  )}
                 </Button>
               </View>
-              {(unpricedTarget || active || points.length === 0) && (
+              {(unpricedTarget || active || results.length === 0) && (
                 <ScrollView
                   className="absolute bottom-6 left-3 right-3 max-w-sm"
                   style={{ maxHeight: "75%" }}
@@ -637,7 +600,7 @@ export default function Home() {
           ) : (
             <FlatList
               className="flex-1"
-              data={points}
+              data={results}
               keyExtractor={(p) => p.venue.id}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
@@ -650,19 +613,29 @@ export default function Home() {
                 />
               }
               ListHeaderComponent={
-                <View className="mb-1 flex-row items-center justify-between">
-                  <Text className="text-xl font-semibold">Beer prices</Text>
-                  <Text className="text-xs text-muted-foreground">
-                    Lowest per 0.5 L first
-                  </Text>
+                <View className="gap-3">
+                  <Text className="text-xl font-semibold">{query.trim() ? "Search results" : "Beer prices"}</Text>
+                  <View className="flex-row gap-2">
+                    <Button variant={sort === "price" ? "secondary" : "outline"} size="sm"
+                      accessibilityState={{selected:sort === "price"}} onPress={() => setSort("price")}><Text>Cheapest</Text></Button>
+                    <Button variant={sort === "nearby" ? "secondary" : "outline"} size="sm" disabled={locating}
+                      accessibilityState={{selected:sort === "nearby"}} onPress={() => position ? setSort("nearby") : void locate()}>
+                      <LocateFixed size={16} color="#6A0DAD" /><Text>{locating ? "Locating…" : "Near me"}</Text>
+                    </Button>
+                  </View>
                 </View>
               }
-              renderItem={({ item: p }) => (
-                <VenueCard
-                  venue={p.venue}
-                  offer={p.offer}
-                  distance={p.distance}
-                />
+              renderItem={({ item: p }) => p.offer ? (
+                <VenueCard venue={p.venue} offer={p.offer} distance={p.distance} />
+              ) : (
+                <Card className="gap-0 p-4">
+                  <Pressable accessibilityRole="button" accessibilityLabel={"Details for " + p.venue.name}
+                    className="min-h-11 gap-1" onPress={() => router.push({pathname:"/venue/[id]",params:{id:p.venue.id}})}>
+                    <Text className="text-lg font-semibold">{p.venue.name}</Text>
+                    <Text className="text-sm text-muted-foreground">{p.venue.address}</Text>
+                    <Text className="text-xs text-muted-foreground">{p.venue.offers.length ? "No price matches these filters · View venue" : "No price yet · View venue"}</Text>
+                  </Pressable>
+                </Card>
               )}
               ListEmptyComponent={noMatches}
               initialNumToRender={8}
@@ -675,7 +648,7 @@ export default function Home() {
         <Tonight
           key={tonightRequest.key}
           initialPanel={tonightRequest.panel}
-          onExplore={() => setTab("map")}
+          onExplore={() => selectTab("map")}
         />
       )}
       <View className="border-t border-border bg-card">
@@ -699,7 +672,7 @@ export default function Home() {
                 label + (key === "tonight" ? " " + plan.length + " beers" : "")
               }
               onPress={() => {
-                setTab(key);
+                selectTab(key);
                 setFiltersOpen(false);
                 setMenuOpen(false);
               }}

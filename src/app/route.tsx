@@ -78,7 +78,7 @@ export default function RoutePlannerScreen() {
 }
 function RoutePlanner({ initialSaved }: { initialSaved?: SavedGroupRoute }) {
   const usage = useLocalUsage();
-  const { catalogue, add, shared, shareUrl, saveRoute, readonly } = useStore();
+  const { catalogue, add, shared, shareUrl, saveRoute, readonly, remainingSlots, sharedError } = useStore();
   const initialPlan = initialSaved?.plan;
   const [start, setStart] = useState<RoutePlace>(
       initialPlan?.start || OSLO_PLACES[0],
@@ -403,6 +403,7 @@ function RoutePlanner({ initialSaved }: { initialSaved?: SavedGroupRoute }) {
             </Label>
           </View>
         </Card>
+        {!!sharedError && <Text accessibilityRole="alert" className="mt-4 text-sm text-destructive">{sharedError}</Text>}
         {error ? (
           <Text
             accessibilityRole="alert"
@@ -554,8 +555,11 @@ function RoutePlanner({ initialSaved }: { initialSaved?: SavedGroupRoute }) {
                 className="mt-3"
                 disabled={added}
                 onPress={() => {
-                  plan.stops.forEach((s) => add(s.venue, s.offer));
-                  setAdded(true);
+                  if (plan.stops.length > remainingSlots) {
+                    setError(`This group has room for ${remainingSlots} more beers. Start a new group to add this route.`);
+                    return;
+                  }
+                  setAdded(plan.stops.every((s) => add(s.venue, s.offer)));
                 }}
               >
                 {added ? (

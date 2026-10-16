@@ -21,7 +21,7 @@ export function hostedConfig(env:Record<string,string|undefined>=process.env):Ho
 }
 export function createHostedApp(config:HostedConfig=hostedConfig()){
  mkdirSync(config.dataDir,{recursive:true,mode:0o700});
- const db=new SQLiteD1(path.join(config.dataDir,'queues.sqlite')),queue=new CloudQueue(db);
+ const db=new SQLiteD1(path.join(config.dataDir,'queues.sqlite')),queue=new CloudQueue(db,id=>loadCatalogue().data.venues.find(v=>v.id===id));
  let catalogue:{stamp:string;text:string;data:Catalogue}|undefined;
  function loadCatalogue(){
   const stat=statSync(config.catalogueFile),stamp=stat.mtimeMs+':'+stat.size;

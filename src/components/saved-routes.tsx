@@ -17,6 +17,7 @@ import RouteShareButton from "./route-share-button";
 export default function SavedRoutes() {
   const { sharedRoutes, shareUrl, removeRoute, readonly } = useStore();
   const [expanded, setExpanded] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState("");
   const [busy, setBusy] = useState(""),
     [error, setError] = useState("");
   if (!sharedRoutes.length) return null;
@@ -104,13 +105,20 @@ export default function SavedRoutes() {
                       size="sm"
                       accessibilityLabel={"Delete saved route " + route.name}
                       disabled={busy === route.id}
-                      onPress={() => void remove(route.id)}
+                      onPress={() => setConfirmDelete(route.id)}
                     >
                       <Trash2 size={14} color="#A34431" />
                       <Text>{busy === route.id ? "Deleting…" : "Delete"}</Text>
                     </Button>
                   )}
                 </View>
+                {confirmDelete === route.id && <View className="mt-3 gap-2">
+                  <Text className="text-sm">Delete this route for everyone in the group?</Text>
+                  <View className="flex-row gap-2">
+                    <Button size="sm" variant="destructive" disabled={!!busy} onPress={() => void remove(route.id)}><Text>Delete route</Text></Button>
+                    <Button size="sm" variant="outline" onPress={() => setConfirmDelete("")}><Text>Keep route</Text></Button>
+                  </View>
+                </View>}
               </Card>
             );
           })}

@@ -255,3 +255,13 @@ test('cutover retains only Gaute saved groups across reloads and never imports o
 test('retired session without personal backup becomes an empty personal queue',async()=>{
  const old=session();old.baseUrl='https://retired.example';const h=harness(old);assert.deepEqual(await h.sync.hydrate(),[]);assert.equal(h.sync.session,null);assert.equal(h.requests.length,0);
 });
+
+test('capacity counts tombstones and rejected additions report failure without optimistic success', async () => {
+ const initial=session();initial.snapshot.items=Array.from({length:300},(_,i)=>({...beer,id:'beer-'+i,rank:i,deleted:i<10}));
+ const h=harness(initial);await h.sync.hydrate();
+ assert.equal(h.sync.remainingSlots,0);
+ assert.equal(h.sync.add({...beer,id:'extra'}),false);
+ assert.equal(h.sync.pending,0);
+ assert.match(h.sync.error,/Queue limit/);
+ h.sync.setActive(false);
+});

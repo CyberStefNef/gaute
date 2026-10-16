@@ -44,7 +44,7 @@
       html,
       body {
         height: 100%;
-        background: #FFF5D6;
+        background: #FAF8FC;
         color: #2D1740;
       }
       /* These styles disable body scrolling if you are using <ScrollView> */
@@ -57,14 +57,29 @@
         height: 100%;
         flex: 1;
       }
+      .app-launch {
+        width: 100%; height: 100%; min-height: 160px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: #FAF8FC;
+      }
+      .app-launch img { width: 80px; height: 80px; border-radius: 20px; }
+      .app-launch-spinner {
+        box-sizing: border-box; width: 20px; height: 20px; margin-top: 20px;
+        border: 2px solid #6A0DAD33; border-top-color: #6A0DAD; border-radius: 50%;
+        animation: app-launch-spin .75s linear infinite;
+      }
+      .app-launch-help { display: none; max-width: 320px; padding: 24px; text-align: center; font: 14px/1.5 system-ui; }
+      .app-launch.is-slow .app-launch-help { display: block; }
+      .app-launch-help button { min-height: 44px; margin: 4px; padding: 8px 16px; border: 1px solid #D9CCDF; border-radius: 10px; background: white; color: #6A0DAD; font: inherit; cursor: pointer; }
+      .app-launch.is-slow .app-launch-spinner { display: none; }
+      @keyframes app-launch-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .app-launch-spinner { animation: none; } }
     </style>
+    <link rel="preload" as="image" href="/brand/icon-192.png" />
+    <noscript><style>.app-launch { display: none; } #root { overflow: auto; }</style></noscript>
   </head>
 
   <body>
-    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript>
-      Gaute is an Oslo beer map and evening planner. Enable JavaScript to explore beer prices, nearby bars, and shared routes.
-    </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
   </body>

@@ -58,3 +58,21 @@ test('view SSE follows current-bar changes and remains valid after repeated shar
   const revision=(await queue.get(c.token)).revision;assert.equal((await queue.viewShare(c.token,auth)).viewToken,viewToken);assert.equal((await queue.get(c.token)).revision,revision);await queue.presence(c.token,{venueId:'bar'},auth);t.mock.timers.tick(1000);await flush();assert.equal(snapshot((await reader.read()).value!).metadata.currentVenueName,'Bar');
  }finally{await reader?.cancel().catch(()=>{});t.mock.timers.reset();sqlite.close();}
 });
+
+test('empty groups can meet and check in at a catalogue venue without adding a beer', async () => {
+ const {sqlite,db}=database();
+ const queue=new CloudQueue(db,id=>id==='catalogue-only'?{id,name:'Canonical venue name'}:undefined);
+ try {
+  const c=await queue.create('Host'),auth={memberToken:c.memberToken};
+  const meeting=await queue.presence(c.token,{venueId:'catalogue-only',venueName:'Forged name'},auth);
+  assert.equal(meeting.items.length,0);
+  assert.equal(meeting.metadata.currentVenueName,'Canonical venue name');
+  const checkIn=await queue.presence(c.token,{venueId:'catalogue-only',scope:'member'},auth);
+  assert.equal(checkIn.metadata.members[0].checkedInVenueName,'Canonical venue name');
+  assert.equal(checkIn.items.length,0);
+  await assert.rejects(()=>queue.presence(c.token,{venueId:'unknown'},auth),{status:400});
+  await assert.rejects(()=>queue.presence(c.token,{venueId:'catalogue-only'}),{status:403});
+  const viewer=await queue.viewShare(c.token,auth);
+  await assert.rejects(()=>queue.presence(viewer.viewToken,{venueId:'catalogue-only'},auth),{status:403});
+ } finally {sqlite.close();}
+});
