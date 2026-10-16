@@ -12,7 +12,7 @@ The information screen opens a searchable venue directory including unpriced dis
 
 Expand “Plan with friends” in Tonight, then share the current queue. “Invite” opens Android’s share sheet. Friends can open the HTTPS invite in a browser, search/add beers and edit the same ordered queue without installing the app or creating accounts. The installed app can also paste an invite to join. Each installation keeps a local identity and offline operation outbox in SQLite; updates merge per item/field, retry automatically and avoid replacing another person’s entire queue. Leave the shared queue to restore the backed-up personal queue.
 
-The public invite service is hosted at https://gautesbeercorner.stef-mue02.chatgpt.site using the connected Sites service and Cloudflare D1 (SQLite). Shared queues work independently of this laptop. Friends need neither Tailscale nor a separate service account. No additional paid infrastructure or external billing plan was enabled. The private catalogue and signed-update service on 8443 still runs on the laptop.
+The public invite service is hosted at https://gautesbeercorner.stef-mue02.chatgpt.site using the connected Sites service and Cloudflare D1 (SQLite). Shared queues work independently of this laptop. Friends need neither Tailscale nor a separate service account. No additional paid infrastructure or external billing plan was enabled. The private research, evidence and signed-update service on 8443 still runs on the laptop. Android prices refresh from the public service and work without Tailscale.
 
 Group members choose a name and rate the current queued bar from 1–5 privately. Other members, including the creator, cannot read an individual score before reveal. The last eligible vote automatically reveals the round; the creator can end voting and reveal submitted ratings early. Each round uses the membership present when it starts. Member/admin credentials stay on each device and are excluded from shared invite and route links.
 
@@ -61,11 +61,11 @@ npm run data:snapshot
 
 `data:sync` fetches the Oslo guide list and venue details with two paced workers, then runs the narrowly supported menu checks in `server/menus.ts`. A failed venue fetch keeps its prior saved data. Most visual menu audits are local evidence imports rather than general automatic menu scraping. After reviewing or changing evidence, re-run the evidence importer; do not turn a discovered venue, delivery price or unknown serving size into a verified draught price.
 
-The service checks sources every six hours and when started with an old or missing completed-sync timestamp. The app fetches the saved server catalogue at startup, on returning to the foreground, every five minutes while active, and on manual refresh. Refreshing the app downloads the server’s current snapshot; it does not trigger a new visual audit.
+The private research service checks supported sources every six hours and when started with an old or missing completed-sync timestamp. Publish the hosted package after importing or refreshing data to update its bundled public catalogue. The app downloads that published catalogue at startup, on returning to the foreground, every five minutes while active, and on manual refresh. Refresh does not trigger a new visual audit. The public complete-catalogue endpoint retains serving and timed-offer alternatives; the app still displays one selected price per venue.
 
 ## Private service and signed app updates
 
-The configured endpoint is `https://stef-laptop.tail2c84a9.ts.net:8443`. The service binds to loopback port 4783 and Tailscale Serve exposes it privately over HTTPS. The phone must have access to the same tailnet. Tailscale has its own device/account setup; the beer app has no login screen.
+The configured endpoint is `https://stef-laptop.tail2c84a9.ts.net:8443`. The service binds to loopback port 4783 and Tailscale Serve exposes it privately over HTTPS. The phone needs access to the same tailnet for signed JavaScript updates and archived evidence. Public prices and shared queues do not need the tailnet. Tailscale has its own device/account setup; the beer app has no login screen.
 
 ```bash
 bash scripts/start-service.sh
@@ -74,7 +74,7 @@ journalctl --user -u gautesbeercorner.service -n 80
 curl --fail http://127.0.0.1:4783/health
 ```
 
-`start-service.sh` installs/enables a user systemd service and configures Tailscale Serve on HTTPS port 8443. The laptop and user service must remain running and reachable for new prices, evidence downloads and OTA updates. Previously saved prices and the checklist still work when it is offline.
+`start-service.sh` installs/enables a user systemd service and configures Tailscale Serve on HTTPS port 8443. The laptop and user service must remain running and reachable for research refreshes, archived evidence downloads and OTA updates. Public price downloads and group planning use the hosted service. Previously saved prices and the checklist still work when it is offline.
 
 ```bash
 npm run update:publish
