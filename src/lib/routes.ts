@@ -5,7 +5,7 @@ export type LngLat=[number,number];
 export type WalkingRoute={coordinates:LngLat[];distance:number;duration:number};
 export type RouteStop={venue:Venue;offer:Offer};
 export type WalkingMatrix={durations:(number|null)[][];distances:(number|null)[][]};
-export type RoutePlan={start:RoutePlace;end:RoutePlace;stops:RouteStop[];walk:WalkingRoute;direct:WalkingRoute;considered:number;requestedStops:number;maxExtraSeconds:number};
+export type RoutePlan={start:RoutePlace;end:RoutePlace;stops:RouteStop[];walk:WalkingRoute;direct:WalkingRoute;considered:number;requestedStops:number;maxExtraSeconds:number;minSpacingMeters?:number;mode?:'spread'|'cheapest'};
 export type WalkingClient={walk:(points:RoutePlace[],signal?:AbortSignal)=>Promise<WalkingRoute>;matrix:(points:RoutePlace[],signal?:AbortSignal)=>Promise<WalkingMatrix>};
 export const ROUTING_ORIGIN='https://routing.openstreetmap.de/routed-foot';
 export const SEARCH_ORIGIN='https://photon.komoot.io';
@@ -28,39 +28,59 @@ export function localPlaces(query:string,venues:Venue[]):RoutePlace[]{
 }
 export function venuePlace(v:Venue):RoutePlace{return{id:'venue-'+v.id,name:v.name,detail:v.address,latitude:v.latitude!,longitude:v.longitude!};}
 // Local tangent-plane projection keeps corridor tests accurate over city-scale walks.
-export function metresFromPath(point:{latitude:number;longitude:number},path:LngLat[]):number{
- if(!path.length)return Infinity;
+function pathProjection(point:{latitude:number;longitude:number},path:LngLat[]):{distance:number;progress:number}{
+ if(!path.length)return{distance:Infinity,progress:0};
  const scaleX=111320*Math.cos(point.latitude*Math.PI/180),scaleY=111320;
- let nearest=Infinity;
+ let nearest=Infinity,along=0,total=0,progress=0;
  for(let i=0;i<path.length;i++){
   const a=path[i],b=path[Math.min(i+1,path.length-1)];
   const ax=(a[0]-point.longitude)*scaleX,ay=(a[1]-point.latitude)*scaleY;
   const bx=(b[0]-point.longitude)*scaleX,by=(b[1]-point.latitude)*scaleY;
-  const dx=bx-ax,dy=by-ay,length=dx*dx+dy*dy;
+  const dx=bx-ax,dy=by-ay,length=dx*dx+dy*dy,segment=Math.sqrt(length);
   const t=length?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/length)):0;
-  nearest=Math.min(nearest,Math.hypot(ax+t*dx,ay+t*dy));
+  const distance=Math.hypot(ax+t*dx,ay+t*dy);
+  if(distance<nearest){nearest=distance;along=total+t*segment;}
+  total+=segment;
  }
- return nearest;
+ progress=total?along/total:0;
+ return{distance:nearest,progress};
 }
-export function corridorStops(venues:Venue[],walk:WalkingRoute,date:Date,extraSeconds:number,exactHalf=false):RouteStop[]{
+export function metresFromPath(point:{latitude:number;longitude:number},path:LngLat[]):number{return pathProjection(point,path).distance;}
+export function corridorStops(venues:Venue[],walk:WalkingRoute,date:Date,extraSeconds:number,exactHalf=false,minSpacingMeters=500):RouteStop[]{
  const width=Math.max(120,extraSeconds*1.4/2+80);
- return venues.flatMap(venue=>{
+ const candidates=venues.flatMap(venue=>{
   if(venue.latitude===null||venue.longitude===null||!withinOslo({latitude:venue.latitude,longitude:venue.longitude}))return[];
-  const offer=cheapest(venue,date,false,exactHalf);
-  return offer&&metresFromPath({latitude:venue.latitude,longitude:venue.longitude},walk.coordinates)<=width?[{venue,offer}]:[];
- }).sort((a,b)=>perHalf(a.offer)-perHalf(b.offer)||a.offer.price-b.offer.price||a.venue.id.localeCompare(b.venue.id)).slice(0,24);
+  const offer=cheapest(venue,date,false,exactHalf),projection=pathProjection({latitude:venue.latitude,longitude:venue.longitude},walk.coordinates);
+  return offer&&projection.distance<=width?[{venue,offer,progress:projection.progress}]:[];
+ }).sort((a,b)=>perHalf(a.offer)-perHalf(b.offer)||a.offer.price-b.offer.price||a.venue.id.localeCompare(b.venue.id));
+ if(minSpacingMeters<=0)return candidates.slice(0,24).map(({venue,offer})=>({venue,offer}));
+ // Reserve cheap choices along the whole walk before filling the matrix limit.
+ // Geometry only diversifies this shortlist; matrix walking distances enforce spacing.
+ const chosen:typeof candidates=[];
+ const take=(candidate:typeof candidates[number])=>{if(!chosen.includes(candidate)&&chosen.length<24)chosen.push(candidate);};
+ const bins=Array.from({length:8},(_,i)=>candidates.filter(c=>Math.min(7,Math.floor(c.progress*8))===i));
+ for(const bin of bins)if(bin.length)take(bin[0]);
+ for(const bin of bins){
+  const second=bin.find(c=>!chosen.includes(c)&&chosen.every(s=>distanceKm(venuePlace(c.venue),venuePlace(s.venue))*1000>=minSpacingMeters/2));
+  if(second)take(second);
+ }
+ for(const c of candidates)if(chosen.every(s=>distanceKm(venuePlace(c.venue),venuePlace(s.venue))*1000>=minSpacingMeters/2))take(c);
+ for(const c of candidates)take(c);
+ return chosen.map(({venue,offer})=>({venue,offer}));
 }
 // Beam search compares price first within a hard walking-time budget. Matrix rows:
 // start, candidates..., end. Keep shortest ordering for identical subsets/endpoints.
-export function chooseStops(candidates:RouteStop[],matrix:WalkingMatrix,wanted:number,maxSeconds:number):number[]{
+export function chooseStops(candidates:RouteStop[],matrix:WalkingMatrix,wanted:number,maxSeconds:number,minSpacingMeters=500):number[]{
  const count=Math.min(5,Math.max(0,Math.floor(wanted))),end=candidates.length+1;
  type State={indices:number[];mask:number;last:number;seconds:number;cost:number};
  let states:State[]=[{indices:[],mask:0,last:0,seconds:0,cost:0}],best:State|undefined;
  const value=(a:number,b:number)=>{const v=matrix.durations[a]?.[b];return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:Infinity;};
+ const spaced=(a:number,b:number)=>{const forward=matrix.distances[a]?.[b],reverse=matrix.distances[b]?.[a];return typeof forward==='number'&&Number.isFinite(forward)&&forward>=minSpacingMeters&&typeof reverse==='number'&&Number.isFinite(reverse)&&reverse>=minSpacingMeters;};
  for(let depth=0;depth<count;depth++){
   const next=new Map<string,State>();
   for(const s of states)for(let i=0;i<candidates.length;i++){
    if(s.mask&(1<<i))continue;
+   if(minSpacingMeters>0&&s.indices.some(j=>!spaced(j+1,i+1)))continue;
    const last=i+1,seconds=s.seconds+value(s.last,last);
    if(seconds+value(last,end)>maxSeconds)continue;
    const state={indices:[...s.indices,i],mask:s.mask|(1<<i),last,seconds,cost:s.cost+perHalf(candidates[i].offer)};
@@ -74,18 +94,19 @@ export function chooseStops(candidates:RouteStop[],matrix:WalkingMatrix,wanted:n
  return best?.indices||[];
 }
 function aborted(signal?:AbortSignal){if(signal?.aborted)throw new Error('Route cancelled.');}
-export async function planBeerRoute(options:{start:RoutePlace;end:RoutePlace;venues:Venue[];stopCount:number;maxExtraMinutes:number;exactHalf?:boolean;date?:Date;signal?:AbortSignal},client:WalkingClient=walkingClient):Promise<RoutePlan>{
+export async function planBeerRoute(options:{start:RoutePlace;end:RoutePlace;venues:Venue[];stopCount:number;maxExtraMinutes:number;exactHalf?:boolean;minSpacingMeters?:number;date?:Date;signal?:AbortSignal},client:WalkingClient=walkingClient):Promise<RoutePlan>{
  const {start,end,signal}=options;
  if(!withinOslo(start)||!withinOslo(end))throw new Error('Choose a start and destination in the Oslo area.');
  if(distanceKm(start,end)<0.03)throw new Error('Choose different start and end places.');
  const requestedStops=Math.max(1,Math.min(5,Math.floor(options.stopCount))),maxExtraSeconds=Math.max(0,Math.min(60,options.maxExtraMinutes))*60;
+ const minSpacingMeters=Math.max(0,Math.min(2000,options.minSpacingMeters??500)),mode=minSpacingMeters>0?'spread' as const:'cheapest' as const;
  const date=options.date||new Date();
  const direct=await client.walk([start,end],signal);aborted(signal);
- const candidates=corridorStops(options.venues,direct,date,maxExtraSeconds,options.exactHalf);
- const base={start,end,direct,considered:candidates.length,requestedStops,maxExtraSeconds};
+ const candidates=corridorStops(options.venues,direct,date,maxExtraSeconds,options.exactHalf,minSpacingMeters);
+ const base={start,end,direct,considered:candidates.length,requestedStops,maxExtraSeconds,minSpacingMeters,mode};
  if(!candidates.length)return{...base,stops:[],walk:direct};
  const matrix=await client.matrix([start,...candidates.map(s=>venuePlace(s.venue)),end],signal);aborted(signal);
- const indices=chooseStops(candidates,matrix,requestedStops,direct.duration+maxExtraSeconds);
+ const indices=chooseStops(candidates,matrix,requestedStops,direct.duration+maxExtraSeconds,minSpacingMeters);
  if(!indices.length)return{...base,stops:[],walk:direct};
  let stops=indices.map(i=>candidates[i]);
  let walk=await client.walk([start,...stops.map(s=>venuePlace(s.venue)),end],signal);aborted(signal);

@@ -1,6 +1,6 @@
 {
   "name": "gautesbeercorner",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@maplibre/maplibre-react-native": "^11.5.0",
@@ -64,7 +64,9 @@
     "server": "node --import tsx server/index.ts",
     "update:publish": "node --import tsx scripts/publish-update.ts",
     "build:apk": "bash scripts/build-apk.sh",
-    "data:snapshot": "node --import tsx scripts/snapshot-db.ts"
+    "data:snapshot": "node --import tsx scripts/snapshot-db.ts",
+    "build": "node scripts/build-hosting.mjs",
+    "hosting:test:integration": "npm --prefix hosting run test:integration"
   },
   "private": true
 }

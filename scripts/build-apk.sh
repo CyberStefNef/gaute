@@ -10,7 +10,10 @@ PILS_STORE_PASSWORD="$(cat /home/stef/.local/share/pils-oslo/signing/password)"
 export CI=1
 export NODE_ENV=production
 mkdir -p artifacts
+# SDK 57 does not track app source as an input of this task. Refresh the
+# embedded update ID/time so a new APK outranks previously cached OTA bundles.
 npx expo prebuild --platform android --no-install --no-clean
+rm -f android/app/build/generated/assets/createReleaseUpdatesResources/app.manifest
 cd android
 ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon --max-workers=3 -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
 cd ..

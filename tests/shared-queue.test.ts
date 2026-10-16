@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {QueueDatabase,validOperation} from '../server/cloud/queue-db';import {applyOperations,parseInvite,SHARED_BASE_URL,visibleItems,type QueueOperation,type SharedItem} from '../src/lib/shared-protocol';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {QueueDatabase,validOperation} from '../server/cloud/queue-db';import {applyOperations,parseInvite,SHARED_BASE_URL,LEGACY_SHARED_BASE_URL,visibleItems,type QueueOperation,type SharedItem} from '../src/lib/shared-protocol';
 const item:SharedItem={id:'beer-1',venueId:'venue-1',venue:'Test bar',beer:'Test pils',price:59,ml:500,done:false,note:'',condition:'Regular menu price',source:'https://example.org',addedAt:'2026-10-16',rank:0};
 const add:QueueOperation={id:'device-a-1',type:'add',itemId:item.id,item};
 test('capability queues merge independent field edits, deduplicate retries and preserve removals',()=>{
@@ -14,3 +14,15 @@ test('invalid fields and oversized notes are rejected atomically',()=>{
 });
 test('offline operations are applied over remote fields without replacing the full queue',()=>{
  const remote={revision:1,items:[{...item,done:true}]};const local=applyOperations(remote,[{id:'offline',itemId:item.id,type:'patch',patch:{note:'Saved offline'}}]);assert.equal(local.items[0].done,true);assert.equal(local.items[0].note,'Saved offline');assert.equal(parseInvite(SHARED_BASE_URL+'/join#session='+'a'.repeat(43)).token,'a'.repeat(43));assert.throws(()=>parseInvite('https://evil.example/join#session='+'a'.repeat(43)));assert.throws(()=>parseInvite('incomplete'));});
+
+test('invite parsing preserves public and legacy origins while new links default to the public site',()=>{
+ const token='a'.repeat(43);
+ assert.equal(SHARED_BASE_URL,'https://gautesbeercorner.stef-mue02.chatgpt.site');
+ assert.deepEqual(parseInvite(token),{token,baseUrl:SHARED_BASE_URL});
+ assert.deepEqual(parseInvite(SHARED_BASE_URL+'/join#session='+token),{token,baseUrl:SHARED_BASE_URL});
+ assert.deepEqual(parseInvite(LEGACY_SHARED_BASE_URL+'/join#session='+token),{token,baseUrl:LEGACY_SHARED_BASE_URL});
+ assert.deepEqual(parseInvite('gautesbeercorner://join?session='+token),{token,baseUrl:SHARED_BASE_URL});
+ assert.deepEqual(parseInvite('https://example.convex.site/join#session='+token),{token,baseUrl:'https://example.convex.site'});
+ assert.throws(()=>parseInvite('https://gautesbeercorner.stef-mue02.chatgpt.site.evil.example/join#session='+token));
+ assert.throws(()=>parseInvite('http://gautesbeercorner.stef-mue02.chatgpt.site/join#session='+token));
+});

@@ -66,7 +66,7 @@ NOK per 500 ml = actual NOK price × 500 / actual serving ml
 
 For example, a 400 ml beer at 48 kr normalizes to 60 kr per 500 ml. The customer still buys a 400 ml glass for 48 kr. A larger serving can have the lowest normalized price while the same beer’s 500 ml serving is also retained for the “0.5 L glasses” filter. Kos Kos’ documented Aass Pilsner prices illustrate the distinction: 600 ml at 149 kr normalizes to about 124.17 kr, while its actual 500 ml glass costs 129 kr.
 
-First-party menu regular prices take precedence over guide regular prices for the same venue. Eligible guide timed specials may still be shown, with their guide provenance. Restricted student/member prices and unrecognized conditions are excluded from automatic cheapest-price selection. Time calculations use Europe/Oslo. Opening hours are not verified by the price eligibility function. The complete observed menu can include alternatives beyond the principal lager comparison; not every menu drink belongs in that ranking.
+Usable first-party menu offers replace all older guide offers for that venue in the displayed comparison, including guide timed specials. Venues without usable first-party offers retain their guide baseline. The app displays one eligible price per venue. Restricted student/member prices and unrecognized conditions are excluded from automatic cheapest-price selection. Time calculations use Europe/Oslo. Opening hours are not verified by the price eligibility function. The complete observed menu can include alternatives beyond the principal lager comparison; not every menu drink belongs in that ranking.
 
 ## Maintaining the evidence
 
