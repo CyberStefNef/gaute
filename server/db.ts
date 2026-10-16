@@ -31,7 +31,7 @@ export function saveVenue(v: Venue) {
 }
 export function catalogue(): Catalogue {
   // Keep raw imports for audit, but do not ship clearly out-of-area guide entries as Oslo venues.
-  const venues=db.prepare('SELECT * FROM venues WHERE latitude IS NULL OR longitude IS NULL OR (latitude BETWEEN 59.75 AND 60.25 AND longitude BETWEEN 10.35 AND 11.15) ORDER BY name').all() as Record<string,unknown>[];
+  const venues=db.prepare('SELECT * FROM venues ORDER BY name').all() as Record<string,unknown>[];
   const offerRows=db.prepare('SELECT * FROM offers').all() as Record<string,unknown>[];
   const groups=new Map<string,Venue['offers']>();
   for (const r of offerRows) { const id=String(r.venue_id);const group=groups.get(id)||[];group.push({id:String(r.id),beer:String(r.beer),price:Number(r.price),ml:Number(r.ml),checkedAt:String(r.checked_at),condition:String(r.condition),source:String(r.source),sourceKind:r.source_kind as 'guide'|'menu'});groups.set(id,group); }
@@ -53,11 +53,11 @@ export function catalogue(): Catalogue {
         offers:groups.get(id)||[],menuUrl:r.menu_url as string|undefined,menuStatus:r.menu_status as string|undefined,menuCheckedAt:r.menu_checked_at as string|undefined,
         evidenceUrl:review?.evidence_path?'https://stef-laptop.tail2c84a9.ts.net:8443/evidence/'+review.evidence_path:undefined,reviewNotes:review?.notes as string|undefined,
         discoveryUrl:discovery?.discovery_url as string|undefined,discoveryWebsite:discovery?.website as string|undefined,discoveryMenuUrl:discovery?.menu_url as string|undefined,
-        discoveryReviewStatus:discovery?(review?'reviewed':'pending'):undefined,
+        discoveryReviewStatus:discovery?(review?'reviewed' as const:'pending' as const):undefined,
         website:value('website',undefined as string|undefined),
         notices:factRows.filter(f=>String(f.venue_id)===id&&f.field==='notice').map(f=>({text:JSON.parse(String(f.value)) as string,source:String(f.source),checkedAt:String(f.checked_at)})),
         openingHours:hours?{text:JSON.parse(String(hours.value)) as string,source:String(hours.source),sourceKind:hours.source_kind as 'official'|'listing'|'osm',checkedAt:String(hours.checked_at),notes:String(hours.notes)||undefined}:discovery?.opening_hours?{text:String(discovery.opening_hours),source:String(discovery.discovery_url),sourceKind:'osm' as const,checkedAt:String(discovery.discovered_at),notes:'Imported OpenStreetMap hours; not confirmed by the venue.'}:undefined,
       };
-    }),
+    }).filter(v=>v.latitude===null||v.longitude===null||(v.latitude>=59.75&&v.latitude<=60.25&&v.longitude>=10.35&&v.longitude<=11.15)),
   };
 }
