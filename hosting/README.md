@@ -26,6 +26,6 @@ With an initialized local server, run `npm run hosting:test:integration`. To tes
 QUEUE_TEST_BASE=https://gautesbeercorner.stef-mue02.chatgpt.site npm run hosting:test:integration
 ```
 
-This creates an isolated test group and verifies nine API scenarios, including score privacy, authorization, concurrent edits and routes. It writes credentials only to ignored `hosting/work/test-group.json`; do not publish or share that file. The test group remains in D1 for manual QA.
+This creates an isolated test group and verifies ten API scenarios, including an exact SHA-256 match of the complete public catalogue to the source seed, plus score privacy, authorization, concurrent edits and routes. It writes credentials only to ignored `hosting/work/test-group.json`; do not publish or share that file. The test group remains in D1 for manual QA.
 
 See [sharing details](../docs/sharing.md) for security and client behavior.

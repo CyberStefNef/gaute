@@ -21,7 +21,7 @@ export function StoreProvider({children}:{children:React.ReactNode}){
     if(inFlight.current)return;inFlight.current=true;setRefreshing(true);
     try{
       const base=Platform.OS==='web'?'http://127.0.0.1:4783':Constants.expoConfig?.extra?.apiUrl;
-      const r=await fetch(base+'/api/catalogue',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error('Unavailable');
+      const r=await fetch(base+'/api/catalogue?full=1',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error('Unavailable');
       const c=await r.json() as Catalogue;
       if(!Array.isArray(c.venues)||!c.venues.length||!c.venues.every(v=>v.id&&v.name&&Array.isArray(v.offers)&&v.offers.every(o=>o.price>0&&o.ml>0)))throw new Error('Invalid data');
       await writeState('catalogue',c);setCatalogue(c);setMessage('Prices synced');
