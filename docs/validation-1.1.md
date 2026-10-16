@@ -20,7 +20,9 @@ Created a shared queue from the app, opened the public invite page, edited a not
 
 The signed release was installed in the Android 16 / API 36 x86_64 emulator and exercised without Metro. Native card/details/source/map navigation, Add button propagation, Expo checkbox, GPS radii and the complete walking route rendered and worked. Native radii were monotonic at a different Oslo fix: 116 / 275 / 451 / 570 venues within 0.5 / 1 / 2 / 5 km. The first build revealed that price markers could cover the GPS dot; the final build moves the GPS marker above them.
 
-Final delivery checksum and installed validation are recorded in `artifacts/gautesbeercorner.apk.sha256` and `artifacts/native-1.1-validation.json`. Browser screenshots and route/native evidence remain in `artifacts/`.
+The final runtime-2 APK was installed over the existing SQLite and update cache. Two offline cold starts retained the new UI and shared checked state. The blue GPS dot was visibly above price markers. Signed OTA `edb40285-69cc-45c6-b0a8-669caa02a182` was downloaded and launched with signature verification, one successful launch and zero failed launches. Runtime-specific server responses and asset hashes were also checked, while retaining support for the older APK.
+
+Final APK SHA-256: `87cb7a333c18d009218a3f4fd08388eaed8c715c0e478a737bf9984f2e2eceb0`, 100,338,345 bytes. Signing, ZIP 16 KB alignment and ELF LOAD alignment for all 52 native libraries pass. Taildrop to Pixel 10 completed with CLI exit 0; receipt is in `artifacts/taildrop-receipt.json`. Installed validation is in `artifacts/native-1.1-validation.json`. Browser screenshots and route/native evidence remain in `artifacts/`. Physical phone execution is not claimed.
 
 ## Hosting limitation
 
