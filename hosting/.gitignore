@@ -54,6 +54,17 @@ next-env.d.ts
 /public/favicon.ico
 /public/metadata.json
 /public/.well-known/
+/public/.web-generated.json
+/public/directory.html
+/public/join.html
+/public/queue-map.html
+/public/pwa.js
+/public/sw.js
+/public/venue/
+/public/brand/
+/public/manifest.webmanifest
+/public/robots.txt
+/public/sitemap.xml
 /.wrangler/
 # Checkout-local execution profile and tool state; never publish them.
 /.sites-runtime/

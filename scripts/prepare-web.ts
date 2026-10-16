@@ -4,6 +4,7 @@ import path from 'node:path';
 import { publicPages, serviceWorkerSource, escapeHtml } from './web-public';
 import type { Catalogue } from '../src/lib/domain';
 
+async function main() {
 const root = path.resolve('web-build');
 const template = await readFile(path.join(root, 'index.html'), 'utf8');
 const catalogue = JSON.parse(await readFile('src/data/catalogue.json', 'utf8')) as Catalogue;
@@ -14,7 +15,7 @@ for (const [route, html] of pages) {
   await writeFile(file, html);
 }
 await writeFile(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + [...pages.keys()].filter(p => !['/join', '/queue-map'].includes(p)).map(p => '<url><loc>' + escapeHtml('https://gaute.beer' + p) + '</loc></url>').join('') + '</urlset>\n');
-const files = ['/index.html', '/manifest.webmanifest', '/favicon.ico'];
+const files = ['/index.html', '/manifest.webmanifest', '/favicon.ico', '/pwa.js'];
 async function assets(dir: string) {
   for (const entry of await readdir(path.join(root, dir), { withFileTypes: true })) {
     const name = dir + '/' + entry.name;
@@ -37,3 +38,6 @@ try {
 } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
 await writeFile(path.join(root, '.web-generated.json'), JSON.stringify([...pages.keys()].filter(p => p !== '/').map(p => p.slice(1) + '.html').concat('sw.js')));
 console.log('Prepared public HTML for ' + catalogue.venues.length + ' venues and a versioned offline app shell.');
+
+}
+void main().catch(error => { console.error(error); process.exitCode = 1; });
