@@ -1,0 +1,193 @@
+{
+  "observedAt": "2026-10-16T16:09:25.522953+00:00",
+  "method": "Venue-owned live pages inspected in isolated local Chromium; linked official PDF rendered with Poppler and visually inspected. Pilsguiden is not verification.",
+  "attemptedVenues": 10,
+  "verifiedVenues": 2,
+  "venues": [
+    {
+      "venueId": "635",
+      "name": "Dovrestua",
+      "address": "Storgata 22, 0184 Oslo",
+      "latitude": 59.913837,
+      "longitude": 10.751555,
+      "officialUrl": "https://www.dovrehallen.no/var-meny",
+      "beers": [],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/dovre-menu.png",
+      "status": "menu-no-price",
+      "notes": "Official Dovrehallen/Dovrestua venue menu at Storgata22 visually inspected. Publishes food only; no beer names/prices/sizes verified."
+    },
+    {
+      "venueId": "1758",
+      "name": "Rock In Oslo",
+      "address": "Kristian IVs gate 12, 0164 Oslo",
+      "latitude": 59.915454,
+      "longitude": 10.737956,
+      "officialUrl": "https://rockin.no/",
+      "beers": [],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/rockin.png",
+      "status": "site-no-menu",
+      "notes": "Official current site has Under Resurrection hero and venue introduction, with social/contact links; no published drink menu or price."
+    },
+    {
+      "venueId": "575",
+      "name": "Queens pub",
+      "address": "Brugata 14, 0186 Oslo",
+      "latitude": 59.913884,
+      "longitude": 10.755403,
+      "officialUrl": "https://www.queenspuboslo.no/",
+      "beers": [],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/queens.png",
+      "status": "site-no-menu",
+      "notes": "Official site visually inspected. Describes premium drinks but does not publish a beer menu or prices. Official address Brugata14 matches venue."
+    },
+    {
+      "venueId": "1748",
+      "name": "The Highbury Pub Oslo",
+      "address": "Bogstadveien 50, 0366 Oslo",
+      "latitude": 59.927478,
+      "longitude": 10.719017,
+      "officialUrl": "https://www.highbury.no/",
+      "beers": [],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/highbury.png",
+      "status": "site-no-menu",
+      "notes": "Official pub homepage and all navigation inspected: activities/contact; no menu or published beer price. Cookie consent visible in screenshot; underlying body/navigation inspected separately."
+    },
+    {
+      "venueId": "536",
+      "name": "Grisen Torshov",
+      "address": "Torshovgata 2, 0476 Oslo",
+      "latitude": 59.93417,
+      "longitude": 10.762693,
+      "officialUrl": "https://www.oslogrisen.no/menu-1",
+      "beers": [],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/grisen-menu.png",
+      "status": "menu-no-price",
+      "notes": "Official menu visually inspected: bar snacks, lunch, dinner, desserts and children food. No alcoholic drink list/beer prices."
+    },
+    {
+      "venueId": "647",
+      "name": "Cafe Lyon",
+      "address": "Sannergata 38, 0557 Oslo",
+      "latitude": 59.928851,
+      "longitude": 10.7668546,
+      "officialUrl": "https://www.cafe-lyon.no/meny.html",
+      "beers": [],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/lyon-menu.png",
+      "status": "menu-no-price",
+      "notes": "Official page titled Meny visually inspected. Contains beer history and decorative/history images rather than current named beer prices; no price inference."
+    },
+    {
+      "venueId": "10",
+      "name": "The Dubliner Folk Pub",
+      "address": "Rådhusgata 28, 0151 Oslo",
+      "latitude": 59.909831,
+      "longitude": 10.740738,
+      "officialUrl": "https://www.dubliner.no/menu-dubliner",
+      "beers": [],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/dubliner-menu.png",
+      "status": "menu-no-price",
+      "notes": "Official linked Dining menu visually inspected. Publishes food/snacks prices but no drink menu or complete beer offer."
+    },
+    {
+      "venueId": "osm-node-2125314713",
+      "name": "Kjøkken og Bar",
+      "address": "Møllergata 16, 0179 Oslo",
+      "latitude": 59.914764,
+      "longitude": 10.74771,
+      "officialUrl": "https://www.kjbr.no/#drikke",
+      "beers": [
+        {
+          "name": "Hansa",
+          "price": 109,
+          "ml": 400,
+          "pricePer500ml": 136.25,
+          "conditions": "Regular on-premises menu price; no time or purchase condition displayed.",
+          "serviceMode": "on-premises",
+          "available": true
+        },
+        {
+          "name": "Hansa",
+          "price": 119,
+          "ml": 500,
+          "pricePer500ml": 119.0,
+          "conditions": "Regular on-premises menu price; no time or purchase condition displayed.",
+          "serviceMode": "on-premises",
+          "available": true
+        },
+        {
+          "name": "Hansa Lite",
+          "price": 119,
+          "ml": 500,
+          "pricePer500ml": 119.0,
+          "conditions": "Regular on-premises menu price; no time or purchase condition displayed.",
+          "serviceMode": "on-premises",
+          "available": true
+        }
+      ],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/kjbr-beer.png",
+      "status": "menu-price-verified",
+      "notes": "Official Drikkemeny På Fat visually inspected: Hansa400/500ml109/119, Hansa Lite500ml119. The two500ml lagers tie at119 per500ml. Site gives actual address Møllergata16,0179Oslo; OSM candidate only had generic Oslo address."
+    },
+    {
+      "venueId": "718",
+      "name": "The Broker",
+      "address": "Bogstadveien 27, 0355 Oslo",
+      "latitude": 59.9263259,
+      "longitude": 10.721658,
+      "officialUrl": "https://www.thebroker.no/resources/Broker-Meny.pdf",
+      "beers": [
+        {
+          "name": "Hansa Pilsener",
+          "price": 139,
+          "ml": 500,
+          "pricePer500ml": 139,
+          "conditions": "Regular on-premises menu price; no time or purchase condition displayed.",
+          "serviceMode": "on-premises",
+          "available": true
+        },
+        {
+          "name": "Hansa Lite Glutenfri",
+          "price": 145,
+          "ml": 500,
+          "pricePer500ml": 145,
+          "conditions": "Regular on-premises menu price; no time or purchase condition displayed.",
+          "serviceMode": "on-premises",
+          "available": true
+        }
+      ],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/broker-drinks.png",
+      "status": "menu-price-verified",
+      "notes": "Current official menu page links Broker-Meny.pdf. Page2 Tappetårn visually inspected after Poppler render: Hansa Pilsener500ml139, Hansa Lite Glutenfri500ml145. Lowest ordinary lager is Hansa Pilsener139/500. No special time/purchase restriction displayed."
+    },
+    {
+      "venueId": "471",
+      "name": "Eilefs Landhandleri",
+      "address": "Kristian IVs gate 1, 0164 Oslo",
+      "latitude": 59.9149559,
+      "longitude": 10.7402933,
+      "officialUrl": "https://www.eilefs.no/meny",
+      "beers": [],
+      "observedAt": "2026-10-16T16:09:25.522953+00:00",
+      "evidenceFile": "evidence/cheap-expansion/eilefs-menu.png",
+      "status": "menu-no-price",
+      "notes": "Official linked menu visually inspected; food section lists, no complete named beer price/size published."
+    }
+  ],
+  "newVenues": [],
+  "complete": true,
+  "additionalLeadsInvestigated": [
+    "Stopp Pressen website rendered blank; no confirmed menu.",
+    "Old Pokalen Barcode URL404; Parkveien URL redirects to Vulkan, so no menu assigned to either old location.",
+    "OReillys site publishes events, no drink menu link discovered.",
+    "Fru Burums site publishes introduction/activities/contact, no drink menu discovered."
+  ]
+}

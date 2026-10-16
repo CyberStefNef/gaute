@@ -1,0 +1,269 @@
+{
+  "observedAt": "2026-10-16T15:44:13.016378+00:00",
+  "method": "Public first-party site and official linked ordering menu; rendered Chromium screenshots visually inspected. T3 own tab snapshots failed twice disconnected, used local Playwright. No guide prices count as verification.",
+  "attemptedVenues": 10,
+  "venues": [
+    {
+      "venueId": "1792",
+      "name": "SIP Oslo",
+      "address": "Storgata 13, 0155 Oslo",
+      "officialUrl": "https://www.sipbar.no/",
+      "beers": [],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/sip.png",
+      "status": "site-no-menu",
+      "notes": "Official site inspected; no menu or named beer price published."
+    },
+    {
+      "venueId": "1689",
+      "name": "Doug's Hamburgers Aker Brygge",
+      "address": "Fjordalléen 4, 0250 Oslo",
+      "officialUrl": "https://order.ninito.com/en/group/dougs-hamburgers/aker-brygge",
+      "beers": [
+        {
+          "name": "Budweiser",
+          "price": 55,
+          "ml": 500,
+          "pricePer500ml": 55,
+          "conditions": "No special time or purchase condition displayed; available at observation.",
+          "serviceMode": "on-premises",
+          "available": true
+        },
+        {
+          "name": "Stella",
+          "price": 109,
+          "ml": 400,
+          "pricePer500ml": 136.25,
+          "conditions": "Sold out at observation.",
+          "serviceMode": "on-premises",
+          "available": false
+        },
+        {
+          "name": "Corona",
+          "price": 109,
+          "ml": 330,
+          "pricePer500ml": 165.15,
+          "conditions": "Sold out at observation.",
+          "serviceMode": "on-premises",
+          "available": false
+        }
+      ],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/dougs-dine-in.png",
+      "status": "menu-price-verified",
+      "notes": "Official venue page directly links Ninito ordering page. Visually inspected with Dine-in selected: Budweiser 0.5l 55kr available; Stella and Corona marked Sold out. Lowest available beer with stated serving volume is Budweiser 55 NOK per 500ml."
+    },
+    {
+      "venueId": "1705",
+      "name": "Phuket Restaurant Oslo",
+      "address": "Herslebs gate 4a, 0561 Oslo",
+      "officialUrl": "https://phuket.winorder.no/",
+      "beers": [
+        {
+          "name": "Ringnes øl",
+          "price": 69,
+          "ml": 500,
+          "pricePer500ml": 69,
+          "conditions": "Dine in selected. No special time/purchase condition in product card or detail; ordering page observed at current time.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Schous",
+          "price": 98,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Guinness",
+          "price": 125,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Ringnes Lite",
+          "price": 105,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Schous Lite",
+          "price": 110,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Carlsberg",
+          "price": 105,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Corona",
+          "price": 110,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Singha",
+          "price": 125,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Crabbies",
+          "price": 135,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "1664 Lager",
+          "price": 125,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Pitcher Ringnes",
+          "price": 199,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Pitcher Schous",
+          "price": 249,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        },
+        {
+          "name": "Ringnes",
+          "price": 78,
+          "ml": null,
+          "conditions": "Dine in selected; serving volume not stated.",
+          "serviceMode": "on-premises"
+        }
+      ],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/phuket-beer.png",
+      "status": "menu-price-verified",
+      "notes": "Official website directly links Winorder. Alcohol appears only after selecting Dine in, not takeaway. Visually inspected exact product Ringnes øl 0,5L. at 69 NOK. Additional Ringnes 78 and Pitcher Ringnes 199 do not state serving volume even in product detail, so cannot normalize or establish a lower per-500ml offer. Other beer names/prices preserved with null volume; no fabricated volumes. The nearby \"Tid: 18:00 - 22:00\" caption belongs to the preceding Farris soft-drink image, confirmed by inspecting its DOM parent; it is not a beer restriction.",
+      "supportingEvidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/phuket-ringnes-detail.png"
+    },
+    {
+      "venueId": "1537",
+      "name": "Destiny Pub Oslo",
+      "address": "Bernt Ankers gate 37, 0179 Oslo",
+      "officialUrl": null,
+      "beers": [],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": null,
+      "status": "unreachable",
+      "notes": "No official website/menu for Bernt Ankers gate 37 discovered. Old Destiny pages at Skippergata are a different address and excluded."
+    },
+    {
+      "venueId": "1082",
+      "name": "Bar Royal",
+      "address": "Hausmanns gate 8B, 0182 Oslo",
+      "officialUrl": null,
+      "beers": [],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": null,
+      "status": "unreachable",
+      "notes": "No official website/menu for Hausmanns gate 8B discovered. Guide and review prices excluded."
+    },
+    {
+      "venueId": "630",
+      "name": "Wright Sørenga",
+      "address": "Sørengkaia 70, 0194 Oslo",
+      "officialUrl": "https://www.facebook.com/wrightsorenga/",
+      "beers": [],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/wright.png",
+      "status": "unreachable",
+      "notes": "Facebook official candidate inaccessible: content not available; no first-party menu inspected."
+    },
+    {
+      "venueId": "434",
+      "name": "Döner Bros",
+      "address": "Osterhaus' gate 12, 0183 Oslo",
+      "officialUrl": "https://donerbros.no/menu/",
+      "beers": [],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/doner.png",
+      "status": "menu-no-price",
+      "notes": "Live official site now explicitly identifies Oslo S at Jernbanetorget 1. Hansa 48/400 menu cannot be assigned to old Osterhaus address; see newVenues."
+    },
+    {
+      "venueId": "1505",
+      "name": "Yoyo Dumplings & Noodles Alexander Kiellands Plass",
+      "address": "Waldemar Thranes gate 75, 0175 Oslo",
+      "officialUrl": "https://www.instagram.com/yoyo_dumplings_noodles_oslo/",
+      "beers": [],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/yoyo.png",
+      "status": "unreachable",
+      "notes": "Instagram links official Weorder page 25088, but it is explicitly Bislett Pilestredet 55; excluded from Kiellands evidence. No on-premises beer menu found for Kiellands."
+    },
+    {
+      "venueId": "1531",
+      "name": "Opa Cafe",
+      "address": "Lørenveien 71A, 0580 Oslo",
+      "officialUrl": null,
+      "beers": [],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": null,
+      "status": "unreachable",
+      "notes": "No first-party site/menu discovered for Lørenveien 71A. US Opa cafe excluded."
+    },
+    {
+      "venueId": "638",
+      "name": "Sandaker Cafe",
+      "address": "Sandakerveien 59, 0477 Oslo",
+      "officialUrl": "https://www.facebook.com/475074739172756",
+      "beers": [],
+      "observedAt": "2026-10-16T15:44:13.016378+00:00",
+      "evidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/sandaker.png",
+      "status": "unreachable",
+      "notes": "Facebook candidate unavailable and login gated; no first-party menu inspected."
+    }
+  ],
+  "newVenues": [
+    {
+      "name": "Döner Bros Oslo S",
+      "address": "Jernbanetorget 1, 0103 Oslo",
+      "latitude": null,
+      "longitude": null,
+      "officialUrl": "https://donerbros.no/menu/",
+      "beers": [
+        {
+          "name": "Hansa Beer",
+          "price": 48,
+          "ml": 400,
+          "pricePer500ml": 60,
+          "conditions": "No special time restriction stated on public menu. Alcoholic drinks excluded from discounts.",
+          "serviceMode": "on-premises"
+        }
+      ],
+      "observedAt": "2026-10-16T15:42:53.590902+00:00",
+      "evidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/doner.png",
+      "supportingEvidenceFile": "/home/stef/personal/code/gautesbeercorner/evidence/cheap/doner-contact.png",
+      "status": "menu-price-verified",
+      "notes": "Visually inspected live official public menu: Hansa Beer 0,4 48,-. Official contact page and live menu footer locate current venue at Oslo S Jernbanetorget 1. Price may be stale; site gives no menu update date."
+    }
+  ],
+  "verifiedRequestedVenues": 2,
+  "verifiedNewVenues": 1,
+  "verifiedTotalVenues": 3,
+  "auditComplete": true,
+  "completedAt": "2026-10-16T15:44:40.592896+00:00",
+  "attemptedTotalVenuesIncludingDiscoveries": 11
+}

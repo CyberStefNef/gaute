@@ -1,0 +1,352 @@
+{
+  "observedAt": "2026-10-16",
+  "scope": "17 Oslo venue candidates; primary draught lager plus tied alternatives only. Unit normalization is arithmetic from explicitly published serving volumes. No guide prices counted as verified.",
+  "browser": "T3 own tab opened; snapshot twice failed with 15000ms timeout. Authorized CLI Playwright fallback using cached Chromium1223.",
+  "entries": [
+    {
+      "venue": "Kulturhuset",
+      "name": "Kulturhuset",
+      "address": "Youngs gate 6, 0181 Oslo",
+      "officialURL": "https://www.kulturhusetioslo.no/kulturhuset-meny",
+      "beers": [
+        {
+          "name": "Hansa",
+          "price": 102,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 102.0,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/kulturhuset-beer.png",
+      "status": "menu-price-verified",
+      "notes": "Øl tab. Primary draught lager. 250ml61kr also listed. Bottled Hansa Grapefrukt Radler500ml91kr is a 2.4% 50/50 beer/lemonade mix, excluded from primary lager comparison. No menu date shown.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/kulturhuset-beer.png"
+    },
+    {
+      "venue": "Underbar",
+      "name": "Underbar",
+      "address": "Holmens gate 3, 0250 Oslo",
+      "officialURL": "https://www.underbar.no/l-og-cider",
+      "beers": [
+        {
+          "name": "Ringnes",
+          "price": 138,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 138.0,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/underbar.png",
+      "status": "menu-price-verified",
+      "notes": "Fatøl heading0.5L/0.25L. Ringnes138/69; 250ml same unit price. No menu date shown.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/underbar.png"
+    },
+    {
+      "venue": "Postkontoret",
+      "name": "Postkontoret",
+      "address": "Hagegata 27, 0653 Oslo",
+      "officialURL": "https://www.pktoyen.no/drikkemeny",
+      "beers": [
+        {
+          "name": "Frydenlund",
+          "price": 118,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 118.0,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/postkontoret-menu.jpg",
+      "status": "menu-price-verified",
+      "notes": "Visible menu image gives 0.5/0.25L118/59kr; 250ml same unit price. DOM only exposes a different unpriced list; prices read from the visible first-party menu image, downloaded from venue Squarespace CDN. No menu date shown.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/postkontoret-menu.jpg"
+    },
+    {
+      "venue": "Beer Palace",
+      "name": "Beer Palace",
+      "address": "Holmens gate 3, 0250 Oslo",
+      "officialURL": "https://www.beerpalace.no/tap-menu",
+      "beers": [
+        {
+          "name": "Ringnes Pilsner",
+          "price": 138,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 138.0,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        },
+        {
+          "name": "Radler — Ringnes Pils & Three Cents Lemonade",
+          "price": 138,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 138.0,
+          "conditions": "Regular published on-premises price; no time restriction displayed.",
+          "category": "radler",
+          "abv": 3.5
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/beerpalace-ready.png",
+      "status": "menu-price-verified",
+      "notes": "All beer logos loaded by scrolling and visually inspected. Ringnes500ml138kr is primary lager. Radler500ml138kr is tied but marked as mixed beer/lemonade. Coming Soon image has a 1kr placeholder and is excluded. Other pilsners400ml132kr normalize to165kr. No menu date shown. Source images are fully visible in beerpalace-ready.png; normal early screenshot had unloaded image placeholders.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/beerpalace-ready.png"
+    },
+    {
+      "venue": "Per på Hjørnet",
+      "name": "Per på Hjørnet",
+      "address": "C. J. Hambros plass 5, 0164 Oslo",
+      "officialURL": "https://pph.oslo.no/wp-content/uploads/2026/04/2601-Drikkemeny.pdf",
+      "beers": [
+        {
+          "name": "Frydenlund Pilsner",
+          "price": 112,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 112.0,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/per-pa-hjornet.png",
+      "status": "menu-price-verified",
+      "notes": "PDF beer page visually checked. 330ml98kr also listed; 500ml112kr gives lowest unit price. URL upload pathApril2026, no explicit validity date on page.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/per-pa-hjornet.png"
+    },
+    {
+      "venue": "Café Fiasco",
+      "name": "Café Fiasco",
+      "address": "Schweigaards gate 4, 0185 Oslo",
+      "officialURL": "https://www.fiasco.no/meny",
+      "beers": [
+        {
+          "name": "Ringnes Pilsner",
+          "price": 96,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 96.0,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/fiasco-menu-beer.png",
+      "status": "menu-price-verified",
+      "notes": "Official page embeds venue-controlled Untappd tap list updatedOct15,1:12PMCEST. Ringnes500ml96kr,250ml54kr; Frydenlund500ml110kr. Full menu saved as text and screenshot.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/fiasco-menu-beer.png"
+    },
+    {
+      "venue": "Café Sara",
+      "name": "Café Sara",
+      "address": "Hausmanns gate 29, 0182 Oslo",
+      "officialURL": "https://cafesara.no/meny/",
+      "beers": [],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/sara.png",
+      "status": "site-no-menu",
+      "notes": "Published menu inspected; food and snacks, no beer price menu found. English menu explicitly says prices differ online and are being updated. No guide price accepted.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/sara.png"
+    },
+    {
+      "venue": "London Pub",
+      "name": "London Pub",
+      "address": "C. J. Hambros plass 5, 0164 Oslo",
+      "officialURL": "https://www.londonpub.no/",
+      "beers": [],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/london.png",
+      "status": "site-no-menu",
+      "notes": "Official site/home links inspected. Home, about, contact and bookings; no published drink price menu found.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/london.png"
+    },
+    {
+      "venue": "Mad Goat Tap Room",
+      "name": "Mad Goat Tap Room",
+      "address": "Mandalls gate 10, 0190 Oslo",
+      "officialURL": "https://www.facebook.com/MG10oslo/",
+      "beers": [],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/madgoat-facebook.png",
+      "status": "unreachable",
+      "notes": "Venue own Facebook page identified from multiple listing links. Browser shows Facebook cookie/login UI; no readable first-party price menu obtained. Guessed madgoat.no does not resolve; not used as evidence. No guide price accepted.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/madgoat-facebook.png"
+    },
+    {
+      "venue": "Smelteverket",
+      "name": "Smelteverket",
+      "address": "Vulkan 5, 0182 Oslo",
+      "officialURL": "https://www.smelteverketoslo.no/drinkmeny",
+      "beers": [],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/smelteverket-menu.png",
+      "status": "menu-no-price",
+      "notes": "Current official drinkmeny page embeds venue tap list. Hansa Pilsner500ml and other names/sizes displayed but prices absent. Old resources/currentMenu-Web.pdf broken; old indexed Menu-Web.pdf not accepted as current. Current site link used.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/smelteverket-menu.png"
+    },
+    {
+      "venue": "Oslo Mekaniske Verksted",
+      "name": "Oslo Mekaniske Verksted",
+      "address": "Tøyenbekken 34, 0188 Oslo",
+      "officialURL": "https://www.oslomekaniskeverksted.no/",
+      "beers": [],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/mekaniske.png",
+      "status": "site-no-menu",
+      "notes": "Official homepage and navigation inspected; booking, gift cards, hours and contact, no published drink menu found.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/mekaniske.png"
+    },
+    {
+      "venue": "Bohemen Sportspub",
+      "name": "Bohemen Sportspub",
+      "address": "Arbeidergata 2, 0159 Oslo",
+      "officialURL": "https://www.bohemen.no/",
+      "beers": [],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/bohemen.png",
+      "status": "site-no-menu",
+      "notes": "Official homepage and navigation inspected; match programme, quiz, darts, about, forum and360tour, no drink price menu found.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/bohemen.png"
+    },
+    {
+      "venue": "Restaurant Schrøder",
+      "name": "Restaurant Schrøder",
+      "address": "Waldemar Thranes gate 8, 0171 Oslo",
+      "officialURL": "https://www.xn--restaurant-schrder-u4b.no/meny/",
+      "beers": [],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/schroder-menu.png",
+      "status": "site-no-menu",
+      "notes": "Correct own website and current menu inspected. Food menu has wine pairing suggestions but no published beer price. Incorrect guessed restaurantschroder.no did not resolve; not used as official source.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/schroder-menu.png"
+    },
+    {
+      "venue": "The Shamrock Bar",
+      "name": "The Shamrock Bar",
+      "address": "Schleppegrells gate 32, 0556 Oslo",
+      "officialURL": "https://shamrock.no/drikke",
+      "beers": [],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/shamrock.png",
+      "status": "menu-no-price",
+      "notes": "Official Tank & Fatøl list names Ringnes Pilsner,Carlsberg,etc; no prices or serving volumes. Venue states selection may vary.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/shamrock.png"
+    },
+    {
+      "venue": "Royal Gastropub",
+      "name": "Royal Gastropub",
+      "address": "Jernbanetorget 1, 0154 Oslo",
+      "officialURL": "https://www.royalgastropub.no/meny",
+      "beers": [
+        {
+          "name": "Ringnes Pilsner",
+          "price": 159,
+          "currency": "NOK",
+          "ml": 600,
+          "pricePer500ml": 132.5,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        },
+        {
+          "name": "Frydenlund Pils",
+          "price": 159,
+          "currency": "NOK",
+          "ml": 600,
+          "pricePer500ml": 132.5,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/royal-current.png",
+      "status": "menu-price-verified",
+      "notes": "CURRENT linked menu Fatøl tab: both600ml159kr,400ml119kr.600ml yields132.50kr/500ml and two tied lager alternatives. Old official /s/royalgastropub_drikkemeny.pdf lists148kr600ml but is stale relative to current navigation and excluded. Current page visually inspected.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/royal-current.png"
+    },
+    {
+      "venue": "KosKos Restaurant & Lounge",
+      "name": "KosKos Restaurant & Lounge",
+      "address": "Grensen 10, 0159 Oslo",
+      "officialURL": "https://www.koskososlo.no/meny",
+      "beers": [
+        {
+          "name": "Aass Pilsner",
+          "price": 149,
+          "currency": "NOK",
+          "ml": 600,
+          "pricePer500ml": 124.1667,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        },
+        {
+          "name": "Aass Pilsner",
+          "price": 129,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 129,
+          "conditions": "Regular published on-premises price; explicit 0.5 litre alternative on same visually checked menu."
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/koskos-beer.png",
+      "status": "menu-price-verified",
+      "notes": "Own on-premises drinks section.600ml149kr normalizes124.1667kr/500ml;500ml129kr also listed. Takeaway exists but this menu section lists alcohol and bar drinks for on-premises service; no delivery pricing used.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/koskos-beer.png"
+    },
+    {
+      "venue": "Sjølyst Marina Restaurant",
+      "name": "Sjølyst Marina Restaurant",
+      "address": "Drammensveien 164, 0277 Oslo",
+      "officialURL": "https://www.sjolystmarina-restaurant.com/drikke-meny",
+      "beers": [
+        {
+          "name": "Ringnes",
+          "price": 125,
+          "currency": "NOK",
+          "ml": 500,
+          "pricePer500ml": 125.0,
+          "conditions": "Regular published on-premises price; no time restriction displayed."
+        }
+      ],
+      "observedAt": "2026-10-16",
+      "screenshotPath": "evidence/central/sjolyst-beer.png",
+      "status": "menu-price-verified",
+      "notes": "Own drinks menu. Ringnes500ml125kr,300ml89kr. No time restriction or menu date displayed.",
+      "service": "on-premises",
+      "method": "Official venue menu rendered in Chromium and visually inspected; PDF rendered with Poppler where applicable.",
+      "screenshotpath": "evidence/central/sjolyst-beer.png"
+    }
+  ]
+}
