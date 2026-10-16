@@ -36,11 +36,15 @@ export function importVerification(input:VerificationFile) {
         if(!opening.text?.trim()||opening.text.length>4000||!validDate(opening.checkedAt)||!['official','listing','osm'].includes(opening.sourceKind)||!entry.sources.some(s=>s.url===opening.source&&s.kind===opening.sourceKind&&s.status==='checked'))throw new Error('Opening hours lack checked supporting source: '+entry.venueId);
         putFact.run(entry.venueId,'openingHours',JSON.stringify(opening.text.trim()),opening.source,opening.sourceKind,opening.checkedAt,opening.notes||'');hours++;
       }
+      const notices=new Map<string,{kind:string;texts:string[]}>();
       for(const notice of entry.notices||[]){
         const source=entry.sources.find(s=>s.url===notice.source&&s.kind!=='guide'&&s.status==='checked');
         if(!notice.text?.trim()||notice.text.length>2000||!source)throw new Error('Notice lacks checked source: '+entry.venueId);
-        putFact.run(entry.venueId,'notice',JSON.stringify(notice.text.trim()),source.url,source.kind,entry.checkedAt,entry.notes||'');
+        const group=notices.get(source.url)||{kind:source.kind,texts:[]};
+        if(!group.texts.includes(notice.text.trim()))group.texts.push(notice.text.trim());
+        notices.set(source.url,group);
       }
+      for(const [source,notice] of notices)putFact.run(entry.venueId,'notice',JSON.stringify(notice.texts.join('\n\n')),source,notice.kind,entry.checkedAt,entry.notes||'');
       if(entry.corrections&&Object.keys(entry.corrections).length){
         const source=entry.sources.find(s=>s.status==='checked'&&s.kind!=='guide'&&(!entry.correctionSource||s.url===entry.correctionSource));
         if(!source)throw new Error('Corrections lack checked source: '+entry.venueId);
