@@ -20,6 +20,8 @@ The laptop service remains for research and archived menu evidence. All app APIs
 
 ## Run locally
 
+Optional on-device statistics can count daily screen and feature use without sending data anywhere or publishing an operator name. Enable, inspect, export or delete it in Sources & updates. Anonymous EU PostHog cloud analytics uses a separate opt-in and requires no personal-name configuration; see [analytics modes and setup](docs/analytics.md).
+
 Use Node 24 and npm with the lockfile:
 
 ```bash
@@ -51,7 +53,7 @@ npm --prefix hosting test
 
 Research venues, offers, fetch metadata and visual reviews live in `data/pils.sqlite`; `PILS_DATA_DIR` can relocate that research database. This is separate from the production shared-queue database. `data/catalogue.sqlite` is a standalone research snapshot, and `src/data/catalogue.json` is the app's offline seed and public catalogue. Android keeps its saved app state in `pils-oslo.sqlite`; the browser uses localStorage.
 
-Pilsguiden supplies a baseline, not blanket first-party verification. Venue menus carry their own sources, observation dates and visual evidence. OSM records discover places without verifying beer prices. See [DATA_SOURCES.md](DATA_SOURCES.md) for provenance, count queries and known limits.
+Imported prices have not necessarily been independently checked. Prices checked against official venue menus retain their source URLs, observation dates and supporting evidence; imported records must not be presented as independently verified. OSM records discover places without verifying beer prices. See [DATA_SOURCES.md](DATA_SOURCES.md) for provenance, count queries and known limits.
 
 ```bash
 npm run data:sync

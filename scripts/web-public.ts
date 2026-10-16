@@ -1,5 +1,6 @@
 import type { Catalogue, Venue } from '../src/lib/domain';
 import { authoritativeOffers, money, perHalf } from '../src/lib/domain';
+import {publicOffer} from '../src/lib/public-prices';
 
 const origin = 'https://gaute.beer';
 export const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -29,10 +30,11 @@ export function publicPages(template: string, catalogue: Catalogue) {
   for (const venue of catalogue.venues) {
     const offers = authoritativeOffers(venue).filter(o => o.price > 0 && o.ml > 0);
     const rows = offers.map(o => {
-      const source = safeUrl(o.source);
-      return '<tr><td>' + escapeHtml(o.beer) + '</td><td>' + money(o.price) + ' kr / ' + o.ml + ' ml</td><td>' + money(perHalf(o)) + ' kr per 0.5 L</td><td>' + escapeHtml(o.condition) + '</td><td>' + escapeHtml(o.checkedAt.slice(0, 10)) + (source ? ' · <a rel="noreferrer" href="' + source + '">Source</a>' : '') + '</td></tr>';
+      const published = publicOffer(o),source = safeUrl(published.source);
+      const observation=published.sourceKind==='menu'?'Checked '+escapeHtml(o.checkedAt.slice(0,10)):'Imported · not independently checked';
+      return '<tr><td>' + escapeHtml(o.beer) + '</td><td>' + money(o.price) + ' kr / ' + o.ml + ' ml</td><td>' + money(perHalf(o)) + ' kr per 0.5 L</td><td>' + escapeHtml(o.condition) + '</td><td>' + observation + (source ? ' · <a rel="noreferrer" href="' + source + '">Source</a>' : '') + '</td></tr>';
     }).join('');
-    const content = '<h1>' + escapeHtml(venue.name) + '</h1><p>' + escapeHtml(venue.address) + '</p><h2>Published beer prices</h2>' + (rows ? '<div style="overflow:auto"><table><thead><tr><th>Beer</th><th>Actual serving</th><th>Comparison</th><th>Conditions</th><th>Checked</th></tr></thead><tbody>' + rows + '</tbody></table></div><p>Published observations, subject to the listed conditions. Check the venue’s current menu; these are not a claim that a timed offer applies now.</p>' : '<p>No verified current beer price is available for this venue.</p>') + (venue.openingHours ? '<h2>Opening hours</h2><p>' + escapeHtml(venue.openingHours.text) + '</p>' : '') + '<p><a href="/directory">All Oslo venues</a></p>';
+    const content = '<h1>' + escapeHtml(venue.name) + '</h1><p>' + escapeHtml(venue.address) + '</p><h2>Published beer prices</h2>' + (rows ? '<div style="overflow:auto"><table><thead><tr><th>Beer</th><th>Actual serving</th><th>Comparison</th><th>Conditions</th><th>Observation</th></tr></thead><tbody>' + rows + '</tbody></table></div><p>Published observations, subject to the listed conditions. Check the venue’s current menu; these are not a claim that a timed offer applies now.</p>' : '<p>No current beer price is available for this venue.</p>') + (venue.openingHours ? '<h2>Opening hours</h2><p>' + escapeHtml(venue.openingHours.text) + '</p>' : '') + '<p><a href="/directory">All Oslo venues</a></p>';
     pages.set(venuePath(venue), document(template, venue.name + ' — Beer prices in Oslo | Gaute', venueDescription(venue), venuePath(venue), content, { '@context': 'https://schema.org', '@type': 'BarOrPub', name: venue.name, address: venue.address, url: origin + venuePath(venue), ...(venue.latitude != null && venue.longitude != null ? { geo: { '@type': 'GeoCoordinates', latitude: venue.latitude, longitude: venue.longitude } } : {}) }));
   }
   for (const route of ['/join', '/queue-map']) pages.set(route, document(template, 'Shared evening plan — Gaute', 'Open a shared evening plan in Gaute.', route, '<h1>Shared evening plan</h1><p>Enable JavaScript to join or view your group. Group details are not published in this page.</p>', undefined, true));

@@ -78,3 +78,17 @@ test('HTTP preserves concurrent edits, private ratings and viewer presence over 
  }finally{controller.abort();await service.close();f.cleanup();}
 });
 test('configuration rejects relative persistent paths',()=>{assert.throws(()=>hostedConfig({GAUTE_DATA_DIR:'relative'}),/absolute path/);assert.throws(()=>hostedConfig({GAUTE_PORT:'bad'}),/valid port/);assert.equal(hostedConfig({}).port,4790);assert.equal(hostedConfig({}).host,'127.0.0.1');});
+
+test('source-less imported beers sync and old source links stay private without rewriting stored queues',async()=>{
+ const f=fixture(),service=await startServer(f.config),address=service.server.address();assert.ok(address&&typeof address==='object');const base='http://127.0.0.1:'+address.port;
+ try{
+  const host=await(await fetch(base+'/api/queues',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Host'})})).json();
+  const headers={Authorization:'Bearer '+host.token,'Content-Type':'application/json','X-Queue-Member':host.memberToken};
+  const item={id:'imported',venueId:'bar',venue:'Bar',beer:'Pils',price:99,ml:500,done:false,note:'Keep this note',condition:'Regular',sourceKind:'imported',addedAt:'2026-10-16',rank:0};
+  const operations=[{id:'add-imported',itemId:item.id,type:'add',item},{id:'add-prior',itemId:'prior',type:'add',item:{...item,id:'prior',rank:1,sourceKind:'guide',source:'https://old-import.example/bar'}},{id:'add-menu',itemId:'menu',type:'add',item:{...item,id:'menu',rank:2,sourceKind:'menu',source:'https://venue.example/menu.pdf'}}];
+  const result=await fetch(base+'/api/queue',{method:'POST',headers,body:JSON.stringify({operations})});assert.equal(result.status,200);
+  const snapshot=await result.json();assert.equal(snapshot.items.length,3);assert.equal(snapshot.items[0].note,item.note);assert.equal(snapshot.items[0].source,undefined);assert.equal(snapshot.items[1].source,undefined);assert.equal(snapshot.items[1].sourceKind,'imported');assert.equal(snapshot.items[2].source,'https://venue.example/menu.pdf');
+  const row=await service.app.db.prepare("SELECT value FROM shared_items WHERE id='prior'").first<{value:string}>();assert.equal(JSON.parse(row!.value).source,'https://old-import.example/bar');
+  const reloaded=await(await fetch(base+'/api/queue',{headers})).json(),prior=reloaded.items.find((item:{id:string})=>item.id==='prior');assert.equal(prior.source,undefined);assert.equal(prior.price,99);
+ }finally{await service.close();f.cleanup();}
+});
