@@ -1,8 +1,11 @@
+import {createLiveStream} from './live-stream';
 import {SHARED_BASE_URL,LEGACY_SHARED_BASE_URL,applyOperations,parseInvite,visibleItems,type QueueOperation,type QueueSnapshot,type SharedSession,type SharedItem,type SavedGroupRoute} from './shared-protocol';
 import type {PlannedBeer} from './domain';
 import type {RoutePlan} from './routes';
 export type SharedStatus='personal'|'syncing'|'synced'|'offline';
 type GroupIdentity=Pick<SharedSession,'memberToken'|'adminToken'|'memberId'|'memberName'>;
+type RememberedGroup=GroupIdentity&{label?:string};
+export type SavedGroup={invite:string;label:string;memberName:string;current:boolean};
 type MemberResponse={memberToken:string;memberId:string;snapshot:QueueSnapshot};
 const unique=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
 class QueueRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
@@ -25,7 +28,7 @@ export type SharedQueueDependencies={
 const defaults:SharedQueueDependencies={
  readState:async<T,>(key:string)=>(await import('./storage')).readState<T>(key),
  writeState:async(key,value)=>(await import('./storage')).writeState(key,value),
- fetch:(...args)=>fetch(...args),socket:url=>new WebSocket(url) as unknown as LiveSocket,
+ fetch:(...args)=>fetch(...args),socket:url=>createLiveStream(url),
  later:(callback,delay)=>setTimeout(callback,delay),cancel:timer=>clearTimeout(timer),random:Math.random,
  legacyStorage:()=>{try{return typeof localStorage==='undefined'?undefined:localStorage;}catch{return undefined;}},
 };
@@ -38,7 +41,7 @@ export class SharedQueueSync{
  session:SharedSession|null=null;status:SharedStatus='personal';error='';
  private running=false;private waitForSync=Promise.resolve();private finishSync?:()=>void;
  private writes=Promise.resolve();private network=Promise.resolve();
- private identities:Record<string,GroupIdentity>={};
+ private identities:Record<string,RememberedGroup>={};
  private active=false;private socket?:LiveSocket;private socketIdentity='';private generation=0;
  private retry?:Timer;private heartbeat?:Timer;private deadline?:Timer;private attempt=0;
  private requests=new Set<AbortController>();private activityVersion=0;
@@ -48,11 +51,28 @@ export class SharedQueueSync{
  setListener(listener:((plan:PlannedBeer[]|null)=>void)|null){this.changed=listener||(()=>{});}
  private emit(){this.changed(this.session?visibleItems(applyOperations(this.session.snapshot,this.session.outbox)):null);}
  private identityKey(s:Pick<SharedSession,'baseUrl'|'token'>){return s.baseUrl+'#'+s.token;}
- private remember(s:SharedSession){if(s.memberToken)this.identities[this.identityKey(s)]={memberToken:s.memberToken,adminToken:s.adminToken,memberId:s.memberId,memberName:s.memberName};}
+ private remember(s:SharedSession){
+  const members=s.snapshot.metadata?.members||[],memberName=members.find(m=>m.id===s.memberId)?.name||s.memberName||'Friend';
+  s.memberName=memberName;
+  this.identities[this.identityKey(s)]={memberToken:s.memberToken,adminToken:s.adminToken,memberId:s.memberId,memberName,label:members.map(m=>m.name).join(' · ')||memberName};
+ }
+ get savedGroups():SavedGroup[]{
+  const groups:SavedGroup[]=[];
+  for(const [key,identity] of Object.entries(this.identities)){
+   const separator=key.lastIndexOf('#'),baseUrl=key.slice(0,separator),token=key.slice(separator+1);
+   try{const invite=baseUrl+'/join#session='+token;parseInvite(invite);groups.push({invite,label:identity.label||identity.memberName||'Shared queue',memberName:identity.memberName||'Friend',current:!!this.session&&this.identityKey(this.session)===key});}catch{/* Ignore invalid old storage records. */}
+  }
+  return groups;
+ }
  private save(){
   if(this.session)this.remember(this.session);
   const state=this.session?JSON.parse(JSON.stringify(this.session)):null,identities=JSON.parse(JSON.stringify(this.identities));
-  this.writes=this.writes.catch(()=>{}).then(async()=>{await this.deps.writeState('sharedGroupIdentities',identities);await this.deps.writeState('sharedSession',state);});
+  this.writes=this.writes.catch(()=>{}).then(async()=>{
+   // Another browser tab may have saved a different group since this controller hydrated.
+   const stored=await this.deps.readState<Record<string,RememberedGroup>>('sharedGroupIdentities'),merged={...stored,...identities};
+   await this.deps.writeState('sharedGroupIdentities',merged);this.identities={...merged,...this.identities};
+   await this.deps.writeState('sharedSession',state);
+  });
   return this.writes;
  }
  private async request(base:string,path:string,token?:string,body?:unknown,identity?:GroupIdentity){
@@ -101,9 +121,9 @@ export class SharedQueueSync{
   try{const storage=this.deps.legacyStorage(),key='beer-cloud:'+s.token,raw=storage?.getItem(key);if(raw)storage?.setItem(key,JSON.stringify({...JSON.parse(raw),outbox:[]}));}catch{/* The durable app outbox is already saved; operation IDs make replay safe. */}
  }
  async hydrate(){
-  const [session,identities]=await Promise.all([this.deps.readState<SharedSession>('sharedSession'),this.deps.readState<Record<string,GroupIdentity>>('sharedGroupIdentities')]);
+  const [session,identities]=await Promise.all([this.deps.readState<SharedSession>('sharedSession'),this.deps.readState<Record<string,RememberedGroup>>('sharedGroupIdentities')]);
   this.identities=identities||{};this.session=session;
-  if(session){Object.assign(session,this.identities[this.identityKey(session)]||{});const migrated=this.legacy(session);if(migrated){await this.save();this.finishLegacy(session);}this.status='offline';this.emit();this.connect();}
+  if(session){Object.assign(session,this.identities[this.identityKey(session)]||{});const migrated=this.legacy(session);await this.save();if(migrated)this.finishLegacy(session);this.status='offline';this.emit();this.connect();}
  }
  async identity(){let id=await this.deps.readState<string>('installationId');if(!id){id='install-'+unique();await this.deps.writeState('installationId',id);}return id;}
  /** A backgrounded app owns no socket, heartbeat, retry timer or in-flight request. */
