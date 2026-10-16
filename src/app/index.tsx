@@ -33,6 +33,7 @@ import {
   SlidersHorizontal,
   BookOpen,
   X,
+  Ellipsis,
 } from "lucide-react-native";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
@@ -71,6 +72,7 @@ export default function Home() {
     [focus, setFocus] = useState<Position>(),
     [mapTarget, setMapTarget] = useState<Venue>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("map"),
     [query, setQuery] = useState(""),
     [regular, setRegular] = useState(false),
@@ -154,7 +156,7 @@ export default function Home() {
     mapTarget && !query.trim() && !cheapest(mapTarget, date, regular, exact)
       ? mapTarget
       : undefined;
-  const active = points.find((p) => p.venue.id === selected) || points[0];
+  const active = points.find((p) => p.venue.id === selected);
   useEffect(() => {
     if (!params.view && !params.venue) return;
     const timer = setTimeout(() => {
@@ -223,7 +225,13 @@ export default function Home() {
     Number(regular) +
     Number(exact) +
     Number(time !== "now") +
-    Number(max !== 150);
+    Number(max !== 150) +
+    Number(nearby);
+  function dismissSelection() {
+    setSelected(undefined);
+    setMapTarget(undefined);
+    setMenuOpen(false);
+  }
   function resetFilters() {
     setQuery("");
     setRegular(false);
@@ -231,7 +239,7 @@ export default function Home() {
     setTime("now");
     setMax(150);
     setNearby(false);
-    setMapTarget(undefined);
+    dismissSelection();
   }
   const noMatches = (
     <EmptyState
@@ -246,60 +254,140 @@ export default function Home() {
   );
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="border-b border-border bg-card">
-        <View className="w-full max-w-6xl self-center px-4 py-3">
-          <View className="flex-row items-center justify-between gap-2">
-            <View className="min-w-0 flex-1 flex-row items-center gap-2">
-              <Image
-                source={require("../../assets/icon.png")}
-                accessibilityLabel="Gaute’s Beer Corner"
-                style={{ width: 40, height: 40, borderRadius: 12 }}
-              />
-              <View className="min-w-0 flex-1">
-                <Text className="text-lg font-bold">Gaute</Text>
-                <Text className="text-xs text-muted-foreground">
-                  {tab === "tonight"
-                    ? "Your evening, planned"
-                    : `${points.length} places`}
-                </Text>
+      <View className="z-10 border-b border-border bg-card">
+        <View className="w-full max-w-6xl self-center px-2 py-2">
+          <View className="flex-row items-center gap-1">
+            <Image
+              source={require("../../assets/icon.png")}
+              accessibilityLabel="Gaute’s Beer Corner"
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 9,
+                marginHorizontal: 4,
+              }}
+            />
+            {tab === "tonight" ? (
+              <Text className="flex-1 px-2 text-lg font-bold">Gaute</Text>
+            ) : (
+              <View className="min-w-0 flex-1 flex-row items-center rounded-xl border border-input bg-background pl-2">
+                <Search size={17} color="#75647D" />
+                <Input
+                  accessibilityLabel="Search bars, areas or beers"
+                  placeholder="Bar, area or beer"
+                  value={query}
+                  onChangeText={(value) => {
+                    setQuery(value);
+                    dismissSelection();
+                  }}
+                  returnKeyType="search"
+                  className="h-11 min-w-0 flex-1 border-0 bg-transparent px-2 py-2 shadow-none"
+                />
+                {!!query && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    accessibilityLabel="Clear search"
+                    onPress={() => setQuery("")}
+                  >
+                    <X size={17} color="#75647D" />
+                  </Button>
+                )}
               </View>
-            </View>
-            <View className="flex-row items-center gap-1">
+            )}
+            {tab !== "tonight" && (
               <Button
-                variant="secondary"
+                variant={filtersOpen || filterCount ? "secondary" : "ghost"}
                 size="icon"
-                accessibilityLabel="Plan a bar route"
-                onPress={() => router.push("/route")}
+                accessibilityLabel={`Filters${filterCount ? ", active" : ""}`}
+                accessibilityState={{ expanded: filtersOpen }}
+                onPress={() => {
+                  setFiltersOpen(!filtersOpen);
+                  setMenuOpen(false);
+                }}
               >
-                <Route size={21} color="#6A0DAD" />
+                <SlidersHorizontal size={20} color="#6A0DAD" />
+                {filterCount > 0 && (
+                  <View className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />
+                )}
+              </Button>
+            )}
+            <Button
+              variant={menuOpen ? "secondary" : "ghost"}
+              size="icon"
+              accessibilityLabel="More options"
+              accessibilityState={{ expanded: menuOpen }}
+              onPress={() => {
+                setMenuOpen(!menuOpen);
+                setFiltersOpen(false);
+              }}
+            >
+              {menuOpen ? (
+                <X size={20} color="#6A0DAD" />
+              ) : (
+                <Ellipsis size={21} color="#6A0DAD" />
+              )}
+            </Button>
+          </View>
+          {menuOpen && (
+            <View className="absolute right-2 top-14 z-20 w-64 gap-1 rounded-xl border border-border bg-card p-2 shadow-lg">
+              <Button
+                variant="ghost"
+                className="justify-start"
+                onPress={() => {
+                  setMenuOpen(false);
+                  router.push("/route");
+                }}
+              >
+                <Route size={19} color="#6A0DAD" />
+                <Text>Plan a bar route</Text>
               </Button>
               <Button
                 variant="ghost"
-                size="icon"
+                className="justify-start"
+                onPress={() => {
+                  setMenuOpen(false);
+                  router.push("/directory");
+                }}
+              >
+                <BookOpen size={19} color="#6A0DAD" />
+                <Text>All venues</Text>
+              </Button>
+              <Button
+                variant="ghost"
+                className="justify-start"
                 accessibilityLabel="Refresh beer prices"
-                onPress={() => void refresh()}
                 disabled={refreshing}
+                onPress={() => {
+                  setMenuOpen(false);
+                  void refresh();
+                }}
               >
                 {refreshing ? (
                   <ActivityIndicator color="#6A0DAD" />
                 ) : (
-                  <RefreshCw size={20} color="#6A0DAD" />
+                  <RefreshCw size={19} color="#6A0DAD" />
                 )}
+                <Text>Refresh prices</Text>
               </Button>
               <Button
                 variant="ghost"
-                size="icon"
+                className="justify-start"
                 accessibilityLabel="Sources and app updates"
-                onPress={() => router.push("/about")}
+                onPress={() => {
+                  setMenuOpen(false);
+                  router.push("/about");
+                }}
               >
-                <Info size={21} color="#6A0DAD" />
+                <Info size={19} color="#6A0DAD" />
+                <Text>Sources & settings</Text>
               </Button>
             </View>
-          </View>
+          )}
           {needsSyncNotice(message) && (
             <Text
               accessibilityLiveRegion="polite"
-              className="mt-2 text-xs leading-5 text-muted-foreground"
+              className="mt-2 px-2 text-xs leading-5 text-muted-foreground"
             >
               {message}
             </Text>
@@ -311,230 +399,181 @@ export default function Home() {
           <Collapsible
             open={filtersOpen}
             onOpenChange={setFiltersOpen}
-            className="z-10 border-b border-border bg-card"
+            className="z-10 bg-card"
           >
-            <View className="w-full max-w-6xl self-center px-4 py-3">
-              <View className="flex-row items-center gap-2">
-                <View className="min-w-0 flex-1 flex-row items-center rounded-xl border border-input bg-background pl-3">
-                  <Search size={18} color="#75647D" />
-                  <Input
-                    accessibilityLabel="Search bars, areas or beers"
-                    placeholder="Bar, neighbourhood or beer"
-                    value={query}
-                    onChangeText={(value) => {
-                      setQuery(value);
-                      setMapTarget(undefined);
+            <CollapsibleContent>
+              <ScrollView
+                style={{ maxHeight: 300 }}
+                keyboardShouldPersistTaps="handled"
+              >
+                <View className="w-full max-w-6xl self-center gap-4 border-b border-border px-4 py-3">
+                  <Button
+                    variant={nearby ? "secondary" : "outline"}
+                    size="sm"
+                    disabled={locating}
+                    accessibilityState={{ selected: nearby }}
+                    onPress={() => {
+                      if (nearby) setNearby(false);
+                      else void locate(true);
                     }}
-                    returnKeyType="search"
-                    className="min-w-0 flex-1 border-0 bg-transparent shadow-none"
-                  />
-                  {!!query && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      accessibilityLabel="Clear search"
-                      onPress={() => setQuery("")}
-                    >
-                      <X size={17} color="#75647D" />
-                    </Button>
-                  )}
-                </View>
-                <Button
-                  variant={filtersOpen || filterCount ? "secondary" : "outline"}
-                  size="icon"
-                  accessibilityLabel={`Filters${filterCount ? `, ${filterCount} active` : ""}`}
-                  accessibilityState={{ expanded: filtersOpen }}
-                  onPress={() => setFiltersOpen(!filtersOpen)}
-                >
-                  <SlidersHorizontal size={20} color="#6A0DAD" />
-                </Button>
-              </View>
-              <View className="mt-2 flex-row flex-wrap items-center justify-between gap-2">
-                <Button
-                  variant={nearby ? "secondary" : "ghost"}
-                  size="sm"
-                  className="px-2"
-                  disabled={locating}
-                  onPress={() => {
-                    if (nearby) setNearby(false);
-                    else void locate(true);
-                  }}
-                >
-                  <LocateFixed size={16} color="#6A0DAD" />
-                  <Text>
-                    {locating
-                      ? "Locating…"
-                      : nearby
-                        ? `Within ${radius} km`
-                        : "Near me"}
-                  </Text>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="px-2"
-                  onPress={() => router.push("/directory")}
-                >
-                  <BookOpen size={16} color="#6A0DAD" />
-                  <Text>All venues</Text>
-                </Button>
-              </View>
-              <CollapsibleContent>
-                <ScrollView
-                  style={{ maxHeight: 300 }}
-                  keyboardShouldPersistTaps="handled"
-                >
-                  <View className="mt-3 gap-4 border-t border-border pb-2 pt-4">
-                    <View>
-                      <Text className="mb-2 text-sm font-semibold">
-                        Offer time · Oslo
-                      </Text>
-                      <ToggleGroup
-                        type="single"
-                        value={time}
-                        accessibilityLabel="Offer time in Oslo"
-                        onValueChange={(v) => {
-                          if (v) setTime(v);
-                        }}
-                        variant="outline"
-                        className="w-full"
-                      >
-                        {["now", "20", "22"].map((v, i) => (
-                          <ToggleGroupItem
-                            key={v}
-                            value={v}
-                            isFirst={i === 0}
-                            isLast={i === 2}
-                            className="min-h-11 flex-1"
-                          >
-                            <Text>{v === "now" ? "Now" : v + ":00"}</Text>
-                          </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
-                    </View>
-                    <View>
-                      <Text className="mb-2 text-sm font-semibold">
-                        Maximum price · per 0.5 L
-                      </Text>
-                      <ToggleGroup
-                        type="single"
-                        value={String(max)}
-                        accessibilityLabel="Maximum price per half litre"
-                        onValueChange={(v) => {
-                          if (v) setMax(Number(v));
-                        }}
-                        variant="outline"
-                        className="w-full"
-                      >
-                        {[75, 100, 150, 999].map((v, i) => (
-                          <ToggleGroupItem
-                            key={v}
-                            value={String(v)}
-                            isFirst={i === 0}
-                            isLast={i === 3}
-                            className="min-h-11 flex-1 px-2"
-                          >
-                            <Text>{v === 999 ? "Any" : v + " kr"}</Text>
-                          </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
-                    </View>
-                    <View className="flex-row items-center gap-3">
-                      <Checkbox
-                        nativeID="regular-prices"
-                        accessibilityLabel="Regular prices only"
-                        checked={regular}
-                        onCheckedChange={setRegular}
-                      />
-                      <Label
-                        htmlFor="regular-prices"
-                        className="flex-1"
-                        onPress={() => setRegular(!regular)}
-                      >
-                        Regular prices only
-                      </Label>
-                    </View>
-                    <View className="flex-row items-center gap-3">
-                      <Checkbox
-                        nativeID="half-litre"
-                        accessibilityLabel="Only actual 0.5 L glasses"
-                        checked={exact}
-                        onCheckedChange={setExact}
-                      />
-                      <Label
-                        htmlFor="half-litre"
-                        className="flex-1"
-                        onPress={() => setExact(!exact)}
-                      >
-                        Only actual 0.5 L glasses
-                      </Label>
-                    </View>
-                    <View className="flex-row gap-2">
-                      <Button
-                        variant="outline"
-                        className="flex-1"
-                        onPress={resetFilters}
-                      >
-                        <Text>Reset</Text>
-                      </Button>
-                      <Button
-                        className="flex-1"
-                        onPress={() => setFiltersOpen(false)}
-                      >
-                        <Text>Show {points.length} places</Text>
-                      </Button>
-                    </View>
-                  </View>
-                </ScrollView>
-              </CollapsibleContent>
-              {nearby && (
-                <View className="mt-2">
-                  <ToggleGroup
-                    type="single"
-                    value={String(radius)}
-                    accessibilityLabel="Nearby radius"
-                    onValueChange={(v) => {
-                      if (v) setRadius(Number(v));
-                    }}
-                    variant="outline"
-                    className="w-full"
                   >
-                    {[0.5, 1, 2, 5].map((km, i) => (
-                      <ToggleGroupItem
-                        key={km}
-                        value={String(km)}
-                        isFirst={i === 0}
-                        isLast={i === 3}
-                        className="min-h-11 flex-1"
-                      >
-                        <Text>{km} km</Text>
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
+                    <LocateFixed size={16} color="#6A0DAD" />
+                    <Text>
+                      {locating
+                        ? "Locating…"
+                        : nearby
+                          ? `Within ${radius} km`
+                          : "Near me"}
+                    </Text>
+                  </Button>
+                  {nearby && (
+                    <ToggleGroup
+                      type="single"
+                      value={String(radius)}
+                      accessibilityLabel="Nearby radius"
+                      onValueChange={(v) => {
+                        if (v) setRadius(Number(v));
+                      }}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      {[0.5, 1, 2, 5].map((km, i) => (
+                        <ToggleGroupItem
+                          key={km}
+                          value={String(km)}
+                          isFirst={i === 0}
+                          isLast={i === 3}
+                          className="min-h-11 flex-1"
+                        >
+                          <Text>{km} km</Text>
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  )}
+                  <View>
+                    <Text className="mb-2 text-sm font-semibold">
+                      Offer time · Oslo
+                    </Text>
+                    <ToggleGroup
+                      type="single"
+                      value={time}
+                      accessibilityLabel="Offer time in Oslo"
+                      onValueChange={(v) => {
+                        if (v) setTime(v);
+                      }}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      {["now", "20", "22"].map((v, i) => (
+                        <ToggleGroupItem
+                          key={v}
+                          value={v}
+                          isFirst={i === 0}
+                          isLast={i === 2}
+                          className="min-h-11 flex-1"
+                        >
+                          <Text>{v === "now" ? "Now" : v + ":00"}</Text>
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </View>
+                  <View>
+                    <Text className="mb-2 text-sm font-semibold">
+                      Maximum price · per 0.5 L
+                    </Text>
+                    <ToggleGroup
+                      type="single"
+                      value={String(max)}
+                      accessibilityLabel="Maximum price per half litre"
+                      onValueChange={(v) => {
+                        if (v) setMax(Number(v));
+                      }}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      {[75, 100, 150, 999].map((v, i) => (
+                        <ToggleGroupItem
+                          key={v}
+                          value={String(v)}
+                          isFirst={i === 0}
+                          isLast={i === 3}
+                          className="min-h-11 flex-1 px-2"
+                        >
+                          <Text>{v === 999 ? "Any" : v + " kr"}</Text>
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </View>
+                  <View className="flex-row items-center gap-3">
+                    <Checkbox
+                      nativeID="regular-prices"
+                      accessibilityLabel="Regular prices only"
+                      checked={regular}
+                      onCheckedChange={setRegular}
+                    />
+                    <Label
+                      htmlFor="regular-prices"
+                      className="flex-1"
+                      onPress={() => setRegular(!regular)}
+                    >
+                      Regular prices only
+                    </Label>
+                  </View>
+                  <View className="flex-row items-center gap-3">
+                    <Checkbox
+                      nativeID="half-litre"
+                      accessibilityLabel="Only actual 0.5 L glasses"
+                      checked={exact}
+                      onCheckedChange={setExact}
+                    />
+                    <Label
+                      htmlFor="half-litre"
+                      className="flex-1"
+                      onPress={() => setExact(!exact)}
+                    >
+                      Only actual 0.5 L glasses
+                    </Label>
+                  </View>
+                  <View className="flex-row gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onPress={resetFilters}
+                    >
+                      <Text>Reset</Text>
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      onPress={() => setFiltersOpen(false)}
+                    >
+                      <Text>Done</Text>
+                    </Button>
+                  </View>
                 </View>
-              )}
-              {!!locationMessage && (
-                <Text
-                  accessibilityRole="alert"
-                  className="mt-2 text-sm leading-5 text-destructive"
-                >
-                  {locationMessage}
-                </Text>
-              )}
-            </View>
+              </ScrollView>
+            </CollapsibleContent>
           </Collapsible>
+          {!!locationMessage && (
+            <Text
+              accessibilityRole="alert"
+              className="bg-card px-4 py-2 text-sm text-destructive"
+            >
+              {locationMessage}
+            </Text>
+          )}
           {tab === "map" ? (
             <View className="min-h-0 flex-1 overflow-hidden">
               <BeerMap
                 points={points}
                 onSelect={(id) => {
-                  setSelected(id);
+                  setSelected((current) => (current === id ? undefined : id));
                   setMapTarget(undefined);
                 }}
                 target={unpricedTarget}
                 focus={focus}
                 location={position}
                 selected={active?.venue.id}
+                onDismiss={dismissSelection}
               />
               <View className="absolute right-4 top-3">
                 <Button
@@ -548,41 +587,58 @@ export default function Home() {
                   <LocateFixed size={21} color="#6A0DAD" />
                 </Button>
               </View>
-              <ScrollView
-                className="absolute bottom-7 left-4 right-4 max-w-sm"
-                style={{ maxHeight: "75%" }}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-              >
-                {unpricedTarget ? (
-                  <Button
-                    variant="outline"
-                    className="h-auto flex-col items-start rounded-2xl bg-card p-4"
-                    onPress={() =>
-                      router.push({
-                        pathname: "/venue/[id]",
-                        params: { id: unpricedTarget.id },
-                      })
-                    }
-                  >
-                    <Text className="text-lg font-bold">
-                      {unpricedTarget.name}
-                    </Text>
-                    <Text className="text-sm text-muted-foreground">
-                      No matching beer price · View details
-                    </Text>
-                  </Button>
-                ) : active ? (
-                  <VenueCard
-                    venue={active.venue}
-                    offer={active.offer}
-                    distance={active.distance}
-                    compact
-                  />
-                ) : (
-                  noMatches
-                )}
-              </ScrollView>
+              {(unpricedTarget || active || points.length === 0) && (
+                <ScrollView
+                  className="absolute bottom-6 left-3 right-3 max-w-sm"
+                  style={{ maxHeight: "75%" }}
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                >
+                  {unpricedTarget ? (
+                    <Card className="gap-0 p-3">
+                      <View className="flex-row items-start">
+                        <View className="min-w-0 flex-1">
+                          <Button
+                            variant="outline"
+                            className="h-auto flex-col items-start border-0 bg-card p-0 shadow-none"
+                            onPress={() =>
+                              router.push({
+                                pathname: "/venue/[id]",
+                                params: { id: unpricedTarget.id },
+                              })
+                            }
+                          >
+                            <Text className="text-lg font-bold">
+                              {unpricedTarget.name}
+                            </Text>
+                            <Text className="text-sm text-muted-foreground">
+                              No matching beer price · View details
+                            </Text>
+                          </Button>
+                        </View>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          accessibilityLabel="Close selected place"
+                          onPress={dismissSelection}
+                        >
+                          <X size={19} color="#75647D" />
+                        </Button>
+                      </View>
+                    </Card>
+                  ) : active ? (
+                    <VenueCard
+                      venue={active.venue}
+                      offer={active.offer}
+                      distance={active.distance}
+                      compact
+                      onDismiss={dismissSelection}
+                    />
+                  ) : (
+                    noMatches
+                  )}
+                </ScrollView>
+              )}
             </View>
           ) : (
             <FlatList
@@ -632,11 +688,6 @@ export default function Home() {
           <View className="mb-5 flex-row items-center justify-between gap-3">
             <View className="flex-1">
               <Text className="text-2xl font-bold">Tonight</Text>
-              <Text className="mt-1 text-sm text-muted-foreground">
-                {plan.length
-                  ? `${plan.length} beers · your order, your pace`
-                  : "A good evening starts with a plan."}
-              </Text>
             </View>
             {hasQueueMap && (
               <Button
@@ -813,7 +864,7 @@ export default function Home() {
       <View className="border-t border-border bg-card">
         <View
           accessibilityRole="tablist"
-          className="w-full max-w-xl flex-row self-center px-4 py-2"
+          className="w-full max-w-xl flex-row self-center px-2 py-1"
         >
           {(
             [
@@ -833,17 +884,14 @@ export default function Home() {
               onPress={() => {
                 setTab(key);
                 setFiltersOpen(false);
+                setMenuOpen(false);
               }}
-              className="min-h-14 flex-1 items-center justify-center gap-1 rounded-xl"
+              className={
+                "min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl " +
+                (tab === key ? "bg-secondary" : "")
+              }
             >
-              <View
-                className={
-                  "h-8 w-16 items-center justify-center rounded-full " +
-                  (tab === key ? "bg-secondary" : "")
-                }
-              >
-                <Icon size={21} color={tab === key ? "#6A0DAD" : "#75647D"} />
-              </View>
+              <Icon size={20} color={tab === key ? "#6A0DAD" : "#75647D"} />
               <Text
                 className={
                   "text-xs " +
