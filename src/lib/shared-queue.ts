@@ -1,9 +1,9 @@
 import {createLiveStream} from './live-stream';
-import {SHARED_BASE_URL,LEGACY_SHARED_BASE_URL,applyOperations,parseInvite,visibleItems,type QueueOperation,type QueueSnapshot,type SharedSession,type SharedItem,type SavedGroupRoute} from './shared-protocol';
+import {SHARED_BASE_URL,applyOperations,parseInvite,visibleItems,isViewToken,inviteUrl,type QueueOperation,type QueueSnapshot,type SharedSession,type SharedItem,type SavedGroupRoute} from './shared-protocol';
 import type {PlannedBeer} from './domain';
 import type {RoutePlan} from './routes';
 export type SharedStatus='personal'|'syncing'|'synced'|'offline';
-type GroupIdentity=Pick<SharedSession,'memberToken'|'adminToken'|'memberId'|'memberName'>;
+type GroupIdentity=Pick<SharedSession,'memberToken'|'adminToken'|'memberId'|'memberName'|'viewToken'>;
 type RememberedGroup=GroupIdentity&{label?:string};
 export type SavedGroup={invite:string;label:string;memberName:string;current:boolean};
 type MemberResponse={memberToken:string;memberId:string;snapshot:QueueSnapshot};
@@ -23,20 +23,14 @@ export type SharedQueueDependencies={
  later:(callback:()=>void,delay:number)=>Timer;
  cancel:(timer:Timer)=>void;
  random:()=>number;
- legacyStorage:()=>Pick<Storage,'getItem'|'setItem'>|undefined;
 };
 const defaults:SharedQueueDependencies={
  readState:async<T,>(key:string)=>(await import('./storage')).readState<T>(key),
  writeState:async(key,value)=>(await import('./storage')).writeState(key,value),
  fetch:(...args)=>fetch(...args),socket:url=>createLiveStream(url),
  later:(callback,delay)=>setTimeout(callback,delay),cancel:timer=>clearTimeout(timer),random:Math.random,
- legacyStorage:()=>{try{return typeof localStorage==='undefined'?undefined:localStorage;}catch{return undefined;}},
 };
-/** Hash invitations stay out of HTTP requests and are also used by the old hosted page. */
-export function joinParameters(params:{session?:string;route?:string;'#'?:string},hash=''){
- const fragment=new URLSearchParams((hash||params['#']||'').replace(/^#/,''));
- return {session:fragment.get('session')||params.session||'',route:fragment.get('route')||params.route||''};
-}
+export {joinParameters} from './app-links';
 export class SharedQueueSync{
  session:SharedSession|null=null;status:SharedStatus='personal';error='';
  private running=false;private waitForSync=Promise.resolve();private finishSync?:()=>void;
@@ -47,20 +41,35 @@ export class SharedQueueSync{
  private requests=new Set<AbortController>();private activityVersion=0;
  private snapshotStamp=0;private replyStamp=new WeakMap<QueueSnapshot,number>();
  private deps:SharedQueueDependencies;
+ private viewLinks=new WeakMap<SharedSession,Promise<string>>();
  constructor(private changed:(plan:PlannedBeer[]|null)=>void,deps:Partial<SharedQueueDependencies>={}){this.deps={...defaults,...deps};}
  setListener(listener:((plan:PlannedBeer[]|null)=>void)|null){this.changed=listener||(()=>{});}
- private emit(){this.changed(this.session?visibleItems(applyOperations(this.session.snapshot,this.session.outbox)):null);}
+ private viewSession(s:SharedSession){return s.token.startsWith('view.')||s.snapshot.access==='view';}
+ get readonly(){return !!this.session&&this.viewSession(this.session);}
+ private assertEditable(){if(this.readonly)throw new Error('This group is view-only.');}
+ private editableSession(){this.assertEditable();if(!this.session)throw new Error('Join a group first.');return this.session;}
+ private sanitizeViewer(s:SharedSession){
+  if(!s.token.startsWith('view.'))return;
+  delete s.memberToken;delete s.adminToken;delete s.memberId;delete s.viewToken;
+  s.memberName='View only';s.installationId='';s.outbox=[];s.snapshot={...s.snapshot,access:'view'};
+ }
+ private emit(){this.changed(this.session?visibleItems(this.readonly?this.session.snapshot:applyOperations(this.session.snapshot,this.session.outbox)):null);}
  private identityKey(s:Pick<SharedSession,'baseUrl'|'token'>){return s.baseUrl+'#'+s.token;}
+ private currentIdentities(records:Record<string,RememberedGroup>|null){
+  return Object.fromEntries(Object.entries(records||{}).filter(([key])=>key.startsWith(SHARED_BASE_URL+'#')));
+ }
  private remember(s:SharedSession){
+  this.sanitizeViewer(s);
+  if(this.viewSession(s)){this.identities[this.identityKey(s)]={memberName:'View only',label:s.snapshot.metadata?.currentVenueName?'View-only · '+s.snapshot.metadata.currentVenueName:'View-only group'};return;}
   const members=s.snapshot.metadata?.members||[],memberName=members.find(m=>m.id===s.memberId)?.name||s.memberName||'Friend';
   s.memberName=memberName;
-  this.identities[this.identityKey(s)]={memberToken:s.memberToken,adminToken:s.adminToken,memberId:s.memberId,memberName,label:members.map(m=>m.name).join(' · ')||memberName};
+  this.identities[this.identityKey(s)]={memberToken:s.memberToken,adminToken:s.adminToken,memberId:s.memberId,memberName,...(isViewToken(s.viewToken)?{viewToken:s.viewToken}:{}),label:members.map(m=>m.name).join(' · ')||memberName};
  }
  get savedGroups():SavedGroup[]{
   const groups:SavedGroup[]=[];
   for(const [key,identity] of Object.entries(this.identities)){
    const separator=key.lastIndexOf('#'),baseUrl=key.slice(0,separator),token=key.slice(separator+1);
-   try{const invite=baseUrl+'/join#session='+token;parseInvite(invite);groups.push({invite,label:identity.label||identity.memberName||'Shared queue',memberName:identity.memberName||'Friend',current:!!this.session&&this.identityKey(this.session)===key});}catch{/* Ignore invalid old storage records. */}
+   try{const invite=inviteUrl(baseUrl,token);parseInvite(invite);groups.push({invite,label:identity.label||identity.memberName||'Shared queue',memberName:identity.memberName||'Friend',current:!!this.session&&this.identityKey(this.session)===key});}catch{/* Ignore invalid old storage records. */}
   }
   return groups;
  }
@@ -69,13 +78,16 @@ export class SharedQueueSync{
   const state=this.session?JSON.parse(JSON.stringify(this.session)):null,identities=JSON.parse(JSON.stringify(this.identities));
   this.writes=this.writes.catch(()=>{}).then(async()=>{
    // Another browser tab may have saved a different group since this controller hydrated.
-   const stored=await this.deps.readState<Record<string,RememberedGroup>>('sharedGroupIdentities'),merged={...stored,...identities};
+   const stored=await this.deps.readState<Record<string,RememberedGroup>>('sharedGroupIdentities'),merged={...this.currentIdentities(stored),...this.currentIdentities(identities)};
    await this.deps.writeState('sharedGroupIdentities',merged);this.identities={...merged,...this.identities};
    await this.deps.writeState('sharedSession',state);
   });
   return this.writes;
  }
  private async request(base:string,path:string,token?:string,body?:unknown,identity?:GroupIdentity){
+  if(base!==SHARED_BASE_URL)throw new Error('Use a gaute.beer group.');
+  if(token?.startsWith('view.')&&body!==undefined)throw new Error('This group is view-only.');
+  if(token?.startsWith('view.'))identity=undefined;
   const controller=new AbortController(),timer=this.deps.later(()=>controller.abort(),12000);this.requests.add(controller);
   try{
    const r=await this.deps.fetch(base+path,{method:body!==undefined?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(identity?.memberToken?{'X-Queue-Member':identity.memberToken}:{}),...(identity?.adminToken?{'X-Queue-Admin':identity.adminToken}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),signal:controller.signal});
@@ -97,33 +109,19 @@ export class SharedQueueSync{
   if(snapshot.revision<s.snapshot.revision)return;
   // An equal-revision HTTP response can have an older member projection than a live message.
   if(!live&&snapshot.revision===s.snapshot.revision&&this.replyStamp.get(snapshot)!==this.snapshotStamp)return;
-  s.snapshot=snapshot;this.snapshotStamp++;this.emit();
+  s.snapshot=snapshot;this.sanitizeViewer(s);this.snapshotStamp++;this.emit();
  }
- private legacy(s:SharedSession){
-  // The old public page lived only on this origin; never forward its credentials to another host.
-  if(s.baseUrl!==SHARED_BASE_URL)return false;
-  try{
-   const raw=this.deps.legacyStorage()?.getItem('beer-cloud:'+s.token);if(!raw)return false;
-   const cached=JSON.parse(raw);
-   if(!s.memberToken&&typeof cached.memberToken==='string'&&/^[A-Za-z0-9_-]{43}$/.test(cached.memberToken)){
-    s.memberToken=cached.memberToken;
-    if(typeof cached.adminToken==='string'&&/^[A-Za-z0-9_-]{43}$/.test(cached.adminToken))s.adminToken=cached.adminToken;
-    if(typeof cached.memberId==='string')s.memberId=cached.memberId;
-    s.memberName=cached.state?.metadata?.members?.find((m:{id:string})=>m.id===s.memberId)?.name||s.memberName;
-   }
-   if(cached.state&&Number.isSafeInteger(cached.state.revision)&&Array.isArray(cached.state.items)&&cached.state.revision>s.snapshot.revision)s.snapshot=cached.state;
-   const ids=new Set(s.outbox.map(op=>op.id));
-   if(Array.isArray(cached.outbox))for(const op of cached.outbox){if(op&&typeof op.id==='string'&&typeof op.itemId==='string'&&['add','patch','remove'].includes(op.type)&&!ids.has(op.id)){s.outbox.push(op);ids.add(op.id);}}
-   return true;
-  }catch{return false;}
- }
- private finishLegacy(s:SharedSession){
-  try{const storage=this.deps.legacyStorage(),key='beer-cloud:'+s.token,raw=storage?.getItem(key);if(raw)storage?.setItem(key,JSON.stringify({...JSON.parse(raw),outbox:[]}));}catch{/* The durable app outbox is already saved; operation IDs make replay safe. */}
- }
- async hydrate(){
+ async hydrate():Promise<PlannedBeer[]|undefined>{
   const [session,identities]=await Promise.all([this.deps.readState<SharedSession>('sharedSession'),this.deps.readState<Record<string,RememberedGroup>>('sharedGroupIdentities')]);
-  this.identities=identities||{};this.session=session;
-  if(session){Object.assign(session,this.identities[this.identityKey(session)]||{});const migrated=this.legacy(session);await this.save();if(migrated)this.finishLegacy(session);this.status='offline';this.emit();this.connect();}
+  this.identities=this.currentIdentities(identities);
+  // Gaute starts new groups. Remove retired server credentials and pending operations locally.
+  if(session&&session.baseUrl!==SHARED_BASE_URL){
+   this.session=null;this.status='personal';await this.save();this.emit();
+   return await this.deps.readState<PlannedBeer[]>('personalPlan')||[];
+  }
+  this.session=session;
+  if(session){Object.assign(session,Object.fromEntries(Object.entries(this.identities[this.identityKey(session)]||{}).filter(([key])=>session[key as keyof SharedSession]===undefined)));this.sanitizeViewer(session);await this.save();this.status='offline';this.emit();this.connect();}
+  else if(identities)await this.save();
  }
  async identity(){let id=await this.deps.readState<string>('installationId');if(!id){id='install-'+unique();await this.deps.writeState('installationId',id);}return id;}
  /** A backgrounded app owns no socket, heartbeat, retry timer or in-flight request. */
@@ -148,7 +146,7 @@ export class SharedQueueSync{
   this.retry=this.deps.later(()=>{this.retry=undefined;this.connect();},delay);
  }
  private connect():void{
-  const s=this.session;if(!this.active||!s)return;
+  const s=this.session;if(!this.active||!s||s.baseUrl!==SHARED_BASE_URL)return;
   const identity=this.identityKey(s)+'#'+(s.memberToken||'');
   if(this.socket&&this.socketIdentity===identity)return;
   this.stopLive();this.socketIdentity=identity;const generation=this.generation;
@@ -168,7 +166,7 @@ export class SharedQueueSync{
     },25000);
    };
    this.deadline=this.deps.later(failed,12000);
-   socket.onopen=()=>{if(current())try{socket.send(JSON.stringify({type:'subscribe',token:s.token,...(s.memberToken?{memberToken:s.memberToken}:{})}));}catch{failed();}};
+   socket.onopen=()=>{if(current())try{socket.send(JSON.stringify({type:'subscribe',token:s.token,...(!this.viewSession(s)&&s.memberToken?{memberToken:s.memberToken}:{})}));}catch{failed();}};
    socket.onclose=socket.onerror=failed;
    socket.onmessage=event=>{
     if(!current())return;
@@ -183,8 +181,7 @@ export class SharedQueueSync{
    };
   }catch{if(current())this.disconnected();}
  }
- async create(plan:PlannedBeer[],name='Host'){if(this.session)throw new Error('Leave the existing shared queue before creating another.');await this.createGroup(plan,name);}
- async moveOnline(plan:PlannedBeer[]){const previous=this.session;if(previous?.baseUrl!==LEGACY_SHARED_BASE_URL)throw new Error('This group already uses online sharing.');if(this.pending)throw new Error('Sync pending changes before moving the queue.');this.remember(previous);await this.createGroup(plan,previous.memberName||'Host');}
+ async create(plan:PlannedBeer[],name='Host'){this.assertEditable();if(this.session)throw new Error('Leave the existing shared queue before creating another.');await this.createGroup(plan,name);}
  private async createGroup(plan:PlannedBeer[],name:string){
   if(plan.length>300)throw new Error('A shared queue can contain up to 300 beers.');
   const installationId=await this.identity(),result=await this.request(SHARED_BASE_URL,'/api/queues',undefined,{name:name.trim()||'Host',installationId});
@@ -193,43 +190,57 @@ export class SharedQueueSync{
   await this.save();this.emit();await this.waitForSync;this.connect();await this.sync();
  }
  async join(invite:string,name?:string){
-  const {token,baseUrl}=parseInvite(invite);if(this.session?.token===token&&this.session.baseUrl===baseUrl){if(name?.trim()&&name.trim()!==this.session.memberName)await this.renameMember(name);return;}
+  const {token,baseUrl}=parseInvite(invite);if(this.session?.token===token&&this.session.baseUrl===baseUrl){if(!this.readonly&&name?.trim()&&name.trim()!==this.session.memberName)await this.renameMember(name);return;}
   if(this.pending)throw new Error('Sync your pending changes before joining another queue.');
-  const s:SharedSession={token,baseUrl,installationId:await this.identity(),outbox:[],snapshot:{revision:0,items:[]},...this.identities[this.identityKey({baseUrl,token})]};
-  const migrated=this.legacy(s),memberName=name?.trim()||s.memberName||'Friend';
-  try{const member=await this.api(s,'/api/members',{name:memberName,installationId:s.installationId}) as MemberResponse;Object.assign(s,{memberToken:member.memberToken,memberId:member.memberId,memberName,snapshot:member.snapshot});}
-  catch(e){if(!(baseUrl===LEGACY_SHARED_BASE_URL&&e instanceof QueueRequestError&&(e.status===404||e.status===405)))throw e;s.snapshot=await this.api(s,'/api/queue') as QueueSnapshot;}
-  this.stopLive();this.session=s;this.status='synced';await this.save();if(migrated)this.finishLegacy(s);this.emit();this.connect();
+  const viewer=isViewToken(token),s:SharedSession={token,baseUrl,installationId:viewer?'':await this.identity(),outbox:[],snapshot:{revision:0,items:[],...(viewer?{access:'view'}:{})},...(!viewer?this.identities[this.identityKey({baseUrl,token})]:{})};
+  const memberName=name?.trim()||s.memberName||'Friend';
+  if(viewer){s.snapshot=await this.api(s,'/api/queue') as QueueSnapshot;this.sanitizeViewer(s);}
+  else if(s.memberToken&&(!name?.trim()||name.trim()===s.memberName)){s.snapshot=await this.api(s,'/api/queue') as QueueSnapshot;}
+  else {const member=await this.api(s,'/api/members',{name:memberName,installationId:s.installationId}) as MemberResponse;Object.assign(s,{memberToken:member.memberToken,memberId:member.memberId,memberName,snapshot:member.snapshot});}
+  this.stopLive();this.session=s;this.status='synced';await this.save();this.emit();this.connect();
  }
  async leave(){if(this.pending)throw new Error('Sync your pending changes before leaving this queue.');if(this.session)this.remember(this.session);this.stopLive();this.abortRequests();this.session=null;this.status='personal';this.error='';await this.save();this.emit();}
- get shareUrl(){return this.session?this.session.baseUrl+'/join#session='+this.session.token:'';}
+ get shareUrl(){const s=this.session;return s&&(!this.readonly||isViewToken(s.token))?inviteUrl(s.baseUrl,s.token):'';}
+ get viewShareUrl(){const s=this.session;if(!s)return '';const token=this.readonly?s.token:s.viewToken;return isViewToken(token)?inviteUrl(s.baseUrl,token):'';}
+ async createViewLink():Promise<string>{
+  const s=this.editableSession();if(isViewToken(s.viewToken))return inviteUrl(s.baseUrl,s.viewToken);
+  const existing=this.viewLinks.get(s);if(existing)return existing;
+  const task=(async()=>{
+   const result=await this.api(s,'/api/share',{}) as {viewToken?:string};
+   if(!isViewToken(result.viewToken))throw new Error('The view link could not be created.');
+   if(this.session!==s)throw new Error('The active group changed. Open it again to share.');
+   s.viewToken=result.viewToken;await this.save();this.emit();return inviteUrl(s.baseUrl,result.viewToken);
+  })();
+  this.viewLinks.set(s,task);try{return await task;}finally{if(this.viewLinks.get(s)===task)this.viewLinks.delete(s);}
+ }
+ async setCurrentBar(venueId:string|null){await this.groupAction('/api/presence',{venueId});}
  get pending(){return this.session?.outbox.length||0;}
- async renameMember(name:string){const s=this.session;if(!s)throw new Error('Join a group first.');const trimmed=name.trim();if(!trimmed||trimmed.length>40)throw new Error('Use a name between 1 and 40 characters.');const r=await this.api(s,'/api/members',{name:trimmed,installationId:s.installationId}) as MemberResponse;if(this.session!==s)return;Object.assign(s,{memberToken:r.memberToken,memberId:r.memberId,memberName:trimmed});this.apply(s,r.snapshot);await this.save();this.connect();}
- private async groupAction(path:string,body:unknown){const s=this.session;if(!s)throw new Error('Join a group first.');if(!s.memberToken)await this.renameMember(s.memberName||'Friend');const snapshot=await this.api(s,path,body) as QueueSnapshot;this.apply(s,snapshot);await this.save();return snapshot;}
+ async renameMember(name:string){const s=this.editableSession();const trimmed=name.trim();if(!trimmed||trimmed.length>40)throw new Error('Use a name between 1 and 40 characters.');const r=await this.api(s,'/api/members',{name:trimmed,installationId:s.installationId}) as MemberResponse;if(this.session!==s)return;Object.assign(s,{memberToken:r.memberToken,memberId:r.memberId,memberName:trimmed});this.apply(s,r.snapshot);await this.save();this.connect();}
+ private async groupAction(path:string,body:unknown){const s=this.editableSession();if(!s.memberToken)await this.renameMember(s.memberName||'Friend');const snapshot=await this.api(s,path,body) as QueueSnapshot;this.apply(s,snapshot);await this.save();return snapshot;}
  async startRatingRound(venueId:string,venueName:string){await this.groupAction('/api/ratings',{action:'start',venueId,venueName});}
  async voteRating(roundId:string,score:number){await this.groupAction('/api/ratings',{action:'vote',roundId,score});}
  async revealRatingRound(roundId:string){await this.groupAction('/api/ratings',{action:'reveal',roundId});}
  async saveRoute(name:string,plan:RoutePlan):Promise<{route:SavedGroupRoute;invite:string}>{const id='route-'+unique(),snapshot=await this.groupAction('/api/routes',{action:'save',id,name,plan}),route=snapshot.metadata?.routes.find(r=>r.id===id);if(!route)throw new Error('The route was not saved. Try again.');return {route,invite:this.shareUrl+'&route='+encodeURIComponent(id)};}
  async removeRoute(id:string){await this.groupAction('/api/routes',{action:'remove',id});}
- operation(op:Omit<QueueOperation,'id'>){if(!this.session)return;this.session.outbox.push({...op,id:this.session.installationId+'-'+unique()});this.status=this.active?'syncing':'offline';this.emit();void this.save().then(()=>{if(this.active)return this.sync();}).catch(()=>{this.status='offline';this.error='Could not save changes on this device';this.emit();});}
- add(item:PlannedBeer){const items=this.session?applyOperations(this.session.snapshot,this.session.outbox).items:[];if(items.length>=300){this.error='Queue limit reached (300 total beers). Start a new evening from your personal queue.';this.emit();return;}this.operation({type:'add',itemId:item.id,item:{...item,rank:Math.max(-1,...items.map(x=>x.rank))+1}});}
- patch(id:string,patch:QueueOperation['patch']){if(patch?.note&&patch.note.length>2000){this.error='Notes can contain up to 2000 characters.';this.emit();return;}this.operation({type:'patch',itemId:id,patch});}
+ operation(op:Omit<QueueOperation,'id'>){this.assertEditable();if(!this.session)return;this.session.outbox.push({...op,id:this.session.installationId+'-'+unique()});this.status=this.active?'syncing':'offline';this.emit();void this.save().then(()=>{if(this.active)return this.sync();}).catch(()=>{this.status='offline';this.error='Could not save changes on this device';this.emit();});}
+ add(item:PlannedBeer){this.assertEditable();const items=this.session?applyOperations(this.session.snapshot,this.session.outbox).items:[];if(items.length>=300){this.error='Queue limit reached (300 total beers). Start a new evening from your personal queue.';this.emit();return;}this.operation({type:'add',itemId:item.id,item:{...item,rank:Math.max(-1,...items.map(x=>x.rank))+1}});}
+ patch(id:string,patch:QueueOperation['patch']){this.assertEditable();if(patch?.note&&patch.note.length>2000){this.error='Notes can contain up to 2000 characters.';this.emit();return;}this.operation({type:'patch',itemId:id,patch});}
  remove(id:string){this.operation({type:'remove',itemId:id});}
- move(id:string,delta:number){if(!this.session)return;const items=applyOperations(this.session.snapshot,this.session.outbox).items.filter(x=>!x.deleted).sort((a,b)=>a.rank-b.rank||a.id.localeCompare(b.id)),i=items.findIndex(x=>x.id===id),j=i+delta;if(i<0||j<0||j>=items.length)return;const before=delta<0?items[j-1]?.rank:items[j].rank,after=delta<0?items[j].rank:items[j+1]?.rank;this.patch(id,{rank:before===undefined?after!-1:after===undefined?before+1:(before+after)/2});}
+ move(id:string,delta:number){this.assertEditable();if(!this.session)return;const items=applyOperations(this.session.snapshot,this.session.outbox).items.filter(x=>!x.deleted).sort((a,b)=>a.rank-b.rank||a.id.localeCompare(b.id)),i=items.findIndex(x=>x.id===id),j=i+delta;if(i<0||j<0||j>=items.length)return;const before=delta<0?items[j-1]?.rank:items[j].rank,after=delta<0?items[j].rank:items[j+1]?.rank;this.patch(id,{rank:before===undefined?after!-1:after===undefined?before+1:(before+after)/2});}
  async sync():Promise<void>{
-  if(!this.active||!this.session)return;
+  if(!this.active||!this.session||this.session.baseUrl!==SHARED_BASE_URL)return;
   if(this.running){await this.waitForSync;if(this.active&&this.pending&&this.retry===undefined)await this.sync();return;}
   this.running=true;this.waitForSync=new Promise(resolve=>{this.finishSync=resolve;});
   const s=this.session,version=this.activityVersion;let success=false;
   if(s.outbox.length){this.status='syncing';this.emit();}
   try{
    do{
-    const batch=s.outbox.slice(0,10),snapshot=await this.api(s,'/api/queue',batch.length?{operations:batch}:undefined) as QueueSnapshot;
+    const batch=this.viewSession(s)?[]:s.outbox.slice(0,10),snapshot=await this.api(s,'/api/queue',batch.length?{operations:batch}:undefined) as QueueSnapshot;
     if(this.session!==s)return;
     const accepted=new Set(batch.map(x=>x.id));s.outbox=s.outbox.filter(x=>!accepted.has(x.id));
     this.apply(s,snapshot);this.emit();await this.save();
-   }while(this.active&&s.outbox.length);
-   if(s.snapshot.metadata&&!s.memberToken&&this.active)await this.renameMember(s.memberName||'Friend');
+   }while(this.active&&!this.viewSession(s)&&s.outbox.length);
+   if(!this.viewSession(s)&&s.snapshot.metadata&&!s.memberToken&&this.active)await this.renameMember(s.memberName||'Friend');
    if(this.active&&this.session===s){this.status='synced';this.error='';success=true;}
   }catch(e){
    if(this.active&&this.session===s&&version===this.activityVersion){
@@ -239,7 +250,7 @@ export class SharedQueueSync{
   }finally{
    this.running=false;this.finishSync?.();this.finishSync=undefined;this.emit();
    // Edits can arrive while the final snapshot is being persisted, after the drain loop checked it.
-   if(success&&this.active&&this.session===s&&s.outbox.length)void this.sync();
+   if(success&&this.active&&this.session===s&&!this.viewSession(s)&&s.outbox.length)void this.sync();
   }
  }
 }

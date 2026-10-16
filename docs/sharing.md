@@ -1,43 +1,104 @@
 # Shared queues, ratings and routes
 
-The complete Expo application runs at https://gautesbeercorner.stef-mue02.chatgpt.site with no installation, account or Tailscale required. Prices, GPS filtering, venue details, route planning, queues and ratings use the same screens as Android. The website and API run on Sites with persistent Cloudflare D1 storage, using the included hosting. Shared groups and public prices continue working while Stef's laptop is offline. Research/evidence and signed Android updates still use the separate private laptop service.
+The complete Expo app runs at [https://gaute.beer](https://gaute.beer), with the same queue, map, route and rating screens as Android. Strato (`87.106.39.130`) runs Node 24 behind Caddy. The primary group database is SQLite WAL at `/var/lib/gaute/data/queues.sqlite`. Public prices, queues, APK downloads and signed updates work independently of the research laptop and require no app account or Tailscale connection.
 
 ## Group behavior
 
-Create a group from Tonight, enter your name and share its invite. Friends can add beers, edit notes, reorder, remove and tick them off. Browser and Android clients save their installation identity, group credentials, last snapshot and pending edits locally. A personal queue is backed up before joining and restored when leaving. Joining another group or leaving is blocked while changes remain unsynced.
+Create a group from Tonight, enter your name and share an **Edit invite**. Friends can add beers, edit notes, reorder, remove and mark them done. A separate **View link** shows the queue, maps, saved routes, current bar and revealed ratings without registering another member or permitting edits. Viewer route sharing preserves viewing permission. Viewers cannot vote, rename members, save/delete routes or change the current bar.
 
-Active membership, display name and creator permissions survive browser reloads. Tonight’s “Your groups” list reopens previously joined groups using their saved identities; reopening does not register a new member. Browser storage is local to that browser profile and origin. Already joined invite pages forward to the restored queue or saved route after hydration.
+Clients save their installation identity, group credentials, last snapshot and pending edits locally. Joining backs up the personal queue; leaving restores it. Switching or leaving is blocked while edits remain unsynced. Tonight's **Your groups** list reopens saved groups using their existing identities rather than registering another member.
 
-The creator can select the current bar and start a private 1–5 rating round. Its participant list is frozen when the round starts. Each participant sees their own score; no other scores are returned by the API until everyone has voted or the creator chooses early reveal. New members participate in the next round. Saved walking routes belong to the group and can be viewed through the same invite in a browser.
+Gaute starts with new shared groups. Previous groups, memberships and shared-group identities are not transferred; the former public service is retired. The installed app retains personal saved beers, which can seed a new group. All edit, view and saved-route links use `https://gaute.beer`; old invites and servers are unsupported. New Gaute identities survive browser reloads and reopen through Your groups. Browser storage remains scoped to the profile and origin; Gaute cannot read another origin's localStorage.
 
-Clients submit idempotent operations rather than replacing the whole queue. Different item fields merge independently; concurrent writes to the same field use server application order. Tombstones prevent stale offline edits from restoring deleted items. D1 batches and revision checks commit item changes, operation deduplication and group metadata atomically, retrying races.
+Any member can set or clear **Current bar** using bars in the queue. Members and viewers receive that change live; the queue map marks it in amber and shows **Here now**, independently of beer completion. This is a selected meeting place, not automatic GPS tracking. Starting a rating round does not move the group.
 
-Clients keep an authenticated event stream at `/api/live-sse` and receive personalized snapshots while editing, voting or sharing routes. Credentials travel only in request headers, never URLs. Sites did not provision a Durable Object binding in the production WebSocket trial, so the deployed transport watches D1's indexed revision on the server every second. There is no recurring client queue-read timer or page reload. Streams rotate after20 seconds or before40 D1 queries, staying within the Free per-invocation limit; normal rotations do not reset the UI or run a queue GET. Network failures perform one recovery read, replay saved operations and back off up to30 seconds. Background apps close their streams; foreground/online recovery reconnects automatically. Lower-revision and stale equal-revision HTTP replies cannot overwrite a newer live snapshot. Production first-event streaming and multi-client push are mandatory deployment checks.
+The creator starts private 1–5 rating rounds. Participants are fixed when a round starts. Each participant can see their own score; other scores are absent from API responses until everyone eligible votes or the creator reveals early. New members participate in the next round. Saved walking routes belong to the group and reopen with their original map and walking plan.
 
-Tonight’s “View queue map” opens actual walking directions in queue order, with numbered visits and completion state. Consecutive beers at the same bar share a visit; later returns retain their own visit number. Missing coordinates remain visible in the list. Empty/single-stop/offline queues never display an invented walking line. Notes, votes and completion changes update the display without recalculating an unchanged walk.
+The queue map preserves visit order, combines consecutive beers at one bar and retains later return visits. Missing coordinates remain visible in its list. Empty, single-stop and offline queues never show an invented walking line. Notes, votes, completion and current-bar changes do not recalculate an unchanged walk.
 
-Limits are 300 total queue item IDs including tombstones, 2,000 characters per note, 50 members, 30 rating rounds and 20 saved routes. Start a new group for another evening. Queue requests allow 64 KiB; route requests allow 256 KiB and at most 5,000 coordinates across their paths. Clients send queue operations in small batches and retry connectivity failures.
+## Synchronization and security
 
-## Invite and identity security
+Clients submit idempotent item operations. Independent fields merge; concurrent changes to the same field follow server application order. Tombstones prevent stale offline edits from restoring deleted items. The shared queue handlers use atomic SQLite batches and revision checks for metadata, items and operation IDs, retrying races.
 
-An invite is a randomly generated 256-bit capability in the URL fragment. The fragment is not sent with ordinary HTTP requests; the client sends the capability through an Authorization bearer header. Anyone holding the invite can read and edit the queue, join the group and view revealed ratings and saved routes. Keep it within the intended group. There is no individual member removal or invite revocation control in the current UI.
+An authenticated `/api/live-sse` stream sends personalized snapshots. Credentials travel in headers, not request URLs. The shared server handler checks an indexed revision every second and rotates streams after about 20 seconds. Normal rotations do not reload the page, reset the UI or perform a queue GET. Failures use a recovery read, replay durable operations and back off up to 30 seconds. Background apps close streams; foreground/online recovery reconnects. Stale HTTP responses cannot overwrite newer live state.
 
-Member and creator privileges use separate random 256-bit secrets, stored locally and sent in dedicated headers. D1 stores only token hashes; live connection attachments retain the credentials needed for personalized projections. Public member IDs or installation IDs cannot reclaim a role. Even the creator cannot fetch other people's scores before reveal. There is no public group-list endpoint. The page sets a no-referrer policy and bundles its scripts locally; OpenStreetMap receives map tile requests.
+Edit invitations are random 256-bit capabilities in `#session=` URL fragments. Anyone holding one can read/edit the queue and join the group. A distinct domain-separated view capability in `#view=` allows reading only, even with forged editor identity headers. Repeated sharing returns the same view link. Member and creator privileges use additional device-held secrets; public member/installation IDs do not grant those roles. Links never include member or creator secrets. Unrevealed scores and stored credential hashes are excluded from public projections. The UI has no member-removal or invite-revocation control.
 
-D1 persists group names, queue items and notes, rating scores and saved routes. Local app/browser storage also retains group credentials and offline data. Avoid sensitive information in group notes. Source control and packaged assets must exclude runtime databases, ignored test credentials and private signing keys.
+SQLite stores group metadata, items, notes, ratings and saved routes. Local storage also keeps credentials and offline data. Avoid sensitive notes; keep runtime databases, test credentials and signing keys outside source control and public assets. Map tiles and route/place searches go to the providers named in the app.
 
-## Source and maintenance
+Limits are 300 item IDs including tombstones, 2,000 characters per note, 50 members, 30 rounds and 20 routes. Start a new group for another evening. Queue JSON requests allow 64 KiB; route requests allow 256 KiB and at most 5,000 coordinates across their paths. Clients send small operation batches and retry connectivity failures.
 
-Everything is in this repository: `src/` contains the shared Expo screens; `hosting/` contains the public Worker, API and tests. Root `.openai/hosting.json` retains the deployed Sites project identity, and root `drizzle/` contains canonical D1 migrations. `npm run build` exports Expo for web, verifies/stages the pinned public APK and builds a complete Sites deployment in root `dist/`. Generated browser assets remain ignored. Sites applies D1 migrations during publication; never create or alter schema in request handlers or rewrite applied migrations.
+Web invites offer **Open in app**, preserving viewing permission and the saved route through the `gaute` native scheme. Android 1.1.2 registers verified HTTPS `/join` links for `gaute.beer` only; `/.well-known/assetlinks.json` serves the signing association. Install the current [APK](https://gaute.beer/apk) for this native configuration. Old domains and the former app scheme are unsupported.
+
+## Source and deployment
+
+- `src/`: shared Expo app and local persistence.
+- `server/hosted/`: Node HTTP server, SQLite D1-compatible adapter, static app, downloads and signed update delivery.
+- `hosting/lib/queue.ts` and `queue-stream.ts`: shared authorization, queue mutations, ratings, routes, presence and live projections.
+- `drizzle/`: canonical three-table schema, initialized once at Node startup.
+- `scripts/deploy/`: Strato environment template, systemd unit, release installer and Caddy configuration installer.
+
+Production uses `/etc/gaute/gaute.env` and `gaute.service`. Releases live under `/opt/gaute/releases/<release-id>`; `/opt/gaute/current` selects the immutable release. Persistent SQLite and OTA assets remain under `/var/lib/gaute` across releases. The supplied production environment binds the server to the private Docker bridge for Caddy; the development default is loopback port 4790.
+
+`node scripts/build-gaute.mjs` builds `artifacts/gaute-release/` from the pinned APK and current source. It includes the exported website, Node server, canonical queue schema, catalogue JSON and matching normalized SQLite snapshot. `release.json` records the source commit and artifact checksums. `install-release.sh` verifies these checksums, switches the current symlink and restarts the service with a health check. Its inputs are a new release identifier and uploaded archive path. `install-caddy.sh` validates and reloads only its managed Gaute block, preserving the previous configuration. Keep secrets out of archives and preserve the persistent data directory when deploying or rolling back.
 
 ```bash
-npm --prefix hosting run typecheck
-npm --prefix hosting test
-npm run build
-QUEUE_TEST_BASE=https://gautesbeercorner.stef-mue02.chatgpt.site npm run hosting:test:integration
-QUEUE_TEST_BASE=https://gautesbeercorner.stef-mue02.chatgpt.site node hosting/tests/live.integration.mjs
+# Workstation: export the shared Expo browser app.
+node scripts/build-web.mjs
+
+# Development Node server; all GAUTE_* file/directory overrides must be absolute.
+GAUTE_DATA_DIR="$PWD/var/hosted" node --import tsx server/hosted/index.ts
+
+# Production inspection through the existing SSH alias.
+ssh Strato 'sudo -n systemctl status gaute.service --no-pager'
+ssh Strato 'sudo -n journalctl -u gaute.service -n 80 --no-pager'
+curl --fail https://gaute.beer/health
+
+# Signed Android OTA: uploads assets before runtime/current manifests.
+GAUTE_UPDATE_DEPLOY=Strato npm run update:publish
 ```
 
-The integration test creates an isolated group and checks memberships, score privacy, authorization, automatic and forced reveal, concurrent fields, retries and route persistence. Its credentials are written only to ignored `hosting/work/`. Production data resides in hosted D1, not the repository's local `.wrangler/` preview database. Use the hosting provider's database backup/export tools before destructive storage work; a Git checkout alone is not a backup of shared groups.
+Production OTA files are `/var/lib/gaute/updates/{current.json,runtimes/,assets/}`. The app verifies the signed manifest with its bundled certificate. Signing keys remain on the publishing workstation. JavaScript updates do not require the laptop to remain online after publication; native changes need a new APK.
 
-The earlier laptop SQLite/Funnel service is retained for existing legacy invites and tests. It is not the current cloud backend. Native sessions remember their original endpoint, so old invites retain their original hosting requirements.
+## Backups
+
+The installed `gaute-backup.timer` takes a verified private SQLite snapshot daily and retains the latest 14 snapshots in `/var/lib/gaute/backups`. `scripts/deploy/backup-queues.mjs` uses SQLite's online backup API, including committed WAL data. Inspect the timer with `sudo systemctl list-timers gaute-backup.timer`; run a snapshot with `sudo systemctl start gaute-backup.service`.
+
+The production SQLite database starts empty and stores only new Gaute groups. No previous group database or device membership is imported. All public group activity uses Gaute.
+
+Any remaining D1, `.wrangler/` or former hosting build metadata is historical tooling, not live group storage. Strato deployment uses `scripts/deploy/`; the laptop service is only for research and archives.
+
+Before storage changes, make a consistent SQLite backup and retain it outside the release directory. Use SQLite's backup API rather than copying only a live `.sqlite` file and losing WAL changes. For example, on Strato with the service user's permissions:
+
+```bash
+node --input-type=module <<'JS'
+import {DatabaseSync, backup} from 'node:sqlite';
+const db = new DatabaseSync('/var/lib/gaute/data/queues.sqlite', {readOnly: true});
+try {
+  await backup(db, '/var/lib/gaute/data/queues-backup.sqlite');
+} finally {
+  db.close();
+}
+JS
+```
+
+Move/rotate backups securely and verify restoration on a separate database before destructive maintenance. A Git checkout or release archive does not back up live groups.
+
+## Validation
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm --prefix hosting run typecheck
+npm --prefix hosting test
+
+# These create isolated test groups on the selected backend.
+# Run from hosting/ because the catalogue fixture is resolved relative to it.
+cd hosting
+QUEUE_TEST_BASE=https://gaute.beer node tests/hosted.integration.mjs
+QUEUE_TEST_BASE=https://gaute.beer node tests/live.integration.mjs
+QUEUE_TEST_BASE=https://gaute.beer node tests/view-presence.integration.mjs
+```
+
+The HTTP suites check the exact catalogue, memberships, score privacy, creator authorization, concurrent fields, idempotent retries, saved routes, live peer edits, viewer restrictions and current-bar updates. Their saved test credentials belong only in ignored `hosting/work/`. Deployment checks must also confirm first-event streaming before connection close, Android association JSON, APK range downloads and signed runtime-compatible update responses.

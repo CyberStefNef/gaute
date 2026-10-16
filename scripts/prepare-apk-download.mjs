@@ -5,7 +5,8 @@ const release=JSON.parse(await readFile(new URL('../hosting/lib/android-release.
 const apk=await readFile(new URL('../artifacts/'+release.filename,import.meta.url));
 if(apk.length!==release.bytes||createHash('sha256').update(apk).digest('hex')!==release.sha256)throw Error('Signed APK does not match the pinned public release');
 const directory=new URL('../hosting/public'+release.directory+'/',import.meta.url);
-await rm(directory,{recursive:true,force:true});
+// Only the current release parts belong in each immutable hosting build.
+await rm(new URL('../hosting/public/android/',import.meta.url),{recursive:true,force:true});
 await mkdir(directory,{recursive:true});
 let count=0;
 for(let offset=0;offset<apk.length;offset+=release.partBytes){

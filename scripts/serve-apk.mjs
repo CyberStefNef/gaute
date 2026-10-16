@@ -1,13 +1,14 @@
 import http from 'node:http';
 import {createReadStream} from 'node:fs';
-import {stat} from 'node:fs/promises';
+import {stat,readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {fileURLToPath} from 'node:url';
 
-const filename='gautesbeercorner-1.1.1.apk';
+const release=JSON.parse(await readFile(new URL('../hosting/lib/android-release.json',import.meta.url),'utf8'));
+const filename=release.filename;
 const file=fileURLToPath(new URL('../artifacts/'+filename,import.meta.url));
-const expected='583ebf2636e73824d68cc459667a912bba0232155215526f881dac27bf774c19';
+const expected=release.sha256;
 const hash=createHash('sha256');
 for await(const chunk of createReadStream(file))hash.update(chunk);
 if(hash.digest('hex')!==expected)throw Error('APK checksum mismatch');

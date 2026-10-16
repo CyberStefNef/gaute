@@ -53,6 +53,7 @@ next-env.d.ts
 /public/index.html
 /public/favicon.ico
 /public/metadata.json
+/public/.well-known/
 /.wrangler/
 # Checkout-local execution profile and tool state; never publish them.
 /.sites-runtime/

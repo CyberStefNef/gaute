@@ -1,0 +1,11 @@
+# BEGIN GAUTE MANAGED
+www.gaute.beer {
+ redir https://gaute.beer{uri} permanent
+}
+gaute.beer {
+ encode zstd gzip
+ reverse_proxy 172.19.0.1:4790 {
+  flush_interval -1
+ }
+}
+# END GAUTE MANAGED

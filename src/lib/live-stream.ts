@@ -1,4 +1,5 @@
 import type {LiveSocket} from './shared-queue';
+import {isInviteToken,isViewToken} from './shared-protocol';
 
 type Subscription={token:string;memberToken?:string};
 type StreamRequest={method:'GET';headers:Record<string,string>;signal:AbortSignal;credentials:'omit';redirect:'error'};
@@ -64,9 +65,9 @@ class LiveStream implements LiveSocket{
    }
    return;
   }
-  if(this.subscribed||message.type!=='subscribe'||!validToken(message.token)||(message.memberToken!==undefined&&!validToken(message.memberToken)))throw new Error('Invalid live subscription');
+  if(this.subscribed||message.type!=='subscribe'||!isInviteToken(message.token)||(message.memberToken!==undefined&&!validToken(message.memberToken)))throw new Error('Invalid live subscription');
   this.subscribed=true;
-  const subscription:Subscription={token:message.token,...(message.memberToken?{memberToken:message.memberToken}:{})};
+  const subscription:Subscription={token:message.token,...(!isViewToken(message.token)&&message.memberToken?{memberToken:message.memberToken}:{})};
   void this.consume(subscription).catch(()=>{if(!this.closed){const error=this.onerror;this.close();error?.();}});
  }
  close(){

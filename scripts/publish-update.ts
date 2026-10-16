@@ -8,7 +8,7 @@ const expoClient=JSON.parse(execFileSync('npx',['expo','config','--type','public
 const metadata=JSON.parse(readFileSync('dist-update/metadata.json','utf8'));
 const platform=metadata.fileMetadata.android;
 mkdirSync('updates/assets',{recursive:true});
-const origin='https://stef-laptop.tail2c84a9.ts.net:8443';
+const origin='https://gaute.beer';
 function asset(p:string,ext?:string,launch=false){
   const bytes=readFileSync(path.join('dist-update',p));const hash=createHash('sha256').update(bytes).digest('base64url');
   const key=launch?hash:path.basename(p).replace(/\.[^.]+$/,'');
@@ -27,3 +27,15 @@ const payload=JSON.stringify({manifest,signature});
 writeFileSync('updates/runtimes/'+runtimeVersion+'.tmp',payload);renameSync('updates/runtimes/'+runtimeVersion+'.tmp','updates/runtimes/'+runtimeVersion+'.json');
 writeFileSync('updates/current.tmp',payload);renameSync('updates/current.tmp','updates/current.json');
 console.log('Signed OTA published:',JSON.parse(manifest).id);
+
+if(process.env.GAUTE_UPDATE_DEPLOY){
+ const host=process.env.GAUTE_UPDATE_DEPLOY;
+ if(!/^[a-zA-Z0-9_.-]+$/.test(host))throw new Error('Use an SSH host alias for GAUTE_UPDATE_DEPLOY');
+ // Referenced assets arrive before either atomic manifest replacement.
+ const published=JSON.parse(manifest);
+ const referenced=[...new Set<string>([published.launchAsset,...published.assets].map(a=>path.basename(new URL(a.url).pathname)))];
+ execFileSync('rsync',['-a',...referenced.map(name=>path.join('updates/assets',name)),host+':/var/lib/gaute/updates/assets/'],{stdio:'inherit'});
+ execFileSync('rsync',['-a','updates/runtimes/'+runtimeVersion+'.json',host+':/var/lib/gaute/updates/runtimes/'],{stdio:'inherit'});
+ execFileSync('rsync',['-a','updates/current.json',host+':/var/lib/gaute/updates/current.json'],{stdio:'inherit'});
+ console.log('Signed update deployed to gaute.beer');
+}

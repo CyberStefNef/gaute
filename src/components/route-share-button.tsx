@@ -15,5 +15,5 @@ export default function RouteShareButton({invite,name,label='Share route',disabl
    }else await Share.share({title:name,message:invite});
   }catch(e){if(e instanceof Error&&e.name==='AbortError')return;setShowLink(true);setError('Use the link below to share this route.');}
  }
- return <View className="gap-2"><Button variant="outline" size="sm" disabled={disabled||!invite} accessibilityLabel={label==='Share route'?label:'Share '+name} onPress={()=>void share()}><Share2 size={15} color="#17382E"/><Text>{label}</Text></Button>{showLink&&<View className="rounded-xl bg-background p-3"><Text selectable className="text-xs leading-5">{invite}</Text></View>}{!!error&&<Text className="text-xs text-muted-foreground">{error}</Text>}</View>;
+ return <View className="gap-2"><Button variant="outline" size="sm" disabled={disabled||!invite} accessibilityLabel={label==='Share route'?label:'Share '+name} onPress={()=>void share()}><Share2 size={15} color="#6A0DAD"/><Text>{label}</Text></Button>{showLink&&<View className="rounded-xl bg-background p-3"><Text selectable className="text-xs leading-5">{invite}</Text></View>}{!!error&&<Text className="text-xs text-muted-foreground">{error}</Text>}</View>;
 }

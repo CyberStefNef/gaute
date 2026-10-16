@@ -72,13 +72,13 @@ test('controller stays synced across repeated stream rotations and heartbeats wi
  const {SharedQueueSync}=await import('../src/lib/shared-queue');
  type Timer=ReturnType<typeof setTimeout>;
  const timers=new Map<Timer,{at:number;run:()=>void}>(),streams:ReturnType<typeof stream>[]=[],statuses:string[]=[];
- const state={token,memberToken:member,baseUrl:'https://example.test',installationId:'test',snapshot:{revision:1,items:[]},outbox:[]};
+ const state={token,memberToken:member,baseUrl:'https://gaute.beer',installationId:'test',snapshot:{revision:1,items:[]},outbox:[]};
  let now=0,id=0,queueReads=0;
  const sync=new SharedQueueSync(()=>{statuses.push(sync.status);},{
   readState:async<T,>(key:string)=>(key==='sharedSession'?structuredClone(state):null) as T|null,writeState:async()=>{},
   fetch:(async()=>{queueReads++;return Response.json(state.snapshot);}) as typeof fetch,
   socket:url=>createLiveStream(url,{now:()=>now,fetch:async()=>{const s=stream();streams.push(s);return s.response;}}),
-  later:(run,delay)=>{const timer=++id as unknown as Timer;timers.set(timer,{at:now+delay,run});return timer;},cancel:timer=>{timers.delete(timer);},legacyStorage:()=>undefined,
+  later:(run,delay)=>{const timer=++id as unknown as Timer;timers.set(timer,{at:now+delay,run});return timer;},cancel:timer=>{timers.delete(timer);},
  });
  const advance=async(ms:number)=>{const end=now+ms;while(true){const next=[...timers].filter(([,v])=>v.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;now=next[1].at;timers.delete(next[0]);next[1].run();await settle();}now=end;await settle();};
  const initial=()=>streams.at(-1)!.text('event:snapshot\ndata:{"revision":1,"items":[]}\n\n');
@@ -99,4 +99,12 @@ test('large snapshots exceeding the former 2MiB framing limit arrive intact',asy
  const snapshot={revision:1,items:[{note:'Ø'.repeat(2000)}],metadata:{geometry:'x'.repeat(2300000)}};
  h.streams[0].text('event:snapshot\ndata:'+JSON.stringify(snapshot)+'\n\n');await settle();
  assert.equal(h.errors,0);assert.deepEqual(h.messages,[{type:'snapshot',snapshot}]);h.socket.close();
+});
+
+
+test('viewer streams accept the distinct capability and never send editor member/admin headers',async()=>{
+ const view='view.'+'b'.repeat(64)+'.'+'v'.repeat(43);let requested=false;
+ const source=stream(),socket=createLiveStream('wss://example.test/api/live',{fetch:async(url,init)=>{requested=true;assert.equal(url,'https://example.test/api/live-sse');assert.deepEqual(init.headers,{Accept:'text/event-stream',Authorization:'Bearer '+view});return source.response;}});
+ const frames:unknown[]=[];socket.onmessage=event=>frames.push(JSON.parse(String(event.data)));socket.onopen=()=>socket.send(JSON.stringify({type:'subscribe',token:view,memberToken:member,adminToken:admin}));
+ await settle();assert.equal(requested,true);source.text('event:snapshot\ndata:{"access":"view","revision":1,"items":[]}\n\n');await settle();assert.deepEqual(frames,[{type:'snapshot',snapshot:{access:'view',revision:1,items:[]}}]);socket.close();
 });

@@ -1,0 +1,21 @@
+import {build} from 'esbuild';
+import {cp,mkdir,rm,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import path from 'node:path';
+const out=path.resolve('artifacts/gaute-release');
+const release=JSON.parse(await readFile('hosting/lib/android-release.json','utf8'));
+const revision=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'});if(revision.status!==0)throw Error('Source revision unavailable');
+const apk=await readFile(path.join('artifacts',release.filename));
+if(apk.length!==release.bytes||createHash('sha256').update(apk).digest('hex')!==release.sha256)throw Error('APK does not match the release pin');
+if(!process.argv.includes('--skip-web')){const exported=spawnSync(process.execPath,['scripts/build-web.mjs'],{stdio:'inherit'});if(exported.status!==0)process.exit(exported.status??1);}
+else await readFile('web-build/index.html');
+await rm(out,{recursive:true,force:true});await mkdir(path.join(out,'server/hosted'),{recursive:true});await mkdir(path.join(out,'scripts'),{recursive:true});
+await build({entryPoints:['server/hosted/index.ts'],bundle:true,platform:'node',format:'esm',target:'node24',outfile:path.join(out,'server/hosted/index.mjs')});
+await cp('scripts/deploy',path.join(out,'scripts/deploy'),{recursive:true});
+await cp('drizzle',path.join(out,'drizzle'),{recursive:true});await cp('web-build',path.join(out,'web'),{recursive:true});
+await mkdir(path.join(out,'src/data'),{recursive:true});await cp('src/data/catalogue.json',path.join(out,'src/data/catalogue.json'));
+await mkdir(path.join(out,'data'),{recursive:true});await cp('data/catalogue.sqlite',path.join(out,'data/catalogue.sqlite'));
+await cp(path.join('artifacts',release.filename),path.join(out,release.filename));
+await writeFile(path.join(out,'release.json'),JSON.stringify({...release,sourceCommit:revision.stdout.trim(),catalogueSHA256:createHash('sha256').update(await readFile('src/data/catalogue.json')).digest('hex'),catalogueDatabaseSHA256:createHash('sha256').update(await readFile('data/catalogue.sqlite')).digest('hex')},null,2)+'\n');
+console.log('Gaute Node deployment built:',out);

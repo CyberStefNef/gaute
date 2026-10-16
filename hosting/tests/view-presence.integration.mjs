@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+const base=process.env.QUEUE_TEST_BASE||'http://127.0.0.1:5274';
+function headers(auth={}){return {'Content-Type':'application/json',...(auth.token?{Authorization:'Bearer '+auth.token}:{}),...(auth.memberToken?{'X-Queue-Member':auth.memberToken}:{}),...(auth.adminToken?{'X-Queue-Admin':auth.adminToken}:{})};}
+async function request(path,auth={},data,expected=200){const r=await fetch(base+path,{method:data===undefined?'GET':'POST',headers:headers(auth),...(data===undefined?{}:{body:JSON.stringify(data)})});const result=await r.json();assert.equal(r.status,expected,JSON.stringify(result));return result;}
+const streams=[];
+async function subscribe(auth){
+ const controller=new AbortController();streams.push(controller);const r=await fetch(base+'/api/live-sse',{headers:headers(auth),signal:controller.signal});assert.equal(r.status,200);const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';
+ return async predicate=>{const deadline=Date.now()+6000;for(;;){let end;while((end=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,end);buffer=buffer.slice(end+2);if(frame.startsWith('event: snapshot\n')){const snapshot=JSON.parse(frame.slice(frame.indexOf('data: ')+6));if(predicate(snapshot))return snapshot;}}if(Date.now()>deadline)throw Error('Viewer stream timed out');const chunk=await Promise.race([reader.read(),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Viewer stream timed out')),Math.max(1,deadline-Date.now()));timer.unref();})]);assert.equal(chunk.done,false,'Viewer stream ended before update');buffer+=decoder.decode(chunk.value,{stream:true});}}
+}
+try{
+ const host=await request('/api/queues',{}, {name:'View link QA'},201),friend={token:host.token,...await request('/api/members',{token:host.token},{name:'Current bar QA'})};
+ const catalogue=await(await fetch(base+'/api/catalogue?full=1')).json(),venues=catalogue.venues.filter(v=>v.offers.length&&v.latitude!=null).slice(0,2);
+ const items=venues.map((v,rank)=>({id:crypto.randomUUID(),venueId:v.id,venue:v.name,beer:v.offers[0].beer,price:v.offers[0].price,ml:v.offers[0].ml,condition:v.offers[0].condition,source:v.offers[0].source,done:false,note:'',rank,addedAt:new Date().toISOString()}));
+ await request('/api/queue',host,{operations:items.map(item=>({id:crypto.randomUUID(),itemId:item.id,type:'add',item}))});
+ let snapshot=await request('/api/presence',friend,{venueId:items[0].venueId});assert.equal(snapshot.metadata.currentVenueName,items[0].venue);assert.equal(snapshot.metadata.rounds.length,0,'Presence started a vote');
+ const {viewToken}=await request('/api/share',host,{}),view={token:viewToken};assert.match(viewToken,/^view\.[a-f0-9]{64}\.[A-Za-z0-9_-]{43}$/);
+ const before=await request('/api/queue',view);assert.equal(before.access,'view');assert.equal(before.metadata.members.length,2);
+ const next=await subscribe(view);await next(()=>true);
+ const started=Date.now();snapshot=await request('/api/presence',friend,{venueId:items[1].venueId});const pushed=await next(s=>s.revision===snapshot.revision);assert.equal(pushed.metadata.currentVenueId,items[1].venueId);assert.equal(pushed.metadata.currentVenueName,items[1].venue);const latency=Date.now()-started;
+ snapshot=await request('/api/ratings',host,{action:'start',venueId:items[0].venueId,venueName:items[0].venue});assert.equal(snapshot.metadata.currentVenueId,items[1].venueId,'Vote changed group location');const round=snapshot.metadata.rounds.at(-1);
+ await request('/api/ratings',host,{action:'vote',roundId:round.id,score:5});const forged=await request('/api/queue',{...view,memberToken:host.memberToken,adminToken:host.adminToken});assert.equal(forged.metadata.rounds.at(-1).myScore,undefined);assert.equal(forged.metadata.rounds.at(-1).ratings,undefined);assert.equal(JSON.stringify(forged).includes(host.token),false);assert.equal(JSON.stringify(forged).includes(host.memberToken),false);assert.equal(JSON.stringify(forged).includes(host.adminToken),false);
+ for(const [path,data] of [['/api/queue',{operations:[{id:crypto.randomUUID(),type:'patch',itemId:items[0].id,patch:{done:true}}]}],['/api/members',{name:'Forbidden viewer'}],['/api/ratings',{action:'vote',roundId:round.id,score:1}],['/api/ratings',{action:'reveal',roundId:round.id}],['/api/routes',{action:'remove',id:'none'}],['/api/presence',{venueId:null}],['/api/share',{}]])await request(path,{...view,memberToken:host.memberToken,adminToken:host.adminToken},data,403);
+ const unchanged=await request('/api/queue',view);assert.equal(unchanged.metadata.members.length,2);assert.equal(unchanged.items.find(i=>i.id===items[0].id).done,false);
+ snapshot=await request('/api/presence',friend,{venueId:null});assert.equal((await next(s=>s.revision===snapshot.revision)).metadata.currentVenueId,undefined);
+ await request('/api/presence',friend,{venueId:'not-in-queue'},400);
+ const fresh=await request('/api/share',host,{});assert.equal(fresh.viewToken,viewToken);assert.equal((await request('/api/share',friend,{})).viewToken,viewToken);assert.equal((await request('/api/queue',view)).access,'view');
+ console.log(JSON.stringify({passed:true,viewCurrentBarLatencyMilliseconds:latency,checks:['viewers receive live current-bar updates','no viewer membership registration','all viewer mutations rejected with forged editor headers','private scores hidden from viewers','no editing credentials exposed','current bar clears live','votes do not move group location','invalid current bar rejected','view link remains stable across sharing members']}));
+}finally{for(const stream of streams)stream.abort();}

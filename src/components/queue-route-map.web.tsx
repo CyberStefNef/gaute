@@ -3,7 +3,7 @@ import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {queueMarkers} from '@/lib/queue-route';
 import type {QueueRouteMapProps} from './queue-route-map';
-export default function QueueRouteMap({visits,walk,onVisit}:QueueRouteMapProps){
+export default function QueueRouteMap({visits,walk,currentVenueId,onVisit}:QueueRouteMapProps){
  const root=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null),markers=useRef<L.Layer[]>([]),lines=useRef<L.Layer[]>([]),callback=useRef(onVisit);
  useEffect(()=>{callback.current=onVisit;},[onVisit]);
  useEffect(()=>{
@@ -24,10 +24,10 @@ export default function QueueRouteMap({visits,walk,onVisit}:QueueRouteMapProps){
  useEffect(()=>{
   const m=map.current;if(!m)return;markers.current.forEach(l=>l.remove());markers.current=[];
   for(const marker of queueMarkers(visits)){
-   const done=marker.visits.every(v=>v.beers.every(b=>b.done)),button=document.createElement('button');button.type='button';button.textContent=marker.visits.map(v=>v.number+(v.beers.every(b=>b.done)?'✓':'')).join(' · ');button.setAttribute('aria-label',marker.visits.map(v=>v.number+': '+v.name+(v.beers.every(b=>b.done)?', done':'')).join('; '));
-   Object.assign(button.style,{minWidth:'34px',height:'34px',padding:'0 7px',whiteSpace:'nowrap',borderRadius:'17px',border:'2px solid white',background:done?'#737C75':'#17382E',color:'white',fontWeight:'700',cursor:'pointer',boxShadow:'0 2px 5px #0003'});button.onclick=()=>callback.current(marker.visits.find(v=>v.beers.some(b=>!b.done))||marker.visits[0]);
+   const current=marker.visits.some(v=>v.venueId===currentVenueId),done=marker.visits.every(v=>v.beers.every(b=>b.done)),button=document.createElement('button');button.type='button';button.textContent=marker.visits.map(v=>v.number+(v.beers.every(b=>b.done)?'✓':'')).join(' · ');button.setAttribute('aria-label',marker.visits.map(v=>v.number+': '+v.name+(v.venueId===currentVenueId?', current bar':'')+(v.beers.every(b=>b.done)?', done':'')).join('; '));
+   Object.assign(button.style,{minWidth:'34px',height:'34px',padding:'0 7px',whiteSpace:'nowrap',borderRadius:'17px',border:current?'3px solid #6A0DAD':'2px solid white',background:current?'#FFD700':done?'#75647D':'#6A0DAD',color:current?'#6A0DAD':'white',fontWeight:'700',cursor:'pointer',boxShadow:current?'0 0 0 3px #FFD70066':'0 2px 5px #0003'});button.onclick=()=>callback.current(marker.visits.find(v=>v.beers.some(b=>!b.done))||marker.visits[0]);
    markers.current.push(L.marker([marker.latitude,marker.longitude],{keyboard:false,icon:L.divIcon({html:button,className:'queue-marker',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(m));
   }
- },[visits]);
+ },[visits,currentVenueId]);
  return <div ref={root} aria-label="Queue route map" style={{position:'absolute',inset:0,zIndex:0}}/>;
 }
