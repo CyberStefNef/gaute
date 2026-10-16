@@ -14,7 +14,7 @@ export default function BeerMap({points,onSelect,focus,selected,location,target}
     if(!root.current)return;
     const m=L.map(root.current,{zoomControl:false}).setView([59.908,10.741],12);
     m.createPane('user-position').style.zIndex='650';
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(m);map.current=m;
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin'}).addTo(m);map.current=m;
     const changed=()=>{const b=m.getBounds();setViewport({zoom:m.getZoom(),bounds:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]});};m.on('moveend',changed);changed();
     const observer=new ResizeObserver(()=>m.invalidateSize());observer.observe(root.current);
     return()=>{observer.disconnect();m.remove();map.current=null;};
