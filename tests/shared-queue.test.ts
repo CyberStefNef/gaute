@@ -1,0 +1,16 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {QueueDatabase,validOperation} from '../server/cloud/queue-db';import {applyOperations,parseInvite,SHARED_BASE_URL,visibleItems,type QueueOperation,type SharedItem} from '../src/lib/shared-protocol';
+const item:SharedItem={id:'beer-1',venueId:'venue-1',venue:'Test bar',beer:'Test pils',price:59,ml:500,done:false,note:'',condition:'Regular menu price',source:'https://example.org',addedAt:'2026-10-16',rank:0};
+const add:QueueOperation={id:'device-a-1',type:'add',itemId:item.id,item};
+test('capability queues merge independent field edits, deduplicate retries and preserve removals',()=>{
+ const q=new QueueDatabase(':memory:');try{const created=q.create();assert.match(created.token,/^[\w-]{43}$/);assert.equal(q.get('wrong-token'),null);q.apply(created.token,[add]);
+ const a:QueueOperation={id:'device-a-2',type:'patch',itemId:item.id,patch:{done:true}},b:QueueOperation={id:'device-b-1',type:'patch',itemId:item.id,patch:{note:'Meet outside'}};
+ q.apply(created.token,[a]);const merged=q.apply(created.token,[b])!;assert.equal(merged.items[0].done,true);assert.equal(merged.items[0].note,'Meet outside');assert.equal(q.apply(created.token,[a])!.revision,merged.revision);
+ q.apply(created.token,[{id:'device-b-2',type:'remove',itemId:item.id}]);const stale=q.apply(created.token,[{id:'device-a-3',type:'patch',itemId:item.id,patch:{note:'Late edit'}},{...add,id:'retry-different-operation-id'}])!;assert.equal(visibleItems(stale).length,0);assert.equal(stale.items[0].deleted,true);
+ assert.ok(!JSON.stringify(q.db.prepare('SELECT * FROM shared_queues').all()).includes(created.token));
+ }finally{q.db.close();}
+});
+test('invalid fields and oversized notes are rejected atomically',()=>{
+ const q=new QueueDatabase(':memory:');try{const {token}=q.create();q.apply(token,[add]);assert.equal(validOperation({id:'x',itemId:item.id,type:'patch',patch:{price:1}}),false);assert.equal(validOperation({id:'x',itemId:item.id,type:'patch',patch:{note:'x'.repeat(2001)}}),false);assert.throws(()=>q.apply(token,[{id:'a',type:'patch',itemId:item.id,patch:{done:true}},{id:'bad',itemId:item.id,type:'patch',patch:{note:'x'.repeat(2001)}}]));assert.equal(q.get(token)?.items[0].done,false);}finally{q.db.close();}
+});
+test('offline operations are applied over remote fields without replacing the full queue',()=>{
+ const remote={revision:1,items:[{...item,done:true}]};const local=applyOperations(remote,[{id:'offline',itemId:item.id,type:'patch',patch:{note:'Saved offline'}}]);assert.equal(local.items[0].done,true);assert.equal(local.items[0].note,'Saved offline');assert.equal(parseInvite(SHARED_BASE_URL+'/join#session='+'a'.repeat(43)).token,'a'.repeat(43));assert.throws(()=>parseInvite('https://evil.example/join#session='+'a'.repeat(43)));assert.throws(()=>parseInvite('incomplete'));});

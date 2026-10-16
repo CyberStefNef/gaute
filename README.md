@@ -2,11 +2,21 @@
 
 A personal Oslo beer map and evening checklist, built with Expo SDK 57, React Native and TypeScript. Styling uses NativeWind and React Native Reusables components following shadcn patterns. Android uses native MapLibre; the browser preview uses Leaflet. No app account or Expo account login is required to use the installed APK, build locally or publish to the configured private update server.
 
-Explore the map or price list, search by venue, area or beer, and compare ordinary draught lager prices per 0.5 L. Every price card also shows the actual serving and amount paid. “0.5 L glasses” requires an actual 500 ml serving; “Menu checked” is enabled by default and limits results to offers checked on venue menus; turn it off to include guide-reported prices. Regular-price and Oslo-time filters distinguish ordinary prices from eligible timed offers. Source dates, menu links and available evidence appear in venue details. On Android, nearby pins group to keep the map readable; “+N” means more places and tapping expands the group.
+Explore the map or price list, search by venue, area or beer, and compare ordinary draught lager prices per 0.5 L. Every price card also shows the actual serving and amount paid. “0.5 L glasses” requires an actual 500 ml serving; The lowest eligible official menu price replaces all older guide offers for that venue; venues without an official price use the guide baseline. There is one displayed offer per venue, with source links under details. Regular-price and Oslo-time filters distinguish ordinary prices from eligible timed offers. Source dates, menu links and available evidence appear in venue details. On both platforms, nearby pins group to keep the map readable; “+N” means more places and tapping expands the group.
 
-The information screen opens a searchable venue directory with checked, unconfirmed and pending coverage, including unpriced discoveries. Those unpriced places appear in the directory without being assigned an invented price.
+The information screen opens a searchable venue directory including unpriced discoveries. Those unpriced places appear in the directory without being assigned an invented price.
 
-“Tonight” saves individual beers, notes, order and checked-off status, with a total based on actual serving prices. Location is requested when the locate button is tapped and used locally for distances. Walking directions open the maps app. Map imagery needs a network connection; the saved price catalogue and checklist remain available offline.
+“Tonight” saves individual beers, notes, order and checked-off status, with a total based on actual serving prices. “Near me” requests foreground GPS and filters cheapest-first results to 0.5, 1, 2 or 5 km. The map locate button only recenters. Entire cards open details; “Show on map” selects and centers the venue, including venues without a current price. “Route” accepts an Oslo start and finish (or GPS start), 1–5 beer stops, an extra walking-time budget, and an actual-500ml preference. It compares a shortlist of cheap bars along the direct walking corridor with real pedestrian routes; this is bounded route optimization, not a proof of the global optimum. Add its ordered stops directly to Tonight. Walking directions can also open the maps app. Map imagery needs a network connection; the saved price catalogue and checklist remain available offline.
+
+## Shared evening queues
+
+Expand “Plan with friends” in Tonight, then share the current queue. “Invite” opens Android’s share sheet. Friends can open the HTTPS invite in a browser, search/add beers and edit the same ordered queue without installing the app or creating accounts. The installed app can also paste an invite to join. Each installation keeps a local identity and offline operation outbox in SQLite; updates merge per item/field, retry automatically and avoid replacing another person’s entire queue. Leave the shared queue to restore the backed-up personal queue.
+
+The active free deployment uses **SQLite on this laptop**, publicly exposed by Tailscale Funnel on HTTPS port 10000. This is not managed cloud storage: **the laptop must remain online**. Friends do not need Tailscale. The existing private catalogue and signed-update service on 8443 stays tailnet-only. Queue invites are edit capabilities: anyone with the link can edit; only share within the intended group. No paid hosting or plan was enabled. Convex’s free managed tier was researched, but no usable cloud account session or deployment credentials were available.
+
+See [shared queue deployment](docs/sharing.md) for the endpoint, service, limits and backup details.
+
+Validation for this release: [version 1.1 checks](docs/validation-1.1.md).
 
 ## Run locally
 
@@ -70,7 +80,7 @@ curl --fail http://127.0.0.1:4783/health
 npm run update:publish
 ```
 
-This exports the Android JavaScript/assets, signs an Expo update manifest and atomically publishes `updates/current.json`; hashed assets live in `updates/assets/`. The installed app trusts `certificates/update-certificate.pem` and runtime `gautesbeercorner-native-1`. Updates are checked on launch, downloaded in the background and applied on a later launch. The information screen also offers “Check for app update” and an explicit restart after download. Native dependency or runtime changes require a new APK; keep the runtime in `app.config.ts`, the publisher and the service in agreement.
+This exports the Android JavaScript/assets, signs an Expo update manifest and atomically publishes `updates/current.json`; hashed assets live in `updates/assets/`. The installed app trusts `certificates/update-certificate.pem` and runtime `gautesbeercorner-native-2`. Updates are checked on launch, downloaded in the background and applied on a later launch. The information screen also offers “Check for app update” and an explicit restart after download. Native dependency or runtime changes require a new APK; keep the runtime in `app.config.ts`, the publisher and the service in agreement.
 
 Signing private keys, the release keystore and password are kept outside this repository under the existing local signing setup. `PILS_UPDATE_KEY` can select the OTA private key. The public certificate belongs in the app; never commit private keys or passwords. Changing the configured hostname requires updating `app.config.ts`, `scripts/publish-update.ts` and the evidence URL origin in `server/db.ts`, then rebuilding the affected native configuration.
 

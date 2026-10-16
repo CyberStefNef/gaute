@@ -46,16 +46,18 @@ Wait for launch and check the visible screen before recording a successful smoke
 ## Smoke-test the installed app
 
 - Launch into the Oslo map; inspect native map tiles, price labels, marker selection and venue details. Check the price list has the same filtering behavior.
-- Search by venue and beer. Compare the normalized 0.5 L price with the actual serving/price. Check both menu evidence and guide-reported labels and dates.
+- Search by venue and beer. Compare the normalized 0.5 L price with the actual serving/price. Check one authoritative offer per venue, with source links and dates behind Source details.
 - Toggle the exact 500 ml filter and regular-price/time controls. Confirm a documented 500 ml alternative remains available even when a larger glass has a lower normalized price.
 - Add beers to Tonight, edit notes, reorder, check off and remove entries. Force-stop and relaunch; verify the list and notes persist. The total must use actual purchase prices.
-- Request location from the locate button; test both grant and denial. Verify walking directions open a maps app.
+- Request location from Near me; test grant/denial and 0.5/1/2/5 km radius changes. Verify map-only location recenters, whole cards open details, and Show on map selects the venue.
+- Plan a real walking route from Oslo S to Nationaltheatret, change stop count/extra walking, add beers to Tonight, and check the real serving total. Test endpoint selection, cancel, offline failure and retry.
+- Create a shared queue, open its link on an independent browser, change notes/done/order, and check both directions of sync and persistence. Check offline changes retry and switching queues cannot discard pending edits. Verify Personal queue restores its backup.
 - With network access unavailable, relaunch and confirm the bundled/saved catalogue and checklist work and the refresh status reports saved prices. Fresh map tiles, evidence and server data require connectivity.
 - With the phone on the tailnet and laptop service online, refresh prices and inspect the sources screen. A price refresh reads the server snapshot; it is not a new menu audit.
 
 ## Signed OTA check
 
-The app and service use `gautesbeercorner-native-1`. The embedded signing certificate must have X509v3 Key Usage Digital Signature and Extended Key Usage Code Signing; a plain RSA certificate passes host signature checks but is rejected by the Android update client. Native dependency or configuration changes require a rebuilt APK and appropriate runtime handling. For a JavaScript/assets-only update:
+The app and service use `gautesbeercorner-native-2`. The embedded signing certificate must have X509v3 Key Usage Digital Signature and Extended Key Usage Code Signing; a plain RSA certificate passes host signature checks but is rejected by the Android update client. Native dependency or configuration changes require a rebuilt APK and appropriate runtime handling. For a JavaScript/assets-only update:
 
 ```bash
 bash scripts/start-service.sh
