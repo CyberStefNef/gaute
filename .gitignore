@@ -39,3 +39,20 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Local runtime, build products and private keys
+artifacts/
+data/*.sqlite*
+updates/
+dist-update/
+!certificates/update-certificate.pem
+!data/catalogue.sqlite
+
+# Intermediate captures stay local; audit records and visual evidence are versioned.
+evidence/**/*.txt
+evidence/**/*.html
+evidence/**/*.cjs
+evidence/**/*.py
+evidence/*/*.json
+evidence/**/*.pdf
+!evidence/archive/**
