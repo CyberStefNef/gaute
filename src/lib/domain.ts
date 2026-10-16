@@ -8,6 +8,7 @@ export type Venue = {
   discoveryUrl?: string; discoveryWebsite?: string; discoveryMenuUrl?: string; discoveryReviewStatus?: 'pending' | 'reviewed';
   website?: string;
   openingHours?: { text: string; source: string; sourceKind: 'official' | 'listing' | 'osm'; checkedAt: string; notes?: string };
+  notices?: { text: string; source: string; checkedAt: string }[];
 };
 export type Catalogue = { fetchedAt: string; venues: Venue[]; source: string };
 export type PlannedBeer = { id: string; venueId: string; venue: string; beer: string; price: number; ml: number; done: boolean; note: string; condition: string; source: string; addedAt: string };

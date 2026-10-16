@@ -55,6 +55,7 @@ export function catalogue(): Catalogue {
         discoveryUrl:discovery?.discovery_url as string|undefined,discoveryWebsite:discovery?.website as string|undefined,discoveryMenuUrl:discovery?.menu_url as string|undefined,
         discoveryReviewStatus:discovery?(review?'reviewed':'pending'):undefined,
         website:value('website',undefined as string|undefined),
+        notices:factRows.filter(f=>String(f.venue_id)===id&&f.field==='notice').map(f=>({text:JSON.parse(String(f.value)) as string,source:String(f.source),checkedAt:String(f.checked_at)})),
         openingHours:hours?{text:JSON.parse(String(hours.value)) as string,source:String(hours.source),sourceKind:hours.source_kind as 'official'|'listing'|'osm',checkedAt:String(hours.checked_at),notes:String(hours.notes)||undefined}:discovery?.opening_hours?{text:String(discovery.opening_hours),source:String(discovery.discovery_url),sourceKind:'osm' as const,checkedAt:String(discovery.discovered_at),notes:'Imported OpenStreetMap hours; not confirmed by the venue.'}:undefined,
       };
     }),
