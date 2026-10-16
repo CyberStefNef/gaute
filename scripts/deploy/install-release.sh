@@ -21,6 +21,7 @@ console.log('Release checksums verified');
 JS
 sudo -n install -m 644 /tmp/gaute.service /etc/systemd/system/gaute.service
 sudo -n install -m 600 /tmp/gaute.env /etc/gaute/gaute.env
+sudo -n ufw allow from 172.19.0.0/16 to 172.19.0.1 port 4790 proto tcp comment 'Gaute Caddy bridge'
 sudo -n ln -s "$release_dir" /opt/gaute/.current-next
 sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current
 sudo -n systemctl daemon-reload
