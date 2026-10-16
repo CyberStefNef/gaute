@@ -25,3 +25,10 @@ test('saved route validation blocks malformed coordinates before they reach the 
  assert.equal(isRoutePlan({...plan,walk:{...walk,coordinates:[[0,0],[1,1]]}}),false);
  assert.equal(isRoutePlan({...plan,stops:[{venue:{id:'bad'},offer:{price:0}}]}),false);
 });
+
+
+test('saved viewer route links preserve view-only access and discard unrelated identity fields',()=>{
+ const viewer='view.'+'b'.repeat(64)+'.'+'v'.repeat(43),origin=SHARED_BASE_URL;
+ const url=savedRouteInvite(origin+'/join#view='+viewer+'&adminToken=must-not-copy&memberToken=must-not-copy','route-one');
+ assert.equal(url,origin+'/join#view='+viewer+'&route=route-one');assert.ok(!url.includes('session='));assert.ok(!url.includes('Token='));
+});

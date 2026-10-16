@@ -8,16 +8,17 @@ import process from 'node:process';
 import http from 'node:http';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const apk=path.join(root,'artifacts/gautesbeercorner-1.1.1.apk');
+const release=JSON.parse(await readFile(path.join(root,'hosting/lib/android-release.json'),'utf8'));
+const apk=path.join(root,'artifacts',release.filename);
 const receipt=path.join(root,'artifacts/taildrop-receipt.json');
-const expectedHash='583ebf2636e73824d68cc459667a912bba0232155215526f881dac27bf774c19';
+const expectedHash=release.sha256;
 const phoneId='ngL9LZnBSx11CNTRL';
 const deadline=Date.now()+60*60*1000;
 const hash=createHash('sha256');let bytes=0;
 for await(const chunk of createReadStream(apk)){hash.update(chunk);bytes+=chunk.length;}
 if(hash.digest('hex')!==expectedHash)throw Error('APK changed; refusing to send an unverified build.');
 let record={};try{record=JSON.parse(await readFile(receipt,'utf8'));}catch{}
-record={...record,version:'1.1.1',runtime:'gautesbeercorner-native-2',file:path.basename(apk),bytes,sha256:expectedHash,delivered:false,queuedUntil:new Date(deadline).toISOString(),transferAttempts:0};
+record={...record,version:release.version,runtime:'gautesbeercorner-native-2',file:path.basename(apk),bytes,sha256:expectedHash,delivered:false,queuedUntil:new Date(deadline).toISOString(),transferAttempts:0};
 async function save(status,error){record={...record,status,lastCheckAt:new Date().toISOString(),error};await writeFile(receipt+'.tmp',JSON.stringify(record,null,2));await rename(receipt+'.tmp',receipt);}
 function receiverResponds(origin){return new Promise(resolve=>{
  // PeerAPI uses port 1 on Android, which the web Fetch API forbids.

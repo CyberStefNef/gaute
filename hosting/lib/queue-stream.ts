@@ -10,8 +10,7 @@ export function queueStream(request:Request,db?:D1Database){
   if(!db)throw Error('D1 binding missing');
   const token=bearer(request),auth=identities(request),queue=new CloudQueue(db);
   const initial=await queue.get(token,auth);
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
-  const id=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const id=await queue.resolveId(token);
   const encoder=new TextEncoder();let closed=false,busy=false,queries=2,revision=initial.revision,ticks=0;
   let interval:ReturnType<typeof setInterval>|undefined,deadline:ReturnType<typeof setTimeout>|undefined;
   const clear=()=>{if(interval!==undefined)clearInterval(interval);if(deadline!==undefined)clearTimeout(deadline);};

@@ -1,0 +1,39 @@
+import { readFile, writeFile, readdir, mkdir, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+import { publicPages, serviceWorkerSource, escapeHtml } from './web-public';
+import type { Catalogue } from '../src/lib/domain';
+
+const root = path.resolve('web-build');
+const template = await readFile(path.join(root, 'index.html'), 'utf8');
+const catalogue = JSON.parse(await readFile('src/data/catalogue.json', 'utf8')) as Catalogue;
+const pages = publicPages(template, catalogue);
+for (const [route, html] of pages) {
+  const file = path.join(root, route === '/' ? 'index.html' : route.slice(1) + '.html');
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, html);
+}
+await writeFile(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + [...pages.keys()].filter(p => !['/join', '/queue-map'].includes(p)).map(p => '<url><loc>' + escapeHtml('https://gaute.beer' + p) + '</loc></url>').join('') + '</urlset>\n');
+const files = ['/index.html', '/manifest.webmanifest', '/favicon.ico'];
+async function assets(dir: string) {
+  for (const entry of await readdir(path.join(root, dir), { withFileTypes: true })) {
+    const name = dir + '/' + entry.name;
+    if (entry.isDirectory()) await assets(name);
+    else if (!/\.(?:map|svg)$/.test(name)) files.push('/' + name);
+  }
+}
+for (const dir of ['_expo', 'assets', 'brand']) await assets(dir);
+files.push('/brand/favicon.svg');
+files.sort();
+const hash = createHash('sha256');
+for (const file of files) hash.update(file).update(await readFile(path.join(root, file.slice(1))));
+await writeFile(path.join(root, 'sw.js'), serviceWorkerSource(hash.digest('hex').slice(0, 16), files));
+// Own this list so rebuilding cannot leave removed venues or old worker files.
+const previous = path.resolve('hosting/public/.web-generated.json');
+try {
+  for (const file of JSON.parse(await readFile(previous, 'utf8')) as string[]) {
+    if (/^(?:venue\/[^/]+\.html|directory\.html|join\.html|queue-map\.html|sw\.js)$/.test(file)) await rm(path.resolve('hosting/public', file), { force: true });
+  }
+} catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+await writeFile(path.join(root, '.web-generated.json'), JSON.stringify([...pages.keys()].filter(p => p !== '/').map(p => p.slice(1) + '.html').concat('sw.js')));
+console.log('Prepared public HTML for ' + catalogue.venues.length + ' venues and a versioned offline app shell.');

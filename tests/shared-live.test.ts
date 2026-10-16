@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SharedQueueSync,joinParameters,type LiveSocket,type SharedQueueDependencies} from '../src/lib/shared-queue';
 import {SHARED_BASE_URL,applyOperations,type QueueSnapshot,type SharedSession,type SharedItem} from '../src/lib/shared-protocol';
+import type {RoutePlan} from '../src/lib/routes';
 import type {PlannedBeer} from '../src/lib/domain';
 
 const token='t'.repeat(43),memberToken='m'.repeat(43),adminToken='a'.repeat(43);
@@ -21,7 +22,7 @@ class Socket implements LiveSocket{
  drop(){this.onclose?.();}
 }
 function harness(initial:SharedSession|null=session()){
- const state=new Map<string,unknown>([['sharedSession',initial]]),legacy=new Map<string,string>(),sockets:Socket[]=[],plans:(PlannedBeer[]|null)[]=[],statuses:string[]=[];
+ const state=new Map<string,unknown>([['sharedSession',initial]]),sockets:Socket[]=[],plans:(PlannedBeer[]|null)[]=[],statuses:string[]=[];
  type Timer=ReturnType<typeof setTimeout>;
  const timers=new Map<Timer,{due:number;callback:()=>void}>();let now=0,ids=0;
  const requests:{url:string;input?:RequestInit}[]=[];
@@ -33,10 +34,9 @@ function harness(initial:SharedSession|null=session()){
   socket:url=>{const socket=new Socket(url);sockets.push(socket);return socket;},
   later:(callback,delay)=>{const id=++ids as unknown as Timer;timers.set(id,{due:now+delay,callback});return id;},
   cancel:timer=>{timers.delete(timer);},random:()=>0.5,
-  legacyStorage:()=>({getItem:key=>legacy.get(key)??null,setItem:(key,value)=>{legacy.set(key,value);}}),
  };
  const sync=new SharedQueueSync(plan=>{plans.push(plan);statuses.push(sync.status);},deps);
- return {sync,state,legacy,sockets,plans,statuses,requests,timers,deps,
+ return {sync,state,sockets,plans,statuses,requests,timers,deps,
   handle:(next:typeof handler)=>{handler=next;},
   async start(){await sync.hydrate();sync.setActive(true);await settle();sockets.at(-1)!.open();sockets.at(-1)!.frame({type:'snapshot',snapshot:sync.session!.snapshot});await settle();},
   async advance(ms:number){const end=now+ms;while(true){const next=[...timers].filter(([,timer])=>timer.due<=end).sort((a,b)=>a[1].due-b[1].due)[0];if(!next)break;now=next[1].due;timers.delete(next[0]);next[1].callback();await settle();}now=end;await settle();},
@@ -45,7 +45,7 @@ function harness(initial:SharedSession|null=session()){
 
 test('live snapshots update every message, guard old revisions and heartbeat without polling or syncing flashes',async()=>{
  const h=harness();await h.start();const ws=h.sockets[0];
- assert.equal(ws.url,'wss://gautesbeercorner.stef-mue02.chatgpt.site/api/live');
+ assert.equal(ws.url,'wss://gaute.beer/api/live');
  assert.deepEqual(JSON.parse(ws.sent[0]),{type:'subscribe',token,memberToken});
  assert.ok(!ws.url.includes(token));assert.ok(!ws.sent.join('').includes(adminToken));
  ws.frame({type:'snapshot',snapshot:snapshot(3,[{...beer,note:'Friend changed this'}])});
@@ -104,24 +104,6 @@ test('lost heartbeat reconnects once, ignores stale socket events and leaves no 
  await h.sync.leave();assert.equal(h.timers.size,0);assert.equal(h.sync.status,'personal');assert.ok(h.sockets.every(ws=>ws.closed));
 });
 
-test('legacy hosted identity and unsent edits migrate without leaking creator/member capabilities in invite URLs',async()=>{
- const h=harness(null),oldState={...snapshot(),metadata:{members:[{id:'host',name:'Original host'}],adminMemberId:'host',rounds:[],routes:[]}};
- const op={id:'old-browser-edit',itemId:'beer',type:'patch',patch:{note:'Saved in the old page'}};
- h.legacy.set('beer-cloud:'+token,JSON.stringify({state:oldState,outbox:[op],memberToken,adminToken,memberId:'host'}));
- h.handle(async(url,input)=>{
-  const headers=input?.headers as Record<string,string>;
-  assert.equal(headers['X-Queue-Member'],memberToken);assert.equal(headers['X-Queue-Admin'],adminToken);
-  if(url.endsWith('/api/members')){assert.equal(JSON.parse(input?.body as string).name,'Original host');return {memberToken,memberId:'host',snapshot:oldState} as unknown as QueueSnapshot;}
-  return {...applyOperations(oldState,JSON.parse(input?.body as string).operations),revision:2};
- });
- await h.sync.hydrate();h.sync.setActive(true);await h.sync.join(token);await settle();
- assert.equal(h.sync.session?.adminToken,adminToken);assert.equal(h.sync.session?.memberId,'host');assert.equal(h.sync.session?.memberName,'Original host');
- assert.equal(h.sync.pending,0);assert.equal(h.plans.at(-1)?.[0].note,'Saved in the old page');
- assert.deepEqual(JSON.parse(h.legacy.get('beer-cloud:'+token)!).outbox,[]);
- assert.equal(h.sync.shareUrl,SHARED_BASE_URL+'/join#session='+token);assert.ok(!h.sync.shareUrl.includes(memberToken));assert.ok(!h.sync.shareUrl.includes(adminToken));
- h.sockets[0].open();assert.deepEqual(JSON.parse(h.sockets[0].sent[0]),{type:'subscribe',token,memberToken});h.sync.setActive(false);
-});
-
 test('web invitation fragments and native Router parameters preserve only group and saved-route parameters',()=>{
  assert.deepEqual(joinParameters({},'#session='+token+'&route=route%2Fone&adminToken=never'),{session:token,route:'route/one'});
  assert.deepEqual(joinParameters({session:token,route:'native'}),{session:token,route:'native'});
@@ -176,10 +158,9 @@ test('browser-style reload restores the active group and secrets without joining
  restored.setActive(false);await restored.leave();
  const reopened=new SharedQueueSync(()=>{},h.deps);await reopened.hydrate();assert.equal(reopened.session,null);assert.equal(reopened.savedGroups.length,1);assert.equal(reopened.savedGroups[0].current,false);
  h.handle(async(url,input)=>{
-  assert.ok(url.endsWith('/api/members'));const headers=input?.headers as Record<string,string>;
+  assert.ok(url.endsWith('/api/queue'));assert.equal(input?.method,'GET');const headers=input?.headers as Record<string,string>;
   assert.equal(headers['X-Queue-Member'],memberToken);assert.equal(headers['X-Queue-Admin'],adminToken);
-  assert.equal(JSON.parse(input?.body as string).name,'Original host');
-  return {memberToken,memberId:'host',snapshot:initial.snapshot} as unknown as QueueSnapshot;
+  return initial.snapshot;
  });
  await reopened.join(reopened.savedGroups[0].invite);assert.equal((reopened.session as SharedSession|null)?.adminToken,adminToken);assert.equal(reopened.savedGroups[0].current,true);
  reopened.patch('beer',{note:'Saved before switching'});await settle();const before=reopened.session;
@@ -196,4 +177,81 @@ test('saving from a stale browser tab retains a group saved by another tab after
  const reloaded=new SharedQueueSync(()=>{},h.deps);await reloaded.hydrate();
  assert.equal(reloaded.savedGroups.length,2);assert.ok(reloaded.savedGroups.some(g=>g.invite.endsWith(other)&&g.label==='Other group'));
  assert.equal(reloaded.session?.memberToken,memberToken);assert.equal(reloaded.pending,1);
+});
+
+
+const viewToken='view.'+'b'.repeat(64)+'.'+'v'.repeat(43);
+const viewerSnapshot=():QueueSnapshot=>({...snapshot(),access:'view',metadata:{members:[{id:'host',name:'Host'}],adminMemberId:'host',rounds:[],routes:[],currentVenueId:'bar',currentVenueName:'Current bar'}});
+test('view invitations join with GET only, strip all editor identity and restore a saved viewer without member creation',async()=>{
+ const h=harness(null);
+ h.state.set('sharedGroupIdentities',{[SHARED_BASE_URL+'#'+viewToken]:{memberToken,adminToken,memberId:'host',memberName:'Should not inherit',viewToken}});
+ h.handle(async(_url,input)=>{assert.notEqual(input?.method,'POST');const headers=input?.headers as Record<string,string>;assert.equal(headers.Authorization,'Bearer '+viewToken);assert.equal(headers['X-Queue-Member'],undefined);assert.equal(headers['X-Queue-Admin'],undefined);return viewerSnapshot();});
+ await h.sync.hydrate();h.sync.setActive(true);await h.sync.join(SHARED_BASE_URL+'/join#view='+viewToken,'Ignore viewer nickname');await settle();
+ assert.equal(h.sync.readonly,true);assert.equal(h.state.has('installationId'),false);assert.equal(h.sync.session?.installationId,'');assert.equal(h.sync.session?.memberName,'View only');
+ for(const field of ['memberToken','adminToken','memberId','viewToken'] as const)assert.equal(h.sync.session?.[field],undefined);
+ const stored=h.state.get('sharedSession') as SharedSession;assert.ok(!JSON.stringify(stored).includes(memberToken));assert.ok(!JSON.stringify(stored).includes(adminToken));
+ assert.equal(h.sync.shareUrl,SHARED_BASE_URL+'/join#view='+viewToken);assert.equal(h.sync.viewShareUrl,h.sync.shareUrl);assert.equal(h.sync.savedGroups[0].label,'View-only · Current bar');
+ h.sockets[0].open();assert.deepEqual(JSON.parse(h.sockets[0].sent[0]),{type:'subscribe',token:viewToken});
+ h.sockets[0].frame({type:'snapshot',snapshot:{...viewerSnapshot(),revision:3,metadata:{...viewerSnapshot().metadata!,currentVenueId:'next',currentVenueName:'Next bar'}}});await settle();
+ assert.equal(h.sync.session?.snapshot.metadata?.currentVenueName,'Next bar');
+ h.sync.setActive(false);const reloaded=new SharedQueueSync(()=>{},h.deps);await reloaded.hydrate();assert.equal(reloaded.readonly,true);assert.equal(reloaded.session?.memberToken,undefined);
+ const count=h.requests.length;await reloaded.join(viewToken,'Do not rename');assert.equal(h.requests.length,count);assert.equal(reloaded.session?.memberName,'View only');
+ await reloaded.leave();const reopened=new SharedQueueSync(()=>{},h.deps);await reopened.hydrate();assert.equal(reopened.savedGroups[0].invite,SHARED_BASE_URL+'/join#view='+viewToken);await reopened.join(reopened.savedGroups[0].invite);assert.equal(reopened.readonly,true);
+});
+
+test('view-only guards reject every mutation before I/O or optimistic outbox changes, even before a snapshot GET',async()=>{
+ const initial:SharedSession={token:viewToken,baseUrl:SHARED_BASE_URL,installationId:'',outbox:[],snapshot:snapshot()};
+ const h=harness(initial);await h.sync.hydrate();assert.equal(h.sync.readonly,true);const requests=h.requests.length;
+ const immediate=[()=>h.sync.operation({type:'remove',itemId:'beer'}),()=>h.sync.add(beer),()=>h.sync.patch('beer',{note:'blocked'}),()=>h.sync.remove('beer'),()=>h.sync.move('beer',1)];
+ for(const mutate of immediate)assert.throws(mutate,/view-only/);
+ const asynchronous=[()=>h.sync.create([]),()=>h.sync.renameMember('Blocked'),()=>h.sync.startRatingRound('bar','Bar'),()=>h.sync.voteRating('round',5),()=>h.sync.revealRatingRound('round'),()=>h.sync.saveRoute('Route',{} as RoutePlan),()=>h.sync.removeRoute('route'),()=>h.sync.createViewLink(),()=>h.sync.setCurrentBar('bar'),()=>h.sync.setCurrentBar(null)];
+ for(const mutate of asynchronous)await assert.rejects(mutate,/view-only/);
+ assert.equal(h.requests.length,requests);assert.equal(h.sync.pending,0);assert.deepEqual(h.plans.at(-1),[{...beer,rank:undefined}].map(({rank:_,...item})=>item));
+});
+
+test('editor view links are generated once, privately persisted and reused after leaving/reopening the editor group',async()=>{
+ const h=harness();await h.sync.hydrate();let sharePosts=0;
+ h.handle(async(url,input)=>{
+  const headers=input?.headers as Record<string,string>;assert.equal(headers.Authorization,'Bearer '+token);
+  if(url.endsWith('/api/share')){sharePosts++;assert.equal(input?.method,'POST');return {viewToken} as unknown as QueueSnapshot;}
+  assert.ok(url.endsWith('/api/queue'));assert.equal(input?.method,'GET');assert.equal(headers['X-Queue-Member'],memberToken);return snapshot();
+ });
+ const [one,two]=await Promise.all([h.sync.createViewLink(),h.sync.createViewLink()]);assert.equal(one,SHARED_BASE_URL+'/join#view='+viewToken);assert.equal(two,one);assert.equal(sharePosts,1);assert.equal(h.sync.viewShareUrl,one);
+ assert.equal((h.state.get('sharedSession') as SharedSession).viewToken,viewToken);assert.equal('viewToken' in h.sync.session!.snapshot,false);assert.equal(h.sync.shareUrl,SHARED_BASE_URL+'/join#session='+token);
+ const index=h.sync.savedGroups[0];assert.deepEqual(Object.keys(index).sort(),['current','invite','label','memberName']);
+ await h.sync.leave();const restored=new SharedQueueSync(()=>{},h.deps);await restored.hydrate();await restored.join(restored.savedGroups[0].invite);assert.equal(await restored.createViewLink(),one);assert.equal(sharePosts,1);
+});
+
+test('editor current-bar requests send member authentication and apply name/clear snapshots',async()=>{
+ const h=harness();await h.sync.hydrate();let revision=1;
+ h.handle(async(url,input)=>{assert.ok(url.endsWith('/api/presence'));assert.equal(input?.method,'POST');assert.equal((input?.headers as Record<string,string>)['X-Queue-Member'],memberToken);const {venueId}=JSON.parse(input?.body as string);return {...snapshot(++revision),metadata:{members:[{id:'host',name:'Host'}],adminMemberId:'host',rounds:[],routes:[],...(venueId?{currentVenueId:venueId,currentVenueName:'The current bar'}:{})}};});
+ await h.sync.setCurrentBar('bar');assert.equal(h.sync.session?.snapshot.metadata?.currentVenueId,'bar');assert.equal(h.sync.session?.snapshot.metadata?.currentVenueName,'The current bar');
+ await h.sync.setCurrentBar(null);assert.equal(h.sync.session?.snapshot.metadata?.currentVenueId,undefined);assert.equal(h.sync.session?.snapshot.metadata?.currentVenueName,undefined);assert.equal(h.sync.pending,0);
+});
+
+
+test('cutover clears retired sessions, credentials and pending edits and restores the personal queue without networking',async()=>{
+ for(const base of ['https://gautesbeercorner.stef-mue02.chatgpt.site','https://stef-laptop.tail2c84a9.ts.net:10000','https://example.convex.site']){
+  const old=session();old.baseUrl=base;old.outbox=[{id:'discarded-old-edit',itemId:'beer',type:'patch',patch:{done:true}}];const h=harness(old);
+  h.state.set('sharedGroupIdentities',{[base+'#'+token]:{memberToken,adminToken,memberId:'old-host'}});
+  const personal=[{...beer,id:'personal'}];h.state.set('personalPlan',personal);
+  assert.deepEqual(await h.sync.hydrate(),personal);assert.equal(h.sync.session,null);assert.equal(h.sync.pending,0);assert.equal(h.sync.status,'personal');
+  assert.equal(h.state.get('sharedSession'),null);assert.deepEqual(h.state.get('sharedGroupIdentities'),{});assert.deepEqual(h.sync.savedGroups,[]);
+  h.sync.setActive(true);await h.sync.sync();await h.advance(60000);assert.equal(h.requests.length,0);assert.equal(h.sockets.length,0);h.sync.setActive(false);
+ }
+});
+
+test('cutover retains only Gaute saved groups across reloads and never imports old identities into a new group',async()=>{
+ const h=harness(null);h.state.set('sharedGroupIdentities',{
+  ['https://gautesbeercorner.stef-mue02.chatgpt.site#'+token]:{memberToken,adminToken,memberId:'retired'},
+  [SHARED_BASE_URL+'#'+'n'.repeat(43)]:{memberToken:'p'.repeat(43),memberId:'current',memberName:'Current friend'},
+ });
+ await h.sync.hydrate();assert.equal(h.sync.savedGroups.length,1);assert.equal(Object.keys(h.state.get('sharedGroupIdentities') as object).length,1);
+ h.handle(async(url,input)=>{assert.equal(url,SHARED_BASE_URL+'/api/members');assert.equal((input?.headers as Record<string,string>)['X-Queue-Member'],undefined);assert.equal((input?.headers as Record<string,string>)['X-Queue-Admin'],undefined);return {memberToken:'f'.repeat(43),memberId:'fresh',snapshot:snapshot()} as unknown as QueueSnapshot;});
+ await h.sync.join(token,'Fresh friend');assert.equal(h.sync.session?.memberId,'fresh');assert.equal(h.sync.session?.adminToken,undefined);
+ const reloaded=new SharedQueueSync(()=>{},h.deps);await reloaded.hydrate();const count=h.requests.length;await reloaded.join(token);assert.equal(h.requests.length,count);assert.equal(reloaded.session?.memberId,'fresh');
+});
+
+test('retired session without personal backup becomes an empty personal queue',async()=>{
+ const old=session();old.baseUrl='https://retired.example';const h=harness(old);assert.deepEqual(await h.sync.hydrate(),[]);assert.equal(h.sync.session,null);assert.equal(h.requests.length,0);
 });

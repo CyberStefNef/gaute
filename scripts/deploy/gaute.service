@@ -1,0 +1,24 @@
+[Unit]
+Description=Gaute website, live queues and SQLite
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=deployer
+Group=deployer
+WorkingDirectory=/opt/gaute/current
+EnvironmentFile=/etc/gaute/gaute.env
+ExecStart=/usr/local/bin/node /opt/gaute/current/server/hosted/index.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/gaute
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,80 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync,symlinkSync} from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {SQLiteD1} from '../server/hosted/d1';
+import {startServer,hostedConfig,type HostedConfig} from '../server/hosted';
+
+function fixture(){
+ const root=mkdtempSync(path.join(os.tmpdir(),'gaute-hosted-')),webDir=path.join(root,'web'),updatesDir=path.join(root,'updates'),catalogueFile=path.join(root,'catalogue.json'),apkFile=path.join(root,'gaute-1.1.2.apk');
+ mkdirSync(webDir);mkdirSync(path.join(webDir,'.well-known'));writeFileSync(path.join(webDir,'.well-known/assetlinks.json'),'[]');writeFileSync(path.join(webDir,'.well-known/private.json'),'private');writeFileSync(path.join(webDir,'.env'),'private');mkdirSync(path.join(webDir,'_expo/static/js'),{recursive:true});mkdirSync(path.join(updatesDir,'assets'),{recursive:true});mkdirSync(path.join(updatesDir,'runtimes'));
+ writeFileSync(path.join(webDir,'index.html'),'<html>Gaute app</html>');writeFileSync(path.join(webDir,'_expo/static/js/app.js'),'console.log("Gaute")');writeFileSync(path.join(root,'secret.txt'),'private');symlinkSync(path.join(root,'secret.txt'),path.join(webDir,'escaped.txt'));
+ const catalogue={fetchedAt:'2026-10-16',source:'menu',venues:[{id:'bar',name:'Oslo Bar',address:'Oslo',latitude:59.91,longitude:10.75,offers:[{id:'menu',beer:'Pils',price:80,ml:500,sourceKind:'menu',condition:'Regular menu price',source:'https://example.org',checkedAt:'2026-10-16'},{id:'guide',beer:'Guide',price:20,ml:500,sourceKind:'guide',condition:'Regular menu price',source:'https://example.org',checkedAt:'2026-10-16'}]}]};
+ const seed=JSON.stringify(catalogue,null,2)+'\n';writeFileSync(catalogueFile,seed);writeFileSync(apkFile,Buffer.from('0123456789'));
+ const manifest=JSON.stringify({id:'update',runtimeVersion:'1.1.2',launchAsset:{url:'https://gaute.beer/assets/'+'a'.repeat(43)+'.hbc'}});writeFileSync(path.join(updatesDir,'current.json'),JSON.stringify({manifest,signature:'c2lnbmVk'}));writeFileSync(path.join(updatesDir,'assets','a'.repeat(43)+'.hbc'),'bytecode');
+ const config:HostedConfig={host:'127.0.0.1',port:0,dataDir:path.join(root,'data'),webDir,updatesDir,catalogueFile,apkFile};
+ return{root,config,seed,manifest,cleanup:()=>rmSync(root,{recursive:true,force:true})};
+}
+test('D1 adapter uses canonical schema, atomic rollback and guarded CAS writes',async()=>{
+ const db=new SQLiteD1(':memory:');try{
+  assert.equal((await db.prepare('PRAGMA foreign_keys').first<{foreign_keys:number}>())?.foreign_keys,1);
+  assert.deepEqual((await db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all<{name:string}>()).results.map(r=>r.name),['shared_items','shared_operations','shared_queues']);
+  await assert.rejects(db.batch([db.prepare("INSERT INTO shared_operations VALUES('queue','operation')"),db.prepare('INSERT INTO nonexistent VALUES(1)')]));
+  assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM shared_operations').first<number>('n'),0);
+  await db.prepare("INSERT INTO shared_queues VALUES('queue',0,'initial','hash','{}','now','now')").run();
+  const changed=await db.batch([db.prepare("UPDATE shared_queues SET revision=1,mutation_id='winner' WHERE id='queue' AND revision=0"),db.prepare("INSERT INTO shared_items SELECT 'queue','beer','{}' WHERE EXISTS(SELECT 1 FROM shared_queues WHERE mutation_id='winner')")]);assert.equal(changed[0].meta.changes,1);
+  const lost=await db.batch([db.prepare("UPDATE shared_queues SET revision=1,mutation_id='loser' WHERE id='queue' AND revision=0"),db.prepare("INSERT INTO shared_items SELECT 'queue','bad','{}' WHERE EXISTS(SELECT 1 FROM shared_queues WHERE mutation_id='loser')")]);assert.equal(lost[0].meta.changes,0);assert.equal(lost[1].meta.changes,0);
+  assert.deepEqual(await db.prepare('SELECT id FROM shared_items').raw(),[['beer']]);
+ }finally{db.close();}
+});
+test('HTTP static boundaries, exact catalogue, ranges and OTA retain protocols',async()=>{
+ const f=fixture(),service=await startServer(f.config),address=service.server.address();assert.ok(address&&typeof address==='object');const base='http://127.0.0.1:'+address.port;
+ try{
+  assert.deepEqual(await(await fetch(base+'/health')).json(),{ok:true});
+  const full=await(await fetch(base+'/api/catalogue?full=1')).text();assert.equal(createHash('sha256').update(full).digest('hex'),createHash('sha256').update(f.seed).digest('hex'));
+  const catalogue=await(await fetch(base+'/api/catalogue')).json();assert.deepEqual(catalogue.venues[0].offers.map((o:{id:string})=>o.id),['menu']);
+  for(const route of ['/','/join','/route','/queue-map','/venue/bar','/about','/directory'])assert.equal(await(await fetch(base+route)).text(),'<html>Gaute app</html>');
+  const assetlinks=await fetch(base+'/.well-known/assetlinks.json');assert.equal(assetlinks.status,200);assert.match(assetlinks.headers.get('content-type')||'',/^application\/json/);assert.deepEqual(await assetlinks.json(),[]);
+  rmSync(path.join(f.config.webDir,'.well-known/assetlinks.json'));symlinkSync(path.join(f.root,'secret.txt'),path.join(f.config.webDir,'.well-known/assetlinks.json'));assert.equal((await fetch(base+'/.well-known/assetlinks.json')).status,404,'Whitelisted assetlinks must still reject escaping symlinks');
+  for(const route of ['/.env','/.well-known/private.json','/.well-known/../.env','/unknown','/escaped.txt','/%2e%2e%2fsecret.txt','/%00','/assets/..%2fsecret.txt'])assert.equal((await fetch(base+route)).status,404,route);
+  const asset=await fetch(base+'/_expo/static/js/app.js');assert.match(asset.headers.get('cache-control')||'',/immutable/);assert.match(asset.headers.get('content-type')||'',/javascript/);
+  for(const [range,status,text] of [['bytes=2-5',206,'2345'],['bytes=-3',206,'789'],['bytes=8-',206,'89'],['bytes=9-99',206,'9']] as const){const response=await fetch(base+'/apk',{headers:{Range:range}});assert.equal(response.status,status);assert.equal(await response.text(),text);}
+  assert.equal((await fetch(base+'/apk',{headers:{Range:'bytes=99-'}})).status,416);assert.equal((await fetch(base+'/apk',{headers:{Range:'bytes=-0'}})).status,416);
+  const apk=await fetch(base+'/apk',{method:'HEAD'});assert.equal(apk.headers.get('content-length'),'10');assert.equal(await apk.text(),'');assert.match(apk.headers.get('content-disposition')||'',/gaute-1.1.2.apk/);
+  const update=await fetch(base+'/updates',{headers:{'expo-platform':'android','expo-runtime-version':'1.1.2'}});assert.equal(await update.text(),f.manifest);assert.match(update.headers.get('expo-signature')||'',/c2lnbmVk/);assert.equal(update.headers.get('expo-protocol-version'),'1');
+  assert.equal((await fetch(base+'/updates',{headers:{'expo-platform':'android','expo-runtime-version':'other'}})).status,204);assert.equal((await fetch(base+'/updates')).status,406);
+  const ota=await fetch(base+'/assets/'+'a'.repeat(43)+'.hbc');assert.equal(await ota.text(),'bytecode');assert.match(ota.headers.get('cache-control')||'',/immutable/);
+  // Persistent data is not under the static root.
+  assert.equal((await fetch(base+'/queues.sqlite')).status,404);
+ }finally{await service.close();f.cleanup();}
+});
+test('HTTP preserves concurrent edits, private ratings and viewer presence over a cancellable live stream',async()=>{
+ const f=fixture(),service=await startServer(f.config),address=service.server.address();assert.ok(address&&typeof address==='object');const base='http://127.0.0.1:'+address.port;
+ type Auth={token?:string;memberToken?:string;adminToken?:string};
+ async function request(route:string,data?:unknown,auth:Auth={},status=200){const response=await fetch(base+route,{method:data===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(auth.token?{Authorization:'Bearer '+auth.token}:{}),...(auth.memberToken?{'X-Queue-Member':auth.memberToken}:{}),...(auth.adminToken?{'X-Queue-Admin':auth.adminToken}:{})},...(data===undefined?{}:{body:JSON.stringify(data)})});const value=await response.json();assert.equal(response.status,status,JSON.stringify(value));return value;}
+ const controller=new AbortController();
+ try{
+  const host=await request('/api/queues',{name:'Gaute'},{},201),friend={token:host.token,...await request('/api/members',{name:'Friend'},{token:host.token})};
+  const item={id:'beer',venueId:'bar',venue:'Oslo Bar',beer:'Pils',price:80,ml:500,done:false,note:'',condition:'Regular menu price',source:'https://example.org',addedAt:'2026-10-16',rank:0};
+  await request('/api/queue',{operations:[{id:'add',type:'add',itemId:'beer',item}]},host);
+  await Promise.all([request('/api/queue',{operations:[{id:'done',type:'patch',itemId:'beer',patch:{done:true}}]},host),request('/api/queue',{operations:[{id:'note',type:'patch',itemId:'beer',patch:{note:'Outside'}}]},friend)]);
+  const both=await request('/api/queue',undefined,host);assert.equal(both.items[0].done,true);assert.equal(both.items[0].note,'Outside');
+  const {viewToken}=await request('/api/share',{},host),view={token:viewToken};
+  const stream=await fetch(base+'/api/live-sse',{headers:{Authorization:'Bearer '+viewToken},signal:controller.signal});assert.equal(stream.status,200);assert.match(stream.headers.get('content-type')||'',/text\/event-stream/);const reader=stream.body!.getReader();let text='';const decoder=new TextDecoder();
+  const next=async(predicate:(s:Record<string,unknown>)=>boolean)=>{for(;;){let boundary;while((boundary=text.indexOf('\n\n'))>=0){const frame=text.slice(0,boundary);text=text.slice(boundary+2);if(frame.startsWith('event: snapshot\n')){const state=JSON.parse(frame.slice(frame.indexOf('data: ')+6));if(predicate(state))return state;}}const value=await reader.read();assert.equal(value.done,false);text+=decoder.decode(value.value,{stream:true});}};
+  assert.equal((await next(()=>true)).access,'view');
+  const changed=await request('/api/presence',{venueId:'bar'},friend);const pushed=await next(s=>s.revision===changed.revision);assert.equal(pushed.metadata.currentVenueName,'Oslo Bar');
+  const vote=await request('/api/ratings',{action:'start',venueId:'bar',venueName:'Oslo Bar'},host),roundId=vote.metadata.rounds[0].id;await request('/api/ratings',{action:'vote',roundId,score:5},host);
+  const privateView=await request('/api/queue',undefined,{...host,token:viewToken});assert.equal(privateView.metadata.rounds[0].myScore,undefined);assert.equal(privateView.metadata.rounds[0].ratings,undefined);assert.equal(JSON.stringify(privateView).includes(host.token),false);
+  for(const [route,data] of [['/api/members',{name:'Viewer'}],['/api/queue',{operations:[]}],['/api/presence',{venueId:null}],['/api/share',{}],['/api/ratings',{action:'vote',roundId,score:1}],['/api/routes',{action:'remove',id:'none'}]])await request(route as string,data,{...host,token:viewToken},403);
+  await request('/api/queue',{operations:[{id:'done',type:'patch',itemId:'beer',patch:{done:true}}]},host);assert.equal((await request('/api/queue',undefined,host)).items[0].note,'Outside');
+  const oversized=await fetch(base+'/api/queues',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'x'.repeat(70000)})});assert.equal(oversized.status,413);
+  const chunks=new ReadableStream({start(c){for(let i=0;i<20;i++)c.enqueue(new TextEncoder().encode('x'.repeat(4096)));c.close();}});
+  const chunked=await fetch(base+'/api/queues',{method:'POST',body:chunks,duplex:'half'} as RequestInit);assert.equal(chunked.status,413);
+  controller.abort();await reader.cancel().catch(()=>{});
+  assert.equal((await request('/api/queue',undefined,view)).access,'view');
+ }finally{controller.abort();await service.close();f.cleanup();}
+});
+test('configuration rejects relative persistent paths',()=>{assert.throws(()=>hostedConfig({GAUTE_DATA_DIR:'relative'}),/absolute path/);assert.throws(()=>hostedConfig({GAUTE_PORT:'bad'}),/valid port/);assert.equal(hostedConfig({}).port,4790);assert.equal(hostedConfig({}).host,'127.0.0.1');});

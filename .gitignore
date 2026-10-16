@@ -45,6 +45,8 @@ artifacts/
 data/*.sqlite*
 updates/
 dist-update/
+output/
+/var/
 !certificates/update-certificate.pem
 !data/catalogue.sqlite
 

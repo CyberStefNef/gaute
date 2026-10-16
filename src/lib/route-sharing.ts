@@ -1,4 +1,4 @@
-import {parseInvite} from './shared-protocol';
+import {parseInvite,isViewToken} from './shared-protocol';
 import {withinOslo,type RoutePlan} from './routes';
 
 // Construct links from the public invite only. Member/admin credentials are
@@ -6,7 +6,7 @@ import {withinOslo,type RoutePlan} from './routes';
 export function savedRouteInvite(invite:string,routeId:string):string{
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(routeId))throw new Error('Invalid saved route.');
  const {baseUrl,token}=parseInvite(invite);
- return baseUrl+'/join#'+new URLSearchParams({session:token,route:routeId});
+ return baseUrl+'/join#'+new URLSearchParams({[isViewToken(token)?'view':'session']:token,route:routeId});
 }
 export function isRoutePlan(value:unknown):value is RoutePlan{
  if(!value||typeof value!=='object')return false;
