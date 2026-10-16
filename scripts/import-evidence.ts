@@ -34,7 +34,14 @@ async function main(){
     if(!beers.length)continue;
     db.exec('BEGIN IMMEDIATE');try{
      db.prepare("DELETE FROM offers WHERE venue_id=? AND source_kind='menu'").run(id);
-     for(const [i,b] of beers.entries())db.prepare('INSERT OR REPLACE INTO offers VALUES(?,?,?,?,?,?,?,?,?)').run('own-menu-'+id+'-'+i,id,b.name,b.price,b.ml,at,'Regular menu price · '+(b.conditions||'No special time restriction displayed'),url,'menu');
+     for(const [i,b] of beers.entries()){
+      // Reviewed timed/restricted offers supply their exact eligibility text.
+      // A regular-price prefix would make the eligibility parser ignore those limits.
+      const restrictions=/\bstudent|\bmember|\bmedlem|happy.?hour|\bbefore\b|\bafter\b|(?:frem til|fram til|før|fra|etter|til)\s*(?:kl\.?\s*)?\d/i.test(b.conditions||'');
+      const condition=b.condition===undefined?(restrictions?b.conditions:'Regular menu price · '+(b.conditions||'No special time restriction displayed')):b.condition;
+      if(typeof condition!=='string'||!condition.trim())throw new Error('Invalid reviewed offer condition: '+id);
+      db.prepare('INSERT OR REPLACE INTO offers VALUES(?,?,?,?,?,?,?,?,?)').run('own-menu-'+id+'-'+i,id,b.name,b.price,b.ml,at,condition.trim(),url,'menu');
+     }
      db.exec('COMMIT');count++;
     }catch(e){db.exec('ROLLBACK');throw e;}
    }
