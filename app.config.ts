@@ -1,8 +1,8 @@
 import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
-  name:'Gaute’s Beer Corner',slug:'gautesbeercorner',scheme:'gautesbeercorner',version:'1.1.0',orientation:'portrait',
+  name:'Gaute’s Beer Corner',slug:'gautesbeercorner',scheme:'gautesbeercorner',version:'1.1.1',orientation:'portrait',
   icon:'./assets/icon.png',userInterfaceStyle:'light',
-  android:{package:'dev.stef.gautesbeercorner',versionCode:2,permissions:['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION'],blockedPermissions:['android.permission.RECORD_AUDIO','android.permission.SYSTEM_ALERT_WINDOW']},
+  android:{package:'dev.stef.gautesbeercorner',versionCode:3,permissions:['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION'],blockedPermissions:['android.permission.RECORD_AUDIO','android.permission.SYSTEM_ALERT_WINDOW']},
   ios:{supportsTablet:true},web:{bundler:'metro',output:'single',favicon:'./assets/icon.png'},
   runtimeVersion:'gautesbeercorner-native-2',
   updates:{enabled:true,url:'https://stef-laptop.tail2c84a9.ts.net:8443/updates',checkAutomatically:'ON_LOAD',fallbackToCacheTimeout:0,codeSigningCertificate:'./certificates/update-certificate.pem',codeSigningMetadata:{keyid:'main',alg:'rsa-v1_5-sha256'}},

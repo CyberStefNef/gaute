@@ -6,6 +6,8 @@ export type Venue = {
   id: string; name: string; address: string; latitude: number | null; longitude: number | null;
   offers: Offer[]; menuUrl?: string; menuStatus?: string; menuCheckedAt?: string; evidenceUrl?: string; reviewNotes?: string;
   discoveryUrl?: string; discoveryWebsite?: string; discoveryMenuUrl?: string; discoveryReviewStatus?: 'pending' | 'reviewed';
+  website?: string;
+  openingHours?: { text: string; source: string; sourceKind: 'official' | 'listing' | 'osm'; checkedAt: string; notes?: string };
 };
 export type Catalogue = { fetchedAt: string; venues: Venue[]; source: string };
 export type PlannedBeer = { id: string; venueId: string; venue: string; beer: string; price: number; ml: number; done: boolean; note: string; condition: string; source: string; addedAt: string };

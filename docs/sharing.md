@@ -1,46 +1,36 @@
-# Shared queues
+# Shared queues, ratings and routes
 
-The working service is public HTTPS at `https://stef-laptop.tail2c84a9.ts.net:10000`. It uses free Tailscale Funnel in front of SQLite on Stef’s laptop. Friends need neither Tailscale nor an account. **This is not managed cloud storage: the laptop must stay on and connected.** The app says this before creating a shared queue.
+Friends open https://gautesbeercorner.stef-mue02.chatgpt.site through an invite, with no app, account or Tailscale required. The public browser page and API run on Sites with persistent Cloudflare D1 storage, using the included free hosting. Shared groups continue working while Stef's laptop is offline. The private catalogue and signed Android update service still run on the laptop over Tailscale; that service is separate from sharing.
 
-The existing private catalogue/update service on HTTPS8443 and the other private HTTPS443 service remain tailnet-only. Only the separate queue service on localhost4784 is exposed through public HTTPS10000.
+## Group behavior
 
-## Use and persistence
+Create a group from Tonight, enter your name and share its invite. Friends can add beers, edit notes, reorder, remove and tick them off. Browser and Android clients save their installation identity, group credentials, last snapshot and pending edits locally. A personal queue is backed up before joining and restored when leaving. Joining another group or leaving is blocked while changes remain unsynced.
 
-Create a queue from Tonight, then share the invite. Friends can open the same link in their browser, add beers, edit notes, reorder, remove and tick them off; the browser also offers an app link. The installation identity, last snapshot and pending edits persist in SQLite on Android and localStorage in a browser. A personal queue is backed up before joining and restored when leaving. Leaving or switching queues is blocked while edits remain unsynced.
+The creator can select the current bar and start a private 1–5 rating round. Its participant list is frozen when the round starts. Each participant sees their own score; no other scores are returned by the API until everyone has voted or the creator chooses early reveal. New members participate in the next round. Saved walking routes belong to the group and can be viewed through the same invite in a browser.
 
-Changes are separate idempotent operations, not replacement queue uploads. Different item fields merge independently. Concurrent changes to the same field use the server’s application order. Deletes retain tombstones, so an old offline note or retried add cannot resurrect a removed beer. Offline changes remain queued and are retried on reconnect, app activation and an eight-second foreground polling interval.
+Clients submit idempotent operations rather than replacing the whole queue. Different item fields merge independently; concurrent writes to the same field use server application order. Tombstones prevent stale offline edits from restoring deleted items. D1 batches and revision checks commit item changes, operation deduplication and group metadata atomically, retrying races.
 
-A queue has a maximum of300 total item IDs including tombstones; start a new queue for another evening. Notes are limited to2000 characters. Requests are limited to64KiB,100 operations; clients send10 operations per request. The server currently allows12 new queues per IP/hour.
+Limits are 300 total queue item IDs including tombstones, 2,000 characters per note, 50 members, 30 rating rounds and 20 saved routes. Start a new group for another evening. Queue requests allow 64 KiB; route requests allow 256 KiB and at most 5,000 coordinates across their paths. Clients send queue operations in small batches and retry connectivity failures.
 
-## Capability security
+## Invite and identity security
 
-An invite contains a randomly generated256-bit capability in its URL fragment. Fragments are not sent in normal HTTP requests or referrer headers. The client sends it in an Authorization bearer header. Server storage keeps only the SHA-256 capability hash; there is no queue-list endpoint and no capability in server logs. A no-referrer policy, no third-party scripts and restrictive browser-page CSP reduce link leakage. Anyone holding the invite can read and edit; there is no per-person removal or ownership role. Keep invitations inside the intended group.
+An invite is a randomly generated 256-bit capability in the URL fragment. The fragment is not sent with ordinary HTTP requests; the client sends the capability through an Authorization bearer header. Anyone holding the invite can read and edit the queue, join the group and view revealed ratings and saved routes. Keep it within the intended group. There is no individual member removal or invite revocation control in the current UI.
 
-The public catalogue endpoint returns the same current cheapest eligible offer used by the app, with actual serving size and meaningful conditions. Public queue data does not expose the private catalogue/update server or evidence directory. SQLite queue data resides in `data/shared-queues.sqlite` and its WAL; preserve this separately from `data/pils.sqlite`.
+Member and creator privileges use separate random 256-bit secrets, stored locally and sent in dedicated headers. The server stores only token hashes. Public member IDs or installation IDs cannot reclaim a role. Even the creator cannot fetch other people's scores before reveal. There is no public group-list endpoint. The page sets a no-referrer policy and restricts scripts to its own origin; OpenStreetMap receives tile requests when viewing a saved route.
 
-## Service maintenance
+D1 persists group names, queue items and notes, rating scores and saved routes. Local app/browser storage also retains group credentials and offline data. Avoid sensitive information in group notes. Source control and packaged assets must exclude runtime databases, ignored test credentials and private signing keys.
 
-```bash
-bash scripts/start-queue-service.sh
-systemctl --user status gautesbeercorner-queue.service
-curl --fail https://stef-laptop.tail2c84a9.ts.net:10000/health
-```
+## Source and maintenance
 
-To stop public sharing without affecting private services:
+Everything is in this repository: `hosting/` contains the public Worker, browser page, API, schema and tests. Root `.openai/hosting.json` retains the deployed Sites project identity, and root `drizzle/` contains canonical migrations. `npm run build` stages a complete Sites deployment in root `dist/`, including migration metadata. Sites applies migrations during publication; never create or alter schema in request handlers or rewrite applied migrations.
 
 ```bash
-tailscale funnel --https=10000 off
-systemctl --user stop gautesbeercorner-queue.service
+npm --prefix hosting run typecheck
+npm --prefix hosting test
+npm run build
+QUEUE_TEST_BASE=https://gautesbeercorner.stef-mue02.chatgpt.site npm run hosting:test:integration
 ```
 
-The service is enabled under user systemd and restarts after failures. Its working directory is this repository. No paid infrastructure or new native dependencies were added.
+The integration test creates an isolated group and checks memberships, score privacy, authorization, automatic and forced reveal, concurrent fields, retries and route persistence. Its credentials are written only to ignored `hosting/work/`. Production data resides in hosted D1, not the repository's local `.wrangler/` preview database. Use the hosting provider's database backup/export tools before destructive storage work; a Git checkout alone is not a backup of shared groups.
 
-## Free managed-hosting research
-
-Checked2026-10-16 against [Convex’s pricing](https://www.convex.dev/pricing), [limits](https://docs.convex.dev/production/state/limits), [HTTP actions](https://docs.convex.dev/functions/http-actions), and its [anonymous development explanation](https://stack.convex.dev/anonymous-development). Convex has a Free plan, but anonymous CLI development runs locally; a cloud deployment needs an account. No Convex deployment key or saved CLI account was present. The existing saved browser profile redirected to sign-in; browser automation could not complete authentication. Existing Cloudflare Tunnel certificates are not Workers/D1 deployment credentials; no Wrangler OAuth/API token was found. These limitations are why this release uses the explicit laptop-hosted fallback.
-
-`src/lib/shared-queue.ts` uses ordinary JSON REST and an endpoint stored with each session, so a future managed backend can keep the same client protocol. Do not label the present fallback as cloud storage or activate a paid plan. Free-plan resources must be checked at actual deployment.
-
-## Verification
-
-`npm test` covers capability separation, independent-field merges, operation deduplication, tombstones, validation and atomic rejection. `node scripts/test-public-queue.cjs` exercises public HTTPS with two isolated Chromium browser contexts, concurrent note/done edits, focus across polling and offline recovery. Its test item is removed afterward; no real shared queue is modified.
+The earlier laptop SQLite/Funnel service is retained for existing legacy invites and tests. It is not the current cloud backend. Native sessions remember their original endpoint, so old invites retain their original hosting requirements.

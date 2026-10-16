@@ -32,6 +32,15 @@ export default function VenueDetail() {
         {hasLocation && <Button variant="outline" accessibilityLabel={'Show ' + venue.name + ' on map'} onPress={() => router.push({ pathname: '/', params: { venue: venue.id, view: 'map' } })}><MapPin size={16} color="#17382E" /><Text>Show on map</Text></Button>}
         {(!!venue.address || hasLocation) && <Button variant="outline" accessibilityLabel={'Walking directions to ' + venue.name} onPress={() => void Linking.openURL('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destination) + '&travelmode=walking')}><Navigation size={16} color="#17382E" /><Text>Directions</Text></Button>}
       </View>
+      <View className="mb-5 rounded-2xl border border-border bg-card p-5">
+        <Text className="text-lg font-bold">Opening hours</Text>
+        <Text className="mt-2 text-sm leading-6">{venue.openingHours?.text || 'Opening hours not confirmed.'}</Text>
+        {!!venue.openingHours && <>
+          <Text className="mt-3 text-xs text-muted-foreground">{venue.openingHours.sourceKind === 'official' ? 'Published by the venue' : venue.openingHours.sourceKind === 'osm' ? 'OpenStreetMap listing · not confirmed by the venue' : 'Business listing · not confirmed by the venue'} · checked {new Date(venue.openingHours.checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+          {!!venue.openingHours.notes && <Text className="mt-2 text-xs text-muted-foreground">{venue.openingHours.notes}</Text>}
+          <Button variant="link" className="mt-2 self-start" accessibilityLabel={'Opening hours source for ' + venue.name} onPress={() => void Linking.openURL(venue.openingHours!.source)}><Text>Hours source</Text><ExternalLink size={15} color="#17382E" /></Button>
+        </>}
+      </View>
       {offer ? <View className="mb-4 rounded-2xl border border-border bg-card p-5">
         <View className="flex-row items-start justify-between gap-3"><Text className="flex-1 text-lg font-bold">{offer.beer}</Text><View className="items-end"><Text className="text-3xl font-bold">{money(perHalf(offer))}<Text className="text-sm font-normal"> kr</Text></Text><Text className="text-xs text-muted-foreground">per 0.5 L</Text></View></View>
         <Text className="mt-4 font-medium">{offer.ml === 500 ? '0.5 L' : `${money(offer.price)} kr · ${offer.ml / 1000} L`}</Text>
@@ -42,6 +51,7 @@ export default function VenueDetail() {
       {added && <View className="mb-5 flex-row items-center gap-2 rounded-xl bg-accent p-3"><Check size={16} color="#17382E" /><Text className="text-sm">{plan.filter(p => p.venueId === venue.id).length} in tonight’s list</Text></View>}
       <Button variant="ghost" className="mt-2 self-start" accessibilityState={{ expanded: sourceDetails }} onPress={() => setSourceDetails(!sourceDetails)}><Text>Source details</Text>{sourceDetails ? <ChevronUp size={16} color="#17382E" /> : <ChevronDown size={16} color="#17382E" />}</Button>
       {sourceDetails && <View className="mt-2 gap-3">
+        {!!venue.website && <Button variant="outline" onPress={() => void Linking.openURL(venue.website!)}><Text>Venue website</Text><ExternalLink size={15} color="#17382E" /></Button>}
         {!!offer && <Text className="text-xs text-muted-foreground">Price dated {new Date(offer.checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>}
         {!!offer?.source && <Button variant="outline" accessibilityLabel={'Open price source for ' + venue.name} onPress={() => void Linking.openURL(offer.source)}><Text>Price source</Text><ExternalLink size={15} color="#17382E" /></Button>}
         {!!venue.menuUrl && venue.menuUrl !== offer?.source && <Button variant="outline" onPress={() => void Linking.openURL(venue.menuUrl!)}><Text>Venue menu</Text><ExternalLink size={15} color="#17382E" /></Button>}
