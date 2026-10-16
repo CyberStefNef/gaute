@@ -105,7 +105,7 @@ export function AnalyticsProvider({children}: {children: React.ReactNode}) {
   }
 
   return <Context.Provider value={{consent, ready, configured, busy, error, choose}}>
-    <View className="flex-1">{children}<ConsentBanner/></View>
+    <View className="flex-1">{children}<ConsentPopover/></View>
   </Context.Provider>;
 }
 
@@ -134,20 +134,23 @@ export function AnalyticsSettings() {
   </View>;
 }
 
-function ConsentBanner() {
+function ConsentPopover() {
   const {consent, ready, configured, busy, error, choose} = useAnalyticsConsent();
   const [details, setDetails] = useState(false);
   if (!configured || !ready || consent) return null;
-  return <SafeAreaView edges={['bottom', 'left', 'right']} className="border-t border-border bg-white">
-    <View className="p-4 gap-3" style={{maxWidth: 680, width: '100%', alignSelf: 'center'}}>
-      <Text className="text-lg font-bold">Help improve Gaute?</Text>
-      <Text className="text-sm leading-5">Allow anonymous screen and feature analytics with PostHog in the EU? Your choice is voluntary. Change it anytime in Sources & updates → Privacy & analytics.</Text>
-      {details && <ScrollView style={{height: 180, flexGrow: 0, flexShrink: 0}}><AnalyticsNotice/></ScrollView>}
-      <View className="flex-row gap-3">
-        <Button variant="outline" className="flex-1" disabled={busy} onPress={() => void choose('declined')}><Text>Decline</Text></Button>
-        <Button variant="outline" className="flex-1" disabled={busy} onPress={() => void choose('accepted')}><Text>Allow analytics</Text></Button>
+  return <SafeAreaView
+    edges={['bottom', 'left', 'right']}
+    pointerEvents="box-none"
+    style={{position: 'absolute', bottom: 60, left: 12, right: 12, zIndex: 100}}
+  >
+    <View role="dialog" accessibilityLabel="Analytics preference" className="gap-2 rounded-2xl border border-border bg-card p-3 shadow-lg" style={{maxWidth: 360, width: '100%', alignSelf: 'center'}}>
+      <Text className="text-sm leading-5">Allow anonymous usage analytics via PostHog EU? Optional; change anytime in Settings.</Text>
+      {details && <ScrollView style={{maxHeight: 180, flexGrow: 0}}><AnalyticsNotice/></ScrollView>}
+      <View className="flex-row gap-2">
+        <Button size="sm" variant="outline" className="flex-1" disabled={busy} onPress={() => void choose('declined')}><Text>Decline</Text></Button>
+        <Button size="sm" variant="outline" className="flex-1" disabled={busy} onPress={() => void choose('accepted')}><Text>Allow</Text></Button>
+        <Button size="sm" variant="link" accessibilityLabel="Privacy details" accessibilityState={{expanded: details}} onPress={() => setDetails(!details)}><Text>{details ? 'Hide' : 'Details'}</Text></Button>
       </View>
-      <Button variant="link" accessibilityState={{expanded: details}} onPress={() => setDetails(!details)}><Text>{details ? 'Hide privacy details' : 'Privacy details'}</Text></Button>
       {!!error && <Text accessibilityRole="alert" className="text-sm">{error}</Text>}
     </View>
   </SafeAreaView>;
