@@ -53,6 +53,7 @@ type Store = {
   viewShareUrl: string;
   createViewLink: () => Promise<string>;
   setCurrentBar: (venueId: string | null) => Promise<void>;
+  checkIn: (venueId: string | null) => Promise<void>;
   savedGroups: SavedGroup[];
   sharedStatus: SharedStatus;
   shareUrl: string;
@@ -67,6 +68,7 @@ type Store = {
   groupCurrentVenueId?: string;
   groupCurrentVenueName?: string;
   groupCurrentRoundId?: string;
+  groupAdminMemberId?: string;
   currentMemberId?: string;
   memberName: string;
   isGroupAdmin: boolean;
@@ -292,6 +294,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     viewShareUrl: shared.viewShareUrl,
     createViewLink: () => shared.createViewLink(),
     setCurrentBar: (venueId) => shared.setCurrentBar(venueId),
+    checkIn: (venueId) => shared.checkIn(venueId),
     savedGroups: shared.savedGroups,
     sharedStatus: shared.status,
     shareUrl: shared.shareUrl,
@@ -321,6 +324,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     groupCurrentVenueId: shared.session?.snapshot.metadata?.currentVenueId,
     groupCurrentVenueName: shared.session?.snapshot.metadata?.currentVenueName,
     groupCurrentRoundId: shared.session?.snapshot.metadata?.currentRoundId,
+    groupAdminMemberId: shared.session?.snapshot.metadata?.adminMemberId,
     currentMemberId: shared.session?.memberId,
     memberName: shared.session?.memberName || "",
     isGroupAdmin:

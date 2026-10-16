@@ -44,7 +44,15 @@ export default function QueueMapScreen() {
         <ActivityIndicator accessibilityLabel="Loading queue" color="#6A0DAD" />
       ) : (
         <ScreenScroll>
-          <CurrentBar />
+          <CurrentBar
+            compact
+            onPeople={() =>
+              router.push({
+                pathname: "/",
+                params: { view: "tonight", section: "people" },
+              })
+            }
+          />
           {!visits.length ? (
             <View className="items-center rounded-2xl border border-dashed border-border p-8">
               <MapPin size={32} color="#75647D" />
@@ -128,7 +136,7 @@ export default function QueueMapScreen() {
                         {visit.venueId === groupCurrentVenueId && (
                           <View className="mt-2 self-start rounded-full bg-accent px-2 py-1">
                             <Text className="text-xs font-semibold text-primary">
-                              Here now
+                              Meeting point
                             </Text>
                           </View>
                         )}

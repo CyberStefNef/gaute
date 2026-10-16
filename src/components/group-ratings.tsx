@@ -1,17 +1,24 @@
 import React, { useState } from "react";
 import { View, Pressable } from "react-native";
-import { Star, MapPin, Eye } from "lucide-react-native";
+import {
+  Star,
+  ChevronDown,
+  Ellipsis,
+  Eye,
+  LockKeyhole,
+} from "lucide-react-native";
 import { Text } from "./ui/text";
 import { Button } from "./ui/button";
 import { useStore } from "@/lib/store";
 import { Card } from "./ui/card";
 import type { GroupRatingRound } from "@/lib/shared-protocol";
 
+const descriptions = ["Poor", "Okay", "Good", "Great", "Excellent"];
 export function GroupRatings() {
-  const s = useStore(),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [choosing, setChoosing] = useState(false),
+  const s = useStore();
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const [choosing, setChoosing] = useState(false),
     [history, setHistory] = useState(false);
   if (!s.shared) return null;
   const venues = [
@@ -19,14 +26,15 @@ export function GroupRatings() {
       s.plan.map((p) => [p.venueId, { id: p.venueId, name: p.venue }]),
     ).values(),
   ];
-  const rounds = s.groupRounds;
-  const current =
-    rounds.find((r) => r.id === s.groupCurrentRoundId) ||
-    rounds.find(
-      (r) => r.status === "voting" && r.venueId === s.groupCurrentVenueId,
-    ) ||
-    [...rounds].reverse().find((r) => r.venueId === s.groupCurrentVenueId) ||
-    rounds[rounds.length - 1];
+  const voting = [...s.groupRounds]
+    .reverse()
+    .filter((r) => r.status === "voting");
+  const revealed = [...s.groupRounds]
+    .reverse()
+    .filter((r) => r.status === "revealed");
+  const host =
+    s.groupMembers.find((m) => m.id === s.groupAdminMemberId)?.name ||
+    "The host";
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -44,88 +52,125 @@ export function GroupRatings() {
     }
   }
   return (
-    <Card className="mb-4 gap-3 p-4">
-      <View className="flex-row items-center justify-between gap-2">
-        <Text className="text-base font-semibold">Group ratings</Text>
-        {s.isGroupAdmin && (
+    <View className="gap-3">
+      {s.isGroupAdmin && (
+        <View>
           <Button
+            variant="ghost"
             size="sm"
-            variant="outline"
-            disabled={busy}
+            className="self-end"
+            disabled={busy || !venues.length}
             onPress={() => setChoosing(!choosing)}
+            accessibilityState={{ expanded: choosing }}
           >
-            <MapPin size={14} color="#6A0DAD" />
-            <Text>{current ? "New vote" : "Start vote"}</Text>
-          </Button>
-        )}
-      </View>
-      <Text className="text-xs text-muted-foreground">
-        Private to this group.
-      </Text>
-      {choosing && !s.readonly && s.isGroupAdmin && (
-        <View className="gap-2">
-          <Text className="text-xs text-muted-foreground">
-            Choose a bar to rate.
-          </Text>
-          {venues.map((v) => (
-            <Button
-              key={v.id}
-              variant="outline"
-              disabled={busy}
-              className="h-auto justify-start py-3"
-              accessibilityLabel={"Start voting at " + v.name}
-              onPress={() => void run(() => s.startRatingRound(v.id, v.name))}
-            >
-              <Text className="flex-1">{v.name}</Text>
-            </Button>
-          ))}
-          {!venues.length && (
-            <Text className="text-sm text-muted-foreground">
-              Add a beer to Tonight to choose its bar.
+            <Star size={18} color="#6A0DAD" />
+            <Text>
+              {choosing
+                ? "Cancel"
+                : voting.length
+                  ? "Rate another bar"
+                  : "Rate a bar"}
             </Text>
+          </Button>
+          {!venues.length && (
+            <Text className="mt-2 text-sm text-muted-foreground">
+              Add a bar to the plan first.
+            </Text>
+          )}
+          {choosing && (
+            <Card className="mt-2 gap-1 p-2">
+              {[...venues]
+                .sort(
+                  (a, b) =>
+                    Number(b.id === s.groupCurrentVenueId) -
+                    Number(a.id === s.groupCurrentVenueId),
+                )
+                .map((venue) => (
+                  <Button
+                    key={venue.id}
+                    variant="ghost"
+                    disabled={
+                      busy || voting.some((r) => r.venueId === venue.id)
+                    }
+                    className="h-auto min-h-11 justify-start"
+                    accessibilityLabel={"Start rating " + venue.name}
+                    onPress={() =>
+                      void run(() => s.startRatingRound(venue.id, venue.name))
+                    }
+                  >
+                    <Text className="min-w-0 flex-1 text-left">
+                      {venue.name}
+                    </Text>
+                    {venue.id === s.groupCurrentVenueId && (
+                      <Text className="text-xs text-muted-foreground">
+                        Meeting point
+                      </Text>
+                    )}
+                  </Button>
+                ))}
+            </Card>
           )}
         </View>
       )}
-      {current ? (
+      {!voting.length && !revealed.length && (
+        <View className="gap-2 py-4">
+          <Text className="font-semibold">No ratings yet</Text>
+          <Text className="text-sm leading-5 text-muted-foreground">
+            {s.isGroupAdmin
+              ? "Choose a bar, then everyone rates it from 1 to 5."
+              : `${host} can start a rating for the group.`}
+          </Text>
+        </View>
+      )}
+      {voting.map((round) => (
         <RatingRound
-          key={current.id}
-          round={current}
+          key={round.id}
+          round={round}
           busy={busy}
-          onVote={(score) => void run(() => s.voteRating(current.id, score))}
-          onReveal={() => void run(() => s.revealRatingRound(current.id))}
+          onVote={(score) => void run(() => s.voteRating(round.id, score))}
+          onReveal={() => void run(() => s.revealRatingRound(round.id))}
         />
-      ) : (
-        <Text className="text-sm text-muted-foreground">
-          {s.isGroupAdmin
-            ? "Start a private vote for a bar."
-            : "The group creator can start a vote."}
-        </Text>
+      ))}
+      {revealed[0] && (
+        <RatingRound
+          key={revealed[0].id}
+          round={revealed[0]}
+          busy={busy}
+          onVote={() => {}}
+          onReveal={() => {}}
+        />
       )}
-      {rounds.some((r) => r.id !== current?.id && r.status === "revealed") && (
-        <Button variant="ghost" size="sm" onPress={() => setHistory(!history)}>
-          <Text>{history ? "Hide earlier ratings" : "Earlier ratings"}</Text>
-        </Button>
+      {revealed.length > 1 && (
+        <>
+          <Button
+            variant="ghost"
+            className="justify-between"
+            onPress={() => setHistory(!history)}
+            accessibilityState={{ expanded: history }}
+          >
+            <Text>Past ratings · {revealed.length - 1}</Text>
+            <ChevronDown size={17} color="#75647D" />
+          </Button>
+          {history &&
+            revealed
+              .slice(1)
+              .map((round) => (
+                <RatingRound
+                  key={round.id}
+                  round={round}
+                  busy={busy}
+                  onVote={() => {}}
+                  onReveal={() => {}}
+                />
+              ))}
+        </>
       )}
-      {history &&
-        [...rounds]
-          .reverse()
-          .filter((r) => r.id !== current?.id && r.status === "revealed")
-          .map((r) => (
-            <View key={r.id} className="border-t border-border pt-3">
-              <RatingRound
-                round={r}
-                busy={busy}
-                onVote={() => {}}
-                onReveal={() => {}}
-              />
-            </View>
-          ))}
       {!!error && (
         <Text accessibilityRole="alert" className="text-sm text-destructive">
           {error}
         </Text>
       )}
-    </Card>
+    </View>
   );
 }
 function RatingRound({
@@ -139,42 +184,70 @@ function RatingRound({
   onVote: (score: number) => void;
   onReveal: () => void;
 }) {
-  const s = useStore(),
-    [forceReveal, setForceReveal] = useState(false),
-    eligible =
-      !s.readonly &&
-      !!s.currentMemberId &&
-      round.eligibleMemberIds.includes(s.currentMemberId),
-    submitted = round.submittedMemberIds.length,
-    total = round.eligibleMemberIds.length,
-    complete = total > 0 && submitted >= total;
+  const s = useStore();
+  const [options, setOptions] = useState(false),
+    [showMembers, setShowMembers] = useState(false);
+  const eligible =
+    !s.readonly &&
+    !!s.currentMemberId &&
+    round.eligibleMemberIds.includes(s.currentMemberId);
+  const submitted = round.submittedMemberIds.length,
+    total = round.eligibleMemberIds.length;
+  const memberName = (id: string) =>
+    (s.groupMembers.find((m) => m.id === id)?.name || "Group member") +
+    (id === s.currentMemberId ? " (you)" : "");
+  const waiting = round.eligibleMemberIds.filter(
+    (id) => !round.submittedMemberIds.includes(id),
+  );
+  const scores = round.status === "revealed" ? round.ratings || [] : [];
+  const average = scores.length
+    ? scores.reduce((sum, r) => sum + r.score, 0) / scores.length
+    : undefined;
   return (
-    <View className="gap-3">
-      <Text className="font-semibold">{round.venueName}</Text>
+    <Card className="gap-3 p-3">
+      <View className="flex-row items-start gap-2">
+        <Text className="min-w-0 flex-1 font-semibold">{round.venueName}</Text>
+        {round.status === "voting" && s.isGroupAdmin && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="-mr-1 -mt-2"
+            disabled={busy}
+            accessibilityLabel={"Rating options for " + round.venueName}
+            accessibilityState={{ expanded: options }}
+            onPress={() => setOptions(!options)}
+          >
+            <Ellipsis size={20} color="#75647D" />
+          </Button>
+        )}
+      </View>
       {round.status === "voting" ? (
         <>
-          <Text className="text-xs text-muted-foreground">
-            {submitted} of {total} voted · scores stay hidden until revealed
-          </Text>
+          <View className="gap-2">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-xs text-muted-foreground"
+            >
+              {submitted} of {total} rated
+            </Text>
+            <View className="h-1 overflow-hidden rounded-full bg-secondary">
+              <View
+                className="h-1 rounded-full bg-primary"
+                style={{ width: `${total ? (submitted / total) * 100 : 0}%` }}
+              />
+            </View>
+          </View>
           {eligible ? (
             <>
-              <Text className="text-sm">
-                {round.myScore
-                  ? "Your rating: " + round.myScore + " / 5"
-                  : "How was this bar?"}
-              </Text>
-              <View className="flex-row gap-2">
+              <View
+                accessibilityLabel={"Your rating for " + round.venueName}
+                className="flex-row gap-2"
+              >
                 {[1, 2, 3, 4, 5].map((score) => (
                   <Pressable
                     key={score}
                     accessibilityRole="button"
-                    accessibilityLabel={
-                      "Rate " +
-                      round.venueName +
-                      " " +
-                      score +
-                      " out of 5 stars"
-                    }
+                    accessibilityLabel={`Rate ${round.venueName} ${score} out of 5 stars, ${descriptions[score - 1]}`}
                     accessibilityState={{
                       selected: round.myScore === score,
                       disabled: busy,
@@ -182,14 +255,14 @@ function RatingRound({
                     disabled={busy}
                     onPress={() => onVote(score)}
                     className={
-                      "h-11 flex-1 items-center justify-center rounded-xl border " +
+                      "h-12 flex-1 items-center justify-center rounded-xl " +
                       (round.myScore === score
-                        ? "border-primary bg-accent"
-                        : "border-border bg-white")
+                        ? "bg-secondary"
+                        : "bg-background")
                     }
                   >
                     <Star
-                      size={21}
+                      size={26}
                       color="#6A0DAD"
                       fill={
                         (round.myScore || 0) >= score
@@ -197,82 +270,109 @@ function RatingRound({
                           : "transparent"
                       }
                     />
-                    <Text className="text-xs">{score}</Text>
                   </Pressable>
                 ))}
               </View>
-              <Text className="text-xs text-muted-foreground">
-                You can change your vote before the reveal.
+              <Text accessibilityLiveRegion="polite" className="text-sm">
+                {busy
+                  ? "Saving…"
+                  : round.myScore
+                    ? `Your rating: ${round.myScore}/5 · ${descriptions[round.myScore - 1]} · Saved`
+                    : "Tap a star to rate this bar"}
               </Text>
             </>
           ) : (
             <Text className="text-sm text-muted-foreground">
               {s.readonly
-                ? "View only · ratings appear after reveal."
-                : s.currentMemberId
-                  ? "You joined after this vote started. You can join the next one."
-                  : "Set your name in the group settings to join the next vote."}
+                ? "View only · results appear after everyone rates."
+                : "You joined after this rating started. You can rate the next bar."}
             </Text>
           )}
-          {s.isGroupAdmin &&
-            (complete ? (
-              <Button variant="outline" disabled={busy} onPress={onReveal}>
+          <View className="flex-row items-start gap-2">
+            <LockKeyhole size={13} color="#75647D" style={{ marginTop: 3 }} />
+            <Text className="min-w-0 flex-1 text-xs leading-5 text-muted-foreground">
+              Scores stay hidden until everyone rates.
+              {round.myScore && eligible
+                ? " You can change yours until then."
+                : ""}
+            </Text>
+          </View>
+          {waiting.length > 0 && (
+            <Text className="text-xs leading-5 text-muted-foreground">
+              Waiting for {waiting.map(memberName).join(", ")}
+            </Text>
+          )}
+          {options && s.isGroupAdmin && (
+            <View className="gap-2 border-t border-border pt-3">
+              <Text className="text-sm text-muted-foreground">
+                Reveal now and close voting for everyone?
+              </Text>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy || submitted === 0}
+                onPress={onReveal}
+              >
                 <Eye size={16} color="#6A0DAD" />
-                <Text>Reveal ratings</Text>
-              </Button>
-            ) : forceReveal ? (
-              <View className="gap-2">
-                <Text className="text-xs text-muted-foreground">
-                  This ends voting for everyone.
+                <Text>
+                  Reveal {submitted} submitted{" "}
+                  {submitted === 1 ? "rating" : "ratings"}
                 </Text>
-                <Button
-                  variant="outline"
-                  disabled={busy || submitted === 0}
-                  onPress={onReveal}
-                >
-                  <Text>
-                    Reveal {submitted} submitted{" "}
-                    {submitted === 1 ? "rating" : "ratings"}
-                  </Text>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => setForceReveal(false)}
-                >
-                  <Text>Keep voting</Text>
-                </Button>
-              </View>
-            ) : (
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={busy || submitted === 0}
-                onPress={() => setForceReveal(true)}
+                onPress={() => setOptions(false)}
               >
-                <Text>End vote early</Text>
+                <Text>Keep voting</Text>
               </Button>
-            ))}
+            </View>
+          )}
         </>
       ) : (
         <>
-          <Text className="text-xs text-muted-foreground">
-            Group ratings · revealed
-          </Text>
-          {(round.ratings || []).map((r) => (
+          <View className="flex-row items-center gap-2">
+            <Star size={24} color="#6A0DAD" fill="#FFD700" />
+            <Text className="text-3xl font-bold text-primary">
+              {average === undefined ? "—" : average.toFixed(1)}
+              <Text className="text-sm text-muted-foreground"> / 5</Text>
+            </Text>
+            <Text className="ml-auto text-xs text-muted-foreground">
+              {scores.length} {scores.length === 1 ? "rating" : "ratings"} ·
+              Revealed
+            </Text>
+          </View>
+          {(showMembers ? scores : scores.slice(0, 3)).map((r) => (
             <View
               key={r.memberId}
               className="flex-row items-center justify-between gap-3"
             >
               <Text className="min-w-0 flex-1 text-sm">
-                {s.groupMembers.find((m) => m.id === r.memberId)?.name ||
-                  "Group member"}
+                {memberName(r.memberId)}
               </Text>
-              <Text className="font-semibold">{r.score} / 5 ★</Text>
+              <View className="flex-row items-center gap-1">
+                <Text className="text-sm font-semibold">{r.score}</Text>
+                <Star size={13} color="#6A0DAD" fill="#FFD700" />
+              </View>
             </View>
           ))}
+          {scores.length > 3 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => setShowMembers(!showMembers)}
+              accessibilityState={{ expanded: showMembers }}
+            >
+              <Text>{showMembers ? "Show less" : "All ratings"}</Text>
+            </Button>
+          )}
+          {scores.length === 0 && (
+            <Text className="text-sm text-muted-foreground">
+              Closed without any ratings.
+            </Text>
+          )}
         </>
       )}
-    </View>
+    </Card>
   );
 }

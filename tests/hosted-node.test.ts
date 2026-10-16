@@ -92,3 +92,30 @@ test('source-less imported beers sync and old source links stay private without 
   const reloaded=await(await fetch(base+'/api/queue',{headers})).json(),prior=reloaded.items.find((item:{id:string})=>item.id==='prior');assert.equal(prior.source,undefined);assert.equal(prior.price,99);
  }finally{await service.close();f.cleanup();}
 });
+
+test('personal check-ins are authenticated, independent of the meeting point, and safe for viewers', async () => {
+ const f=fixture(), service=await startServer(f.config), address=service.server.address();assert.ok(address&&typeof address==='object');const base='http://127.0.0.1:'+address.port;
+ try {
+  const request=async(route:string,data:unknown,auth:{token?:string;memberToken?:string;adminToken?:string}={},status=200)=>{
+   const r=await fetch(base+route,{method:data===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(auth.token?{Authorization:'Bearer '+auth.token}:{}),...(auth.memberToken?{'X-Queue-Member':auth.memberToken}:{}),...(auth.adminToken?{'X-Queue-Admin':auth.adminToken}:{})},...(data===undefined?{}:{body:JSON.stringify(data)})});assert.equal(r.status,status);return r.json();
+  };
+  const host=await request('/api/queues',{name:'Gaute'},{},201), friend={token:host.token,...await request('/api/members',{name:'Ingrid'},{token:host.token})};
+  const beers=['bar','other'].map((venueId,rank)=>({id:venueId,venueId,venue:venueId==='bar'?'Oslo Bar':'Other Bar',beer:'Pils',price:80,ml:500,done:false,note:'',condition:'Regular',sourceKind:'menu',source:'https://example.org',addedAt:new Date().toISOString(),rank}));
+  await request('/api/queue',{operations:beers.map(item=>({id:item.id,itemId:item.id,type:'add',item}))},host);
+  await request('/api/presence',{venueId:'bar'},host);
+  let snapshot=await request('/api/presence',{venueId:'other',scope:'member',memberId:host.memberId},friend);
+  let person=snapshot.metadata.members.find((m:{id:string})=>m.id===friend.memberId);
+  assert.equal(person.checkedInVenueId,'other');assert.equal(person.checkedInVenueName,'Other Bar');assert.ok(Number.isFinite(Date.parse(person.checkedInAt)));
+  assert.equal(snapshot.metadata.members.find((m:{id:string})=>m.id===host.memberId).checkedInVenueId,undefined);
+  assert.equal(snapshot.metadata.currentVenueId,'bar');assert.equal(snapshot.metadata.rounds.length,0);
+  const {viewToken}=await request('/api/share',{},host),viewer={...host,token:viewToken};
+  const view=await request('/api/queue',undefined,viewer);assert.equal(view.metadata.members.find((m:{id:string})=>m.id===friend.memberId).checkedInVenueId,'other');assert.equal(JSON.stringify(view).includes(friend.memberToken),false);assert.equal(JSON.stringify(view).includes('tokenHash'),false);
+  await request('/api/presence',{venueId:'bar',scope:'member'},viewer,403);
+  await request('/api/presence',{venueId:'bar',scope:'member'},{token:host.token},403);
+  await request('/api/presence',{venueId:'missing',scope:'member'},friend,400);
+  await request('/api/presence',{venueId:'bar',scope:'unknown'},friend,400);
+  snapshot=await request('/api/presence',{venueId:null,scope:'member'},friend);person=snapshot.metadata.members.find((m:{id:string})=>m.id===friend.memberId);assert.equal(person.checkedInVenueId,undefined);assert.equal(person.checkedInAt,undefined);assert.equal(snapshot.metadata.currentVenueId,'bar');
+  await request('/api/presence',{venueId:'bar',scope:'member'},host);
+  snapshot=await request('/api/presence',{venueId:null},friend);assert.equal(snapshot.metadata.currentVenueId,undefined);assert.equal(snapshot.metadata.members.find((m:{id:string})=>m.id===host.memberId).checkedInVenueId,'bar');
+ } finally { await service.close(); f.cleanup(); }
+});

@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
+import Tonight from "@/components/tonight";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
@@ -21,14 +22,10 @@ import {
   MapPin,
   List,
   CheckCheck,
-  Beer,
   RefreshCw,
   Search,
   LocateFixed,
   Info,
-  Trash2,
-  ChevronUp,
-  ChevronDown,
   Route,
   SlidersHorizontal,
   BookOpen,
@@ -41,31 +38,16 @@ import { Input } from "@/components/ui/input";
 import BeerMap from "@/components/beer-map";
 import { VenueCard } from "@/components/venue-card";
 import { useStore } from "@/lib/store";
-import { cheapest, perHalf, money, distanceKm, type Venue } from "@/lib/domain";
-import SavedRoutes from "@/components/saved-routes";
-import SavedGroups from "@/components/saved-groups";
-import CurrentBar from "@/components/current-bar";
-import { queueVisits, queueRouteKey } from "@/lib/queue-route";
-import { GroupRatings } from "@/components/group-ratings";
-import { SharedQueueControls } from "@/components/shared-queue-controls";
-import { conditionLabel, needsSyncNotice } from "@/lib/copy";
+import { cheapest, perHalf, distanceKm, type Venue } from "@/lib/domain";
+import { needsSyncNotice } from "@/lib/copy";
 type Tab = "map" | "list" | "tonight";
 export default function Home() {
-  const {
-    catalogue,
-    plan,
-    ready,
-    refreshing,
-    refresh,
-    message,
-    toggle,
-    remove,
-    note,
-    move,
-    clearDone,
-    readonly,
-  } = useStore();
-  const params = useLocalSearchParams<{ venue?: string; view?: string }>();
+  const { catalogue, plan, ready, refreshing, refresh, message } = useStore();
+  const params = useLocalSearchParams<{
+    venue?: string;
+    view?: string;
+    section?: string;
+  }>();
   const [nearby, setNearby] = useState(false),
     [radius, setRadius] = useState(2),
     [locating, setLocating] = useState(false),
@@ -73,6 +55,10 @@ export default function Home() {
     [mapTarget, setMapTarget] = useState<Venue>();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tonightRequest, setTonightRequest] = useState<{
+    panel: "plan" | "people" | "ratings";
+    key: number;
+  }>({ panel: "plan", key: 0 });
   const [tab, setTab] = useState<Tab>("map"),
     [query, setQuery] = useState(""),
     [regular, setRegular] = useState(false),
@@ -166,6 +152,14 @@ export default function Home() {
         params.view === "list"
       )
         setTab(params.view);
+      if (
+        params.section === "people" ||
+        params.section === "ratings" ||
+        params.section === "plan"
+      ) {
+        const panel = params.section;
+        setTonightRequest((previous) => ({ panel, key: previous.key + 1 }));
+      }
       if (params.venue) {
         const venue = catalogue.venues.find((v) => v.id === params.venue);
         setSelected(params.venue);
@@ -180,10 +174,14 @@ export default function Home() {
         if (venue?.latitude != null && venue.longitude != null)
           setFocus({ latitude: venue.latitude, longitude: venue.longitude });
       }
-      router.setParams({ venue: undefined, view: undefined });
+      router.setParams({
+        venue: undefined,
+        view: undefined,
+        section: undefined,
+      });
     }, 0);
     return () => clearTimeout(timer);
-  }, [params.venue, params.view, catalogue]);
+  }, [params.venue, params.view, params.section, catalogue]);
   async function locate(enableNearby = false) {
     setLocating(true);
     setLocationMessage("");
@@ -202,10 +200,6 @@ export default function Home() {
       setLocating(false);
     }
   }
-  const hasQueueMap =
-    queueRouteKey(queueVisits(plan, catalogue.venues)) !== "[]";
-  const total = plan.reduce((n, p) => n + p.price, 0),
-    done = plan.filter((p) => p.done).length;
   if (!ready)
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background">
@@ -268,7 +262,7 @@ export default function Home() {
               }}
             />
             {tab === "tonight" ? (
-              <Text className="flex-1 px-2 text-lg font-bold">Gaute</Text>
+              <Text className="flex-1 px-2 text-lg font-bold">Tonight</Text>
             ) : (
               <View className="min-w-0 flex-1 flex-row items-center rounded-xl border border-input bg-background pl-2">
                 <Search size={17} color="#75647D" />
@@ -678,188 +672,11 @@ export default function Home() {
           )}
         </>
       ) : (
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets
-          className="flex-1"
-          contentContainerStyle={contentStyle}
-        >
-          <View className="mb-5 flex-row items-center justify-between gap-3">
-            <View className="flex-1">
-              <Text className="text-2xl font-bold">Tonight</Text>
-            </View>
-            {hasQueueMap && (
-              <Button
-                variant="outline"
-                size="icon"
-                accessibilityLabel="View queue map"
-                onPress={() => router.push("/queue-map")}
-              >
-                <MapPin size={20} color="#6A0DAD" />
-              </Button>
-            )}
-          </View>
-          {plan.length > 0 && (
-            <Card className="mb-5 flex-row justify-between gap-4 border-primary bg-primary p-5">
-              <View className="flex-1">
-                <Text className="text-xs font-medium text-white/80">
-                  BEER TOTAL
-                </Text>
-                <Text className="mt-2 text-3xl font-bold text-white">
-                  {money(total)} kr
-                </Text>
-              </View>
-              <View className="items-end">
-                <Text className="text-xs font-medium text-white/80">
-                  CHECKED OFF
-                </Text>
-                <Text className="mt-2 text-3xl font-bold text-accent">
-                  {done}
-                  <Text className="text-base text-white/80">
-                    {" "}
-                    / {plan.length}
-                  </Text>
-                </Text>
-              </View>
-            </Card>
-          )}
-          <CurrentBar />
-          <GroupRatings />
-          {plan.length === 0 ? (
-            <EmptyState
-              title="Your evening is open"
-              description="Find a beer on the map or compare prices, then add your favourites here."
-              icon={<Beer size={28} color="#6A0DAD" />}
-            >
-              <Button onPress={() => setTab("map")}>
-                <PlusIcon />
-                <Text>Find your first beer</Text>
-              </Button>
-            </EmptyState>
-          ) : (
-            plan.map((p, i) => (
-              <Card key={p.id} className="mb-3 gap-0 p-4">
-                <View className="flex-row items-start gap-3">
-                  <Checkbox
-                    disabled={readonly}
-                    checked={p.done}
-                    accessibilityLabel={
-                      readonly
-                        ? p.beer +
-                          " at " +
-                          p.venue +
-                          (p.done ? ", done" : ", pending")
-                        : "Mark " +
-                          p.beer +
-                          " at " +
-                          p.venue +
-                          (p.done ? " as pending" : " as done")
-                    }
-                    onCheckedChange={() => {
-                      if (!readonly) toggle(p.id);
-                    }}
-                    className="mt-1"
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={"Details for " + p.venue}
-                    className="min-w-0 flex-1"
-                    onPress={() =>
-                      router.push({
-                        pathname: "/venue/[id]",
-                        params: { id: p.venueId },
-                      })
-                    }
-                  >
-                    <Text
-                      className={
-                        "font-semibold " +
-                        (p.done ? "text-muted-foreground line-through" : "")
-                      }
-                    >
-                      {p.beer}
-                    </Text>
-                    <Text className="mt-1 text-sm text-muted-foreground">
-                      {p.venue}
-                    </Text>
-                    <Text className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {[`${p.ml / 1000} L`, conditionLabel(p.condition)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
-                  </Pressable>
-                  <Text className="shrink-0 font-semibold">
-                    {money(p.price)} kr
-                  </Text>
-                </View>
-                {readonly ? (
-                  !!p.note && (
-                    <Text className="mt-3 text-sm text-muted-foreground">
-                      {p.note}
-                    </Text>
-                  )
-                ) : (
-                  <Input
-                    maxLength={2000}
-                    accessibilityLabel={"Note for " + p.beer + " at " + p.venue}
-                    placeholder="Add a note…"
-                    value={p.note}
-                    onChangeText={(t) => note(p.id, t)}
-                    className="mt-3 bg-background text-sm"
-                  />
-                )}
-                {!readonly && (
-                  <View className="mt-2 flex-row items-center justify-between">
-                    <Text className="text-xs text-muted-foreground">
-                      Stop {i + 1}
-                    </Text>
-                    <View className="flex-row gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        accessibilityLabel={"Move " + p.beer + " earlier"}
-                        disabled={i === 0}
-                        onPress={() => move(p.id, -1)}
-                      >
-                        <ChevronUp size={19} color="#75647D" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        accessibilityLabel={"Move " + p.beer + " later"}
-                        disabled={i === plan.length - 1}
-                        onPress={() => move(p.id, 1)}
-                      >
-                        <ChevronDown size={19} color="#75647D" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        accessibilityLabel={
-                          "Remove " + p.beer + " from tonight"
-                        }
-                        onPress={() => remove(p.id)}
-                      >
-                        <Trash2 size={18} color="#A34431" />
-                      </Button>
-                    </View>
-                  </View>
-                )}
-              </Card>
-            ))
-          )}
-          {!readonly && done > 0 && (
-            <Button variant="outline" className="mb-4" onPress={clearDone}>
-              <Text>Clear checked beers</Text>
-            </Button>
-          )}
-          <View className="mt-6">
-            <SharedQueueControls />
-            <SavedGroups />
-            <SavedRoutes />
-          </View>
-        </ScrollView>
+        <Tonight
+          key={tonightRequest.key}
+          initialPanel={tonightRequest.panel}
+          onExplore={() => setTab("map")}
+        />
       )}
       <View className="border-t border-border bg-card">
         <View
@@ -909,7 +726,4 @@ export default function Home() {
       </View>
     </SafeAreaView>
   );
-}
-function PlusIcon() {
-  return <Beer size={18} color="white" />;
 }
