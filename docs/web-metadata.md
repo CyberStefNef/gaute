@@ -20,15 +20,25 @@ need to execute the app. Shared invite tokens and private group data are never
 included in this metadata. The canonical URL identifies the app home page.
 
 `robots.txt` excludes API, update, invite and queue-map paths from crawling.
-This is crawler guidance, not access control. The sitemap lists the canonical
-home page. Because this remains a client-rendered SPA, venue-specific searchable
-HTML and individual venue share previews would require a separate static or
-server-rendering change; adding metadata does not provide that automatically.
+This is crawler guidance, not access control. Private plan pages also carry noindex
+metadata. The build generates one public HTML page per catalogue venue, with
+venue-specific title, description, canonical URL, share tags, BarOrPub structured
+data, actual servings, normalized comparison prices, conditions, dates and source
+links. Official menu observations take precedence over guide prices. The directory
+links every venue and the generated sitemap lists all public pages. Initial public
+content is replaced by the normal interactive app once JavaScript starts.
 
-No service worker is registered. The manifest supports home-screen installation
-where the browser permits it, but does not promise offline cold starts or offline
-map tiles. Existing saved catalogue/checklist storage is unchanged. Expo warns
-that aggressive service-worker caching can strand users on stale releases.
+`scripts/prepare-web.ts` runs after Expo export. It also generates a content-versioned
+`sw.js` which precaches only the app shell and its built static files. Navigation
+tries the network first and falls back to the saved app shell when offline.
+APIs, group data, APK/OTA downloads, query-bearing assets and external tiles are
+never cached by this worker. Offline cold starts work after a successful online
+visit and service-worker installation. Map tiles, live prices, joining groups and
+routing services still require connectivity. Existing local saved data remains
+available. Updates install in the background and wait for old tabs to close;
+activation removes only older Gaute shell caches. The server sends no-cache for
+HTML, worker/registration scripts, manifests, robots and sitemap so deployments
+can update normally.
 
 Run `node scripts/build-web.mjs` to export the app and copy all public files into
 `hosting/public/`. The Strato release builder copies the same export into `web/`.

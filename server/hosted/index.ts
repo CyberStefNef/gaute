@@ -65,6 +65,9 @@ export function createHostedApp(config:HostedConfig=hostedConfig()){
     // The web export also has /assets; continue with its bounded static lookup.
    }
    const file=containedFile(config.webDir,pathname);if(file)return staticFile(request,file,/\/(?:_expo\/static|assets)\//.test(pathname));
+   if(pathname==='/directory'||pathname==='/join'||pathname==='/queue-map'||/^\/venue\/[^/]+\/?$/.test(pathname)){
+    const page=containedFile(config.webDir,pathname.replace(/\/$/,'')+'.html');if(page)return staticFile(request,page);
+   }
    if(/^\/(?:join|route|queue-map|about|directory)?\/?$/.test(pathname)||/^\/venue\/[^/]+\/?$/.test(pathname)){
     const index=containedFile(config.webDir,'/index.html');if(index)return staticFile(request,index);
    }

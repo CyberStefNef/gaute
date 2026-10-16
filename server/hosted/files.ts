@@ -17,7 +17,7 @@ export function containedFile(root:string,pathname:string):string|undefined{
 function streamFile(file:string,start?:number,end?:number){return Readable.toWeb(createReadStream(file,{...(start===undefined?{}:{start}),...(end===undefined?{}:{end})})) as ReadableStream<Uint8Array>;}
 export function staticFile(request:Request,file:string,immutable=false){
  const size=statSync(file).size;
- return new Response(request.method==='HEAD'?null:streamFile(file),{headers:{...security,'Content-Type':mime[path.extname(file).toLowerCase()]||'application/octet-stream','Content-Length':String(size),'Cache-Control':immutable?'public, max-age=31536000, immutable':/\.(?:html|webmanifest|xml|txt)$/.test(file)?'no-cache':'public, max-age=3600'}});
+ return new Response(request.method==='HEAD'?null:streamFile(file),{headers:{...security,'Content-Type':mime[path.extname(file).toLowerCase()]||'application/octet-stream','Content-Length':String(size),'Cache-Control':immutable?'public, max-age=31536000, immutable':/\.(?:html|webmanifest|xml|txt)$/.test(file)||/\/(?:sw|pwa)\.js$/.test(file)?'no-cache':'public, max-age=3600'}});
 }
 export function apkDownload(request:Request,file:string){
  let size:number;try{const stat=statSync(file);if(!stat.isFile())throw Error();size=stat.size;}catch{return new Response('Download unavailable',{status:503,headers:security});}
