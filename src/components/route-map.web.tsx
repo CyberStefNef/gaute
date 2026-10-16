@@ -8,7 +8,7 @@ export default function RouteMap({start,end,plan,onStop}:RouteMapProps){
  useEffect(()=>{callback.current=onStop;},[onStop]);
  useEffect(()=>{
   if(!root.current)return;
-  const m=L.map(root.current,{zoomControl:false});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(m);map.current=m;
+  const m=L.map(root.current,{zoomControl:false});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin'}).addTo(m);map.current=m;
   const observer=new ResizeObserver(()=>m.invalidateSize());observer.observe(root.current);
   return()=>{observer.disconnect();m.remove();map.current=null;};
  },[]);
