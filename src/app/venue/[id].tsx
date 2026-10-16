@@ -28,6 +28,7 @@ export default function VenueDetail() {
     <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 12 }}>
       <Text className="text-3xl font-bold tracking-tight">{venue.name}</Text>
       {!!venue.address && <Text className="mt-2 text-muted-foreground">{venue.address}</Text>}
+      {!!venue.notices?.length && <View className="mt-4 gap-3 rounded-xl border border-border bg-accent p-4">{venue.notices.map(notice => <View key={notice.source}><Text className="text-sm">{notice.text}</Text><Button variant="link" className="mt-1 self-start" onPress={() => void Linking.openURL(notice.source)}><Text>Check source</Text><ExternalLink size={14} color="#17382E" /></Button></View>)}</View>}
       <View className="mb-6 mt-4 flex-row flex-wrap gap-2">
         {hasLocation && <Button variant="outline" accessibilityLabel={'Show ' + venue.name + ' on map'} onPress={() => router.push({ pathname: '/', params: { venue: venue.id, view: 'map' } })}><MapPin size={16} color="#17382E" /><Text>Show on map</Text></Button>}
         {(!!venue.address || hasLocation) && <Button variant="outline" accessibilityLabel={'Walking directions to ' + venue.name} onPress={() => void Linking.openURL('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destination) + '&travelmode=walking')}><Navigation size={16} color="#17382E" /><Text>Directions</Text></Button>}

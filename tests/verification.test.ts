@@ -11,15 +11,16 @@ test('sourced facts survive guide refreshes; venue sources win and failed import
   const { importVerification }=await import('../server/verification');
   const venue={id:'one',name:'Guide name',address:'Old address',latitude:59.91,longitude:10.75,offers:[]};
   const date='2026-10-16T12:00:00Z',official='https://venue.example/hours',osm='https://www.openstreetmap.org/node/1';
-  const entry={venueId:'one',name:venue.name,checkedAt:date,sources:[{url:official,kind:'official' as const,status:'checked' as const}],openingHours:{text:'Mon–Sat 16:00–03:00; Sun closed',source:official,sourceKind:'official' as const,checkedAt:date},corrections:{address:'New address'},correctionSource:official};
+  const entry={venueId:'one',name:venue.name,checkedAt:date,sources:[{url:official,kind:'official' as const,status:'checked' as const}],openingHours:{text:'Mon–Sat 16:00–03:00; Sun closed',source:official,sourceKind:'official' as const,checkedAt:date},corrections:{address:'New address'},correctionSource:official,notices:[{text:'Seasonal hours may differ.',source:official}]};
   try{
     saveVenue(venue);
     importVerification({observedAt:date,scope:['one'],entries:[entry]});
     importVerification({observedAt:date,scope:['one'],entries:[entry]});
     assert.equal(db.prepare('SELECT COUNT(*) n FROM venue_checks').get()?.n,1);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM venue_facts').get()?.n,2);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM venue_facts').get()?.n,3);
+    assert.equal(catalogue().venues[0].notices?.[0].text,'Seasonal hours may differ.');
     const later='2026-10-17T12:00:00Z';
-    importVerification({observedAt:later,scope:['one'],entries:[{...entry,checkedAt:later,sources:[{url:osm,kind:'osm',status:'checked'}],openingHours:{text:'24/7',source:osm,sourceKind:'osm',checkedAt:later},corrections:undefined}]});
+    importVerification({observedAt:later,scope:['one'],entries:[{...entry,checkedAt:later,sources:[{url:osm,kind:'osm',status:'checked'}],openingHours:{text:'24/7',source:osm,sourceKind:'osm',checkedAt:later},corrections:undefined,notices:undefined}]});
     saveVenue(venue);
     assert.equal(catalogue().venues[0].address,'New address');
     assert.equal(catalogue().venues[0].openingHours?.text,entry.openingHours.text);

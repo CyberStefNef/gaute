@@ -8,6 +8,7 @@ export type VerificationEntry = {
   openingHours?: Venue['openingHours'];
   corrections?: { name?: string; address?: string; website?: string; latitude?: number; longitude?: number };
   correctionSource?: string;
+  notices?: {text:string;source:string}[];
   notes?: string;
 };
 export type VerificationFile = { observedAt: string; scope: string[]; entries: VerificationEntry[] };
@@ -34,6 +35,11 @@ export function importVerification(input:VerificationFile) {
       if(opening){
         if(!opening.text?.trim()||opening.text.length>4000||!validDate(opening.checkedAt)||!['official','listing','osm'].includes(opening.sourceKind)||!entry.sources.some(s=>s.url===opening.source&&s.kind===opening.sourceKind&&s.status==='checked'))throw new Error('Opening hours lack checked supporting source: '+entry.venueId);
         putFact.run(entry.venueId,'openingHours',JSON.stringify(opening.text.trim()),opening.source,opening.sourceKind,opening.checkedAt,opening.notes||'');hours++;
+      }
+      for(const notice of entry.notices||[]){
+        const source=entry.sources.find(s=>s.url===notice.source&&s.kind!=='guide'&&s.status==='checked');
+        if(!notice.text?.trim()||notice.text.length>2000||!source)throw new Error('Notice lacks checked source: '+entry.venueId);
+        putFact.run(entry.venueId,'notice',JSON.stringify(notice.text.trim()),source.url,source.kind,entry.checkedAt,entry.notes||'');
       }
       if(entry.corrections&&Object.keys(entry.corrections).length){
         const source=entry.sources.find(s=>s.status==='checked'&&s.kind!=='guide'&&(!entry.correctionSource||s.url===entry.correctionSource));
