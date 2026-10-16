@@ -5176,13 +5176,13 @@
           "notes": "Indexed search-result extract reviewed as candidate; field acceptance or rejection is explained below. Not a full page verification."
         },
         {
-          "url": "https://www.pilsguiden.no/liste/oslo",
+          "url": null,
           "kind": "official",
           "status": "no-data",
           "notes": "Indexed search-result extract reviewed as candidate; field acceptance or rejection is explained below. Not a full page verification."
         },
         {
-          "url": "https://www.pilsguiden.no/liste/oslo/grorud/kalbakken",
+          "url": null,
           "kind": "official",
           "status": "no-data",
           "notes": "Indexed search-result extract reviewed as candidate; field acceptance or rejection is explained below. Not a full page verification."
@@ -5798,13 +5798,13 @@
           "notes": "Indexed search-result extract reviewed as candidate; field acceptance or rejection is explained below. Not a full page verification."
         },
         {
-          "url": "https://www.pilsguiden.no/liste/oslo",
+          "url": null,
           "kind": "official",
           "status": "no-data",
           "notes": "Indexed search-result extract reviewed as candidate; field acceptance or rejection is explained below. Not a full page verification."
         },
         {
-          "url": "https://www.pilsguiden.no/liste/oslo/sagene",
+          "url": null,
           "kind": "official",
           "status": "no-data",
           "notes": "Indexed search-result extract reviewed as candidate; field acceptance or rejection is explained below. Not a full page verification."
@@ -10434,7 +10434,7 @@
           "notes": "Indexed search-result extract reviewed as candidate; field acceptance or rejection is explained below. Not a full page verification."
         },
         {
-          "url": "https://www.pilsguiden.no/bar/phuket-restaurant-oslo",
+          "url": null,
           "kind": "official",
           "status": "no-data",
           "notes": "Indexed search-result extract reviewed as candidate; field acceptance or rejection is explained below. Not a full page verification."
@@ -18066,5 +18066,19 @@
         "notes": "Agreed Mon–Sat schedule used. Two sections of same live official page contradict Sunday; no Sunday claim selected."
       }
     }
-  ]
+  ],
+  "publicationCleanup": {
+    "checkedAt": "2026-10-16T20:55:42.204666+00:00",
+    "scope": "Removal of legacy supplier attribution and private proof links only. No independently unreviewed facts added. Imported prices remain unverified; actual independent menu sources are retained.",
+    "sourceJSONBaseSha256": "29e1b39503112153e24065e0e40c141467ae3650e8e2eb1c85a76f6ccbceee96",
+    "rawOfferHistoryPreserved": 1477,
+    "counts": {
+      "venues": 728,
+      "openingInformation": 636,
+      "offers": 1463,
+      "noticeVenues": 75,
+      "rawOffers": 1477,
+      "firstPartyPriceVenues": 84
+    }
+  }
 }

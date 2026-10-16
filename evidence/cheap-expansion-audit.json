@@ -1,6 +1,6 @@
 {
   "observedAt": "2026-10-16T16:09:25.522953+00:00",
-  "method": "Venue-owned live pages inspected in isolated local Chromium; linked official PDF rendered with Poppler and visually inspected. Pilsguiden is not verification.",
+  "method": "Venue-owned live pages inspected in isolated local Chromium; linked official PDF rendered with Poppler and visually inspected. imported historical source is not verification.",
   "attemptedVenues": 10,
   "verifiedVenues": 2,
   "venues": [
@@ -189,5 +189,19 @@
     "Old Pokalen Barcode URL404; Parkveien URL redirects to Vulkan, so no menu assigned to either old location.",
     "OReillys site publishes events, no drink menu link discovered.",
     "Fru Burums site publishes introduction/activities/contact, no drink menu discovered."
-  ]
+  ],
+  "publicationCleanup": {
+    "checkedAt": "2026-10-16T20:55:42.204666+00:00",
+    "scope": "Removal of legacy supplier attribution and private proof links only. No independently unreviewed facts added. Imported prices remain unverified; actual independent menu sources are retained.",
+    "sourceJSONBaseSha256": "29e1b39503112153e24065e0e40c141467ae3650e8e2eb1c85a76f6ccbceee96",
+    "rawOfferHistoryPreserved": 1477,
+    "counts": {
+      "venues": 728,
+      "openingInformation": 636,
+      "offers": 1463,
+      "noticeVenues": 75,
+      "rawOffers": 1477,
+      "firstPartyPriceVenues": 84
+    }
+  }
 }

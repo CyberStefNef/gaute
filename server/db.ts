@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync,copyFileSync,existsSync } from 'node:fs';
 import path from 'node:path';
 import type { Catalogue, Venue } from '../src/lib/domain';
+import { publicOffer } from '../src/lib/public-prices';
 export const dataDir = process.env.PILS_DATA_DIR || path.resolve('data');
 mkdirSync(dataDir,{recursive:true});
 const runtimeFile=path.join(dataDir,'pils.sqlite'),seedFile=path.join(dataDir,'catalogue.sqlite');
@@ -25,7 +26,7 @@ export function saveVenue(v: Venue) {
     db.prepare(`INSERT INTO venues(id,name,address,latitude,longitude) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,address=excluded.address,latitude=excluded.latitude,longitude=excluded.longitude`).run(v.id,v.name,v.address,v.latitude,v.longitude);
     db.prepare("DELETE FROM offers WHERE venue_id=? AND source_kind='guide'").run(v.id);
     const put=db.prepare('INSERT OR REPLACE INTO offers VALUES(?,?,?,?,?,?,?,?,?)');
-    for (const o of v.offers) put.run(o.id,v.id,o.beer,o.price,o.ml,o.checkedAt,o.condition,o.source,o.sourceKind);
+    for (const o of v.offers) put.run(o.id,v.id,o.beer,o.price,o.ml,o.checkedAt,o.condition,o.source||'',o.sourceKind==='menu'?'menu':'guide');
     db.exec('COMMIT');
   } catch(e) { db.exec('ROLLBACK');throw e; }
 }
@@ -34,7 +35,7 @@ export function catalogue(): Catalogue {
   const venues=db.prepare('SELECT * FROM venues ORDER BY name').all() as Record<string,unknown>[];
   const offerRows=db.prepare('SELECT * FROM offers').all() as Record<string,unknown>[];
   const groups=new Map<string,Venue['offers']>();
-  for (const r of offerRows) { const id=String(r.venue_id);const group=groups.get(id)||[];group.push({id:String(r.id),beer:String(r.beer),price:Number(r.price),ml:Number(r.ml),checkedAt:String(r.checked_at),condition:String(r.condition),source:String(r.source),sourceKind:r.source_kind as 'guide'|'menu'});groups.set(id,group); }
+  for (const r of offerRows) { const id=String(r.venue_id);const group=groups.get(id)||[];group.push(publicOffer({id:String(r.id),beer:String(r.beer),price:Number(r.price),ml:Number(r.ml),checkedAt:String(r.checked_at),condition:String(r.condition),source:String(r.source)||undefined,sourceKind:r.source_kind as 'guide'|'menu'}));groups.set(id,group); }
   const reviews=db.prepare('SELECT * FROM menu_reviews ORDER BY observed_at DESC').all() as Record<string,unknown>[];
   const discoveries=db.prepare('SELECT * FROM venue_discoveries ORDER BY discovered_at DESC,source_id').all() as Record<string,unknown>[];
   const factRows=db.prepare("SELECT * FROM venue_facts ORDER BY CASE source_kind WHEN 'official' THEN 0 WHEN 'listing' THEN 1 ELSE 2 END,julianday(checked_at) DESC,source").all() as Record<string,unknown>[];
@@ -42,7 +43,7 @@ export function catalogue(): Catalogue {
   for(const fact of factRows){const id=String(fact.venue_id),group=facts.get(id)||new Map();if(!group.has(String(fact.field)))group.set(String(fact.field),fact);facts.set(id,group);}
   return {
     fetchedAt:String((db.prepare("SELECT value FROM meta WHERE key='lastSync'").get() as {value:string}|undefined)?.value || new Date().toISOString()),
-    source:'Pilsguiden baseline, independent venue reviews, published opening hours and OpenStreetMap discovery',
+    source:'Independent venue reviews, imported historical observations, published opening hours and OpenStreetMap discovery',
     venues:venues.map(r=>{
       const id=String(r.id),review=reviews.find(x=>String(x.venue_id)===id),discovery=discoveries.find(x=>String(x.venue_id)===id),verified=facts.get(id);
       const value=<T,>(field:string,fallback:T):T=>{const fact=verified?.get(field);return fact?JSON.parse(String(fact.value)) as T:fallback;};
@@ -59,7 +60,7 @@ export function catalogue(): Catalogue {
         id,name:value('name',String(r.name)),address:value('address',String(r.address)),
         latitude:value('latitude',r.latitude as number|null),longitude:value('longitude',r.longitude as number|null),
         offers:offersWithheld?[]:groups.get(id)||[],menuUrl:r.menu_url as string|undefined,menuStatus:r.menu_status as string|undefined,menuCheckedAt:r.menu_checked_at as string|undefined,
-        evidenceUrl:review?.evidence_path?'https://stef-laptop.tail2c84a9.ts.net:8443/evidence/'+review.evidence_path:undefined,reviewNotes:review?.notes as string|undefined,
+        reviewNotes:review?.notes as string|undefined,
         discoveryUrl:discovery?.discovery_url as string|undefined,discoveryWebsite:discovery?.website as string|undefined,discoveryMenuUrl:discovery?.menu_url as string|undefined,
         discoveryReviewStatus:discovery?(review?'reviewed' as const:'pending' as const):undefined,
         website:value('website',undefined as string|undefined),
