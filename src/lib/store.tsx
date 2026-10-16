@@ -13,14 +13,15 @@ const C=createContext<Store|null>(null);
 export function StoreProvider({children}:{children:React.ReactNode}){
   const [catalogue,setCatalogue]=useState<Catalogue>(seed as unknown as Catalogue),[plan,setPlan]=useState<PlannedBeer[]>([]),[ready,setReady]=useState(false),[refreshing,setRefreshing]=useState(false),[message,setMessage]=useState('Saved prices');
   const [,sharedTick]=useState(0);
-  const [shared]=useState(()=>new SharedQueueSync(p=>{if(p)setPlan(p);sharedTick(n=>n+1);}));
+  const [shared]=useState(()=>new SharedQueueSync(()=>{}));
   const inFlight=useRef(false),writes=useRef(Promise.resolve());
+  useEffect(()=>{shared.setListener(p=>{if(p)setPlan(p);sharedTick(n=>n+1);});return()=>{shared.setListener(null);shared.setActive(false);};},[shared]);
   useEffect(()=>{let live=true;Promise.all([readState<Catalogue>('catalogue'),readState<PlannedBeer[]>('plan')]).then(([c,p])=>{if(!live)return;if(c?.venues?.length)setCatalogue(c);if(Array.isArray(p))setPlan(p);return shared.hydrate();}).catch(()=>{if(live)setMessage('Using bundled prices');}).finally(()=>{if(live)setReady(true);});return()=>{live=false;};},[shared]);
   useEffect(()=>{if(ready)writes.current=writes.current.catch(()=>{}).then(()=>writeState('plan',plan)).catch(()=>setMessage('Could not save checklist — try again'));},[plan,ready]);
   const refresh=useCallback(async()=>{
     if(inFlight.current)return;inFlight.current=true;setRefreshing(true);
     try{
-      const base=Platform.OS==='web'?'http://127.0.0.1:4783':Constants.expoConfig?.extra?.apiUrl;
+      const base=Platform.OS==='web'&&typeof window!=='undefined'&&!['localhost','127.0.0.1'].includes(window.location.hostname)?window.location.origin:Constants.expoConfig?.extra?.apiUrl;
       const r=await fetch(base+'/api/catalogue?full=1',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error('Unavailable');
       const c=await r.json() as Catalogue;
       if(!Array.isArray(c.venues)||!c.venues.length||!c.venues.every(v=>v.id&&v.name&&Array.isArray(v.offers)&&v.offers.every(o=>o.price>0&&o.ml>0)))throw new Error('Invalid data');
@@ -28,7 +29,16 @@ export function StoreProvider({children}:{children:React.ReactNode}){
     }catch{setMessage('Offline · saved prices');}finally{inFlight.current=false;setRefreshing(false);}
   },[]);
   useEffect(()=>{if(!ready)return;const initial=setTimeout(()=>void refresh(),0);const timer=setInterval(()=>void refresh(),5*60000);const sub=AppState.addEventListener('change',s=>{if(s==='active')void refresh();});return()=>{clearTimeout(initial);clearInterval(timer);sub.remove();};},[ready,refresh]);
-  useEffect(()=>{if(!ready)return;void shared.sync();const timer=setInterval(()=>{if(AppState.currentState==='active')void shared.sync();},8000);const sub=AppState.addEventListener('change',s=>{if(s==='active')void shared.sync();});return()=>{clearInterval(timer);sub.remove();};},[ready,shared]);
+  useEffect(()=>{
+    if(!ready)return;
+    const browser=Platform.OS==='web'&&typeof document!=='undefined'&&typeof window!=='undefined';
+    const foreground=()=>browser?document.visibilityState!=='hidden'&&navigator.onLine!==false:AppState.currentState==null||AppState.currentState==='active';
+    const update=()=>shared.setActive(foreground());
+    const online=()=>{if(foreground())shared.recover();update();};
+    update();const sub=AppState.addEventListener('change',update);
+    if(browser){document.addEventListener('visibilitychange',update);window.addEventListener('online',online);window.addEventListener('offline',update);}
+    return()=>{sub.remove();if(browser){document.removeEventListener('visibilitychange',update);window.removeEventListener('online',online);window.removeEventListener('offline',update);}shared.setActive(false);};
+  },[ready,shared]);
   const add=useCallback((v:Venue,o:Offer)=>{const item:PlannedBeer={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),venueId:v.id,venue:v.name,beer:o.beer,price:o.price,ml:o.ml,done:false,note:'',condition:o.condition,source:o.source,addedAt:new Date().toISOString()};if(shared.session)shared.add(item);else setPlan(p=>[...p,item]);if(Platform.OS!=='web')void Haptics.selectionAsync();},[shared]);
   const value:Store={catalogue,plan,ready,refreshing,message,refresh,add,
     toggle:id=>{const item=plan.find(x=>x.id===id);if(shared.session&&item)shared.patch(id,{done:!item.done});else setPlan(p=>p.map(x=>x.id===id?{...x,done:!x.done}:x));},
@@ -40,7 +50,7 @@ export function StoreProvider({children}:{children:React.ReactNode}){
     createShared:async name=>{if(!shared.session)await writeState('personalPlan',plan);await shared.create(plan,name);},
     joinShared:async (invite,name)=>{if(!shared.session)await writeState('personalPlan',plan);await shared.join(invite,name);},
     leaveShared:async()=>{const personal=await readState<PlannedBeer[]>('personalPlan');await shared.leave();setPlan(personal||[]);},
-    syncShared:()=>shared.sync(),moveQueueOnline:()=>shared.moveOnline(plan),
+    syncShared:async()=>{shared.recover();await shared.sync();},moveQueueOnline:()=>shared.moveOnline(plan),
     groupMembers:shared.session?.snapshot.metadata?.members||[],groupRounds:shared.session?.snapshot.metadata?.rounds||[],groupCurrentVenueId:shared.session?.snapshot.metadata?.currentVenueId,groupCurrentRoundId:shared.session?.snapshot.metadata?.currentRoundId,
     currentMemberId:shared.session?.memberId,memberName:shared.session?.memberName||'',isGroupAdmin:!!shared.session?.adminToken&&shared.session.memberId===shared.session.snapshot.metadata?.adminMemberId,
     renameMember:name=>shared.renameMember(name),startRatingRound:(venueId,venueName)=>shared.startRatingRound(venueId,venueName),voteRating:(roundId,score)=>shared.voteRating(roundId,score),revealRatingRound:roundId=>shared.revealRatingRound(roundId),

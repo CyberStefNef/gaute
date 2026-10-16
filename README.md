@@ -1,6 +1,6 @@
 # Gaute’s Beer Corner
 
-A personal Oslo beer map and evening checklist, built with Expo SDK 57, React Native and TypeScript. Styling uses NativeWind and React Native Reusables components following shadcn patterns. Android uses native MapLibre; the browser preview uses Leaflet. No app account or Expo account login is required to use the installed APK, build locally or publish to the configured private update server.
+A personal Oslo beer map and evening checklist, built with Expo SDK 57, React Native and TypeScript. The complete browser app is available at https://gautesbeercorner.stef-mue02.chatgpt.site and uses the same Expo screens as Android. Styling uses NativeWind and React Native Reusables components following shadcn patterns. Android uses native MapLibre; the website uses Leaflet. No app account or Expo account login is required to use the installed APK, build locally or publish to the configured private update server.
 
 Explore the map or price list, search by venue, area or beer, and compare ordinary draught lager prices per 0.5 L. Every price card also shows the actual serving and amount paid. “0.5 L glasses” requires an actual 500 ml serving; the lowest eligible official menu price replaces all older guide offers for that venue; venues without an official price use the guide baseline. There is one displayed offer per venue, with source links under details. Regular-price and Oslo-time filters distinguish ordinary prices from eligible timed offers. Source dates, menu links and available evidence appear in venue details. On both platforms, nearby pins group to keep the map readable; “+N” means more places and tapping expands the group.
 
@@ -33,7 +33,7 @@ In another terminal:
 npm run web
 ```
 
-The web app reads the local API at `http://127.0.0.1:4783`. For Android development, use `npm run android` with the Android SDK and an emulator or USB-debugging device available. The native map requires a native build; the browser preview is also useful for layout and checklist checks.
+The hosted web app reads its same-origin API; localhost previews use the configured public catalogue API. `npm run server` remains available for research/imports. For Android development, use `npm run android` with the Android SDK and an emulator or USB-debugging device available. The native map requires a native build.
 
 ```bash
 npm run lint

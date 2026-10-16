@@ -48,6 +48,11 @@ next-env.d.ts
 
 /dist/
 /public/android/
+/public/_expo/
+/public/assets/
+/public/index.html
+/public/favicon.ico
+/public/metadata.json
 /.wrangler/
 # Checkout-local execution profile and tool state; never publish them.
 /.sites-runtime/
