@@ -4,7 +4,11 @@ The complete Expo app runs at [https://gaute.beer](https://gaute.beer), with the
 
 ## Group behavior
 
-Create a group from Tonight, enter your name and share an **Edit invite**. Friends can add beers, edit notes, reorder, remove and mark them done. A separate **View link** shows the queue, maps, saved routes, current bar and revealed ratings without registering another member or permitting edits. Viewer route sharing preserves viewing permission. Viewers cannot vote, rename members, save/delete routes or change the current bar.
+Create a group from Tonight, enter your name and use **Invite friends** under **People → Sharing & group settings**. Friends can add beers, edit notes, reorder, remove and mark them done. A separate **View link** shows the queue, maps, saved routes, meeting point, personal check-ins and revealed ratings without registering another member or permitting edits. Viewer route sharing preserves viewing permission. Viewers cannot vote, rename members, save/delete routes change the meeting point or check in.
+
+**Plan** keeps the beer queue compact; notes, moving and removing beers are behind each row’s menu, and finished beers collapse into a separate section. **People** separates the group meeting point from each member’s manually shared bar check-in. Check-ins include a timestamp, can only be changed by that member and are visible to group members and view-link holders. They do not collect GPS. A member can clear their own check-in without moving the meeting point. Older app clients can continue setting the group bar through the existing presence API.
+
+**Ratings** shows active rounds, who has yet to vote, the saved personal score and revealed averages. Scores stay private until all eligible members have voted or the host confirms an early reveal. Earlier results collapse under Past ratings.
 
 Clients save their installation identity, group credentials, last snapshot and pending edits locally. Joining backs up the personal queue; leaving restores it. Switching or leaving is blocked while edits remain unsynced. Tonight's **Your groups** list reopens saved groups using their existing identities rather than registering another member.
 

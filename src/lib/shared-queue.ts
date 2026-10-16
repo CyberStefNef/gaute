@@ -214,6 +214,7 @@ export class SharedQueueSync{
   this.viewLinks.set(s,task);try{return await task;}finally{if(this.viewLinks.get(s)===task)this.viewLinks.delete(s);}
  }
  async setCurrentBar(venueId:string|null){await this.groupAction('/api/presence',{venueId});}
+ async checkIn(venueId:string|null){await this.groupAction('/api/presence',{venueId,scope:'member'});}
  get pending(){return this.session?.outbox.length||0;}
  async renameMember(name:string){const s=this.editableSession();const trimmed=name.trim();if(!trimmed||trimmed.length>40)throw new Error('Use a name between 1 and 40 characters.');const r=await this.api(s,'/api/members',{name:trimmed,installationId:s.installationId}) as MemberResponse;if(this.session!==s)return;Object.assign(s,{memberToken:r.memberToken,memberId:r.memberId,memberName:trimmed});this.apply(s,r.snapshot);await this.save();this.connect();}
  private async groupAction(path:string,body:unknown){const s=this.editableSession();if(!s.memberToken)await this.renameMember(s.memberName||'Friend');const snapshot=await this.api(s,path,body) as QueueSnapshot;this.apply(s,snapshot);await this.save();return snapshot;}

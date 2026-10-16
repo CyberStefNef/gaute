@@ -2,7 +2,7 @@ import {applyOperations,type QueueOperation,type QueueSnapshot,type SharedItem} 
 import {conditionLabel} from './copy';
 import {publicPlannedBeer,publicSavedPlan} from '../../src/lib/public-prices';
 export type QueueHeaders={memberToken?:string;adminToken?:string};
-type Member={id:string;name:string;tokenHash:string};
+type Member={id:string;name:string;tokenHash:string;checkedInVenueId?:string;checkedInVenueName?:string;checkedInAt?:string};
 type RatingRound={id:string;venueId:string;venueName:string;status:'voting'|'revealed';eligibleMemberIds:string[];scores:Record<string,number>};
 type SavedRoute={id:string;name:string;plan:Record<string,unknown>;createdAt:string};
 type Metadata={members:Member[];adminMemberId:string;currentVenueId?:string;currentVenueName?:string;currentRoundId?:string;viewTokenHash?:string;rounds:RatingRound[];routes:SavedRoute[]};
@@ -31,7 +31,7 @@ export function validOperation(value:unknown):value is QueueOperation{
  if(op.type!=='add'||!op.item)return false;const i=op.item;
  return i.id===op.itemId&&['id','venueId','venue','beer','addedAt','condition','note'].every(k=>text(i[k as keyof SharedItem]))&&(i.source===undefined||text(i.source))&&(i.sourceKind===undefined||['guide','menu','imported'].includes(i.sourceKind))&&typeof i.done==='boolean'&&i.price>0&&i.price<10000&&Number.isFinite(i.price)&&i.ml>0&&i.ml<=10000&&Number.isInteger(i.ml)&&Number.isFinite(i.rank)&&Math.abs(i.rank)<1e12&&!i.deleted;
 }
-function project(state:InternalState,memberHash:string,access:'view'|'edit'='edit'){const me=state.metadata.members.find(x=>x.tokenHash===memberHash);return {access,revision:state.row.revision,items:state.items.map(x=>({...publicPlannedBeer(x),displayCondition:conditionLabel(x.condition)})),metadata:{members:state.metadata.members.map(({id,name})=>({id,name})),adminMemberId:state.metadata.adminMemberId,currentVenueId:state.metadata.currentVenueId,currentVenueName:state.metadata.currentVenueName||state.items.find(x=>!x.deleted&&x.venueId===state.metadata.currentVenueId)?.venue,currentRoundId:state.metadata.currentRoundId,rounds:state.metadata.rounds.map(round=>({id:round.id,venueId:round.venueId,venueName:round.venueName,status:round.status,eligibleMemberIds:round.eligibleMemberIds,submittedMemberIds:Object.keys(round.scores),...(me&&round.scores[me.id]!==undefined?{myScore:round.scores[me.id]}:{}),...(round.status==='revealed'?{ratings:Object.entries(round.scores).map(([memberId,score])=>({memberId,score}))}:{})})),routes:state.metadata.routes.map(route=>({...route,plan:publicSavedPlan(route.plan)}))}};}
+function project(state:InternalState,memberHash:string,access:'view'|'edit'='edit'){const me=state.metadata.members.find(x=>x.tokenHash===memberHash);return {access,revision:state.row.revision,items:state.items.map(x=>({...publicPlannedBeer(x),displayCondition:conditionLabel(x.condition)})),metadata:{members:state.metadata.members.map(({id,name,checkedInVenueId,checkedInVenueName,checkedInAt})=>({id,name,checkedInVenueId,checkedInVenueName,checkedInAt})),adminMemberId:state.metadata.adminMemberId,currentVenueId:state.metadata.currentVenueId,currentVenueName:state.metadata.currentVenueName||state.items.find(x=>!x.deleted&&x.venueId===state.metadata.currentVenueId)?.venue,currentRoundId:state.metadata.currentRoundId,rounds:state.metadata.rounds.map(round=>({id:round.id,venueId:round.venueId,venueName:round.venueName,status:round.status,eligibleMemberIds:round.eligibleMemberIds,submittedMemberIds:Object.keys(round.scores),...(me&&round.scores[me.id]!==undefined?{myScore:round.scores[me.id]}:{}),...(round.status==='revealed'?{ratings:Object.entries(round.scores).map(([memberId,score])=>({memberId,score}))}:{})})),routes:state.metadata.routes.map(route=>({...route,plan:publicSavedPlan(route.plan)}))}};}
 function requireMember(state:InternalState,memberHash:string){const member=state.metadata.members.find(x=>x.tokenHash===memberHash);if(!member)throw new QueueError(403,'Join this group before making this change');return member;}
 function requireAdmin(state:InternalState,adminHash:string){if(!adminHash||adminHash!==state.row.admin_hash)throw new QueueError(403,'Only the queue creator can do this');}
 function validatePlan(value:unknown){
@@ -71,6 +71,23 @@ export class CloudQueue{
    const round=state.metadata.rounds.find(x=>x.id===input.roundId);if(!round)throw new QueueError(404,'Rating round not found');if(input.action==='reveal'){requireAdmin(state,adminHash);round.status='revealed';return;}if(input.action!=='vote')throw new QueueError(400,'Unknown rating action');const me=requireMember(state,memberHash);if(round.status==='revealed')throw new QueueError(409,'This round is already revealed');if(!round.eligibleMemberIds.includes(me.id))throw new QueueError(403,'You joined after this round started. Vote in the next round.');if(!Number.isInteger(input.score)||input.score!<1||input.score!>5)throw new QueueError(400,'Choose a whole-number score from1 to5');round.scores[me.id]=input.score!;if(round.eligibleMemberIds.every(id=>round.scores[id]!==undefined))round.status='revealed';});}
  async routes(token:string,data:unknown,auth:QueueHeaders={}){const input=data as {action?:string;id?:unknown;name?:unknown;plan?:unknown};return this.mutate(token,auth,async(state,memberHash)=>{requireMember(state,memberHash);if(!text(input.id,120)||!input.id)throw new QueueError(400,'Route ID required');if(input.action==='remove'){state.metadata.routes=state.metadata.routes.filter(x=>x.id!==input.id);return;}if(input.action!=='save')throw new QueueError(400,'Unknown route action');const name=cleanName(input.name);validatePlan(input.plan);const existing=state.metadata.routes.find(x=>x.id===input.id);if(!existing&&state.metadata.routes.length>=20)throw new QueueError(400,'This queue can save up to20 routes');const route:SavedRoute={id:input.id,name,plan:input.plan as Record<string,unknown>,createdAt:existing?.createdAt||new Date().toISOString()};state.metadata.routes=[...state.metadata.routes.filter(x=>x.id!==input.id),route];});}
  async viewShare(token:string,auth:QueueHeaders={}){assertEditable(token);const id=await this.resolveId(token),secretBytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('gautesbeercorner:view-invite:v1:'+token))),secret=btoa(String.fromCharCode(...secretBytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const viewToken='view.'+id+'.'+secret,viewTokenHash=await digest(viewToken);await this.mutate(token,auth,async(state,memberHash)=>{requireMember(state,memberHash);if(state.metadata.viewTokenHash===viewTokenHash)return {count:0};state.metadata.viewTokenHash=viewTokenHash;});return {viewToken};}
- async presence(token:string,data:unknown,auth:QueueHeaders={}){return this.mutate(token,auth,async(state,memberHash)=>{requireMember(state,memberHash);const venueId=(data as {venueId?:unknown}|null)?.venueId;if(venueId===null){delete state.metadata.currentVenueId;delete state.metadata.currentVenueName;return;}if(!text(venueId,120)||!venueId)throw new QueueError(400,'Choose a bar in this queue');const item=state.items.find(x=>!x.deleted&&x.venueId===venueId);if(!item)throw new QueueError(400,'Choose a bar in this queue');state.metadata.currentVenueId=item.venueId;state.metadata.currentVenueName=item.venue;});}
+ async presence(token:string,data:unknown,auth:QueueHeaders={}){
+  return this.mutate(token,auth,async(state,memberHash)=>{
+   const member=requireMember(state,memberHash);
+   const input=data as {venueId?:unknown;scope?:unknown}|null;
+   if(input?.scope!==undefined&&input.scope!=='member'&&input.scope!=='group')throw new QueueError(400,'Unknown location setting');
+   const personal=input?.scope==='member',venueId=input?.venueId;
+   if(venueId===null){
+    if(personal){delete member.checkedInVenueId;delete member.checkedInVenueName;delete member.checkedInAt;}
+    else{delete state.metadata.currentVenueId;delete state.metadata.currentVenueName;}
+    return;
+   }
+   if(!text(venueId,120)||!venueId)throw new QueueError(400,'Choose a bar in this queue');
+   const item=state.items.find(x=>!x.deleted&&x.venueId===venueId);
+   if(!item)throw new QueueError(400,'Choose a bar in this queue');
+   if(personal){member.checkedInVenueId=item.venueId;member.checkedInVenueName=item.venue;member.checkedInAt=new Date().toISOString();}
+   else{state.metadata.currentVenueId=item.venueId;state.metadata.currentVenueName=item.venue;}
+  });
+ }
 
 }

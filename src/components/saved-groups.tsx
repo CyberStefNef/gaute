@@ -13,10 +13,11 @@ import {
 
 export default function SavedGroups() {
   const { savedGroups, shared, pendingChanges, joinShared } = useStore();
-  const [expanded, setExpanded] = useState(!shared),
+  const [expanded, setExpanded] = useState(false),
     [busy, setBusy] = useState(""),
     [error, setError] = useState("");
-  if (!savedGroups.length) return null;
+  const otherGroups = savedGroups.filter((group) => !shared || !group.current);
+  if (!otherGroups.length) return null;
   async function open(invite: string) {
     setBusy(invite);
     setError("");
@@ -29,16 +30,17 @@ export default function SavedGroups() {
     }
   }
   return (
-    <Card className="mb-4 gap-0 p-4">
+    <Card className="mb-3 gap-0 p-3">
       <Collapsible open={expanded} onOpenChange={setExpanded}>
         <CollapsibleTrigger asChild>
           <Button
             variant="ghost"
+            size="sm"
             className="w-full justify-start px-0"
             accessibilityState={{ expanded }}
           >
             <Users size={17} color="#6A0DAD" />
-            <Text>Your groups · {savedGroups.length}</Text>
+            <Text className="flex-1 text-left">Your groups</Text>
             {expanded ? (
               <ChevronUp size={15} color="#75647D" />
             ) : (
@@ -48,7 +50,7 @@ export default function SavedGroups() {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <View className="mt-2 gap-2">
-            {savedGroups.map((group) => (
+            {otherGroups.map((group) => (
               <Button
                 key={group.invite}
                 variant="outline"

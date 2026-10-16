@@ -2,7 +2,7 @@ import type { PlannedBeer } from './domain';
 import type {RoutePlan} from './routes';
 export type SharedItem=PlannedBeer & {rank:number;deleted?:boolean};
 export type QueueOperation={id:string;itemId:string;type:'add'|'patch'|'remove';item?:SharedItem;patch?:Partial<Pick<SharedItem,'done'|'note'|'rank'>>};
-export type GroupMember={id:string;name:string};
+export type GroupMember={id:string;name:string;checkedInVenueId?:string;checkedInVenueName?:string;checkedInAt?:string};
 export type GroupRatingRound={id:string;venueId:string;venueName:string;status:'voting'|'revealed';eligibleMemberIds:string[];submittedMemberIds:string[];myScore?:number;ratings?:{memberId:string;score:number}[]};
 export type SavedGroupRoute={id:string;name:string;plan:RoutePlan;createdAt:string};
 export type GroupMetadata={members:GroupMember[];adminMemberId:string;currentVenueId?:string;currentVenueName?:string;currentRoundId?:string;rounds:GroupRatingRound[];routes:SavedGroupRoute[]};
