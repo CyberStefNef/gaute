@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+await import('./prepare-apk-download.mjs');
 const result = spawnSync('npm', ['--prefix', 'hosting', 'run', 'build'], {
   cwd: root, stdio: 'inherit', env: process.env,
 });
