@@ -99,3 +99,30 @@ node --import tsx scripts/import-osm.ts
 ```
 
 The dry run writes `data/osm-import-report.json` without importing candidates. The normal run matches existing venues by name plus address/proximity, records provenance in `venue_discoveries`, adds unmatched venues without offers and regenerates the bundled seed. It does not fetch candidate websites or verify their prices. Review the match report for ambiguous names; imported candidates remain a discovery layer in the searchable directory until reviewed.
+
+## Final verification pass, 16 October 2026
+
+Three research agents reviewed the scope of all **695 app venues** using official venue and branch websites, menus and PDFs, linked social pages, tourism and business listings, Pilsguiden, OpenStreetMap and government address records. All **589 guide detail fetches succeeded**; 588 of those venues are in the Oslo app catalogue, with the existing Kristiansand outlier retained only in raw SQLite. Guide fetches preserve the source's original price-check dates.
+
+The final dataset contains **686 offers**, with visually reviewed first-party menu prices at **19 venues**. This pass visually reviewed Arco, Per på Hjørnet and The Broker, retaining every observed usable serving size. Other proposed prices without a completed visual review were left as research observations.
+
+Opening information is available for **426 venues**: **313 official venue sources, 45 business listings and 68 OpenStreetMap listings**. **269 venues remain unconfirmed**. These records include partial schedules, kitchen-only information, seasonal closures and event-only operation; their text and notes preserve those limits. The app shows each source and observation date and labels listing information separately from venue publication. Overnight closing times refer to the following day. Price eligibility does not check whether a venue is open.
+
+The direct OSM API supplied 107 live discovery nodes. Another 200 nodes could not be refreshed because requests were rate limited; prior dated discovery data was retained. Forty of the selected OSM schedules still come from that imported discovery layer. Those hours have not received fresh venue confirmation.
+
+The review recorded **1,785 source checks**, supplied **371 sourced website fields**, corrected **25 addresses and 27 coordinate pairs**, updated two venue names, and added sourced operating or identity notices at **27 venues**. Ambiguous replacements, possible closures and duplicate identities retain explicit notices and their evidence instead of inheriting another venue's prices.
+
+Government address matching additionally checked **609 street-address records**. It accepted unique exact Oslo street, house number and letter matches. The 109 unresolved matches, including incomplete house letters or ranges, were left unchanged. Large pin errors for Los Tacos Bjørvika, Ambassaden and Wright Sørenga were corrected with corroborating venue or registry evidence. Herregårdskroen's park venue point was retained after comparing its official location with the government's property address point.
+
+`venue_facts` stores each corrected field or hours record with its source URL, source kind, observation date and notes. Official venue facts take precedence over business listings, then OSM; guide refreshes preserve those facts. `venue_checks` retains successful, unavailable and inconclusive source outcomes. The normalized snapshot at `data/catalogue.sqlite` includes this provenance. Runtime SQLite, the bundled `src/data/catalogue.json` and the [full public catalogue](https://gautesbeercorner.stef-mue02.chatgpt.site/api/catalogue?full=1) were checked for consistency; the public response matched the bundled file byte for byte.
+
+The local detailed report is `evidence/verification-2026-10-16/audit-report.json`; unresolved hours are listed in `unconfirmed-hours.json` beside it. Raw research in that directory is excluded from the public source upload. The committed SQLite snapshot retains the imported field-level provenance and source outcomes.
+
+To apply another reviewed verification file and refresh both distributed datasets:
+
+```bash
+node --import tsx scripts/import-verification.ts path/to/reviewed-audit.json
+npm run data:snapshot
+```
+
+The importer validates venue scope, source references and fact values atomically. An unavailable source preserves a previous valid observation and its original date. Refreshing the app downloads the saved catalogue; a new source or menu review requires a separate evidence pass.
