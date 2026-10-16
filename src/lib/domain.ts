@@ -1,6 +1,6 @@
 export type Offer = {
   id: string; beer: string; price: number; ml: number; checkedAt: string;
-  condition: string; source: string; sourceKind: 'guide' | 'menu';
+  condition: string; source?: string; sourceKind: 'guide' | 'menu' | 'imported';
 };
 export type Venue = {
   id: string; name: string; address: string; latitude: number | null; longitude: number | null;
@@ -11,7 +11,7 @@ export type Venue = {
   notices?: { text: string; source: string; checkedAt: string }[];
 };
 export type Catalogue = { fetchedAt: string; venues: Venue[]; source: string };
-export type PlannedBeer = { id: string; venueId: string; venue: string; beer: string; price: number; ml: number; done: boolean; note: string; condition: string; source: string; addedAt: string };
+export type PlannedBeer = { id: string; venueId: string; venue: string; beer: string; price: number; ml: number; done: boolean; note: string; condition: string; source?: string; sourceKind?: Offer['sourceKind']; addedAt: string };
 export const perHalf = (offer: Pick<Offer, 'price' | 'ml'>) => offer.price * 500 / offer.ml;
 export const money = (value: number) => new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 1 }).format(value);
 export function osloClock(date: Date) {
@@ -40,7 +40,7 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
   if (from && clock.minute < +from[1]*60+(+(from[2]||0))) return false;
   return !!(named.length || until || from || /hele åpningstiden|til stengetid/.test(c));
 }
-// Official menu prices replace the guide for the entire venue, including expired guide deals.
+// Official menu observations replace imported prices for the entire venue.
 export function authoritativeOffers(venue: Venue): Offer[] {
   const menu = venue.offers.filter(o=>o.sourceKind==='menu');
   return menu.length ? menu : venue.offers;

@@ -8,7 +8,7 @@ export function validOperation(value:unknown):value is QueueOperation{
  if(o.type==='remove')return true;
  if(o.type==='patch'){const p=o.patch;return !!p&&Object.keys(p).length>0&&Object.entries(p).every(([k,v])=>k==='note'?text(v):k==='done'?typeof v==='boolean':k==='rank'?typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<1e12:false);}
  if(o.type!=='add'||!o.item)return false;const i=o.item;
- return i.id===o.itemId&&['id','venueId','venue','beer','addedAt','condition','source','note'].every(k=>text(i[k as keyof SharedItem]))&&typeof i.done==='boolean'&&i.price>0&&i.price<10000&&Number.isFinite(i.price)&&i.ml>0&&i.ml<=10000&&Number.isInteger(i.ml)&&Number.isFinite(i.rank)&&Math.abs(i.rank)<1e12&&!i.deleted;
+ return i.id===o.itemId&&['id','venueId','venue','beer','addedAt','condition','note'].every(k=>text(i[k as keyof SharedItem]))&&(i.source===undefined||text(i.source))&&(i.sourceKind===undefined||['guide','menu','imported'].includes(i.sourceKind))&&typeof i.done==='boolean'&&i.price>0&&i.price<10000&&Number.isFinite(i.price)&&i.ml>0&&i.ml<=10000&&Number.isInteger(i.ml)&&Number.isFinite(i.rank)&&Math.abs(i.rank)<1e12&&!i.deleted;
 }
 export class QueueDatabase{
  readonly db:DatabaseSync;

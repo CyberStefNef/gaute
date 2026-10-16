@@ -50,3 +50,8 @@ test('offline worker falls back for navigation and never intercepts private APIs
   await activation;
   assert.deepEqual(deleted, ['gaute-shell-old']);
 });
+
+test('static imported observations have no borrowed source link or verification claim',()=>{
+ const pages=publicPages(readFileSync('public/index.html','utf8'),{fetchedAt:'2026-10-16',source:'Imported observations',venues:[{id:'imported',name:'Imported Bar',address:'Oslo',latitude:null,longitude:null,offers:[{id:'price',beer:'Pils',price:99,ml:500,checkedAt:'2026-10-16',condition:'Regular',sourceKind:'imported',source:'https://old-import.example/bar'}]}]});
+ const html=pages.get('/venue/imported')!;assert.ok(html.includes('99 kr / 500 ml'));assert.ok(html.includes('Imported · not independently checked'));assert.ok(!html.includes('https://old-import.example'));assert.ok(!html.includes('Checked 2026-10-16'));
+});
