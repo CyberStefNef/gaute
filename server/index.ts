@@ -13,9 +13,12 @@ const server=http.createServer((req,res)=>{
   if(url.pathname==='/health'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({ok:true,syncing,venues:(db.prepare('SELECT COUNT(*) AS n FROM venues').get() as {n:number}).n}));}
   if(url.pathname==='/updates'){
     res.setHeader('expo-protocol-version','1');res.setHeader('expo-sfv-version','0');res.setHeader('expo-manifest-filters','');res.setHeader('expo-server-defined-headers','');res.setHeader('Cache-Control','private, max-age=0');
-    if(req.headers['expo-platform']!=='android'||req.headers['expo-runtime-version']!=='gautesbeercorner-native-1'){res.writeHead(406);return res.end('No compatible Android runtime');}
-    const file=path.resolve('updates/current.json');if(!existsSync(file)){res.writeHead(204);return res.end();}
+    const runtime=req.headers['expo-runtime-version'];
+    if(req.headers['expo-platform']!=='android'||typeof runtime!=='string'||!/^[-a-zA-Z0-9_.]+$/.test(runtime)){res.writeHead(406);return res.end('No compatible Android runtime');}
+    const bucket=path.resolve('updates/runtimes',runtime+'.json');
+    const file=existsSync(bucket)?bucket:path.resolve('updates/current.json');if(!existsSync(file)){res.writeHead(204);return res.end();}
     const update=JSON.parse(readFileSync(file,'utf8'));
+    if(JSON.parse(update.manifest).runtimeVersion!==runtime){res.writeHead(204);return res.end();}
     res.setHeader('Content-Type','application/expo+json');res.setHeader('expo-signature',`sig="${update.signature}", keyid="main", alg="rsa-v1_5-sha256"`);
     return res.end(update.manifest);
   }

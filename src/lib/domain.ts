@@ -37,12 +37,15 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
   if (from && clock.minute < +from[1]*60+(+(from[2]||0))) return false;
   return !!(named.length || until || from || /hele åpningstiden|til stengetid/.test(c));
 }
+// Official menu prices replace the guide for the entire venue, including expired guide deals.
+export function authoritativeOffers(venue: Venue): Offer[] {
+  const menu = venue.offers.filter(o=>o.sourceKind==='menu');
+  return menu.length ? menu : venue.offers;
+}
 export function cheapest(venue: Venue, date: Date, regularOnly = false, exactHalf = false): Offer | undefined {
-  const valid = venue.offers.filter(o=>eligible(o,date,regularOnly)&&(!exactHalf||o.ml===500));
-  // A currently fetched menu takes precedence for regular pricing, while guide deals remain visible.
-  const menu = valid.filter(o=>o.sourceKind==='menu');
-  const pool = menu.length ? [...menu,...valid.filter(o=>o.sourceKind==='guide'&&!/alltid|ingen annen|utenom happy|ordinær|regular/i.test(o.condition))] : valid;
-  return pool.sort((a,b)=>perHalf(a)-perHalf(b)||a.price-b.price)[0];
+  return authoritativeOffers(venue)
+    .filter(o=>eligible(o,date,regularOnly)&&(!exactHalf||o.ml===500))
+    .sort((a,b)=>perHalf(a)-perHalf(b)||a.price-b.price)[0];
 }
 export function distanceKm(a: {latitude:number;longitude:number}, b: {latitude:number;longitude:number}) {
   const r=Math.PI/180, dlat=(b.latitude-a.latitude)*r, dlon=(b.longitude-a.longitude)*r;

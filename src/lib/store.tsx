@@ -1,16 +1,19 @@
-import React,{createContext,useContext,useState,useEffect,useCallback,useMemo,useRef} from 'react';
+import React,{createContext,useContext,useState,useEffect,useCallback,useRef} from 'react';
 import { AppState,Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import type { Catalogue,Venue,Offer,PlannedBeer } from './domain';
 import {readState,writeState} from './storage';
 import seed from '../data/catalogue.json';
-type Store={catalogue:Catalogue;plan:PlannedBeer[];ready:boolean;refreshing:boolean;message:string;refresh:()=>Promise<void>;add:(v:Venue,o:Offer)=>void;toggle:(id:string)=>void;remove:(id:string)=>void;note:(id:string,note:string)=>void;move:(id:string,delta:number)=>void;clearDone:()=>void};
+import {SharedQueueSync,type SharedStatus} from './shared-queue';
+type Store={catalogue:Catalogue;plan:PlannedBeer[];ready:boolean;refreshing:boolean;message:string;refresh:()=>Promise<void>;add:(v:Venue,o:Offer)=>void;toggle:(id:string)=>void;remove:(id:string)=>void;note:(id:string,note:string)=>void;move:(id:string,delta:number)=>void;clearDone:()=>void;shared:boolean;sharedStatus:SharedStatus;shareUrl:string;pendingChanges:number;sharedError:string;createShared:()=>Promise<void>;joinShared:(invite:string)=>Promise<void>;leaveShared:()=>Promise<void>;syncShared:()=>Promise<void>};
 const C=createContext<Store|null>(null);
 export function StoreProvider({children}:{children:React.ReactNode}){
   const [catalogue,setCatalogue]=useState<Catalogue>(seed as unknown as Catalogue),[plan,setPlan]=useState<PlannedBeer[]>([]),[ready,setReady]=useState(false),[refreshing,setRefreshing]=useState(false),[message,setMessage]=useState('Saved prices');
+  const [,sharedTick]=useState(0);
+  const [shared]=useState(()=>new SharedQueueSync(p=>{if(p)setPlan(p);sharedTick(n=>n+1);}));
   const inFlight=useRef(false),writes=useRef(Promise.resolve());
-  useEffect(()=>{let live=true;Promise.all([readState<Catalogue>('catalogue'),readState<PlannedBeer[]>('plan')]).then(([c,p])=>{if(!live)return;if(c?.venues?.length)setCatalogue(c);if(Array.isArray(p))setPlan(p);}).catch(()=>{if(live)setMessage('Using bundled prices');}).finally(()=>{if(live)setReady(true);});return()=>{live=false;};},[]);
+  useEffect(()=>{let live=true;Promise.all([readState<Catalogue>('catalogue'),readState<PlannedBeer[]>('plan')]).then(([c,p])=>{if(!live)return;if(c?.venues?.length)setCatalogue(c);if(Array.isArray(p))setPlan(p);return shared.hydrate();}).catch(()=>{if(live)setMessage('Using bundled prices');}).finally(()=>{if(live)setReady(true);});return()=>{live=false;};},[shared]);
   useEffect(()=>{if(ready)writes.current=writes.current.catch(()=>{}).then(()=>writeState('plan',plan)).catch(()=>setMessage('Could not save checklist — try again'));},[plan,ready]);
   const refresh=useCallback(async()=>{
     if(inFlight.current)return;inFlight.current=true;setRefreshing(true);
@@ -23,8 +26,20 @@ export function StoreProvider({children}:{children:React.ReactNode}){
     }catch{setMessage('Offline · saved prices');}finally{inFlight.current=false;setRefreshing(false);}
   },[]);
   useEffect(()=>{if(!ready)return;const initial=setTimeout(()=>void refresh(),0);const timer=setInterval(()=>void refresh(),5*60000);const sub=AppState.addEventListener('change',s=>{if(s==='active')void refresh();});return()=>{clearTimeout(initial);clearInterval(timer);sub.remove();};},[ready,refresh]);
-  const add=useCallback((v:Venue,o:Offer)=>{setPlan(p=>[...p,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),venueId:v.id,venue:v.name,beer:o.beer,price:o.price,ml:o.ml,done:false,note:'',condition:o.condition,source:o.source,addedAt:new Date().toISOString()}]);if(Platform.OS!=='web')void Haptics.selectionAsync();},[]);
-  const value=useMemo<Store>(()=>({catalogue,plan,ready,refreshing,message,refresh,add,toggle:id=>setPlan(p=>p.map(x=>x.id===id?{...x,done:!x.done}:x)),remove:id=>setPlan(p=>p.filter(x=>x.id!==id)),note:(id,note)=>setPlan(p=>p.map(x=>x.id===id?{...x,note}:x)),move:(id,d)=>setPlan(p=>{const a=[...p],i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=a.length)return p;[a[i],a[j]]=[a[j],a[i]];return a;}),clearDone:()=>setPlan(p=>p.filter(x=>!x.done))}),[catalogue,plan,ready,refreshing,message,refresh,add]);
+  useEffect(()=>{if(!ready)return;void shared.sync();const timer=setInterval(()=>{if(AppState.currentState==='active')void shared.sync();},8000);const sub=AppState.addEventListener('change',s=>{if(s==='active')void shared.sync();});return()=>{clearInterval(timer);sub.remove();};},[ready,shared]);
+  const add=useCallback((v:Venue,o:Offer)=>{const item:PlannedBeer={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),venueId:v.id,venue:v.name,beer:o.beer,price:o.price,ml:o.ml,done:false,note:'',condition:o.condition,source:o.source,addedAt:new Date().toISOString()};if(shared.session)shared.add(item);else setPlan(p=>[...p,item]);if(Platform.OS!=='web')void Haptics.selectionAsync();},[shared]);
+  const value:Store={catalogue,plan,ready,refreshing,message,refresh,add,
+    toggle:id=>{const item=plan.find(x=>x.id===id);if(shared.session&&item)shared.patch(id,{done:!item.done});else setPlan(p=>p.map(x=>x.id===id?{...x,done:!x.done}:x));},
+    remove:id=>{if(shared.session)shared.remove(id);else setPlan(p=>p.filter(x=>x.id!==id));},
+    note:(id,note)=>{if(shared.session)shared.patch(id,{note});else setPlan(p=>p.map(x=>x.id===id?{...x,note}:x));},
+    move:(id,d)=>{if(shared.session)shared.move(id,d);else setPlan(p=>{const a=[...p],i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=a.length)return p;[a[i],a[j]]=[a[j],a[i]];return a;});},
+    clearDone:()=>{if(shared.session)plan.filter(x=>x.done).forEach(x=>shared.remove(x.id));else setPlan(p=>p.filter(x=>!x.done));},
+    shared:!!shared.session,sharedStatus:shared.status,shareUrl:shared.shareUrl,pendingChanges:shared.pending,sharedError:shared.error,
+    createShared:async()=>{await writeState('personalPlan',plan);await shared.create(plan);},
+    joinShared:async invite=>{if(!shared.session)await writeState('personalPlan',plan);await shared.join(invite);},
+    leaveShared:async()=>{const personal=await readState<PlannedBeer[]>('personalPlan');await shared.leave();setPlan(personal||[]);},
+    syncShared:()=>shared.sync(),
+  };
   return <C.Provider value={value}>{children}</C.Provider>;
 }
 export function useStore(){const v=useContext(C);if(!v)throw new Error('StoreProvider missing');return v;}

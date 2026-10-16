@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync,writeFileSync,mkdirSync,copyFileSync,renameSync } from 'node:fs';
+import { readFileSync,writeFileSync,mkdirSync,copyFileSync,renameSync,existsSync } from 'node:fs';
 import { createHash,randomUUID,sign } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
@@ -16,8 +16,14 @@ function asset(p:string,ext?:string,launch=false){
   const name=hash+suffix;copyFileSync(path.join('dist-update',p),path.join('updates/assets',name));
   return {key,hash,contentType:launch?'application/javascript':ext==='png'?'image/png':ext==='ttf'?'font/ttf':'application/octet-stream',...(launch?{}:{fileExtension:suffix}),url:origin+'/assets/'+name};
 }
-const manifest=JSON.stringify({id:randomUUID(),createdAt:new Date().toISOString(),runtimeVersion:'gautesbeercorner-native-1',launchAsset:asset(platform.bundle,undefined,true),assets:platform.assets.map((a:{path:string;ext:string})=>asset(a.path,a.ext)),metadata:{channel:'personal'},extra:{expoClient}});
+const runtimeVersion=expoClient.runtimeVersion;
+if(typeof runtimeVersion!=='string'||!/^[-a-zA-Z0-9_.]+$/.test(runtimeVersion))throw new Error('A concrete runtime version is required');
+const manifest=JSON.stringify({id:randomUUID(),createdAt:new Date().toISOString(),runtimeVersion,launchAsset:asset(platform.bundle,undefined,true),assets:platform.assets.map((a:{path:string;ext:string})=>asset(a.path,a.ext)),metadata:{channel:'personal'},extra:{expoClient}});
 const key=readFileSync(process.env.PILS_UPDATE_KEY||path.join(os.homedir(),'.local/share/pils-oslo/signing/update-key.pem'));
 const signature=sign('RSA-SHA256',Buffer.from(manifest),key).toString('base64');
-writeFileSync('updates/current.tmp',JSON.stringify({manifest,signature}));renameSync('updates/current.tmp','updates/current.json');
+mkdirSync('updates/runtimes',{recursive:true});
+if(existsSync('updates/current.json')){const previous=JSON.parse(readFileSync('updates/current.json','utf8'));const previousRuntime=JSON.parse(previous.manifest).runtimeVersion;if(typeof previousRuntime==='string'&&/^[-a-zA-Z0-9_.]+$/.test(previousRuntime))writeFileSync('updates/runtimes/'+previousRuntime+'.json',JSON.stringify(previous));}
+const payload=JSON.stringify({manifest,signature});
+writeFileSync('updates/runtimes/'+runtimeVersion+'.tmp',payload);renameSync('updates/runtimes/'+runtimeVersion+'.tmp','updates/runtimes/'+runtimeVersion+'.json');
+writeFileSync('updates/current.tmp',payload);renameSync('updates/current.tmp','updates/current.json');
 console.log('Signed OTA published:',JSON.parse(manifest).id);

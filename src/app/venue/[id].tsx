@@ -1,13 +1,54 @@
-import React,{useState} from 'react';
-import {ScrollView,View,Linking,Pressable} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {router,useLocalSearchParams} from 'expo-router';
-import {ArrowLeft,Navigation,ExternalLink,Plus,Beer,Check} from 'lucide-react-native';
-import {Text} from '@/components/ui/text';import {Button} from '@/components/ui/button';
-import {useStore} from '@/lib/store';import {money,perHalf,eligible} from '@/lib/domain';
-export default function VenueDetail(){
-  const {id}=useLocalSearchParams<{id:string}>();const {catalogue,add,plan}=useStore();const v=catalogue.venues.find(v=>v.id===id);const [added,setAdded]=useState(false);
-  if(!v)return <SafeAreaView className="flex-1 bg-background p-5"><Button variant="ghost" onPress={()=>router.back()}><Text>Back</Text></Button><Text className="mt-8">This venue is not in the saved catalogue.</Text></SafeAreaView>;
-  const sorted=[...v.offers].sort((a,b)=>perHalf(a)-perHalf(b));const now=new Date();
-  return <SafeAreaView className="flex-1 bg-background"><View className="flex-row items-center justify-between px-4 py-2"><Button variant="ghost" size="icon" accessibilityLabel="Back to bars" onPress={()=>router.back()}><ArrowLeft size={23} color="#17382E"/></Button><Text className="text-xs uppercase tracking-widest text-muted-foreground">THE DETAILS</Text><View className="w-10"/></View><ScrollView contentContainerStyle={{padding:24,paddingTop:12}}><View className="mb-5 h-14 w-14 items-center justify-center rounded-2xl bg-accent"><Beer size={30} color="#17382E"/></View><Text className="text-3xl font-bold tracking-tight">{v.name}</Text><Text className="mt-2 text-muted-foreground">{v.address}</Text><Button variant="outline" className="mb-8 mt-4 self-start" onPress={()=>void Linking.openURL('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(v.address)+'&travelmode=walking')}><Navigation size={16} color="#17382E"/><Text>Walking directions</Text></Button><Text className="text-xl font-bold">The beer behind the price</Text><Text className="mb-5 mt-2 text-sm text-muted-foreground">Compare by 0.5 L. The actual glass and price are below.</Text>{!sorted.length&&<View className="mb-5 rounded-xl border border-border bg-white p-5"><Text className="font-semibold">Beer price not confirmed</Text><Text className="mt-2 text-sm text-muted-foreground">This place was discovered for the directory. Its menu still needs a readable price and serving size before it can appear in the comparison.</Text></View>}{sorted.map(o=><View key={o.id} className="mb-4 rounded-2xl border border-border bg-white p-5"><View className="flex-row items-start justify-between gap-3"><View className="flex-1"><Text className="text-lg font-bold">{o.beer}</Text><Text className="mt-1 text-xs text-muted-foreground">{o.sourceKind==='menu'?'Checked on venue menu':'Named by price guide · menu unconfirmed'}</Text></View><Text className="text-2xl font-bold">{money(perHalf(o))}<Text className="text-xs font-normal"> kr / 0.5 L</Text></Text></View><Text className="mt-4 font-medium">Pay {money(o.price)} kr for {o.ml/1000} L</Text><Text className="mt-2 text-sm text-muted-foreground">{o.condition}</Text><Text className="mt-2 text-xs text-muted-foreground">{eligible(o,now)?'Price condition applies now · opening times not checked':'Check the condition before planning this offer'}</Text><Text className="mt-3 text-xs text-muted-foreground">{o.sourceKind==='menu'?'Menu retrieved':'Guide last checked'}: {new Date(o.checkedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</Text><View className="mt-4 flex-row gap-2"><Button className="flex-1" onPress={()=>{add(v,o);setAdded(true);}}><Plus size={16} color="white"/><Text>Add to tonight</Text></Button><Button variant="outline" size="icon" accessibilityLabel={'Open source for '+o.beer} onPress={()=>void Linking.openURL(o.source)}><ExternalLink size={17} color="#17382E"/></Button></View></View>)}{added&&<View className="mb-5 flex-row items-center gap-2 rounded-xl bg-accent p-3"><Check size={16} color="#17382E"/><Text className="text-sm">Added · {plan.filter(p=>p.venueId===v.id).length} planned here</Text></View>}<Text className="mt-3 text-lg font-bold">Menu evidence</Text><Text className="mt-2 text-sm text-muted-foreground">{v.menuStatus||'The guide names the lowest-price beer. A current venue menu has not been verified for this place.'}</Text>{v.menuCheckedAt&&<Text className="mt-2 text-xs text-muted-foreground">Menu check: {new Date(v.menuCheckedAt).toLocaleDateString('en-GB')}</Text>}{v.menuUrl&&<Pressable onPress={()=>void Linking.openURL(v.menuUrl!)} className="mt-3 flex-row items-center gap-2 py-2"><Text className="text-sm font-semibold underline">Open venue menu / site</Text><ExternalLink size={14} color="#17382E"/></Pressable>}{v.evidenceUrl&&<Button variant="outline" className="mt-3" onPress={()=>void Linking.openURL(v.evidenceUrl!)}><ExternalLink size={15} color="#17382E"/><Text>See dated menu evidence</Text></Button>}{v.reviewNotes&&<Text className="mt-4 text-sm leading-6 text-muted-foreground">{v.reviewNotes}</Text>}{v.discoveryWebsite&&<Pressable onPress={()=>void Linking.openURL(v.discoveryWebsite!)} className="mt-3 py-2"><Text className="text-sm font-semibold underline">Website from independent directory</Text></Pressable>}{v.discoveryUrl&&<Pressable onPress={()=>void Linking.openURL(v.discoveryUrl!)} className="mt-3 py-2"><Text className="text-xs text-muted-foreground underline">OpenStreetMap discovery source · ODbL</Text></Pressable>}<Text className="mt-6 text-xs leading-5 text-muted-foreground">Guide prices and published menus can differ. A current readable venue menu takes priority for regular prices. Offers depend on the stated time conditions; check with the venue before ordering.</Text></ScrollView></SafeAreaView>;
+import React, { useState } from 'react';
+import { ScrollView, View, Linking } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowLeft, Navigation, MapPin, ExternalLink, Plus, Check, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { useStore } from '@/lib/store';
+import { money, perHalf, cheapest, authoritativeOffers, eligible } from '@/lib/domain';
+import { conditionLabel } from '@/lib/copy';
+
+export default function VenueDetail() {
+  const { id, offer: offerId } = useLocalSearchParams<{ id: string; offer?: string }>();
+  const { catalogue, add, plan } = useStore();
+  const venue = catalogue.venues.find(v => v.id === id);
+  const [added, setAdded] = useState(false), [sourceDetails, setSourceDetails] = useState(false);
+  if (!venue) return <SafeAreaView className="flex-1 bg-background p-5"><Button variant="ghost" onPress={() => router.back()}><Text>Back</Text></Button><Text className="mt-8">Venue unavailable.</Text></SafeAreaView>;
+
+  const now = new Date();
+  const offer = authoritativeOffers(venue).find(o => o.id === offerId) ?? cheapest(venue, now) ?? [...authoritativeOffers(venue)].sort((a, b) => perHalf(a) - perHalf(b) || a.price - b.price)[0];
+  const appliesNow = !!offer && eligible(offer, now);
+  const condition = offer ? conditionLabel(offer.condition) : '';
+  const hasLocation = venue.latitude !== null && venue.longitude !== null;
+  const destination = venue.address || `${venue.latitude},${venue.longitude}`;
+
+  return <SafeAreaView className="flex-1 bg-background">
+    <View className="px-4 py-2"><Button variant="ghost" size="icon" accessibilityLabel="Back to bars" onPress={() => router.back()}><ArrowLeft size={23} color="#17382E" /></Button></View>
+    <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 12 }}>
+      <Text className="text-3xl font-bold tracking-tight">{venue.name}</Text>
+      {!!venue.address && <Text className="mt-2 text-muted-foreground">{venue.address}</Text>}
+      <View className="mb-6 mt-4 flex-row flex-wrap gap-2">
+        {hasLocation && <Button variant="outline" accessibilityLabel={'Show ' + venue.name + ' on map'} onPress={() => router.push({ pathname: '/', params: { venue: venue.id, view: 'map' } })}><MapPin size={16} color="#17382E" /><Text>Show on map</Text></Button>}
+        {(!!venue.address || hasLocation) && <Button variant="outline" accessibilityLabel={'Walking directions to ' + venue.name} onPress={() => void Linking.openURL('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destination) + '&travelmode=walking')}><Navigation size={16} color="#17382E" /><Text>Directions</Text></Button>}
+      </View>
+      {offer ? <View className="mb-4 rounded-2xl border border-border bg-card p-5">
+        <View className="flex-row items-start justify-between gap-3"><Text className="flex-1 text-lg font-bold">{offer.beer}</Text><View className="items-end"><Text className="text-3xl font-bold">{money(perHalf(offer))}<Text className="text-sm font-normal"> kr</Text></Text><Text className="text-xs text-muted-foreground">per 0.5 L</Text></View></View>
+        <Text className="mt-4 font-medium">{offer.ml === 500 ? '0.5 L' : `${money(offer.price)} kr · ${offer.ml / 1000} L`}</Text>
+        {!!condition && <Text className="mt-2 text-sm text-muted-foreground">{condition}</Text>}
+        {!appliesNow && <Text className="mt-2 text-sm text-muted-foreground">This offer does not apply right now.</Text>}
+        <Button className="mt-4" onPress={() => { add(venue, offer); setAdded(true); }}><Plus size={16} color="white" /><Text>Add to tonight</Text></Button>
+      </View> : <Text className="mb-5 text-muted-foreground">No price available.</Text>}
+      {added && <View className="mb-5 flex-row items-center gap-2 rounded-xl bg-accent p-3"><Check size={16} color="#17382E" /><Text className="text-sm">{plan.filter(p => p.venueId === venue.id).length} in tonight’s list</Text></View>}
+      <Button variant="ghost" className="mt-2 self-start" accessibilityState={{ expanded: sourceDetails }} onPress={() => setSourceDetails(!sourceDetails)}><Text>Source details</Text>{sourceDetails ? <ChevronUp size={16} color="#17382E" /> : <ChevronDown size={16} color="#17382E" />}</Button>
+      {sourceDetails && <View className="mt-2 gap-3">
+        {!!offer && <Text className="text-xs text-muted-foreground">Price dated {new Date(offer.checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>}
+        {!!offer?.source && <Button variant="outline" accessibilityLabel={'Open price source for ' + venue.name} onPress={() => void Linking.openURL(offer.source)}><Text>Price source</Text><ExternalLink size={15} color="#17382E" /></Button>}
+        {!!venue.menuUrl && venue.menuUrl !== offer?.source && <Button variant="outline" onPress={() => void Linking.openURL(venue.menuUrl!)}><Text>Venue menu</Text><ExternalLink size={15} color="#17382E" /></Button>}
+        {!!venue.evidenceUrl && <Button variant="outline" onPress={() => void Linking.openURL(venue.evidenceUrl!)}><Text>Dated menu snapshot</Text><ExternalLink size={15} color="#17382E" /></Button>}
+        {!!venue.discoveryWebsite && venue.discoveryWebsite !== venue.menuUrl && venue.discoveryWebsite !== offer?.source && <Button variant="outline" onPress={() => void Linking.openURL(venue.discoveryWebsite!)}><Text>Website</Text><ExternalLink size={15} color="#17382E" /></Button>}
+        {!!venue.discoveryUrl && <Button variant="link" onPress={() => void Linking.openURL(venue.discoveryUrl!)}><Text>OpenStreetMap · ODbL</Text></Button>}
+      </View>}
+    </ScrollView>
+  </SafeAreaView>;
 }
