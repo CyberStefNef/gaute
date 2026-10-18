@@ -55,7 +55,17 @@ function asset(p: string, ext?: string, launch = false) {
     url: origin + '/assets/' + name,
   };
 }
-const runtimeVersion = expoClient.runtimeVersion;
+// Use the same SDK resolver as prebuild; never put a policy object in a manifest.
+const { runtimeVersion } = JSON.parse(
+  execFileSync(
+    'npx',
+    ['expo-updates', 'runtimeversion:resolve', '--platform', 'android', '--workflow', 'managed'],
+    { encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production' } },
+  ),
+);
+if (process.env.GAUTE_RUNTIME_VERSION && runtimeVersion !== process.env.GAUTE_RUNTIME_VERSION)
+  throw new Error('Native fingerprint changed while preparing the update');
+expoClient.runtimeVersion = runtimeVersion;
 if (typeof runtimeVersion !== 'string' || !/^[-a-zA-Z0-9_.]+$/.test(runtimeVersion))
   throw new Error('A concrete runtime version is required');
 const manifest = JSON.stringify({

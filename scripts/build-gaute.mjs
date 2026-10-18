@@ -24,14 +24,26 @@ await mkdir(path.join(out, 'src/data'), { recursive: true });
 await cp('src/data/catalogue.json', path.join(out, 'src/data/catalogue.json'));
 
 // Local web/server builds need no release credentials. Deployment supplies the
-// signed APK and the update generated for this native runtime.
+// update generated for this native runtime. APKs have an independent lifecycle.
 const apkFile = process.env.GAUTE_SIGNED_APK;
 if (apkFile) await cp(apkFile, path.join(out, 'gaute.apk'));
 if (process.env.GAUTE_INCLUDE_UPDATES === '1') {
   await cp('updates', path.join(out, 'updates'), { recursive: true });
 }
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-await writeFile(path.join(out, 'release.json'), JSON.stringify({ sourceCommit }, null, 2) + '\n');
+await writeFile(
+  path.join(out, 'release.json'),
+  JSON.stringify(
+    {
+      sourceCommit,
+      runNumber: Number(process.env.GITHUB_RUN_NUMBER || 0),
+      runAttempt: Number(process.env.GITHUB_RUN_ATTEMPT || 0),
+      runtimeVersion: process.env.GAUTE_RUNTIME_VERSION || null,
+    },
+    null,
+    2,
+  ) + '\n',
+);
 async function checksums(directory = '') {
   const lines = [];
   for (const entry of await readdir(path.join(out, directory), { withFileTypes: true })) {

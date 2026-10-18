@@ -39,7 +39,7 @@ Android uses MapLibre, and browser maps use Leaflet. Native modules require a de
 
 ## Deployment
 
-Pushes to `main` validate the project, build and sign an arm64 Android APK and a Play bundle for all four existing architectures, prepare a signed update for the current native runtime, and deploy the website/API and APK to the existing server. After server deployment succeeds, the same release is submitted to Google Play's existing internal and closed Alpha testing tracks. Google Play production releases remain manual. See [deployment setup and rollback](docs/deployment.md).
+Pushes to `main` validate and deploy the website/API and a signed Android OTA update. APK and Google Play testing binaries are rebuilt only for native compatibility changes or manual releases, using Expo fingerprints. The native job publishes the signed APK and submits the AAB to the existing internal and closed Alpha testing tracks. Google Play production releases remain manual. See [deployment setup and rollback](docs/deployment.md).
 
 The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, Appleboy's SCP/SSH actions, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, SQLite WAL, systemd, and Caddy. No Cloudflare, Sites, Next.js, or Vite deployment is required.
 
