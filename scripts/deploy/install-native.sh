@@ -21,7 +21,7 @@ if [[ -f "$previous/native-release.json" ]]; then
     exit 0
   fi
 fi
-grep -qx 'GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk' /etc/gaute/gaute.env
+sudo -n grep -qx 'GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk' /etc/gaute/gaute.env
 rollback() {
   trap - ERR INT TERM
   sudo -n ln -sfn "$previous" /opt/gaute/.native-next
