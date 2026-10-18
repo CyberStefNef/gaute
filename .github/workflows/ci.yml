@@ -32,16 +32,11 @@ jobs:
           EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
       - run: npm run test:integration
         if: github.event_name == 'pull_request'
-  deploy:
+  build:
     needs: check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    environment:
-      name: production
-      url: https://gaute.beer
-    permissions:
-      contents: write
     env:
       APP_VARIANT: production
       EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
@@ -83,7 +78,10 @@ jobs:
         run: npx expo prebuild --platform android --clean --no-install
       - name: Build Android APK
         working-directory: android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2
+        run: >-
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+          --no-daemon --build-cache --max-workers=2
+          -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
       - name: Sign APK
         id: sign
         uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
@@ -117,6 +115,27 @@ jobs:
           path: artifacts/gaute-release/
           include-hidden-files: true
           retention-days: 14
+          if-no-files-found: error
+          overwrite: true
+      - name: Remove temporary signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/update-key.pem" "$RUNNER_TEMP/google-services.json"
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://gaute.beer
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gaute-${{ github.sha }}
+          path: artifacts/gaute-release/
       - name: Upload release to server
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
@@ -149,6 +168,3 @@ jobs:
           prerelease: true
           files: artifacts/gaute-release/gaute.apk
           fail_on_unmatched_files: true
-      - name: Remove temporary signing files
-        if: always()
-        run: rm -f "$RUNNER_TEMP/update-key.pem" "$RUNNER_TEMP/google-services.json"

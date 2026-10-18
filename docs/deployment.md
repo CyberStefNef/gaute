@@ -1,6 +1,6 @@
 # GitHub deployment
 
-The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` validates pull requests and automatically deploys pushes to `main`. The workflow can also be dispatched manually on `main`.
+The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` validates pull requests and automatically deploys pushes to `main`. The workflow can also be dispatched manually on `main`. Validation, signed build, and deployment are separate jobs; rerunning a failed deployment reuses its verified signed artifact.
 
 ## Actions used
 
@@ -8,7 +8,7 @@ The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` valid
 - `android-actions/setup-android`: Android SDK 36 and build tools.
 - `gradle/actions/setup-gradle`: wrapper validation and the basic GitHub-backed dependency cache.
 - `ilharp/sign-android-release`: signing with the existing Android identity.
-- `actions/upload-artifact`: complete release retained for 14 days.
+- `actions/upload-artifact`, `actions/download-artifact`: complete signed release retained for 14 days and handed to the deployment job.
 - `appleboy/scp-action`: transfer to a new immutable server release directory.
 - `appleboy/ssh-action`: execute the existing application activation hook.
 - `softprops/action-gh-release`: private prerelease containing the signed APK.
@@ -42,7 +42,7 @@ The `production` GitHub environment is used for deployment status. Deployments r
 ## What a main push does
 
 1. Installs from the npm lockfile, then runs Oxlint, Oxfmt check, TypeScript, and all unit tests.
-2. Generates Android from Expo configuration and builds with Java 17 and Gradle. Signs with the existing Android key and verifies its certificate.
+2. Generates Android from Expo configuration and builds with Java 17 and Gradle, with a 4 GiB heap, 1 GiB metaspace, and the standard build cache enabled. Signs with the existing Android key and verifies its certificate.
 3. Uses Android version code `1000 + github.run_number`, so successive workflow builds can upgrade installed APKs. A rerun retains its version code.
 4. Prepares an update signed by the existing update key for `runtimeVersion` in `app.config.ts`.
 5. Builds a standalone Node server and website, adds the APK/update, and writes `SHA256SUMS`.
@@ -69,5 +69,7 @@ Inspect the Actions run and the server service logs after a failed deployment. A
 For local Android release builds, set `JAVA_HOME`, `ANDROID_HOME`, `GAUTE_KEYSTORE`, `GAUTE_KEY_ALIAS`, `GAUTE_KEYSTORE_PASSWORD`, and optionally `GAUTE_KEY_PASSWORD`, then run `npm run build:apk`. The output defaults to `artifacts/gaute.apk`.
 
 For local signed-update preparation, set `GAUTE_UPDATE_KEY` to the external PEM file and run `npm run update:publish`. This only prepares files under ignored `updates/`; it does not upload them.
+
+Before a manual Play build, use `npx eas-cli@latest build:version:set --platform android` to advance the EAS remote Android counter above the latest GitHub APK version code. Local release builds also need a `GAUTE_ANDROID_VERSION_CODE` above the installed version.
 
 EAS remains available for development builds and manual Google Play build/submission through the `dev:build` and `play:*` commands. The main-push deployment builds on the GitHub runner and requires no EAS build token or cloud build queue.
