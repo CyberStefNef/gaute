@@ -2,6 +2,8 @@
 
 ## Current testing release process
 
+Google's API confirms **build 1006 is published to internal testers** and **submitted for closed Alpha review** as of 18 October 2026, 18:55 UTC. Alpha's published build remains 16 until Google approves 1006. The uploaded AAB hash matches the verified GitHub artifact, all four previous architectures are retained, and tester configuration, countries, and production are unchanged. The matching website/API, signed arm64 APK, and signed runtime-5 update are live. See [release evidence](../evidence/google-play-testing-1006.json) and the [successful workflow](https://github.com/CyberStefNef/gaute/actions/runs/39152873422).
+
 Pushes to `main` now submit the signed GitHub-built AAB to both existing testing tracks, `internal` and closed `alpha`, after the matching website/API deployment succeeds. The existing Gaute testing publisher is configured in GitHub Actions secrets. The Play bundle retains arm64, ARMv7, x86, and x86_64 support; the separate website APK stays arm64-only. Production Play releases remain manual. See [deployment](deployment.md) for the current workflow, secrets, version codes, and retry procedure.
 
 The dated release records below describe earlier releases. A committed Play edit confirms submission, not publication: verify Google's release lifecycle before announcing that a new build is available to testers.
@@ -119,7 +121,7 @@ npm run play:build
 
 `play:credentials` writes an ignored, owner-readable `credentials.json` referencing the existing external `pils-oslo` keystore. It refuses to overwrite an existing file. The defaults match `build:apk`; `PILS_KEYSTORE` and `PILS_STORE_PASSWORD` can override the file and password. EAS uploads the signing credentials for the requested build. Keep backups outside Git. The local signing config plugin skips its workstation-only Gradle setup when `GAUTE_EAS_BUILD=1`, allowing EAS to inject these credentials.
 
-The production profile creates an `.aab`, disables cloud analytics, and uses remote version codes with automatic increments. The latest published testing build code is `16`; subsequent production builds increment it. This internal counter is independent of the public `0.1.0` version. Check the actual build metadata before uploading. Use `npx eas-cli@latest build:version:set --platform android --profile production` if a previously linked project needs a higher starting value. Never reuse a version code already uploaded to Play.
+The normal Play build is now the GitHub-produced AAB; for production, promote an existing tested bundle in Play Console. GitHub allocates version codes as `1000 + github.run_number`; build 1006 is the latest confirmed internal release recorded above. The public version remains `0.1.0`. The manual EAS production profile is a separate build path with its own remote counter and automatic increments. If it is used, coordinate its counter with the GitHub sequence before building and uploading; never reuse an uploaded code or produce a lower upgrade version. `npx eas-cli@latest build:version:set --platform android --profile production` sets the EAS counter, but does not change GitHub's sequence.
 
 The `.easignore` excludes private environment files, generated native projects, credentials and the large research archive. EAS regenerates Android from the app configuration. `preview` produces an installable APK with the same signing input; it is not a development client.
 
