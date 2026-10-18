@@ -8,10 +8,19 @@ export function nativeReleaseNeeded(runtime, published, force = false) {
   return force || published?.runtimeVersion !== runtime;
 }
 
+// ssh-action captures drone-ssh's status footer as well as command output.
+// Accept only our explicit record and fail closed if transport output is missing.
+export function publishedNativeFromOutput(output) {
+  const prefix = 'GAUTE_NATIVE_RELEASE=';
+  const records = output.split('\n').filter((line) => line.startsWith(prefix));
+  if (records.length !== 1) throw Error('Missing or ambiguous native publication record');
+  return JSON.parse(records[0].slice(prefix.length));
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const required = nativeReleaseNeeded(
     process.env.GAUTE_RUNTIME_VERSION,
-    JSON.parse(process.env.GAUTE_PUBLISHED_NATIVE || '{}'),
+    publishedNativeFromOutput(process.env.GAUTE_PUBLISHED_NATIVE || ''),
     process.env.GAUTE_FORCE_NATIVE === 'true',
   );
   appendFileSync(process.env.GITHUB_OUTPUT, `required=${required}\n`);
