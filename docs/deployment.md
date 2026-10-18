@@ -4,6 +4,8 @@ The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` valid
 
 Web/OTA deployment completes independently of the expensive native job. New main pushes can deploy while an earlier native build runs. Server activation is serialized briefly, with version guards that prevent an older queued run from replacing a newer release. Native builds serialize separately and recheck the published fingerprint after waiting, avoiding a duplicate build if a preceding run has just published the same runtime.
 
+The production deployment is complete when the `deploy` job passes; the overall workflow can continue compiling or submitting a required native release. In the first verified run, validation plus signed web/API/OTA deployment took **4 minutes 31 seconds** (19:28:34–19:33:05 UTC), while the binary job started afterward. The previous combined run took about 45 minutes before website activation. See the [first independent deployment](https://github.com/CyberStefNef/gaute/actions/runs/39158926357). JavaScript-only pushes avoid the native compilation time entirely once a compatible binary has been published.
+
 ## Actions used
 
 - `actions/checkout`, `actions/setup-node`, `actions/setup-java`: checkout and toolchains.
