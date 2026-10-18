@@ -177,7 +177,7 @@ jobs:
       name: production
       url: https://gaute.beer
     permissions:
-      contents: write
+      contents: read
       actions: read
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -207,15 +207,6 @@ jobs:
         run: |
           curl --fail --retry 5 --retry-delay 2 https://gaute.beer/health
           curl --fail --head https://gaute.beer/apk
-      - name: Publish private GitHub release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
-        with:
-          tag_name: build-${{ github.run_number }}-${{ github.run_attempt }}
-          target_commitish: ${{ github.sha }}
-          name: Gaute build ${{ github.run_number }}
-          prerelease: true
-          files: artifacts/gaute-release/gaute.apk
-          fail_on_unmatched_files: true
   play-testing:
     needs: [build, deploy]
     if: github.ref == 'refs/heads/main'

@@ -12,7 +12,6 @@ The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` valid
 - `actions/upload-artifact`, `actions/download-artifact`: complete signed release retained for 14 days and handed to the deployment job.
 - `appleboy/scp-action`: transfer to a new immutable server release directory.
 - `appleboy/ssh-action`: execute the existing application activation hook.
-- `softprops/action-gh-release`: private prerelease containing the signed APK.
 - `r0adkll/upload-google-play`: uploads the signed AAB once and assigns it to both `internal` and `alpha`, sending changes for Google's review. It does not target production.
 
 All actions are pinned to full commit hashes. Dependabot proposes updates. There is no custom SSH transport, installer framework, or alternative hosting provider. The small activation hook in `scripts/deploy/install-release.sh` handles the server-specific systemd service, atomic symlink, health check, and rollback. `scripts/publish-update.ts` generates the signed Expo protocol manifest required by the installed apps; transfer is handled by the SCP action.
@@ -53,7 +52,7 @@ The `production` GitHub environment is used for server deployment status; `play-
 7. Uploads to `/opt/gaute/releases/github-RUN-ATTEMPT-COMMIT/` using the SCP action.
 8. Verifies checksums and backs up the live queue database. Saves the previous application/configuration/update pointers, switches `/opt/gaute/current`, restarts `gaute.service`, and checks local health. Failure restores the previous application and manifests.
 9. Copies content-addressed update assets before atomically replacing the current runtime manifest. Older runtime manifests and assets remain available.
-10. Checks public health and APK download, then records a private GitHub prerelease.
+10. Checks public health and APK download. The APK is hosted by the existing server; the signed server/Play artifacts are also retained in Actions for 14 days. No additional GitHub Release or tag is required.
 11. Downloads the separately preserved Play bundle and R8 mapping, then submits the bundle to the existing `internal` and closed `alpha` tracks. Tester lists, countries, store declarations, and production are not changed. Submission can succeed while Google's review is still pending; check the track's published lifecycle state before claiming testers can download it.
 
 `GAUTE_WEB_DIR` and `GAUTE_APK_FILE` select the active release's `web/` and `gaute.apk`. Other service configuration is preserved. Application deployments leave the database and the independently reviewed catalogue at `GAUTE_CATALOGUE_FILE` untouched. SQL migrations must remain backward-compatible for application rollback; the database backup is available for a separately reviewed recovery if needed.
