@@ -6,6 +6,7 @@ The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` valid
 
 - `actions/checkout`, `actions/setup-node`, `actions/setup-java`: checkout and toolchains.
 - `android-actions/setup-android`: Android SDK 36 and build tools.
+- `jlumbroso/free-disk-space`: removes unused .NET/Haskell installations from the temporary build runner; Android, preinstalled runtimes, and swap are retained.
 - `gradle/actions/setup-gradle`: wrapper validation and the basic GitHub-backed dependency cache.
 - `ilharp/sign-android-release`: signing with the existing Android identity.
 - `actions/upload-artifact`, `actions/download-artifact`: complete signed release retained for 14 days and handed to the deployment job.
