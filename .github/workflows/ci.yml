@@ -184,6 +184,10 @@ jobs:
       GAUTE_ANDROID_ARCHITECTURES: arm64-v8a,armeabi-v7a,x86,x86_64
       GAUTE_EXTERNAL_SIGNING: '1'
       GAUTE_RUNTIME_VERSION: ${{ needs.build.outputs.runtime }}
+      # Match EAS Build: embed the verified input fingerprint, before Gradle
+      # mutates dependency manifests (for example masked-view's package attribute).
+      EXPO_UPDATES_FINGERPRINT_OVERRIDE: ${{ needs.build.outputs.runtime }}
+      EXPO_UPDATES_WORKFLOW_OVERRIDE: managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
