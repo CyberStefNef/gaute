@@ -1,5 +1,17 @@
 const { withAppBuildGradle } = require('expo/config-plugins');
 module.exports = function (config) {
+  // CI's signing action needs unsigned archives, including the Play bundle.
+  if (process.env.GAUTE_EXTERNAL_SIGNING === '1')
+    return withAppBuildGradle(config, (c) => {
+      const contents = c.modResults.contents;
+      c.modResults.contents = contents.replace(
+        /(\brelease\s*\{[\s\S]*?\bsigningConfig\s+)signingConfigs\.debug\b/,
+        '$1null',
+      );
+      if (c.modResults.contents === contents)
+        throw Error('Could not configure the unsigned Android release for external signing');
+      return c;
+    });
   // EAS injects the keystore from credentials.json. The workstation-only Gradle
   // signing configuration would otherwise reference a file absent in the cloud.
   if (process.env.GAUTE_EAS_BUILD === '1' || !process.env.GAUTE_KEYSTORE) return config;

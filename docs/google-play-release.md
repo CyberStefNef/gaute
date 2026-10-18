@@ -1,5 +1,11 @@
 # Google Play release
 
+## Current testing release process
+
+Pushes to `main` now submit the signed GitHub-built AAB to both existing testing tracks, `internal` and closed `alpha`, after the matching website/API deployment succeeds. The existing Gaute testing publisher is configured in GitHub Actions secrets. The Play bundle retains arm64, ARMv7, x86, and x86_64 support; the separate website APK stays arm64-only. Production Play releases remain manual. See [deployment](deployment.md) for the current workflow, secrets, version codes, and retry procedure.
+
+The dated release records below describe earlier releases. A committed Play edit confirms submission, not publication: verify Google's release lifecycle before announcing that a new build is available to testers.
+
 ## Native notifications — code 16, Google Play testing release
 
 Google confirms **build 16 is published to internal testers**. The same bundle is

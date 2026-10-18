@@ -36,12 +36,13 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       APP_VARIANT: production
       EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
       EXPO_PUBLIC_PRIVACY_EMAIL: ${{ vars.PUBLIC_PRIVACY_EMAIL }}
-      GAUTE_ANDROID_ARCHITECTURES: arm64-v8a
+      GAUTE_ANDROID_ARCHITECTURES: arm64-v8a,armeabi-v7a,x86,x86_64
+      GAUTE_EXTERNAL_SIGNING: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,6 +93,13 @@ jobs:
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
           --no-daemon --build-cache --max-workers=2
           -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
+      - name: Build Google Play bundle
+        working-directory: android
+        run: >-
+          ./gradlew :app:bundleRelease
+          -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86,x86_64
+          --no-daemon --build-cache --max-workers=2
+          -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
       - name: Sign APK
         id: sign
         uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
@@ -110,6 +118,36 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$SIGNED_APK" > "$RUNNER_TEMP/apk-certificate.txt"
           test -n "$EXPECTED_CERTIFICATE"
           grep -Fqi "$EXPECTED_CERTIFICATE" "$RUNNER_TEMP/apk-certificate.txt"
+      - name: Sign Google Play bundle
+        id: sign-play
+        uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
+        with:
+          releaseDir: android/app/build/outputs/bundle/release
+          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
+          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          buildToolsVersion: 36.0.0
+      - name: Verify and preserve Play bundle
+        env:
+          SIGNED_AAB: ${{ steps.sign-play.outputs.signedFile }}
+          EXPECTED_CERTIFICATE: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          jarsigner -verify "$SIGNED_AAB"
+          keytool -printcert -jarfile "$SIGNED_AAB" -rfc | openssl x509 -noout -fingerprint -sha256 | tr -d ':' > "$RUNNER_TEMP/aab-certificate.txt"
+          test -n "$EXPECTED_CERTIFICATE"
+          grep -Fqi "$EXPECTED_CERTIFICATE" "$RUNNER_TEMP/aab-certificate.txt"
+          mkdir -p artifacts/gaute-play
+          cp "$SIGNED_AAB" artifacts/gaute-play/gaute.aab
+          cp android/app/build/outputs/mapping/release/mapping.txt artifacts/gaute-play/mapping.txt
+      - name: Preserve Google Play artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gaute-play-${{ github.sha }}
+          path: artifacts/gaute-play/
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
       - name: Prepare signed update and release
         env:
           GAUTE_SIGNED_APK: ${{ steps.sign.outputs.signedFile }}
@@ -178,3 +216,25 @@ jobs:
           prerelease: true
           files: artifacts/gaute-release/gaute.apk
           fail_on_unmatched_files: true
+  play-testing:
+    needs: [build, deploy]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: play-testing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gaute-play-${{ github.sha }}
+          path: artifacts/gaute-play/
+      - name: Publish to existing internal and closed Alpha testers
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: dev.stef.gautesbeercorner
+          releaseFiles: artifacts/gaute-play/gaute.aab
+          mappingFile: artifacts/gaute-play/mapping.txt
+          tracks: internal,alpha
+          status: completed
+          releaseName: Gaute 0.1.0 — GitHub build ${{ github.run_number }}
+          changesNotSentForReview: 'false'
