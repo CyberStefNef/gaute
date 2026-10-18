@@ -1,0 +1,101 @@
+{
+  "checkedAt": "2026-10-18T18:55:19.624Z",
+  "versionCode": 1006,
+  "version": "0.1.0",
+  "runtimeVersion": "gaute-native-5",
+  "package": "dev.stef.gautesbeercorner",
+  "sourceCommit": "4f4e7d286a0c235da71cf9e84ae567bd75c37278",
+  "workflowUrl": "https://github.com/CyberStefNef/gaute/actions/runs/39152873422",
+  "play": {
+    "commitId": "00198318173094080231",
+    "tracks": {
+      "internal": {
+        "releases": [
+          {
+            "releaseName": "Gaute 0.1.0 — GitHub build 6",
+            "activeArtifacts": [
+              {
+                "versionCode": 1006
+              }
+            ],
+            "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+            "track": "internal"
+          }
+        ]
+      },
+      "alpha": {
+        "releases": [
+          {
+            "releaseName": "Gaute 0.1.0 — GitHub build 6",
+            "activeArtifacts": [
+              {
+                "versionCode": 1006
+              }
+            ],
+            "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_IN_REVIEW",
+            "track": "alpha"
+          },
+          {
+            "releaseName": "0.1.0 (16) — Group notifications",
+            "activeArtifacts": [
+              {
+                "versionCode": 16
+              }
+            ],
+            "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+            "track": "alpha"
+          }
+        ]
+      },
+      "production": {}
+    },
+    "productionChanged": false,
+    "testerConfigurationChanged": false,
+    "countriesChanged": false
+  },
+  "artifacts": {
+    "aab": {
+      "sha256": "a9297ec2dab93793a99d2b3eff69cbe959461a4fecb9576a96e2c3db943511f1",
+      "architectures": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "googleBundleHashMatches": true
+    },
+    "apk": {
+      "url": "https://gaute.beer/apk",
+      "sha256": "0da961f0fd7c4352b9610257e1718c09f5041322d47b217d2f19f0994024bdbd",
+      "architectures": [
+        "arm64-v8a"
+      ],
+      "certificateSha256": "869cf98d6aa52b49c4015c73782600450c194916c919727925dd1efbd57d3df1",
+      "signatureVerified": true,
+      "zipAlignment16KiBVerified": true
+    }
+  },
+  "ota": {
+    "runtimeVersion": "gaute-native-5",
+    "id": "effe3fc9-eb6e-4ac4-8d48-16505a32e68a",
+    "signatureVerified": true,
+    "assetHashesVerified": 32
+  },
+  "checks": {
+    "lint": true,
+    "format": true,
+    "typecheck": true,
+    "unitTests": 288,
+    "compiledServerIntegration": true,
+    "productionHealth": true,
+    "curatedCataloguePreserved": true,
+    "previousRuntimeManifests1Through4Unchanged": true
+  },
+  "timings": {
+    "apkColdSeconds": 1828,
+    "apkCachedSeconds": 878,
+    "additionalPlayBundleSeconds": 1328,
+    "serverDeploySeconds": 31
+  },
+  "deviceSmokeTestPerformed": false
+}
