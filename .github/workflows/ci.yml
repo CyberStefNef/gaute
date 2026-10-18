@@ -90,8 +90,11 @@ jobs:
           fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
           capture_stdout: true
           script: |
+            printf 'GAUTE_NATIVE_RELEASE='
             if [ -f /opt/gaute/native-current/native-release.json ]; then
               cat /opt/gaute/native-current/native-release.json
+            else
+              printf '{}\n'
             fi
       - name: Decide whether a binary is needed
         id: native
@@ -195,8 +198,11 @@ jobs:
           fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
           capture_stdout: true
           script: |
+            printf 'GAUTE_NATIVE_RELEASE='
             if [ -f /opt/gaute/native-current/native-release.json ]; then
               cat /opt/gaute/native-current/native-release.json
+            else
+              printf '{}\n'
             fi
       - name: Decide whether a binary is needed
         id: native
