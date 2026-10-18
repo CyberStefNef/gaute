@@ -1,209 +1,202 @@
-import React, { useState } from "react";
-import { Modal, ScrollView, View, useWindowDimensions } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import QRCode from "react-native-qrcode-svg";
-import { Eye, Link, Share2, Users, X } from "lucide-react-native";
-import { CopyLink } from "./copy-link";
-import { shareLink } from "@/lib/link-actions";
-import { useLocalUsage } from "@/lib/local-usage";
-import { Button } from "./ui/button";
-import { Text } from "./ui/text";
+import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  Platform,
+  ScrollView,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import QRCode from 'react-native-qrcode-svg';
+import Eye from 'lucide-react-native/icons/eye';
+import Check from 'lucide-react-native/icons/check';
+import Share2 from 'lucide-react-native/icons/share-2';
+import Users from 'lucide-react-native/icons/users';
+import X from 'lucide-react-native/icons/x';
+import { shareLink } from '@/lib/link-actions';
+import { useLocalUsage } from '@/lib/local-usage';
+import { Button } from './ui/button';
+import { Text } from './ui/text';
 
 export function InviteDialog({
   invite,
   readonly,
   busy,
   error: preparationError,
-  personal,
   onChoose,
-  onBack,
   onClose,
 }: {
   invite?: { url: string; view: boolean };
   readonly: boolean;
   busy: boolean;
   error: string;
-  personal: boolean;
   onChoose: (view: boolean) => void;
-  onBack: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
   const { width } = useWindowDimensions();
   const size = Math.max(120, Math.min(320, width - 96));
   const usage = useLocalUsage();
   const [sharing, setSharing] = useState(false);
-  const [showLink, setShowLink] = useState(false);
-  const [error, setError] = useState("");
+  const [fallback, setFallback] = useState<{ url: string; copied: boolean }>();
+  const copied = fallback?.url === invite?.url && fallback?.copied;
 
   async function share() {
-    if (!invite) return;
+    if (!invite || sharing) return;
+    const url = invite.url;
     setSharing(true);
-    setError("");
+    setFallback(undefined);
     try {
-      if (await shareLink(invite.url)) return;
-    } catch (e) {
-      if (e instanceof Error && e.name === "AbortError") return;
-      setError("Could not open sharing. You can copy the link below.");
+      try {
+        if (await shareLink(url)) return;
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return;
+      }
+      usage.record('share_fallback');
+      try {
+        if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+          await navigator.clipboard.writeText(url);
+          setFallback({ url, copied: true });
+          return;
+        }
+      } catch {
+        // The same action still exposes a selectable link when copying is denied.
+      }
+      setFallback({ url, copied: false });
     } finally {
       setSharing(false);
     }
-    usage.record("share_fallback");
-    setShowLink(true);
   }
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView className="flex-1 bg-card">
-        <ScrollView
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: "center",
-            padding: 16,
-          }}
-        >
-          <View className="w-full max-w-sm self-center gap-4">
-            <View className="flex-row items-center justify-between">
-              <Text accessibilityRole="header" className="text-2xl font-bold">
-                Invite
-              </Text>
-              <Button
-                variant="ghost"
-                size="icon"
-                accessibilityLabel="Close invite"
-                onPress={onClose}
-              >
-                <X size={22} color="#6A0DAD" />
-              </Button>
-            </View>
-            {!invite ? (
-              <>
-                <Text className="text-base text-muted-foreground">
-                  {readonly
-                    ? "Invite friends to view this plan."
-                    : "Choose what your friends can do."}
+      <SafeAreaProvider>
+        <SafeAreaView className="flex-1 bg-card">
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: 'center',
+              padding: 16,
+            }}
+          >
+            <View className="w-full max-w-sm self-center gap-4">
+              <View className="flex-row items-center justify-between">
+                <Text accessibilityRole="header" className="text-2xl font-bold">
+                  {t('Invite')}
                 </Text>
-                {personal && (
-                  <Text className="text-sm text-muted-foreground">
-                    This will share your planned beers with a new group.
-                  </Text>
-                )}
-                {!readonly && (
-                  <View className="gap-2">
-                    <Button disabled={busy} onPress={() => onChoose(false)}>
-                      <Users size={18} color="#FFFFFF" />
-                      <Text>Join & edit</Text>
-                    </Button>
-                    <Text className="text-sm text-muted-foreground">
-                      Add beers, edit the plan and take part in ratings.
-                    </Text>
-                  </View>
-                )}
-                <View className="gap-2">
-                  <Button
-                    variant="outline"
-                    disabled={busy}
-                    onPress={() => onChoose(true)}
-                  >
-                    <Eye size={18} color="#6A0DAD" />
-                    <Text>View only</Text>
-                  </Button>
-                  <Text className="text-sm text-muted-foreground">
-                    See the plan, check-ins and revealed ratings without making
-                    changes.
-                  </Text>
-                </View>
-                {busy && (
-                  <Text accessibilityLiveRegion="polite">
-                    Preparing invite…
-                  </Text>
-                )}
-                {!!preparationError && (
-                  <Text
-                    accessibilityRole="alert"
-                    className="text-sm text-destructive"
-                  >
-                    {preparationError}
-                  </Text>
-                )}
-              </>
-            ) : (
-              <>
-                <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-lg font-semibold">
-                    {invite.view ? "View only" : "Join & edit"}
-                  </Text>
-                  {!readonly && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => {
-                        setShowLink(false);
-                        setError("");
-                        onBack();
-                      }}
-                    >
-                      <Text>Change access</Text>
-                    </Button>
-                  )}
-                </View>
-                <View
-                  accessible
-                  accessibilityRole="image"
-                  accessibilityLabel={`Invite QR code with Gaute logo · ${invite.view ? "View only" : "Join & edit"}`}
-                  className="self-center rounded-xl bg-white p-2"
-                >
-                  <QRCode
-                    value={invite.url}
-                    size={size}
-                    color="#000000"
-                    backgroundColor="#FFFFFF"
-                    quietZone={24}
-                    ecl="H"
-                    logo={require("../../assets/icon.png")}
-                    logoSize={size * 0.16}
-                    logoMargin={4}
-                    logoBackgroundColor="#FFFFFF"
-                  />
-                </View>
-                <Text className="text-center text-base font-medium">
-                  Scan with your phone’s camera
-                </Text>
-                <Text className="text-center text-sm text-muted-foreground">
-                  {invite.view
-                    ? "See the plan, check-ins and revealed ratings without making changes."
-                    : "Join the group, edit the plan and take part in ratings."}
-                </Text>
-                <Button disabled={sharing} onPress={() => void share()}>
-                  <Share2 size={18} color="#FFFFFF" />
-                  <Text>{sharing ? "Opening…" : "Share link"}</Text>
-                </Button>
-                <CopyLink key={invite.url} url={invite.url} />
                 <Button
-                  variant="outline"
-                  accessibilityState={{ expanded: showLink }}
-                  onPress={() => setShowLink(!showLink)}
+                  variant="ghost"
+                  size="icon"
+                  accessibilityLabel={t('Close')}
+                  onPress={onClose}
                 >
-                  <Link size={18} color="#6A0DAD" />
-                  <Text>{showLink ? "Hide link" : "Show link"}</Text>
+                  <X size={22} color={colors.primary} />
                 </Button>
-                {showLink && (
-                  <Text selectable className="text-sm leading-5">
-                    {invite.url}
-                  </Text>
-                )}
-                {!!error && (
-                  <Text
-                    accessibilityRole="alert"
-                    className="text-sm text-destructive"
+              </View>
+              {busy ? (
+                <View className="items-center gap-3 py-8">
+                  <ActivityIndicator color={colors.primary} />
+                  <Text accessibilityLiveRegion="polite">{t('Preparing invite…')}</Text>
+                </View>
+              ) : !invite ? (
+                <>
+                  <Button onPress={() => onChoose(readonly)}>
+                    <Text>{t('Try again')}</Text>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text className="text-lg font-semibold">
+                      {invite.view ? t('View only') : t('Join group')}
+                    </Text>
+                    {!readonly && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onPress={() => {
+                          setFallback(undefined);
+                          onChoose(!invite.view);
+                        }}
+                      >
+                        {invite.view ? (
+                          <Users size={16} color={colors.primary} />
+                        ) : (
+                          <Eye size={16} color={colors.primary} />
+                        )}
+                        <Text>{invite.view ? t('Join group') : t('View only')}</Text>
+                      </Button>
+                    )}
+                  </View>
+                  <View
+                    accessible
+                    accessibilityRole="image"
+                    accessibilityLabel={t('Invite QR code with Gaute logo · %{v0}', {
+                      v0: invite.view ? t('View only') : t('Join group'),
+                    })}
+                    className="self-center rounded-xl bg-white p-2"
                   >
-                    {error}
+                    <QRCode
+                      value={invite.url}
+                      size={size}
+                      color="#000000"
+                      backgroundColor="#FFFFFF"
+                      quietZone={24}
+                      ecl="H"
+                      logo={require('../../assets/icon.png')}
+                      logoSize={size * 0.16}
+                      logoMargin={4}
+                      logoBackgroundColor="#FFFFFF"
+                    />
+                  </View>
+                  <Text className="text-center text-base font-medium">
+                    {t('Scan with your phone’s camera')}
                   </Text>
-                )}
-              </>
-            )}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+                  <Button disabled={sharing} onPress={() => void share()}>
+                    {copied ? (
+                      <Check size={18} color={colors.primaryForeground} />
+                    ) : (
+                      <Share2 size={18} color={colors.primaryForeground} />
+                    )}
+                    <Text>{sharing ? t('Opening…') : copied ? t('Copied') : t('Share link')}</Text>
+                  </Button>
+                  {copied && (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      className="text-center text-sm text-muted-foreground"
+                    >
+                      {t('Link copied.')}
+                    </Text>
+                  )}
+                  {fallback?.url === invite.url && !fallback.copied && (
+                    <View className="gap-2">
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        className="text-sm text-muted-foreground"
+                      >
+                        {t('Select and copy the link below.')}
+                      </Text>
+                      <Text selectable className="text-sm leading-5">
+                        {invite.url}
+                      </Text>
+                    </View>
+                  )}
+                </>
+              )}
+              {!!preparationError && !busy && (
+                <Text accessibilityRole="alert" className="text-sm text-destructive">
+                  {t(preparationError)}
+                </Text>
+              )}
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }

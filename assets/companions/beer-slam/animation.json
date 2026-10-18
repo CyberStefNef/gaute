@@ -1,0 +1,95 @@
+{
+  "name": "Gaute beer-glass slam",
+  "canvas": {
+    "width": 320,
+    "height": 256
+  },
+  "durationMs": 1280,
+  "loop": false,
+  "frameOrder": [
+    {
+      "svg": "frames/00-ready.svg",
+      "png": "frames/00-ready.png",
+      "durationMs": 220
+    },
+    {
+      "svg": "frames/01-wind-up.svg",
+      "png": "frames/01-wind-up.png",
+      "durationMs": 140
+    },
+    {
+      "svg": "frames/02-lift.svg",
+      "png": "frames/02-lift.png",
+      "durationMs": 140
+    },
+    {
+      "svg": "frames/03-downstroke.svg",
+      "png": "frames/03-downstroke.png",
+      "durationMs": 60
+    },
+    {
+      "svg": "frames/04-impact.svg",
+      "png": "frames/04-impact.png",
+      "durationMs": 80
+    },
+    {
+      "svg": "frames/05-shatter.svg",
+      "png": "frames/05-shatter.png",
+      "durationMs": 140
+    },
+    {
+      "svg": "frames/06-recoil.svg",
+      "png": "frames/06-recoil.png",
+      "durationMs": 140
+    },
+    {
+      "svg": "frames/07-done.svg",
+      "png": "frames/07-done.png",
+      "durationMs": 360
+    }
+  ],
+  "impactFrame": 4,
+  "sprite": {
+    "file": "beer-slam-spritesheet.png",
+    "frameWidth": 320,
+    "frameHeight": 256,
+    "columns": 4,
+    "rows": 2
+  },
+  "direction": "right-facing only",
+  "notes": "Preserves the original logo's face, lower-face silhouette, and hat. Intended as a remove-bar animation concept; not connected to the app.",
+  "keyframeTimesMs": [
+    0,
+    220,
+    360,
+    500,
+    560,
+    640,
+    780,
+    920
+  ],
+  "holds": [
+    {
+      "fromMs": 0,
+      "toMs": 120,
+      "frame": 0
+    },
+    {
+      "fromMs": 360,
+      "toMs": 440,
+      "frame": 2
+    },
+    {
+      "fromMs": 920,
+      "toMs": 1280,
+      "frame": 7
+    }
+  ],
+  "preview": {
+    "file": "beer-slam-animated.webp",
+    "frames": 32,
+    "frameDurationMs": 40,
+    "width": 640,
+    "height": 512
+  }
+}

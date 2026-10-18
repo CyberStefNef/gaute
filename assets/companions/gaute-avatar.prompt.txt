@@ -1,0 +1,14 @@
+Gaute companion avatar — initial welcoming expression
+Generated with the built-in image_gen tool using assets/icon.png as the logo reference.
+Output: gaute-avatar.png (transparent PNG).
+
+Use case: stylized-concept
+Asset type: reusable transparent avatar illustration for a mobile beer discovery application.
+Primary request: Create the companion character "Gaute", directly based on the person in the supplied Gaute logo reference. The supplied logo is an identity and palette reference, not an edit target. Deliver one polished standalone avatar, not a presentation sheet.
+Subject and identity: An approachable adult Nordic pub guide, recognizable as the logo's boatman. Preserve the distinctive wide purple trapezoid-shaped hat with a single vertical cream stripe at its center, warm cream face, prominent gently angular projecting nose, and dark purple angular beard. Add clear friendly expressive eyes, simple eyebrows, and a small reassuring smile so the character can later support error messages and suggestions. The beard should be well-defined and neatly geometric, not fluffy. Purple clothing. Retain a small golden pint with a simple cream foam cap in one hand near shoulder height as in the reference, using a clear purple outline. Other arm relaxed, no extra props. Warm, capable, kind personality.
+Style/medium: Beautiful clean flat 2D mascot illustration with confident geometric shapes and gently softened corners, very restrained outlines, consistent shape language with the reference. Mature charming brand character, not a child, not a generic cartoon Viking. Carefully drawn hands. No photorealism, no 3D, no textures.
+Composition/framing: Square canvas, one centered waist-up portrait at a slight three-quarter angle facing the viewer; entire hat, head, shoulders, hand, and pint comfortably inside frame. Large readable face, strong simple silhouette that reads at mobile avatar sizes. About 10 percent transparent margin. Clean lower torso silhouette.
+Color palette: Existing brand purple #6A0DAD, golden yellow #FFD700, warm cream #FFF5D6. Use purple for eyes and facial features; cream for face and hands; gold for beer. Very minimal tonal accents only if needed.
+Scene/backdrop: Genuinely transparent background with clean alpha edges.
+Text: None. Do not write the character's name.
+Constraints: Only one character. No logo lockup, no lettering, no watermark, no boat or landscape, no circular background, no floating symbols, no drop shadow, no horned helmet. Match the brand reference closely while giving the person a friendly expressive face.

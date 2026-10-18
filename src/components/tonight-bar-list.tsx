@@ -1,0 +1,65 @@
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import Animated, { type AnimatedRef } from 'react-native-reanimated';
+import Sortable, {
+  type SortableGridDragEndParams,
+  type SortableGridRenderItemInfo,
+} from 'react-native-sortables';
+import { useStore } from '@/lib/store';
+import type { PlannedBar } from '@/lib/tonight';
+import { TonightBar } from './tonight-bar';
+
+const keyExtractor = (entry: PlannedBar) => entry.bar.venueId;
+
+export function TonightBarList({
+  entries,
+  scrollableRef,
+}: {
+  entries: PlannedBar[];
+  scrollableRef: AnimatedRef<Animated.ScrollView>;
+}) {
+  const { readonly, reorderBar } = useStore();
+  const [focused, setFocused] = useState(true);
+  // Recreate gesture detectors after a native screen is detached. RNGH 2 can
+  // otherwise lose its recognizers when returning from a venue detail screen.
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  const renderItem = useCallback(
+    ({ item, index }: SortableGridRenderItemInfo<PlannedBar>) => (
+      <TonightBar entry={item} first={index === 0} last={index === entries.length - 1} draggable />
+    ),
+    [entries.length],
+  );
+  const onDragEnd = ({ key, fromIndex, toIndex, data }: SortableGridDragEndParams<PlannedBar>) => {
+    if (fromIndex === toIndex) return;
+    const entry = data.find((item) => item.bar.venueId === key);
+    if (entry) reorderBar(key, data[toIndex + 1]?.bar.venueId, entry.done);
+  };
+  if (readonly || !focused || entries.length < 2) {
+    return entries.map((entry, index) => (
+      <TonightBar
+        key={entry.bar.venueId}
+        entry={entry}
+        first={index === 0}
+        last={index === entries.length - 1}
+      />
+    ));
+  }
+  return (
+    <Sortable.Grid
+      columns={1}
+      customHandle
+      data={entries}
+      keyExtractor={keyExtractor}
+      renderItem={renderItem}
+      onDragEnd={onDragEnd}
+      scrollableRef={scrollableRef}
+      dragActivationDelay={350}
+      activeItemScale={1.02}
+    />
+  );
+}

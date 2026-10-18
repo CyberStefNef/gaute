@@ -25,4 +25,49 @@
     --ring: 274.88 86.02% 36.47%;
     --radius: 0.75rem;
   }
+  .dark:root {
+    --background: 273.33 21.95% 8.04%;
+    --foreground: 276 38.46% 94.9%;
+    --card: 270 21.21% 12.94%;
+    --card-foreground: 276 38.46% 94.9%;
+    --popover: 270 21.21% 12.94%;
+    --popover-foreground: 276 38.46% 94.9%;
+    --primary: 273.46 80% 74.51%;
+    --primary-foreground: 276.36 50.77% 12.75%;
+    --secondary: 277.78 27.27% 19.41%;
+    --secondary-foreground: 273.13 80.72% 83.73%;
+    --muted: 271.76 20% 16.67%;
+    --muted-foreground: 276.92 17.81% 71.37%;
+    --accent: 50.59 100% 50%;
+    --accent-foreground: 273.98 68.6% 23.73%;
+    --destructive: 9.64 82.35% 73.33%;
+    --destructive-foreground: 7.2 47.17% 10.39%;
+    --border: 274.62 20.31% 25.1%;
+    --input: 282 18.07% 32.55%;
+    --ring: 273.46 80% 74.51%;
+  }
+}
+
+/* Keep map tiles and Leaflet controls in the same appearance as the app. */
+html.dark .leaflet-tile-pane {
+  filter: invert(90%) hue-rotate(180deg) brightness(85%) saturate(55%);
+}
+html.dark .leaflet-container {
+  background: #151019;
+}
+html.dark .leaflet-bar a,
+html.dark .leaflet-control-attribution {
+  background: #211a28;
+  color: #f3edf7;
+}
+html.dark .leaflet-bar a:hover {
+  background: #35243f;
+}
+html.dark .leaflet-control-attribution a {
+  color: #c48af2;
+}
+html.dark .leaflet-control-scale-line {
+  background: #211a28cc;
+  color: #f3edf7;
+  border-color: #b9a9c3;
 }

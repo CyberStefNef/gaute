@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6A0DAD">
+  <title>Gaute privacy policy</title>
+  <meta name="description" content="How Gaute handles location, shared evening plans, local storage and optional analytics, and how to request deletion.">
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #302039; background: #fff5d6; }
+    body { margin: 0; padding: 24px 20px 64px; }
+    main { max-width: 720px; margin: auto; }
+    h1, h2, a { color: #6a0dad; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; }
+    h2 { margin-top: 2rem; font-size: 1.25rem; }
+    p, li { line-height: 1.65; }
+    a { overflow-wrap: anywhere; text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid #6a0dad; outline-offset: 4px; }
+    .date { color: #66576e; }
+  </style>
+</head>
+<body>
+<main>
+  <a href="/">Gaute</a>
+  <h1>Privacy policy</h1>
+  <p class="date">Effective 17 October 2026</p>
+  <p>This policy covers the Gaute Android app and gaute.beer, a beer map and evening planner for adults. The operator of Gaute can be contacted at <a href="mailto:stef.mue02@gmail.com">stef.mue02@gmail.com</a> for support, privacy questions and deletion requests.</p>
+
+  <h2>Personal plans on your device</h2>
+  <p>You can browse venues and keep a personal evening plan without signing in. Your profile name, planned bars, personal beer counters, preferences, cached prices, retained legacy notes and consent choices are stored on your device. Your profile name is used to prefill the name when you create or join a shared group. Personal plans are sent to Gaute's server when you choose to use a shared group. Clearing Android app storage removes local data; uninstalling removes the app's local copy but does not delete shared server data. Browser data can be removed through your browser's site settings.</p>
+
+  <h2>Camera, clipboard and group credentials</h2>
+  <p>Camera access is optional and used only when you choose to scan a group invite QR code. Camera frames are processed on your device and are not uploaded or saved by Gaute. Scanning opens the invite confirmation; it does not join a group automatically. Copy link writes the chosen invite to your device clipboard. Gaute does not monitor your clipboard.</p>
+  <p>New native releases store group access credentials in the operating system's secure storage. Plans and pending edits stay in the app's local database. Device backup or reinstall may not preserve secure credentials; you can use your invite to rejoin.</p>
+
+  <h2>Location, maps and walking routes</h2>
+  <p>Location permission is optional and requested when you use Near me or your GPS position for a route. Gaute uses your position to show nearby venues, distances and your map position. When permission is already granted, Gaute can use a recent approximate location to choose the starting city. This happens while the app is open; it does not track location in the background. You can deny or revoke permission in Android settings and use the map and manually chosen route endpoints.</p>
+  <p>Without a saved map view or city, Gaute may request an approximate city from ipwho.is using your network IP address. The lookup sends no GPS coordinates, account identifier or search text. It only affects the initial map view, and an unavailable or unsupported result leaves the map showing the supported cities. Your last manually viewed map area is saved on your device.</p>
+  <p>Map tiles are requested from OpenStreetMap; tile requests reveal the map area being viewed and your network IP address. Place searches send the text you enter and a city bias to Photon at photon.komoot.io. Walking directions send route coordinates to the FOSSGIS service at routing.openstreetmap.de. A route starting at your GPS position therefore sends those coordinates to the routing provider. These providers receive network information needed to answer requests and process it under their own policies. Opening Google Maps or a venue's website sends you to that provider.</p>
+
+  <h2>Shared groups</h2>
+  <p>Creating or joining a shared group sends your chosen display name, group identifiers and the group's content to Gaute's server. Content can include planned bars, per-member beer and paid-round counters, retained legacy notes, ratings, saved walking routes and their coordinates, a meeting venue, and bar check-ins with timestamps. Check-ins are selected venues, not live GPS tracking. You may use a nickname.</p>
+  <p>Group members can see shared content. View-only invite holders can see the group's viewable plan and status; joining members can edit as permitted by the app. Individual ratings are revealed according to the group's voting rules. Treat invite links as access credentials and share them only with intended recipients. The server stores hashed access tokens and uses HTTPS for app requests.</p>
+  <p>Shared data is retained to keep groups available across sessions, until removed by the operator. Leaving a group or removing an item from its visible plan does not guarantee deletion from server records or backups. Contact the address above to request deletion of your shared data. Include enough non-sensitive context to identify the group; we may need to verify your relationship to it. Do not send passwords or private invite links in an initial email. Backup copies may remain until they are rotated out.</p>
+
+  <h2>Optional group notifications</h2>
+  <p>When you enable push alerts, Gaute stores a device push token linked to your group membership and selected language. Check-in alerts and Come here invitations include the sender’s display name, the chosen bar and group/event identifiers. To deliver them while the app is closed, Gaute sends the push token and notification content through Expo’s push service and Google Firebase Cloud Messaging. Those providers also process installation and network information needed to register the app and deliver messages. Push notifications do not enable Firebase Analytics.</p>
+  <p>You can turn off push alerts in the group’s Notifications screen or revoke notification permission in Android settings. Leaving a group disables push for that group on this device. Group activity remains available in the in-app inbox; the server retains the latest 50 events for each group. Unsent pushes expire after an hour, and delivery receipts are checked for up to a day. Notifications may be visible on your lock screen according to your phone settings.</p>
+
+  <h2>Analytics and local statistics</h2>
+  <p>The Google Play build configuration disables cloud analytics. If cloud analytics is enabled in another Gaute release, it remains off unless you explicitly opt in in Settings. Optional PostHog events describe generic screen and feature use and are sent to PostHog's EU service in Frankfurt. They exclude names, emails, GPS coordinates, search text, notes, ratings and invite links. The Android integration uses random identifiers held in memory, reset on restart or withdrawal; requests still expose a network IP address to the receiving service.</p>
+  <p>On the website, optional PostHog analytics uses cookieless measurement: the service transiently processes the network IP and user agent to calculate a daily measurement hash. No analytics identity is saved in cookies or browser storage. The Settings notice describes the active release. You can decline or withdraw consent and use every app feature. Withdrawal stops future events; it does not erase events already received. PostHog's project policy governs event retention, and resetting identifiers can prevent us from linking earlier events to you.</p>
+  <p>Separate optional on-device usage counters stay on your device, cover up to 30 days, and can be inspected, exported or deleted in Settings. Exporting or sharing a report is your choice.</p>
+
+  <h2>Service operation and your choices</h2>
+  <p>Gaute and its hosting provider receive IP addresses and request information needed to operate the service. Hosting, map, search and route providers may retain operational logs under their own policies. Gaute does not sell your personal data or display advertising. Shared plans are processed to provide the sharing feature you request; optional cloud analytics relies on your consent.</p>
+  <p>You may request access, correction or deletion of your data, raise an objection, or ask a privacy question at <a href="mailto:stef.mue02@gmail.com">stef.mue02@gmail.com</a>. Applicable rights depend on your location and the processing involved. You may also complain to your local data protection authority. The app is intended for adults of legal drinking age and is not directed to children.</p>
+  <p>This policy will be updated here when data handling changes. The effective date identifies the current version.</p>
+</main>
+</body>
+</html>

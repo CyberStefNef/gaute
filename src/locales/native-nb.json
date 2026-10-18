@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Vis avstanden til barer i nærheten når du trykker på Nær meg.",
+    "NSCameraUsageDescription": "Skann QR-koden i en gruppeinvitasjon for å bli med vennene dine."
+  }
+}

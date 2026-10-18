@@ -1,40 +1,63 @@
-import "../../global.css";
-import React from "react";
-import { PortalHost } from "@rn-primitives/portal";
-import { NAV_THEME } from "@/lib/theme";
-import * as SystemUI from "expo-system-ui";
-import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import { StoreProvider } from "@/lib/store";
-import { AnalyticsProvider } from "@/lib/analytics";
-import { LocalUsageProvider } from "@/lib/local-usage";
-void SystemUI.setBackgroundColorAsync(NAV_THEME.colors.background);
+import '../../global.css';
+import { NotificationPrompt } from '@/components/notification-prompt';
+import { NotificationObserver } from '@/components/notification-observer';
+import React from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { PortalHost } from '@rn-primitives/portal';
+import { AppearanceProvider, useAppTheme } from '@/lib/appearance';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ProfileProvider } from '@/lib/profile';
+import { StoreProvider } from '@/lib/store';
+import { AnalyticsProvider } from '@/lib/analytics';
+import { LocalUsageProvider } from '@/lib/local-usage';
+import { CurrencyProvider } from '@/lib/currency-context';
+import { LanguageProvider } from '@/lib/language';
+import { UpdateBanner } from '@/components/update-banner';
+import { OfflineSetup } from '@/components/offline-setup';
+
+export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
 
 export default function Layout() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <LanguageProvider>
+        <AppearanceProvider>
+          <CurrencyProvider>
+            <ProfileProvider>
+              <AppLayout />
+            </ProfileProvider>
+          </CurrencyProvider>
+        </AppearanceProvider>
+      </LanguageProvider>
+    </GestureHandlerRootView>
+  );
+}
+function AppLayout() {
+  const { isDark, colors } = useAppTheme();
   return (
     <SafeAreaProvider>
       <AnalyticsProvider>
         <LocalUsageProvider>
           <StoreProvider>
-            <StatusBar style="dark" />
+            <StatusBar style={isDark ? 'light' : 'dark'} />
             <Stack
               screenOptions={{
                 headerShown: false,
-                contentStyle: { backgroundColor: NAV_THEME.colors.background },
+                contentStyle: { backgroundColor: colors.background },
               }}
             >
               <Stack.Screen name="index" />
-              <Stack.Screen
-                name="venue/[id]"
-                options={{ presentation: "modal" }}
-              />
-              <Stack.Screen
-                name="directory"
-                options={{ presentation: "modal" }}
-              />
-              <Stack.Screen name="about" options={{ presentation: "modal" }} />
+              <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="venue/[id]" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="account" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="about" options={{ presentation: 'modal' }} />
             </Stack>
+            <NotificationObserver />
+            <NotificationPrompt />
+            <UpdateBanner />
+            <OfflineSetup />
             <PortalHost />
           </StoreProvider>
         </LocalUsageProvider>

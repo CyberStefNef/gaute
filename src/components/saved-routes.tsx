@@ -1,137 +1,144 @@
-import { Card } from "@/components/ui/card";
-import React, { useState } from "react";
-import { View } from "react-native";
-import { router } from "expo-router";
-import { Footprints, Trash2, ChevronDown } from "lucide-react-native";
-import { useStore } from "@/lib/store";
-import { isRoutePlan, savedRouteInvite } from "@/lib/route-sharing";
-import { Button } from "./ui/button";
-import { Text } from "./ui/text";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "./ui/collapsible";
-import RouteShareButton from "./route-share-button";
+import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
+import { Card } from '@/components/ui/card';
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { router } from 'expo-router';
+import Footprints from 'lucide-react-native/icons/footprints';
+import Trash2 from 'lucide-react-native/icons/trash';
+import { useStore } from '@/lib/store';
+import { isRoutePlan, savedRouteInvite } from '@/lib/route-sharing';
+import { Button } from './ui/button';
+import { Text } from './ui/text';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import RouteShareButton from './route-share-button';
 
 export default function SavedRoutes() {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
   const { sharedRoutes, shareUrl, removeRoute, readonly } = useStore();
   const [expanded, setExpanded] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState("");
-  const [busy, setBusy] = useState(""),
-    [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState('');
+  const [busy, setBusy] = useState(''),
+    [error, setError] = useState('');
   if (!sharedRoutes.length) return null;
   async function remove(id: string) {
     if (readonly) return;
     setBusy(id);
-    setError("");
+    setError('');
     try {
       await removeRoute(id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete the route.");
+      setError(e instanceof Error ? e.message : 'Could not delete the route.');
     } finally {
-      setBusy("");
+      setBusy('');
     }
   }
   return (
-    <Collapsible
-      open={expanded}
-      onOpenChange={setExpanded}
-      className="mt-3 gap-2"
+    <Accordion
+      type="single"
+      collapsible
+      value={expanded ? 'routes' : ''}
+      onValueChange={(value) => setExpanded(value === 'routes')}
+      className="mt-3"
     >
-      <CollapsibleTrigger asChild>
-        <Button variant="ghost" className="justify-start">
-          <Footprints size={16} color="#6A0DAD" />
-          <Text className="flex-1 text-left">Saved routes</Text>
-          <ChevronDown size={16} color="#75647D" />
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <View className="gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onPress={() => router.push("/route")}
-          >
-            <Text>New route</Text>
-          </Button>
-          {sharedRoutes.map((route) => {
-            const valid = isRoutePlan(route.plan);
-            let invite = "";
-            try {
-              if (shareUrl) invite = savedRouteInvite(shareUrl, route.id);
-            } catch {}
-            return (
-              <Card
-                key={route.id}
-                className="gap-0 rounded-2xl border border-border bg-card p-4"
-              >
-                <Text className="font-bold">{route.name}</Text>
-                {valid ? (
-                  <Text className="mt-1 text-xs text-muted-foreground">
-                    {route.plan.start.name} → {route.plan.end.name} ·{" "}
-                    {route.plan.stops.length} stops ·{" "}
-                    {Math.ceil(route.plan.walk.duration / 60)} min walk
-                  </Text>
-                ) : (
-                  <Text className="mt-1 text-xs text-muted-foreground">
-                    This saved route cannot be opened.
-                  </Text>
-                )}
-                <View className="mt-3 flex-row flex-wrap items-start gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    accessibilityLabel={"Open saved route " + route.name}
-                    disabled={!valid}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/route",
-                        params: { saved: route.id },
-                      })
-                    }
-                  >
-                    <Text>Open</Text>
-                  </Button>
-                  <RouteShareButton
-                    invite={invite}
-                    name={route.name}
-                    label="Share"
-                    disabled={!valid}
-                  />
-                  {!readonly && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      accessibilityLabel={"Delete saved route " + route.name}
-                      disabled={busy === route.id}
-                      onPress={() => setConfirmDelete(route.id)}
-                    >
-                      <Trash2 size={14} color="#A34431" />
-                      <Text>{busy === route.id ? "Deleting…" : "Delete"}</Text>
-                    </Button>
+      <AccordionItem value="routes" className="border-0">
+        <AccordionTrigger
+          className="min-h-11 items-center gap-2 py-2"
+          accessibilityLabel={t('Saved routes')}
+        >
+          <Footprints size={16} color={colors.primary} />
+          <Text className="flex-1 text-left">{t('Saved routes')}</Text>
+        </AccordionTrigger>
+        <AccordionContent className="pb-0">
+          <View className="gap-2">
+            <Button variant="outline" size="sm" onPress={() => router.push('/route')}>
+              <Text>{t('New route')}</Text>
+            </Button>
+            {sharedRoutes.map((route) => {
+              const valid = isRoutePlan(route.plan);
+              let invite = '';
+              try {
+                if (shareUrl) invite = savedRouteInvite(shareUrl, route.id);
+              } catch {}
+              return (
+                <Card key={route.id} className="gap-0 rounded-2xl border border-border bg-card p-4">
+                  <Text className="font-bold">{route.name}</Text>
+                  {valid ? (
+                    <Text className="mt-1 text-xs text-muted-foreground">
+                      {route.plan.start.name} → {route.plan.end.name} · {route.plan.stops.length}{' '}
+                      {t('stops ·')} {Math.ceil(route.plan.walk.duration / 60)} {t('min walk')}
+                    </Text>
+                  ) : (
+                    <Text className="mt-1 text-xs text-muted-foreground">
+                      {t('This saved route cannot be opened.')}
+                    </Text>
                   )}
-                </View>
-                {confirmDelete === route.id && <View className="mt-3 gap-2">
-                  <Text className="text-sm">Delete this route for everyone in the group?</Text>
-                  <View className="flex-row gap-2">
-                    <Button size="sm" variant="destructive" disabled={!!busy} onPress={() => void remove(route.id)}><Text>Delete route</Text></Button>
-                    <Button size="sm" variant="outline" onPress={() => setConfirmDelete("")}><Text>Keep route</Text></Button>
+                  <View className="mt-3 flex-row flex-wrap items-start gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      accessibilityLabel={t('Open saved route ') + route.name}
+                      disabled={!valid}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/route',
+                          params: { saved: route.id },
+                        })
+                      }
+                    >
+                      <Text>{t('Open')}</Text>
+                    </Button>
+                    <RouteShareButton
+                      invite={invite}
+                      name={route.name}
+                      label={t('Share')}
+                      disabled={!valid}
+                    />
+                    {!readonly && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        accessibilityLabel={t('Delete saved route ') + route.name}
+                        disabled={busy === route.id}
+                        onPress={() => setConfirmDelete(route.id)}
+                      >
+                        <Trash2 size={14} color={colors.destructive} />
+                        <Text>{busy === route.id ? t('Deleting…') : t('Delete')}</Text>
+                      </Button>
+                    )}
                   </View>
-                </View>}
-              </Card>
-            );
-          })}
-          {!!error && (
-            <Text
-              accessibilityRole="alert"
-              className="text-sm text-destructive"
-            >
-              {error}
-            </Text>
-          )}
-        </View>
-      </CollapsibleContent>
-    </Collapsible>
+                  {confirmDelete === route.id && (
+                    <View className="mt-3 gap-2">
+                      <Text className="text-sm">
+                        {t('Delete this route for everyone in the group?')}
+                      </Text>
+                      <View className="flex-row gap-2">
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          disabled={!!busy}
+                          onPress={() => void remove(route.id)}
+                        >
+                          <Text>{t('Delete')}</Text>
+                        </Button>
+                        <Button size="sm" variant="outline" onPress={() => setConfirmDelete('')}>
+                          <Text>{t('Cancel')}</Text>
+                        </Button>
+                      </View>
+                    </View>
+                  )}
+                </Card>
+              );
+            })}
+            {!!error && (
+              <Text accessibilityRole="alert" className="text-sm text-destructive">
+                {t(error)}
+              </Text>
+            )}
+          </View>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }

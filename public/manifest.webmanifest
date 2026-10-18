@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Gaute — Oslo Beer Map",
+  "name": "Gaute — Beer Map",
   "short_name": "Gaute",
-  "description": "Find beer prices across Oslo and plan an evening with friends.",
+  "description": "Find published beer prices on one map and plan an evening with friends.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -39,7 +39,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Explore Oslo",
+      "name": "Explore the map",
       "short_name": "Explore",
       "url": "/",
       "description": "Find nearby bars and beer prices."

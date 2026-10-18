@@ -1,0 +1,87 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.keystore
+/credentials.json
+/credentials/
+*service-account*.json
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# Local runtime, build products and private keys
+artifacts/
+data/*.sqlite*
+updates/
+dist-update/
+output/
+/var/
+!certificates/update-certificate.pem
+!data/catalogue.sqlite
+
+# Intermediate captures stay local; audit records and visual evidence are versioned.
+evidence/**/*.txt
+evidence/**/*.html
+evidence/**/*.cjs
+evidence/**/*.py
+evidence/*/*.json
+evidence/**/*.pdf
+!evidence/archive/**
+
+# EAS builds need the app and config plugins, not research archives or servers.
+/.git
+/.env*
+!/.env.example
+/evidence/
+/data/
+/server/
+/tests/
+/docs/
+/store/
+/src/data/*
+!/src/data/oslo.json
+!/src/data/gothenburg.json
+!/src/data/copenhagen.json
+!/src/data/retired-venue-ids.json
+/scripts/*
+!/scripts/with-release-signing.cjs
+!/scripts/with-gaute-cutover.cjs
+
+
+# Firebase CLI debug output may contain authentication details.
+firebase-debug.log*
