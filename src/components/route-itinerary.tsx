@@ -1,0 +1,148 @@
+import { useCurrency } from '@/lib/currency-context';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Text } from '@/components/ui/text';
+import { conditionLabel } from '@/lib/copy';
+import { perHalf } from '@/lib/domain';
+import { useTranslation } from '@/lib/language';
+import type { RoutePlace, RoutePlan } from '@/lib/routes';
+import { Pressable, View } from 'react-native';
+
+export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency: string }) {
+  const { t, number } = useTranslation();
+  const { format } = useCurrency();
+  const total = plan.stops.reduce((sum, stop) => sum + stop.offer.price, 0);
+  return (
+    <View className="gap-2">
+      <Text accessibilityRole="header" className="text-base font-semibold">
+        {t('Your route')}
+      </Text>
+      <Card className="flex-row justify-between gap-2 p-3">
+        <View className="flex-1 gap-1">
+          <Text className="text-base font-semibold">
+            {Math.ceil(plan.walk.duration / 60)} {t('min')}
+          </Text>
+          <Text className="text-xs text-muted-foreground">
+            {number(plan.walk.distance / 1000)} km {t('walking')}
+          </Text>
+        </View>
+        <View className="flex-1 gap-1">
+          <Text className="text-base font-semibold">{plan.stops.length}</Text>
+          <Text className="text-xs text-muted-foreground">{t('Beer stops')}</Text>
+        </View>
+        <View className="flex-1 gap-1">
+          <Text className="text-base font-semibold">{format(total, currency)}</Text>
+          <Text className="text-xs text-muted-foreground">{t('Beer total')}</Text>
+        </View>
+      </Card>
+      <Text className="text-xs text-muted-foreground">
+        +{Math.ceil(Math.max(0, plan.walk.duration - plan.direct.duration) / 60)}{' '}
+        {t('min extra walking')} · {t('Walking time excludes stops')}
+      </Text>
+      {plan.stops.length < plan.requestedStops && (
+        <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
+          {(plan.minSpacingMeters || 0) > 0
+            ? plan.stops.length
+              ? t('spacedStopCount', { count: plan.stops.length })
+              : t('No stops fit. Try Cheapest or more walking time.')
+            : plan.stops.length
+              ? t('Fewer stops fit. Allow more walking time.')
+              : t('No stops fit. Allow more walking time.')}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+export function RouteItinerary({
+  plan,
+  currency,
+  onStop,
+  onDismiss,
+  dismissDisabled,
+}: {
+  plan: RoutePlan;
+  currency: string;
+  onStop: (venueId: string, offerId: string) => void;
+  onDismiss: (venueId: string) => void;
+  dismissDisabled?: boolean;
+}) {
+  const { t, number } = useTranslation();
+  const { format } = useCurrency();
+  return (
+    <Card className="gap-0 px-3 py-1">
+      <Endpoint label="A" place={plan.start} />
+      {plan.stops.map((stop, i) => (
+        <View key={stop.venue.id}>
+          <Separator />
+          <View className="flex-row items-center gap-1">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('Route stop ') + (i + 1) + ': ' + stop.venue.name}
+              className="min-h-14 min-w-0 flex-1 flex-row items-start gap-2 py-3"
+              onPress={() => onStop(stop.venue.id, stop.offer.id)}
+            >
+              <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
+                <Text className="text-xs font-semibold text-primary-foreground">{i + 1}</Text>
+              </View>
+              <View className="min-w-0 flex-1 gap-1">
+                <Text className="text-sm font-semibold">{stop.venue.name}</Text>
+                <Text className="text-xs text-muted-foreground">
+                  {stop.offer.beer} · {number(stop.offer.ml / 1000)} L
+                </Text>
+                {stop.offer.ml !== 500 && (
+                  <Text className="text-xs text-muted-foreground">
+                    {t('Pay')} {format(stop.offer.price, stop.offer.currency || currency)}{' '}
+                    {t('for')} {number(stop.offer.ml / 1000)} L
+                  </Text>
+                )}
+                {!!conditionLabel(stop.offer.condition) && (
+                  <Text className="text-xs text-muted-foreground">
+                    {t(conditionLabel(stop.offer.condition))}
+                  </Text>
+                )}
+                <Text numberOfLines={1} className="text-xs text-muted-foreground">
+                  {stop.venue.address}
+                </Text>
+              </View>
+              <View className="items-end gap-1">
+                <Text className="text-sm font-semibold">
+                  {format(perHalf(stop.offer), stop.offer.currency || currency)}
+                </Text>
+                <Text className="text-xs text-muted-foreground">/ {number(0.5)} L</Text>
+              </View>
+            </Pressable>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={dismissDisabled}
+              accessibilityLabel={t('Dismiss %{name} and replan route', { name: stop.venue.name })}
+              onPress={() => onDismiss(stop.venue.id)}
+            >
+              <Text>{t('Dismiss')}</Text>
+            </Button>
+          </View>
+        </View>
+      ))}
+      <Separator />
+      <Endpoint label="B" place={plan.end} />
+    </Card>
+  );
+}
+
+function Endpoint({ label, place }: { label: string; place: RoutePlace }) {
+  const { t } = useTranslation();
+  return (
+    <View className="min-h-11 flex-row items-center gap-2 py-2">
+      <View className="h-6 w-6 items-center justify-center rounded-full bg-secondary">
+        <Text className="text-xs font-semibold text-secondary-foreground">{label}</Text>
+      </View>
+      <Text className="min-w-0 flex-1 text-sm">
+        {['gps', 'my-position'].includes(place.id) || place.id.startsWith('pin-')
+          ? t(place.name)
+          : place.name}
+      </Text>
+    </View>
+  );
+}

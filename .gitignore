@@ -1,5 +1,3 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
 # dependencies
 node_modules/
 
@@ -13,6 +11,10 @@ expo-env.d.ts
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
+/credentials.json
+/credentials/
+*service-account*.json
 *.p8
 *.p12
 *.key
@@ -31,7 +33,9 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -58,3 +62,13 @@ evidence/**/*.py
 evidence/*/*.json
 evidence/**/*.pdf
 !evidence/archive/**
+
+# Firebase CLI debug output may contain authentication details.
+firebase-debug.log*
+
+# Checkout-local tools and signing configuration
+/.claude/
+/.openai/
+/.sites-runtime/
+/work/
+**/google-services.json

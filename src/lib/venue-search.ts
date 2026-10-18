@@ -1,39 +1,103 @@
-import { authoritativeOffers, distanceKm, eligible, perHalf, type Offer, type Venue } from './domain';
+import { offerBeerId } from './beers';
+import {
+  authoritativeOffers,
+  distanceKm,
+  eligible,
+  perHalf,
+  type Offer,
+  type Venue,
+} from './domain';
+import { cityForVenue, type CityId } from './cities';
 
 export function searchText(value: string) {
-  return value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
+  return value
+    .toLocaleLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ø/g, 'o')
+    .replace(/æ/g, 'ae')
+    .replace(/ae/g, 'a')
+    .replace(/oe/g, 'o')
+    .replace(/[:’']/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 }
 
 export function matchesSearch(value: string, query: string) {
   const text = searchText(value);
-  return searchText(query).split(' ').every(word => text.includes(word));
+  const compact = text.replace(/ /g, '');
+  return searchText(query)
+    .split(' ')
+    .every((word) => text.includes(word) || (word.length >= 4 && compact.includes(word)));
+}
+export function venueSearchText(venue: Venue): string {
+  const city = cityForVenue(venue);
+  return `${venue.name} ${(venue.aliases || []).join(' ')} ${venue.address} ${city.name} ${city.localName} ${city.country} ${city.id === 'copenhagen' ? 'Kopenhagen' : ''}`;
 }
 
 export type VenueResult = { venue: Venue; offer?: Offer; distance?: number };
-export function searchVenues(venues: Venue[], options: {
-  query: string; date: Date; regular?: boolean; exact?: boolean; max?: number;
-  position?: { latitude: number; longitude: number }; sort?: 'price' | 'nearby';
-}): VenueResult[] {
-  const { query, date, regular, exact, max = Infinity, position, sort } = options;
-  return venues.flatMap(venue => {
-    const named = matchesSearch(`${venue.name} ${venue.address}`, query);
-    const offer = authoritativeOffers(venue)
-      .filter(o => eligible(o, date, regular) && (!exact || o.ml === 500) && perHalf(o) <= max)
-      .filter(o => named || matchesSearch(`${venue.name} ${venue.address} ${o.beer}`, query))
-      .sort((a, b) => perHalf(a) - perHalf(b) || a.price - b.price)[0];
-    // A named place still exists when it has no price matching the filters.
-    if (!offer && !(searchText(query) && named)) return [];
-    const distance = position && venue.latitude != null && venue.longitude != null
-      ? distanceKm(position, { latitude: venue.latitude, longitude: venue.longitude }) : undefined;
-    return [{ venue, offer, distance }];
-  }).sort((a, b) => {
-    if (sort === 'nearby') {
-      const distance = (a.distance ?? Infinity) - (b.distance ?? Infinity);
-      if (distance) return distance;
-    }
-    if (!!a.offer !== !!b.offer) return a.offer ? -1 : 1;
-    return (a.offer && b.offer ? perHalf(a.offer) - perHalf(b.offer) : 0)
-      || a.venue.name.localeCompare(b.venue.name);
-  });
+export function searchVenues(
+  venues: Venue[],
+  options: {
+    query: string;
+    date: Date | null;
+    regular?: boolean;
+    exact?: boolean;
+    beerId?: string | null;
+    max?: number;
+    position?: { latitude: number; longitude: number };
+    sort?: 'price' | 'nearby';
+    preferredCity?: CityId;
+    priceAmount?: (amount: number, currency: string) => number;
+  },
+): VenueResult[] {
+  const { query, date, regular, exact, beerId, max = Infinity, position, sort } = options;
+  return venues
+    .flatMap((venue) => {
+      const text = venueSearchText(venue);
+      const named = matchesSearch(text, query);
+      const offer = authoritativeOffers(venue)
+        .filter(
+          (o) =>
+            date &&
+            (!beerId || offerBeerId(o) === beerId) &&
+            eligible(o, date, regular) &&
+            (!exact || o.ml === 500) &&
+            (options.priceAmount
+              ? options.priceAmount(perHalf(o), o.currency || cityForVenue(venue).currency)
+              : perHalf(o)) <= max,
+        )
+        .filter((o) => named || matchesSearch(`${text} ${o.beer} ${o.menuBeer || ''}`, query))
+        .sort((a, b) => perHalf(a) - perHalf(b) || a.price - b.price)[0];
+      // Every matching place remains discoverable, including an empty search or
+      // nearby browse. A missing/filtered price never removes the venue itself.
+      // A specific beer selection must not show a different beer or an unknown
+      // tap as a match. Unfiltered browsing still retains discoverable places.
+      if (beerId ? !offer : !offer && !named) return [];
+      const distance =
+        position && venue.latitude != null && venue.longitude != null
+          ? distanceKm(position, { latitude: venue.latitude, longitude: venue.longitude })
+          : undefined;
+      return [{ venue, offer, distance }];
+    })
+    .sort((a, b) => {
+      if (sort === 'nearby') {
+        const distance = (a.distance ?? Infinity) - (b.distance ?? Infinity);
+        if (distance) return distance;
+      }
+      // Keep local price comparisons together; kroner from different countries
+      // are different currencies, with no exchange-rate conversion implied.
+      const aCity = cityForVenue(a.venue),
+        bCity = cityForVenue(b.venue);
+      if (aCity.id !== bCity.id) {
+        if (aCity.id === options.preferredCity) return -1;
+        if (bCity.id === options.preferredCity) return 1;
+        return aCity.name.localeCompare(bCity.name);
+      }
+      if (!!a.offer !== !!b.offer) return a.offer ? -1 : 1;
+      return (
+        (a.offer && b.offer ? perHalf(a.offer) - perHalf(b.offer) : 0) ||
+        a.venue.name.localeCompare(b.venue.name)
+      );
+    });
 }

@@ -1,38 +1,95 @@
-import { perHalf, type Venue, type Offer } from "./domain";
+import { perHalf, type Venue, type Offer } from './domain';
+import { cityForVenue } from './cities';
+import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP } from './map-markers';
 export type MapPoint = { venue: Venue; offer: Offer };
+export type MapVenuePoint = { venue: Venue; offer?: Offer };
 export type Bounds = [number, number, number, number];
+export type MapGroup<Point extends MapVenuePoint = MapPoint> = {
+  point: Point;
+  count: number;
+  members: Point[];
+};
+export const UNPRICED_MAP_MIN_ZOOM = 17;
+export const MAP_PLACE_MARKER_WIDTH = 32;
+export const MAP_PLACE_MARKER_HEIGHT = 20;
+export const MAP_PLACE_HIT_SIZE = 44;
 
-// Keep price labels apart in screen space, including across grid boundaries.
-// The selected venue anchors its group; other groups retain the cheapest offer.
-export function groupMapPoints(
+/** A place marker identifies a catalogued place; it makes no price or opening claim. */
+export function unpricedMapVenue(venue: Venue): boolean {
+  if (
+    venue.offers.length ||
+    venue.availability?.status === 'temporarily-closed' ||
+    venue.availability?.status === 'permanently-closed' ||
+    venue.latitude == null ||
+    venue.longitude == null ||
+    !Number.isFinite(venue.latitude) ||
+    Math.abs(venue.latitude) > 90 ||
+    !Number.isFinite(venue.longitude) ||
+    Math.abs(venue.longitude) > 180
+  )
+    return false;
+  return true;
+}
+
+/** Keep the world view light. Nearby unpriced places remain individual selectable markers. */
+export function visibleMapPoints(
   points: MapPoint[],
+  venues: Venue[],
+  zoom: number,
+  bounds?: Bounds,
+  targetId?: string,
+): MapVenuePoint[] {
+  if (zoom < UNPRICED_MAP_MIN_ZOOM || !bounds) return points;
+  const ids = new Set(points.map((point) => point.venue.id));
+  const nearby: MapVenuePoint[] = [];
+  for (const venue of venues) {
+    if (
+      ids.has(venue.id) ||
+      venue.id === targetId ||
+      venue.longitude == null ||
+      venue.latitude == null ||
+      venue.longitude < bounds[0] ||
+      venue.longitude > bounds[2] ||
+      venue.latitude < bounds[1] ||
+      venue.latitude > bounds[3] ||
+      !unpricedMapVenue(venue)
+    )
+      continue;
+    ids.add(venue.id);
+    nearby.push({ venue });
+  }
+  return [...points, ...nearby];
+}
+// Keep price labels apart in screen space, including across grid boundaries.
+// Only priced places cluster, anchored by their cheapest offer. Unpriced places stay individual.
+// Keep currencies separate: their numeric prices cannot be compared.
+export function groupMapPoints<Point extends MapVenuePoint>(
+  points: Point[],
   zoom: number,
   selected?: string,
   bounds?: Bounds,
-) {
-  type Group = { point: MapPoint; count: number; x: number; y: number };
+  size = { width: 54, height: MAP_MARKER_HEIGHT + MAP_MARKER_GAP },
+): MapGroup<Point>[] {
+  type Group = MapGroup<Point> & { x: number; y: number };
+  const currency = (point: Point) => point.offer?.currency || cityForVenue(point.venue).currency;
+  const comparison = (point: Point) => (point.offer ? perHalf(point.offer) : Infinity);
   const cells = new Map<string, Group[]>();
   const groups: Group[] = [];
+  const unpricedGroups: MapGroup<Point>[] = [];
   const scale = 512 * 2 ** zoom;
-  const width = 66,
-    height = 50;
+  const { width, height } = size;
   const marginX = bounds ? (bounds[2] - bounds[0]) * 0.2 : 0;
   const marginY = bounds ? (bounds[3] - bounds[1]) * 0.2 : 0;
   const sorted = [...points].sort(
     (a, b) =>
-      Number(b.venue.id === selected) - Number(a.venue.id === selected) ||
-      perHalf(a.offer) - perHalf(b.offer),
+      currency(a).localeCompare(currency(b)) ||
+      comparison(a) - comparison(b) ||
+      (!a.offer && !b.offer ? a.venue.name.localeCompare(b.venue.name) : 0),
   );
   for (const point of sorted) {
     const lat = point.venue.latitude,
       lon = point.venue.longitude;
-    if (
-      lat === null ||
-      lon === null ||
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lon)
-    )
-      continue;
+    if (lat === null || lon === null || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     if (
       bounds &&
       (lon < bounds[0] - marginX ||
@@ -41,6 +98,12 @@ export function groupMapPoints(
         lat > bounds[3] + marginY)
     )
       continue;
+    if (!point.offer) {
+      // Even identical coordinates represent distinct selectable catalogue
+      // places. They do not inflate or participate in price bubble counts.
+      unpricedGroups.push({ point, count: 1, members: [point] });
+      continue;
+    }
     const sine = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
     const x = ((lon + 180) / 360) * scale;
     const y = (0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI)) * scale;
@@ -50,26 +113,22 @@ export function groupMapPoints(
     for (let dx = -1; dx <= 1 && !nearby; dx++) {
       for (let dy = -1; dy <= 1 && !nearby; dy++) {
         nearby = cells
-          .get(`${column + dx}:${row + dy}`)
-          ?.find(
-            (group) =>
-              Math.abs(group.x - x) < width && Math.abs(group.y - y) < height,
-          );
+          .get(`${currency(point)}:${column + dx}:${row + dy}`)
+          ?.find((group) => Math.abs(group.x - x) < width && Math.abs(group.y - y) < height);
       }
     }
-    if (nearby) nearby.count++;
-    else {
-      const group = { point, count: 1, x, y };
+    if (nearby) {
+      nearby.count++;
+      nearby.members.push(point);
+    } else {
+      const group = { point, count: 1, members: [point], x, y };
       groups.push(group);
-      const key = `${column}:${row}`;
+      const key = `${currency(point)}:${column}:${row}`;
       cells.set(key, [...(cells.get(key) ?? []), group]);
     }
   }
-  return groups
-    .sort(
-      (a, b) =>
-        Number(a.point.venue.id === selected) -
-        Number(b.point.venue.id === selected),
-    )
-    .map(({ point, count }) => ({ point, count }));
+  return [
+    ...groups.map(({ point, count, members }) => ({ point, count, members })),
+    ...unpricedGroups,
+  ].sort((a, b) => Number(a.point.venue.id === selected) - Number(b.point.venue.id === selected));
 }

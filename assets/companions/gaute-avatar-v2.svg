@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="36 36 192 192" role="img" aria-labelledby="gaute-title gaute-description">
+  <title id="gaute-title">Gaute companion</title>
+  <desc id="gaute-description">The original geometric purple Gaute figure, extended into a standing companion with a square eye, angular smile, and raised golden pint.</desc>
+  <g fill="#6A0DAD">
+    <!-- Extend the original torso into simple legs and square boots. -->
+    <path d="M82 156h67v31H82z"/>
+    <path d="M88 183h23v33H80v-9h8z"/>
+    <path d="M121 183h22v24h9v9h-31z"/>
+    <!-- A bent arm repeats the angles of the original raised arm. -->
+    <path d="M84 130l-19 16v21l19 12 8-12-14-9v-7l16-13z"/>
+    <path d="M78 158l11 7-6 9-11-7z" fill="#FFF5D6"/>
+    <!-- Original logo geometry: torso, raised arm, pint, face, beard, hat. -->
+    <path d="M82 164v-34l31-18 36 18v34z"/>
+    <path d="M135 131l23 5 20-34 13 8-26 47-30-9z"/>
+    <path d="M168 65h31l-4 42h-23z" fill="#FFD700" stroke="#6A0DAD" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M168 65h31v9h-31z" fill="#FFF5D6"/>
+    <path d="M88 89h49v16l13 12-13 5-26 26-23-26z" fill="#FFF5D6"/>
+    <path d="M88 111l23 13 26-3-26 35-23-34z"/>
+    <path d="M80 92l10-35h42l13 35z"/>
+    <path d="M111 62v26" stroke="#FFF5D6" stroke-width="6"/>
+    <!-- Two tiny geometric details make the logo character expressive. -->
+    <path d="M125 99h5v5h-5z"/>
+    <path d="M119 128h10l-4 4h-10z" fill="#FFF5D6"/>
+  </g>
+</svg>

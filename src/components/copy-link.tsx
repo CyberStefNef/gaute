@@ -1,29 +1,58 @@
+import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { Check, Copy } from 'lucide-react-native';
+import * as Clipboard from 'expo-clipboard';
+import Check from 'lucide-react-native/icons/check';
+import Copy from 'lucide-react-native/icons/copy';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 
 export function CopyLink({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
   const [copied, setCopied] = useState('');
   const [error, setError] = useState('');
-  if (Platform.OS !== 'web') return null;
-  return <View className="gap-2">
-    <Button variant="outline" onPress={() => {
-      setError('');
-      void (async () => {
-        try {
-          await navigator.clipboard.writeText(url);
-          setCopied(url);
-        } catch {
-          setError('Copy is unavailable in this browser. Select and copy the link below.');
-        }
-      })();
-    }}>
-      {copied === url ? <Check size={18} color="#6A0DAD" /> : <Copy size={18} color="#6A0DAD" />}
-      <Text>{copied === url ? 'Copied link' : 'Copy link'}</Text>
-    </Button>
-    {!!copied && <Text accessibilityLiveRegion="polite" className="text-xs text-muted-foreground">Link copied. Paste it into a message to your friends.</Text>}
-    {!!error && <><Text accessibilityRole="alert" className="text-xs text-muted-foreground">{error}</Text><Text selectable className="text-xs leading-5">{url}</Text></>}
-  </View>;
+  return (
+    <View className="gap-2">
+      <Button
+        variant="outline"
+        onPress={() => {
+          setError('');
+          setCopied('');
+          void (async () => {
+            try {
+              if (Platform.OS === 'web') await navigator.clipboard.writeText(url);
+              else await Clipboard.setStringAsync(url);
+              setCopied(url);
+            } catch {
+              setError('Select and copy the link below.');
+            }
+          })();
+        }}
+      >
+        {copied === url ? (
+          <Check size={18} color={colors.primary} />
+        ) : (
+          <Copy size={18} color={colors.primary} />
+        )}
+        <Text>{copied === url ? t('Copied') : t('Copy link')}</Text>
+      </Button>
+      {copied === url && (
+        <Text accessibilityLiveRegion="polite" className="text-xs text-muted-foreground">
+          {t('Link copied.')}
+        </Text>
+      )}
+      {!!error && (
+        <>
+          <Text accessibilityRole="alert" className="text-xs text-muted-foreground">
+            {t(error)}
+          </Text>
+          <Text selectable className="text-xs leading-5">
+            {url}
+          </Text>
+        </>
+      )}
+    </View>
+  );
 }

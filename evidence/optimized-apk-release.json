@@ -1,0 +1,46 @@
+{
+  "publishedAt": "2026-10-17T13:03:56Z",
+  "releaseId": "20261017T130243Z-optimized-apk-11",
+  "apkPath": "/opt/gaute/releases/20261017T130243Z-optimized-apk-11/gaute-0.1.0-11-arm64.apk",
+  "previousAPKPath": "/opt/gaute/current/gaute-0.1.0.apk",
+  "rollbackEnvironmentBackup": "/etc/gaute/gaute.env.before-20261017T130243Z-optimized-apk-11",
+  "sha256": "783bdae47e3ae69b337633b82c08e1a8cc815500d868c6b78411c75daee02cfa",
+  "bytes": 50451335,
+  "onlyAPKEnvironmentValueChanged": true,
+  "preserved": {
+    "appRelease": "/opt/gaute/releases/20261017T103933Z-gaute-0.1.0-apk",
+    "serverSHA256": "2a085a3c85d0fb358453d340d141c90c61fcef959501d91ed747f7357c3f9af0",
+    "webRelease": "/var/lib/gaute/web-releases/directions-20261017T124821Z/web",
+    "webIndexSHA256": "c0c2a7fc0f70db35db226ce08eea9b5254fec6335efc4c6747ad88024bb37a91",
+    "dataRelease": "/var/lib/gaute/catalogues/oslo-20261017T112949Z",
+    "catalogueSHA256": "d19054d6147027aeb228e5f112a84cb7450bfb6d05bb6f02d609ad089ec103c9",
+    "runtime2SHA256": "77e2c9a443042ed15e0a919df3cec9bacaf1c5b459013c98f5943c1b4462690f",
+    "queueDatabaseInode": 46223
+  },
+  "passed": true,
+  "publicURL": "https://gaute.beer/apk?v=0.1.0-11",
+  "version": "0.1.0",
+  "versionCode": 11,
+  "architecture": "arm64-v8a",
+  "previousBytes": 166267140,
+  "sizeReductionPercent": 69.66,
+  "verification": {
+    "fullPublicDownloadSHA256": "783bdae47e3ae69b337633b82c08e1a8cc815500d868c6b78411c75daee02cfa",
+    "fullPublicDownloadBytes": 50451335,
+    "downloadContentType": "application/vnd.android.package-archive",
+    "downloadFilename": "gaute-0.1.0-11-arm64.apk",
+    "publicRangeResponse": 206,
+    "rangeBytesMatch": true,
+    "healthOK": true,
+    "existingWebsiteDownloadButtonClicked": true,
+    "websiteButtonEndpointHEAD": {
+      "url": "https://gaute.beer/apk?v=0.1.0",
+      "status": 200,
+      "bytes": 50451335
+    },
+    "signerMatchesPreviousPublicAPK": true,
+    "nativeTests": "Android 16 and Android 17 / 16 KB x86 emulators; physical Pixel 10 result unconfirmed"
+  },
+  "validationReport": "artifacts/mobile-optimization-validation.json",
+  "scope": "Standalone APK only; GAUTE_APK_FILE changed and gaute.service restarted. Existing website button uses the same APK endpoint."
+}

@@ -1,96 +1,108 @@
-import { Card } from "@/components/ui/card";
-import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Linking, View } from "react-native";
-import { Screen, ScreenHeader, ScreenScroll } from "@/components/screen";
-import { router } from "expo-router";
-import { Check, MapPin, RefreshCw } from "lucide-react-native";
-import { Text } from "@/components/ui/text";
-import { Button } from "@/components/ui/button";
-import QueueRouteMap from "@/components/queue-route-map";
-import CurrentBar from "@/components/current-bar";
-import { useStore } from "@/lib/store";
+import { useTranslation } from '@/lib/language';
+import { Card } from '@/components/ui/card';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { router } from 'expo-router';
+import MapPin from 'lucide-react-native/icons/map-pin';
+import RefreshCw from 'lucide-react-native/icons/refresh-cw';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import QueueRouteMap from '@/components/queue-route-map';
+import { ExpandableMap } from '@/components/expandable-map';
+import { useStore } from '@/lib/store';
+import { plannedBars } from '@/lib/tonight';
+import { cityAtPosition } from '@/lib/cities';
 import {
   queueVisits,
   queueRouteKey,
   queueRoutePoints,
   walkQueue,
   type QueueVisit,
-} from "@/lib/queue-route";
-import {
-  walkingClient,
-  type RoutePlace,
-  type WalkingRoute,
-} from "@/lib/routes";
+} from '@/lib/queue-route';
+import { walkingClient, type RoutePlace, type WalkingRoute } from '@/lib/routes';
 
 export default function QueueMapScreen() {
-  const { plan, catalogue, ready, groupCurrentVenueId } = useStore();
+  const { t } = useTranslation();
+  const {
+    plan,
+    catalogue,
+    ready,
+    groupCurrentVenueId,
+    groupCurrentVenueName,
+    groupTravel,
+    shared,
+  } = useStore();
   const visits = useMemo(
-    () => queueVisits(plan, catalogue.venues),
+    () =>
+      queueVisits(
+        plannedBars(plan).map((entry) => ({ ...entry.bar, done: entry.done })),
+        catalogue.venues,
+      ),
     [plan, catalogue.venues],
   );
   const signature = queueRouteKey(visits),
     points = useMemo(() => queueRoutePoints(signature), [signature]);
   const [retry, setRetry] = useState(0);
   const open = (visit: QueueVisit) =>
-    router.push({ pathname: "/venue/[id]", params: { id: visit.venueId } });
+    router.push({ pathname: '/venue/[id]', params: { id: visit.venueId } });
   return (
     <Screen>
-      <ScreenHeader
-        title="Queue map"
-        fallback="/?view=tonight"
-        backLabel="Back to Tonight"
-      />
+      <ScreenHeader title={t('Queue map')} fallback="/?view=tonight" backLabel={t('Back')} />
       {!ready ? (
-        <ActivityIndicator accessibilityLabel="Loading queue" color="#6A0DAD" />
+        <ActivityIndicator accessibilityLabel={t('Loading queue')} color="#6A0DAD" />
       ) : (
         <ScreenScroll>
-          <CurrentBar
-            compact
-            onPeople={() =>
-              router.push({
-                pathname: "/",
-                params: { view: "tonight", section: "people" },
-              })
-            }
-          />
+          {shared && (
+            <Button
+              variant="outline"
+              className="mb-3 h-auto min-h-14 justify-start"
+              accessibilityLabel={t('View tonight’s stops')}
+              onPress={() =>
+                router.push({ pathname: '/', params: { view: 'tonight', section: 'plan' } })
+              }
+            >
+              <Text>
+                {groupTravel
+                  ? t('On the way to %{venue}', { venue: groupTravel.venueName })
+                  : groupCurrentVenueName
+                    ? t('Here now') + ' · ' + groupCurrentVenueName
+                    : t('Tonight’s journey')}
+              </Text>
+            </Button>
+          )}
           {!visits.length ? (
             <View className="items-center rounded-2xl border border-dashed border-border p-8">
               <MapPin size={32} color="#75647D" />
-              <Text className="mt-3 font-semibold">No beers in Tonight</Text>
-              <Button
-                className="mt-4"
-                onPress={() => router.replace("/?view=tonight")}
-              >
-                <Text>Back to Tonight</Text>
+              <Text className="mt-3 font-semibold">{t('No bars in Tonight')}</Text>
+              <Button className="mt-4" onPress={() => router.replace('/?view=tonight')}>
+                <Text>{t('Back')}</Text>
               </Button>
             </View>
           ) : (
             <>
-              <Text className="mb-4 text-sm text-muted-foreground">
-                {visits.length} bar {visits.length === 1 ? "visit" : "visits"} ·
-                queue order
+              <Text className="mb-2 text-sm text-muted-foreground">
+                {t('barVisitCount', { count: visits.length })}
               </Text>
               {points.length ? (
                 <QueueWalk
-                  key={signature + "-" + retry}
+                  key={signature + '-' + retry}
                   points={points}
                   visits={visits}
-                  currentVenueId={groupCurrentVenueId}
+                  currentVenueId={groupTravel ? undefined : groupCurrentVenueId}
                   onVisit={open}
                   onRetry={() => setRetry((n) => n + 1)}
                 />
               ) : (
-                <Text className="mb-4 text-sm text-muted-foreground">
-                  No locations are available for these bars.
+                <Text className="mb-2 text-sm text-muted-foreground">
+                  {t('No locations are available for these bars.')}
                 </Text>
               )}
               {visits.some((v) => v.latitude === null) && (
                 <Text className="my-4 text-sm leading-6 text-muted-foreground">
-                  {visits.filter((v) => v.latitude === null).length} bar{" "}
-                  {visits.filter((v) => v.latitude === null).length === 1
-                    ? "visit has"
-                    : "visits have"}{" "}
-                  no location. Walking directions connect mapped bars only.
+                  {t('missingLocationCount', {
+                    count: visits.filter((v) => v.latitude === null).length,
+                  })}
                 </Text>
               )}
               {visits.map((visit) => {
@@ -99,27 +111,25 @@ export default function QueueMapScreen() {
                   <Card
                     key={visit.key}
                     className={
-                      "gap-0 " +
-                      ("mt-3 rounded-2xl border bg-white p-4 " +
-                        (visit.venueId === groupCurrentVenueId
-                          ? "border-amber-500"
-                          : "border-border"))
+                      'gap-0 ' +
+                      ('mt-3 rounded-2xl border bg-card p-4 ' +
+                        (!groupTravel && visit.venueId === groupCurrentVenueId
+                          ? 'border-amber-500'
+                          : 'border-border'))
                     }
                   >
                     <View className="flex-row items-start gap-3">
                       <View
                         className={
-                          "h-9 w-9 items-center justify-center rounded-full " +
-                          (done === visit.beers.length
-                            ? "bg-muted"
-                            : "bg-primary")
+                          'h-9 w-9 items-center justify-center rounded-full ' +
+                          (done === visit.beers.length ? 'bg-muted' : 'bg-primary')
                         }
                       >
                         <Text
                           className={
                             done === visit.beers.length
-                              ? "font-bold"
-                              : "font-bold text-white"
+                              ? 'font-bold'
+                              : 'font-bold text-primary-foreground'
                           }
                         >
                           {visit.number}
@@ -133,10 +143,10 @@ export default function QueueMapScreen() {
                         >
                           <Text className="font-semibold">{visit.name}</Text>
                         </Button>
-                        {visit.venueId === groupCurrentVenueId && (
+                        {!groupTravel && visit.venueId === groupCurrentVenueId && (
                           <View className="mt-2 self-start rounded-full bg-accent px-2 py-1">
                             <Text className="text-xs font-semibold text-primary">
-                              Meeting point
+                              {t('Here now')}
                             </Text>
                           </View>
                         )}
@@ -146,36 +156,16 @@ export default function QueueMapScreen() {
                           </Text>
                         )}
                         <Text className="mt-2 text-xs text-muted-foreground">
-                          {done === visit.beers.length
-                            ? "Done"
-                            : done + " / " + visit.beers.length + " beers done"}
-                          {visit.latitude === null ? " · No location" : ""}
+                          {done === visit.beers.length ? t('Visited') : t('Planned')}
+                          {visit.latitude === null ? t(' · No location') : ''}
                         </Text>
-                        {visit.beers.map((beer) => (
-                          <View
-                            key={beer.id}
-                            className="mt-2 flex-row items-center gap-2"
-                          >
-                            {beer.done && <Check size={14} color="#75647D" />}
-                            <Text
-                              className={
-                                "min-w-0 flex-1 text-sm " +
-                                (beer.done
-                                  ? "text-muted-foreground line-through"
-                                  : "")
-                              }
-                            >
-                              {beer.beer}
-                            </Text>
-                          </View>
-                        ))}
                       </View>
                     </View>
                   </Card>
                 );
               })}
               <Text className="mt-5 text-xs text-muted-foreground">
-                Walking time excludes bar stops.
+                {t('Walking time excludes stops')}
               </Text>
             </>
           )}
@@ -197,6 +187,7 @@ function QueueWalk({
   onVisit: (visit: QueueVisit) => void;
   onRetry: () => void;
 }) {
+  const { t, number } = useTranslation();
   const [result, setResult] = useState<{
     walk?: WalkingRoute;
     error?: string;
@@ -211,69 +202,61 @@ function QueueWalk({
       .catch((error) => {
         if (!controller.signal.aborted)
           setResult({
-            error:
-              error instanceof Error
-                ? error.message
-                : "Walking directions are unavailable.",
+            error: error instanceof Error ? error.message : 'Walking directions are unavailable.',
             loading: false,
           });
       });
     return () => controller.abort();
   }, [points]);
+  const mixedCities = new Set(points.map((point) => cityAtPosition(point)?.id)).size > 1;
   return (
     <>
-      <View className="h-80 overflow-hidden rounded-2xl border border-border bg-white">
-        <QueueRouteMap
-          visits={visits}
-          currentVenueId={currentVenueId}
-          walk={result.walk}
-          onVisit={onVisit}
-        />
-      </View>
+      <ExpandableMap title={t('Queue map')}>
+        {({ expanded, close }) => (
+          <QueueRouteMap
+            expanded={expanded}
+            visits={visits}
+            currentVenueId={currentVenueId}
+            walk={result.walk}
+            onVisit={(visit) => {
+              close();
+              onVisit(visit);
+            }}
+          />
+        )}
+      </ExpandableMap>
       {result.loading && (
         <View className="mt-3 flex-row items-center gap-2">
           <ActivityIndicator size="small" color="#6A0DAD" />
           <Text className="text-sm text-muted-foreground">
-            Finding the walk in queue order…
+            {t('Finding the walk in queue order…')}
           </Text>
         </View>
       )}
       {result.walk && (
         <Text className="mt-3 font-semibold">
-          {(result.walk.distance / 1000).toFixed(1)} km ·{" "}
-          {Math.ceil(result.walk.duration / 60)} min walking
+          {number(result.walk.distance / 1000)} km · {Math.ceil(result.walk.duration / 60)}{' '}
+          {t('min walking')}
         </Text>
       )}
       {points.length === 1 && (
         <Text className="mt-3 text-sm text-muted-foreground">
-          One mapped bar. Add another bar for walking directions.
+          {t('One mapped bar. Add another bar for walking directions.')}
         </Text>
       )}
       {!!result.error && (
         <View className="mt-3">
           <Text className="text-sm text-muted-foreground">
-            Walking directions unavailable. Bar locations are shown without a
-            route.
+            {mixedCities ? t(result.error) : t('Route unavailable. Showing bar locations.')}
           </Text>
-          <Button
-            variant="outline"
-            className="mt-3 self-start"
-            onPress={onRetry}
-          >
-            <RefreshCw size={16} color="#6A0DAD" />
-            <Text>Retry walking directions</Text>
-          </Button>
+          {!mixedCities && (
+            <Button variant="outline" className="mt-3 self-start" onPress={onRetry}>
+              <RefreshCw size={16} color="#6A0DAD" />
+              <Text>{t('Retry walking directions')}</Text>
+            </Button>
+          )}
         </View>
       )}
-      <Text
-        className="mt-3 text-xs text-muted-foreground"
-        onPress={() =>
-          void Linking.openURL("https://www.openstreetmap.org/copyright")
-        }
-      >
-        © OpenStreetMap contributors
-        {result.walk ? " · Routing: FOSSGIS / OSRM" : ""}
-      </Text>
     </>
   );
 }

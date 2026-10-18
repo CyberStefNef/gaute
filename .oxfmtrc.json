@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "printWidth": 100,
+  "ignorePatterns": [
+    "node_modules/**",
+    "android/**",
+    "ios/**",
+    "dist/**",
+    "web-build/**",
+    "dist-update/**",
+    "artifacts/**",
+    "output/**",
+    "updates/**",
+    "evidence/**",
+    "data/**",
+    "public/**",
+    "store/**",
+    "src/data/**",
+    "drizzle/meta/**",
+    "assets/**"
+  ]
+}

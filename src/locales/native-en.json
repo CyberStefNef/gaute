@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Show your distance to nearby bars when you tap Near me.",
+    "NSCameraUsageDescription": "Scan a group invite QR code to join your friends."
+  }
+}

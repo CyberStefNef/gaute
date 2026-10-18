@@ -1,15 +1,21 @@
-import React from "react";
-import { View, Pressable } from "react-native";
-import { router } from "expo-router";
-import { Plus, ArrowUpRight, X } from "lucide-react-native";
-import { Text } from "./ui/text";
-import { Button } from "./ui/button";
-import { Card, CardContent } from "./ui/card";
-import { Badge } from "./ui/badge";
-import { useStore } from "@/lib/store";
-import { conditionLabel } from "@/lib/copy";
-import { publicPriceSource } from "@/lib/public-prices";
-import { money, perHalf, type Venue, type Offer } from "@/lib/domain";
+import { useCurrency } from '@/lib/currency-context';
+import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
+import React from 'react';
+import { View, Pressable } from 'react-native';
+import { router } from 'expo-router';
+import Plus from 'lucide-react-native/icons/plus';
+import Check from 'lucide-react-native/icons/check';
+import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
+import X from 'lucide-react-native/icons/x';
+import { Text } from './ui/text';
+import { Button } from './ui/button';
+import { Card, CardContent } from './ui/card';
+import { Badge } from './ui/badge';
+import { useStore } from '@/lib/store';
+import { conditionLabel } from '@/lib/copy';
+import { perHalf, type Venue, type Offer } from '@/lib/domain';
+import { cityForVenue } from '@/lib/cities';
 
 export function VenueCard({
   venue,
@@ -24,39 +30,36 @@ export function VenueCard({
   distance?: number;
   onDismiss?: () => void;
 }) {
+  const { t, number: money } = useTranslation();
+  const { format } = useCurrency();
+  const { colors } = useAppTheme();
   const { add, plan, readonly } = useStore();
   const count = plan.filter((p) => p.venueId === venue.id).length;
+  const AddIcon = count ? Check : Plus;
   const condition = conditionLabel(offer.condition);
+  const city = cityForVenue(venue);
   if (compact)
     return (
-      <Card testID={"venue-card-" + venue.id} className="gap-0 p-3">
+      <Card testID={'venue-card-' + venue.id} className="gap-0 p-3">
         <View className="flex-row items-start gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={"Details for " + venue.name}
+            accessibilityLabel={t('Details for ') + venue.name}
             className="min-h-11 min-w-0 flex-1 justify-center"
             onPress={() =>
               router.push({
-                pathname: "/venue/[id]",
+                pathname: '/venue/[id]',
                 params: { id: venue.id, offer: offer.id },
               })
             }
           >
-            <Text
-              numberOfLines={2}
-              className="text-base font-semibold leading-5"
-            >
+            <Text numberOfLines={2} className="text-base font-semibold leading-5">
               {venue.name}
             </Text>
           </Pressable>
           {onDismiss && (
-            <Button
-              variant="ghost"
-              size="icon"
-              accessibilityLabel="Close selected place"
-              onPress={onDismiss}
-            >
-              <X size={19} color="#75647D" />
+            <Button variant="ghost" size="icon" accessibilityLabel={t('Close')} onPress={onDismiss}>
+              <X size={19} color={colors.mutedForeground} />
             </Button>
           )}
         </View>
@@ -67,126 +70,108 @@ export function VenueCard({
             </Text>
             {offer.ml !== 500 && (
               <Text className="text-xs text-muted-foreground">
-                {money(offer.price)} kr · {offer.ml / 1000} L
+                {format(offer.price, offer.currency || city.currency)} · {money(offer.ml / 1000)} L
               </Text>
             )}
             {distance !== undefined && (
               <Text className="text-xs text-muted-foreground">
                 {distance < 1
-                  ? Math.round(distance * 1000) + " m away"
-                  : distance.toFixed(1) + " km away"}
+                  ? Math.round(distance * 1000) + t(' m away')
+                  : money(distance) + t(' km away')}
               </Text>
             )}
           </View>
           <View className="items-end">
             <Text className="text-xl font-bold text-primary">
-              {money(perHalf(offer))}
-              <Text className="text-sm text-primary"> kr</Text>
+              {format(perHalf(offer), offer.currency || city.currency)}
             </Text>
-            <Text className="text-xs text-muted-foreground">per 0.5 L</Text>
+            <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
           </View>
           {!readonly && (
             <Button
               size="icon"
-              variant={count ? "secondary" : "default"}
+              variant={count ? 'secondary' : 'default'}
               accessibilityLabel={
-                "Add " + offer.beer + " at " + venue.name + " to tonight"
+                count
+                  ? t('%{bar} is in Tonight', { bar: venue.name })
+                  : t('Add %{bar} to Tonight', { bar: venue.name })
               }
+              disabled={count > 0}
               onPress={() => add(venue, offer)}
             >
-              <Plus size={20} color={count ? "#6A0DAD" : "white"} />
+              <AddIcon size={20} color={count ? colors.primary : colors.primaryForeground} />
             </Button>
           )}
         </View>
-        {!!condition && (
-          <Text className="mt-1 text-xs text-muted-foreground">
-            {condition}
-          </Text>
-        )}
-        {!publicPriceSource(offer) && (
-          <Text className="mt-1 text-xs text-muted-foreground">
-            Imported price · source unavailable
-          </Text>
-        )}
+        {!!condition && <Text className="mt-1 text-xs text-muted-foreground">{t(condition)}</Text>}
       </Card>
     );
   return (
-    <Card testID={"venue-card-" + venue.id} className="gap-0 py-0">
+    <Card testID={'venue-card-' + venue.id} className="gap-0 py-0">
       <CardContent className="p-4">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={"Details for " + venue.name}
+          accessibilityLabel={t('Details for ') + venue.name}
           onPress={() =>
             router.push({
-              pathname: "/venue/[id]",
+              pathname: '/venue/[id]',
               params: { id: venue.id, offer: offer.id },
             })
           }
           className="flex-row items-start gap-4 rounded-lg active:opacity-70"
         >
           <View className="min-w-0 flex-1">
-            <Text className="text-lg font-semibold leading-6">
-              {venue.name}
-            </Text>
-            <Text className="mt-1 text-sm text-muted-foreground">
-              {offer.beer}
-            </Text>
+            <Text className="text-lg font-semibold leading-6">{venue.name}</Text>
+            <Text className="mt-1 text-sm text-muted-foreground">{offer.beer}</Text>
             {!!venue.address && (
               <Text className="mt-2 text-xs leading-5 text-muted-foreground">
-                {venue.address}
+                {venue.address} · {t(city.name)}
               </Text>
             )}
           </View>
           <View className="shrink-0 items-end">
             <Text className="text-3xl font-bold tracking-tight text-primary">
-              {money(perHalf(offer))}
-              <Text className="text-sm font-normal text-primary"> kr</Text>
+              {format(perHalf(offer), offer.currency || city.currency)}
             </Text>
-            <Text className="text-xs text-muted-foreground">per 0.5 L</Text>
-            <ArrowUpRight size={16} color="#75647D" style={{ marginTop: 8 }} />
+            <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
+            <ArrowUpRight size={16} color={colors.mutedForeground} style={{ marginTop: 8 }} />
           </View>
         </Pressable>
-        {!publicPriceSource(offer) && (
-          <Text className="mt-2 text-xs leading-5 text-muted-foreground">
-            Imported price · source unavailable
-          </Text>
-        )}
         <>
           <View className="mt-3 flex-row flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <Text>
                 {offer.ml === 500
-                  ? "0.5 L glass"
-                  : `${money(offer.price)} kr · ${offer.ml / 1000} L`}
+                  ? t('0.5 L glass')
+                  : `${format(offer.price, offer.currency || city.currency)} · ${money(offer.ml / 1000)} L`}
               </Text>
             </Badge>
             {distance !== undefined && (
               <Text className="text-xs text-muted-foreground">
                 {distance < 1
-                  ? Math.round(distance * 1000) + " m away"
-                  : distance.toFixed(1) + " km away"}
+                  ? Math.round(distance * 1000) + t(' m away')
+                  : money(distance) + t(' km away')}
               </Text>
             )}
           </View>
           {!!condition && (
-            <Text className="mt-2 text-xs leading-5 text-muted-foreground">
-              {condition}
-            </Text>
+            <Text className="mt-2 text-xs leading-5 text-muted-foreground">{t(condition)}</Text>
           )}
           {!readonly && (
             <Button
-              variant={count ? "secondary" : "default"}
+              variant={count ? 'secondary' : 'default'}
               className="mt-3"
               size="sm"
               accessibilityLabel={
-                "Add " + offer.beer + " at " + venue.name + " to tonight"
+                count
+                  ? t('%{bar} is in Tonight', { bar: venue.name })
+                  : t('Add %{bar} to Tonight', { bar: venue.name })
               }
+              disabled={count > 0}
               onPress={() => add(venue, offer)}
             >
-              <Plus size={17} color={count ? "#6A0DAD" : "white"} />
-              <Text>
-                {count ? `Add another · ${count} in Tonight` : "Add to Tonight"}
-              </Text>
+              <AddIcon size={17} color={count ? colors.primary : colors.primaryForeground} />
+              <Text>{count ? t('Bar added') : t('Add a bar')}</Text>
             </Button>
           )}
         </>

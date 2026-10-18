@@ -1,15 +1,503 @@
-import React,{useMemo,useRef,useEffect,useState} from 'react';
-import {View,StyleSheet,Text,Linking} from 'react-native';
-import {Map,Camera,Marker,TransformRequestManager,type CameraRef} from '@maplibre/maplibre-react-native';
-import {perHalf,money} from '@/lib/domain';
-import {groupMapPoints,type MapPoint,type Bounds} from '@/lib/map-points';
-export type MapProps={points:MapPoint[];onSelect:(id:string)=>void;onDismiss?:()=>void;focus?:{latitude:number;longitude:number};selected?:string;target?:{id:string;name:string;latitude:number|null;longitude:number|null};location?:{latitude:number;longitude:number}};
-TransformRequestManager.addHeader({id:'osm-app-identity',match:'^https://tile\\.openstreetmap\\.org/',name:'User-Agent',value:'GautesBeerCorner/1.0 (Android personal Oslo beer map)'});
-const style={version:8 as const,sources:{basemap:{type:'raster' as const,tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'}},layers:[{id:'background',type:'background' as const,paint:{'background-color':'#F8EFFC'}},{id:'basemap',type:'raster' as const,source:'basemap'}]};
-export default function BeerMap({points,onSelect,focus,selected,location,target,onDismiss}:MapProps){
- const camera=useRef<CameraRef>(null);const [viewport,setViewport]=useState<{zoom:number;bounds?:Bounds}>({zoom:11.7});
- useEffect(()=>{if(focus)camera.current?.flyTo({center:[focus.longitude,focus.latitude],zoom:14,duration:650});},[focus]);
- const groups=useMemo(()=>groupMapPoints(points,viewport.zoom,selected,viewport.bounds),[points,viewport,selected]);
- function select(point:MapPoint,count:number){onSelect(point.venue.id);if(count>1)camera.current?.flyTo({center:[point.venue.longitude!,point.venue.latitude!],zoom:Math.min(18,viewport.zoom+1.3),duration:500});}
- return <View style={StyleSheet.absoluteFill} accessibilityLabel="Oslo beer price map"><Map onPress={onDismiss} style={{flex:1}} mapStyle={style} attributionPosition={{bottom:8,left:8}} compassPosition={{top:64,right:12}} onRegionDidChange={e=>setViewport({zoom:e.nativeEvent.zoom,bounds:e.nativeEvent.bounds})}><Camera ref={camera} initialViewState={{center:[10.741,59.908],zoom:11.7}}/>{!!target&&target.latitude!=null&&target.longitude!=null&&<Marker style={{zIndex:10}} id="target-venue" lngLat={[target.longitude,target.latitude]}><View accessibilityLabel={target.name} style={{padding:9,borderRadius:18,borderWidth:2,borderColor:'white',backgroundColor:'#FFD700'}}><Text style={{fontSize:12,fontWeight:'700',color:'#6A0DAD'}}>{target.name}</Text></View></Marker>}{groups.map(({point,count})=><Marker key={point.venue.id} id={'price-'+point.venue.id} lngLat={[point.venue.longitude!,point.venue.latitude!]} onPress={event=>{event.stopPropagation();select(point,count);}} style={{zIndex:point.venue.id===selected?3:1}}><View collapsable={false} accessible accessibilityRole="button" accessibilityLabel={`${point.venue.name}, ${money(perHalf(point.offer))} NOK per half litre${count>1?`, ${count} nearby places, tap to zoom`:''}`} style={{height:40,minWidth:46,paddingHorizontal:8,borderRadius:22,borderWidth:2,borderColor:'white',backgroundColor:point.venue.id===selected?'#FFD700':'#6A0DAD',alignItems:'center',justifyContent:'center',elevation:3}}><Text maxFontSizeMultiplier={1.2} style={{fontSize:12,fontWeight:'700',color:point.venue.id===selected?'#6A0DAD':'white'}}>{money(perHalf(point.offer))}</Text>{count>1&&<Text style={{position:'absolute',right:-7,top:-7,fontSize:9,fontWeight:'700',color:'#6A0DAD',backgroundColor:'#FFD700',borderRadius:8,paddingHorizontal:3,minWidth:16,textAlign:'center'}}>+</Text>}</View></Marker>)}{!!location&&<Marker style={{zIndex:20}} id="my-position" lngLat={[location.longitude,location.latitude]}><View collapsable={false} accessible accessibilityLabel="Your position" style={{height:18,width:18,borderRadius:9,borderWidth:3,borderColor:'white',backgroundColor:'#2679DC',elevation:10}}/></Marker>}</Map><Text onPress={()=>void Linking.openURL('https://www.openstreetmap.org/copyright')} style={{position:'absolute',bottom:5,left:5,fontSize:9,color:'#6A0DAD',backgroundColor:'#FFFFFFDD',padding:2}}>© OpenStreetMap contributors</Text></View>;
+import {
+  CITY_AGGREGATE_ZOOM,
+  SUPPORTED_MAP_BOUNDS,
+  cityAggregates,
+  type MapView,
+  type MapFocus,
+} from '@/lib/map-startup';
+import { createMapPriceFormatter } from '@/lib/currency';
+import { useCurrency } from '@/lib/currency-context';
+import {
+  mapMarkerLayout,
+  mapClusterSize,
+  MAP_MARKER_HEIGHT,
+  MAP_MARKER_TOP,
+} from '@/lib/map-markers';
+import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
+import { MAP_STYLES } from '@/lib/map-theme';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
+import { View, StyleSheet, Text, Linking } from 'react-native';
+import {
+  Map,
+  Camera,
+  Marker,
+  TransformRequestManager,
+  type CameraRef,
+} from '@maplibre/maplibre-react-native';
+import { perHalf, type Venue } from '@/lib/domain';
+import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
+import {
+  groupMapPoints,
+  visibleMapPoints,
+  MAP_PLACE_MARKER_WIDTH,
+  MAP_PLACE_MARKER_HEIGHT,
+  MAP_PLACE_HIT_SIZE,
+  type MapPoint,
+  type MapVenuePoint,
+  type MapGroup,
+  type Bounds,
+} from '@/lib/map-points';
+type Position = { latitude: number; longitude: number };
+export type MapProps = {
+  city?: CityId;
+  points: MapPoint[];
+  unpricedVenues?: Venue[];
+  overview?: number;
+  overviewCity?: CityId;
+  onRegionChange?: (center: Position) => void;
+  onSelect: (id: string) => void;
+  onCluster?: (venues: Venue[]) => void;
+  onDismiss?: () => void;
+  focus?: MapFocus;
+  initialView?: MapView | null;
+  onViewChange?: (view: MapView) => void;
+  onInteraction?: () => void;
+  onCitySelect?: (city: CityId) => void;
+  selected?: string;
+  target?: { id: string; name: string; latitude: number | null; longitude: number | null };
+  location?: Position;
+};
+TransformRequestManager.addHeader({
+  id: 'osm-app-identity',
+  match: '^https://tile\\.openstreetmap\\.org/',
+  name: 'User-Agent',
+  value: 'Gaute/0.1.0 (personal beer map)',
+});
+export default function BeerMap({
+  initialView,
+  onViewChange,
+  onInteraction,
+  onCitySelect,
+  points,
+  unpricedVenues = [],
+  overview = 0,
+  overviewCity,
+  onRegionChange,
+  onSelect,
+  onCluster,
+  focus,
+  selected,
+  location,
+  target,
+  onDismiss,
+}: MapProps) {
+  const { t, number: money, locale } = useTranslation();
+  const mapPrice = useMemo(() => createMapPriceFormatter(locale), [locale]);
+  const { price } = useCurrency();
+  const { isDark, colors } = useAppTheme();
+  const style = MAP_STYLES[isDark ? 'dark' : 'light'];
+  const [initial] = useState(() => initialView);
+  const lastOverview = useRef(0);
+  const camera = useRef<CameraRef>(null);
+  const [viewport, setViewport] = useState<{ zoom: number; bounds?: Bounds }>({
+    zoom: initial?.zoom ?? 6,
+  });
+  useEffect(() => {
+    if (!overview || overview === lastOverview.current) return;
+    const local = overviewCity
+      ? points.filter((point) => cityForVenue(point.venue).id === overviewCity)
+      : [];
+    const coords = (local.length ? local : points)
+      .map((point) => point.venue)
+      .flatMap((venue) =>
+        venue.latitude != null &&
+        venue.longitude != null &&
+        Number.isFinite(venue.latitude) &&
+        Number.isFinite(venue.longitude)
+          ? [[venue.longitude, venue.latitude]]
+          : [],
+      );
+    if (!coords.length || !camera.current) return;
+    lastOverview.current = overview;
+    if (coords.length === 1) {
+      camera.current.flyTo({ center: [coords[0][0], coords[0][1]], zoom: 13, duration: 650 });
+      return;
+    }
+    camera.current.fitBounds(
+      [
+        Math.min(...coords.map((c) => c[0])),
+        Math.min(...coords.map((c) => c[1])),
+        Math.max(...coords.map((c) => c[0])),
+        Math.max(...coords.map((c) => c[1])),
+      ],
+      { padding: { top: 55, bottom: 90, left: 55, right: 55 }, duration: 650 },
+    );
+  }, [overview, points, overviewCity]);
+  useEffect(() => {
+    if (focus)
+      camera.current?.flyTo({
+        center: [focus.longitude, focus.latitude],
+        zoom: focus.zoom ?? 14,
+        duration: 650,
+      });
+  }, [focus]);
+  const markerPrice = (point: MapPoint) =>
+    price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency);
+  const markerLabels = useMemo(
+    () =>
+      points.map((point) =>
+        mapPrice(
+          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+            .amount,
+          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+            .currency,
+        ),
+      ),
+    [points, price, mapPrice],
+  );
+  const clusterSize = useMemo(
+    () => mapClusterSize(markerLabels, points.length),
+    [markerLabels, points.length],
+  );
+  const visiblePoints = useMemo(
+    () => visibleMapPoints(points, unpricedVenues, viewport.zoom, viewport.bounds, target?.id),
+    [points, unpricedVenues, viewport, target?.id],
+  );
+  const cityGroups = useMemo(
+    () => cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]),
+    [points, unpricedVenues],
+  );
+  const groups = useMemo(
+    () =>
+      viewport.zoom < CITY_AGGREGATE_ZOOM
+        ? []
+        : groupMapPoints(visiblePoints, viewport.zoom, selected, viewport.bounds, clusterSize),
+    [visiblePoints, viewport, selected, clusterSize],
+  );
+  const currencies = [
+    ...new Set(
+      groups.flatMap(({ point }) =>
+        point.offer ? [markerPrice({ venue: point.venue, offer: point.offer }).currency] : [],
+      ),
+    ),
+  ];
+  const label = (point: MapVenuePoint) =>
+    point.offer
+      ? mapPrice(
+          markerPrice({ venue: point.venue, offer: point.offer }).amount,
+          markerPrice({ venue: point.venue, offer: point.offer }).currency,
+        )
+      : point.venue.name;
+  const markerDescription = (point: MapVenuePoint, count: number) =>
+    (count > 1 ? count + ' ' + t('places here') + ', ' : '') +
+    point.venue.name +
+    ', ' +
+    (point.offer
+      ? label(point) +
+        ' ' +
+        markerPrice({ venue: point.venue, offer: point.offer }).currency +
+        t(' per half litre')
+      : t('No price yet'));
+  function select({ point, count, members }: MapGroup<MapVenuePoint>) {
+    if (count > 1) onCluster?.(members.map((member) => member.venue));
+    else onSelect(point.venue.id);
+  }
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      onTouchStart={onInteraction}
+      accessibilityLabel={t('Beer prices and places map')}
+    >
+      <Map
+        onPress={onDismiss}
+        style={{ flex: 1 }}
+        mapStyle={style}
+        attributionPosition={{ bottom: 8, left: 8 }}
+        compassPosition={{ top: 116, right: 12 }}
+        onRegionWillChange={(e) => {
+          if (e.nativeEvent.userInteraction) onInteraction?.();
+        }}
+        onRegionDidChange={(e) => {
+          if (e.nativeEvent.userInteraction) onInteraction?.();
+          onViewChange?.({
+            longitude: e.nativeEvent.center[0],
+            latitude: e.nativeEvent.center[1],
+            zoom: e.nativeEvent.zoom,
+          });
+          setViewport({ zoom: e.nativeEvent.zoom, bounds: e.nativeEvent.bounds });
+          onRegionChange?.({
+            longitude: e.nativeEvent.center[0],
+            latitude: e.nativeEvent.center[1],
+          });
+        }}
+      >
+        <Camera
+          ref={camera}
+          initialViewState={
+            initial
+              ? { center: [initial.longitude, initial.latitude], zoom: initial.zoom }
+              : {
+                  bounds: SUPPORTED_MAP_BOUNDS,
+                  padding: { top: 65, bottom: 65, left: 45, right: 45 },
+                }
+          }
+        />
+        {viewport.zoom < CITY_AGGREGATE_ZOOM &&
+          cityGroups.map(({ city: cityId, count }) => (
+            <Marker
+              key={'city-' + cityId}
+              id={'city-' + cityId}
+              lngLat={[CITIES[cityId].center.longitude, CITIES[cityId].center.latitude]}
+              onPress={(event) => {
+                event.stopPropagation();
+                onInteraction?.();
+                onCitySelect?.(cityId);
+              }}
+            >
+              <View
+                collapsable={false}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={CITIES[cityId].localName + ', ' + t('barCount', { count })}
+                style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <View
+                  style={{
+                    height: 30,
+                    paddingHorizontal: 10,
+                    borderRadius: 15,
+                    borderWidth: 2,
+                    borderColor: colors.card,
+                    backgroundColor: colors.primary,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    elevation: 2,
+                  }}
+                >
+                  <Text
+                    maxFontSizeMultiplier={1.2}
+                    style={{
+                      fontSize: 13,
+                      lineHeight: 19,
+                      fontWeight: '700',
+                      color: colors.primaryForeground,
+                    }}
+                  >
+                    {CITIES[cityId].localName} · {money(count)}
+                  </Text>
+                </View>
+              </View>
+            </Marker>
+          ))}
+        {!!target && target.latitude != null && target.longitude != null && (
+          <Marker
+            style={{ zIndex: 10 }}
+            id="target-venue"
+            lngLat={[target.longitude, target.latitude]}
+            onPress={(event) => {
+              event.stopPropagation();
+              onSelect(target.id);
+            }}
+          >
+            <View
+              collapsable={false}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={target.name}
+              style={{
+                height: MAP_PLACE_HIT_SIZE,
+                width: MAP_PLACE_HIT_SIZE,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <View
+                style={{
+                  width: MAP_PLACE_MARKER_WIDTH,
+                  height: MAP_PLACE_MARKER_HEIGHT,
+                  borderRadius: MAP_PLACE_MARKER_HEIGHT / 2,
+                  borderWidth: 1.5,
+                  borderColor: colors.primary,
+                  backgroundColor: colors.accent,
+                  elevation: 2,
+                }}
+              />
+            </View>
+          </Marker>
+        )}
+        {groups.map(({ point, count, members }) => {
+          if (!point.offer)
+            return (
+              <Marker
+                key={point.venue.id}
+                id={'place-' + point.venue.id}
+                lngLat={[point.venue.longitude!, point.venue.latitude!]}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  onSelect(point.venue.id);
+                }}
+                style={{ zIndex: point.venue.id === selected ? 3 : 0 }}
+              >
+                <View
+                  collapsable={false}
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel={point.venue.name + ', ' + t('No price yet')}
+                  style={{
+                    height: MAP_PLACE_HIT_SIZE,
+                    width: MAP_PLACE_HIT_SIZE,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <View
+                    style={{
+                      width: MAP_PLACE_MARKER_WIDTH,
+                      height: MAP_PLACE_MARKER_HEIGHT,
+                      borderRadius: MAP_PLACE_MARKER_HEIGHT / 2,
+                      borderWidth: 1.5,
+                      borderColor: colors.mutedForeground,
+                      backgroundColor: point.venue.id === selected ? colors.accent : colors.card,
+                      elevation: 2,
+                    }}
+                  />
+                </View>
+              </Marker>
+            );
+          const layout = mapMarkerLayout(label(point), count);
+          return (
+            <Marker
+              key={point.venue.id}
+              id={(point.offer ? 'price-' : 'place-') + point.venue.id}
+              lngLat={[point.venue.longitude!, point.venue.latitude!]}
+              onPress={(event) => {
+                event.stopPropagation();
+                select({ point, count, members });
+              }}
+              style={{ zIndex: point.venue.id === selected ? 3 : 1 }}
+            >
+              <View
+                collapsable={false}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={markerDescription(point, count)}
+                style={{ height: point.offer ? layout.height : 44, width: layout.width }}
+              >
+                <View
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: MAP_MARKER_TOP,
+                    height: MAP_MARKER_HEIGHT,
+                    width: layout.priceWidth,
+                    paddingHorizontal: 4,
+                    borderRadius: 12,
+                    borderWidth: 2,
+                    borderColor: colors.card,
+                    backgroundColor:
+                      point.venue.id === selected
+                        ? colors.accent
+                        : point.offer
+                          ? colors.primary
+                          : colors.card,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    elevation: 2,
+                  }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit={!!point.offer}
+                    maxFontSizeMultiplier={1.2}
+                    style={{
+                      fontSize: 12,
+                      lineHeight: 16,
+                      fontWeight: '700',
+                      color:
+                        point.venue.id === selected
+                          ? colors.accentForeground
+                          : point.offer
+                            ? colors.primaryForeground
+                            : colors.primary,
+                    }}
+                  >
+                    {label(point)}
+                  </Text>
+                </View>
+                {count > 1 && (
+                  <Text
+                    maxFontSizeMultiplier={1}
+                    style={{
+                      position: 'absolute',
+                      left: layout.badgeLeft,
+                      top: 0,
+                      width: layout.countWidth,
+                      height: 14,
+                      fontSize: 9,
+                      lineHeight: 12,
+                      fontWeight: '700',
+                      color: '#6A0DAD',
+                      backgroundColor: '#FFD700',
+                      borderColor: 'white',
+                      borderWidth: 1,
+                      borderRadius: 8,
+                      paddingHorizontal: 2,
+                      textAlign: 'center',
+                    }}
+                  >
+                    {count}
+                  </Text>
+                )}
+              </View>
+            </Marker>
+          );
+        })}
+        {!!location && (
+          <Marker
+            style={{ zIndex: 20 }}
+            id="my-position"
+            lngLat={[location.longitude, location.latitude]}
+          >
+            <View
+              collapsable={false}
+              accessible
+              accessibilityLabel={t('Your position')}
+              style={{
+                height: 18,
+                width: 18,
+                borderRadius: 9,
+                borderWidth: 3,
+                borderColor: 'white',
+                backgroundColor: '#2679DC',
+                elevation: 10,
+              }}
+            />
+          </Marker>
+        )}
+      </Map>
+      {currencies.length > 0 && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: 25,
+            left: 8,
+            borderRadius: 6,
+            paddingHorizontal: 7,
+            paddingVertical: 4,
+            backgroundColor: colors.card,
+          }}
+        >
+          <Text style={{ fontSize: 11, color: colors.foreground }}>
+            {currencies.join(' · ')} / {money(0.5)} L
+          </Text>
+        </View>
+      )}
+      <Text
+        onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright')}
+        style={{
+          position: 'absolute',
+          bottom: 5,
+          left: 5,
+          fontSize: 9,
+          color: colors.primary,
+          backgroundColor: colors.card,
+          padding: 2,
+        }}
+      >
+        © OpenStreetMap contributors
+      </Text>
+    </View>
+  );
 }

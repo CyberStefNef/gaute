@@ -1,39 +1,51 @@
 #!/usr/bin/env bash
+# Called by appleboy/ssh-action after appleboy/scp-action stages the release.
 set -euo pipefail
-release_id=${1:?Pass a release identifier}
-archive=${2:?Pass the uploaded release archive}
-[[ "$release_id" =~ ^[a-zA-Z0-9._-]+$ ]] || { echo 'Invalid release identifier' >&2; exit 1; }
-release_dir=/opt/gaute/releases/$release_id
-[[ ! -e "$release_dir" ]] || { echo 'Release already exists' >&2; exit 1; }
-sudo -n install -d -o deployer -g deployer -m 700 /var/lib/gaute/data /var/lib/gaute/backups
-sudo -n install -d -o deployer -g deployer -m 755 /var/lib/gaute/updates /var/lib/gaute/updates/assets /var/lib/gaute/updates/runtimes
-mkdir -p "$release_dir"
-tar -xzf "$archive" -C "$release_dir"
-/usr/local/bin/node --input-type=module - "$release_dir" <<'JS'
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import path from 'node:path';
-const directory=process.argv[2],release=JSON.parse(readFileSync(path.join(directory,'release.json'),'utf8'));
-for(const [filename,sha,bytes] of [[release.filename,release.sha256,release.bytes],['src/data/catalogue.json',release.catalogueSHA256],['data/catalogue.sqlite',release.catalogueDatabaseSHA256]]){
- const data=readFileSync(path.join(directory,filename));if((bytes!==undefined&&data.length!==bytes)||createHash('sha256').update(data).digest('hex')!==sha)throw Error('Release checksum mismatch');
+release_dir=${1:?Pass the staged release directory}
+[[ "$release_dir" =~ ^/opt/gaute/releases/github-[0-9]+-[0-9]+-[a-f0-9]{40}$ ]] || { echo 'Invalid release directory' >&2; exit 1; }
+exec 9>/var/lib/gaute/deploy.lock
+flock -n 9 || { echo 'Another release is being activated' >&2; exit 1; }
+cd "$release_dir"
+sha256sum --check --quiet SHA256SUMS
+[[ -s gaute.apk && -s updates/current.json && -s web/index.html ]]
+/usr/local/bin/node scripts/deploy/backup-queues.mjs
+previous=$(readlink -f /opt/gaute/current)
+backup=/var/lib/gaute/backups/$(basename "$release_dir")
+mkdir -m 700 "$backup"
+sudo -n cp -p /etc/gaute/gaute.env "$backup/service.env"
+cp -a /var/lib/gaute/updates/current.json "$backup/update.json"
+runtime=$(/usr/local/bin/node -p "JSON.parse(JSON.parse(require('fs').readFileSync('updates/current.json','utf8')).manifest).runtimeVersion")
+[[ "$runtime" =~ ^[-a-zA-Z0-9_.]+$ ]]
+if [[ -f "/var/lib/gaute/updates/runtimes/$runtime.json" ]]; then
+  cp -a "/var/lib/gaute/updates/runtimes/$runtime.json" "$backup/runtime.json"
+fi
+rollback() {
+  trap - ERR INT TERM
+  sudo -n cp -p "$backup/service.env" /etc/gaute/gaute.env
+  sudo -n ln -sfn "$previous" /opt/gaute/.current-next
+  sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current
+  cp "$backup/update.json" /var/lib/gaute/updates/current.json
+  if [[ -f "$backup/runtime.json" ]]; then
+    cp "$backup/runtime.json" "/var/lib/gaute/updates/runtimes/$runtime.json"
+  else
+    rm -f "/var/lib/gaute/updates/runtimes/$runtime.json"
+  fi
+  sudo -n systemctl restart gaute.service
+  echo 'Deployment failed; restored the previous application and update manifests.' >&2
+  exit 1
 }
-console.log('Release checksums verified');
-JS
-sudo -n install -m 644 /tmp/gaute.service /etc/systemd/system/gaute.service
-sudo -n install -m 600 /tmp/gaute.env /etc/gaute/gaute.env
-sudo -n ufw allow from 172.19.0.0/16 to 172.19.0.1 port 4790 proto tcp comment 'Gaute Caddy bridge'
-sudo -n ln -s "$release_dir" /opt/gaute/.current-next
+trap rollback ERR INT TERM
+# Preserve secrets, the queue database, and the independently curated catalogue.
+sudo -n sed -i -e 's|^GAUTE_WEB_DIR=.*|GAUTE_WEB_DIR=/opt/gaute/current/web|' -e 's|^GAUTE_APK_FILE=.*|GAUTE_APK_FILE=/opt/gaute/current/gaute.apk|' /etc/gaute/gaute.env
+sudo -n ln -sfn "$release_dir" /opt/gaute/.current-next
 sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current
-sudo -n systemctl daemon-reload
-sudo -n systemctl enable gaute.service
 sudo -n systemctl restart gaute.service
-for attempt in {1..20}; do
- if curl --silent --fail http://172.19.0.1:4790/health; then
-  echo
-  sudo -n systemctl is-active gaute.service
-  exit 0
- fi
- sleep 1
-done
-sudo -n journalctl -u gaute.service -n 20 --no-pager
-exit 1
+curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused --retry-all-errors --max-time 5 http://172.19.0.1:4790/health
+# Content-addressed assets arrive before manifests. Keep all older runtimes.
+cp -an updates/assets/. /var/lib/gaute/updates/assets/
+install -m 644 "updates/runtimes/$runtime.json" "/var/lib/gaute/updates/runtimes/$runtime.tmp"
+mv "/var/lib/gaute/updates/runtimes/$runtime.tmp" "/var/lib/gaute/updates/runtimes/$runtime.json"
+install -m 644 updates/current.json /var/lib/gaute/updates/current.tmp
+mv /var/lib/gaute/updates/current.tmp /var/lib/gaute/updates/current.json
+trap - ERR INT TERM
+printf '\nActivated %s\n' "$(basename "$release_dir")"

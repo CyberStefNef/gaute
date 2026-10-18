@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "releaseId": "oslo-20261017T112949Z",
+  "publishedAt": "2026-10-17T11:29:52Z",
+  "kind": "oslo-data-only",
+  "publicCatalogue": "https://gaute.beer/api/catalogue?full=1",
+  "sha256": "d19054d6147027aeb228e5f112a84cb7450bfb6d05bb6f02d609ad089ec103c9",
+  "records": 733,
+  "offers": 1463,
+  "specificLinks": 722,
+  "venueProfiles": 696,
+  "premisesMarkers": 26,
+  "unresolved": 11,
+  "dataDirectory": "/var/lib/gaute/catalogues/oslo-20261017T112949Z",
+  "activeDataPointer": "/var/lib/gaute/data-current",
+  "previousCatalogueSHA256": "7350c004403281686114a37936ae95eb64d45af0a8a4e499ab43fddc81e216ed",
+  "rollbackEnvironment": "/etc/gaute/gaute.env.before-catalogue-oslo-20261017T112949Z",
+  "appFilesUnchanged": true,
+  "queueDatabaseIdentityUnchanged": true,
+  "queueDatabasePath": "/var/lib/gaute/data/queues.sqlite",
+  "queueBackupBeforeRelease": "success",
+  "otherCitiesPublished": false,
+  "applicationDeployed": false,
+  "before": {
+    "appRelease": "/opt/gaute/releases/20261017T103933Z-gaute-0.1.0-apk",
+    "releaseManifestSHA256": "7dd9296fe04f7f30e12af127cc8f537b99f0b307528ad80ae5fff9bed81ef4d6",
+    "serverSHA256": "2a085a3c85d0fb358453d340d141c90c61fcef959501d91ed747f7357c3f9af0",
+    "webTreeSHA256": "4bc27f022d3ea2cce68fc83f334124fd5aad9f352661fbd7c4e7e4ce5e010227"
+  },
+  "independentPublicReadbackExact": true,
+  "independentVerification": {
+    "passed": true,
+    "checks": 20,
+    "source": "evidence/oslo-business-links-validation.json#currentReview.independentProductionVerification"
+  },
+  "scopeQualification": "Only the canonical Oslo API data was released. Clean-cutover client code and expanded city offline bundles remain local preview; existing app files were not redeployed.",
+  "subsequentApplicationRelease": "evidence/oslo-app-release.json"
+}

@@ -1,0 +1,154 @@
+name: Validate and deploy
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        if: github.event_name == 'pull_request'
+        env:
+          EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
+      - run: npm run test:integration
+        if: github.event_name == 'pull_request'
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment:
+      name: production
+      url: https://gaute.beer
+    permissions:
+      contents: write
+    env:
+      APP_VARIANT: production
+      EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
+      EXPO_PUBLIC_PRIVACY_EMAIL: ${{ vars.PUBLIC_PRIVACY_EMAIL }}
+      GAUTE_ANDROID_ARCHITECTURES: arm64-v8a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+      - name: Prepare signing configuration
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update-key.pem"
+          printf '%s' "$GOOGLE_SERVICES" > "$RUNNER_TEMP/google-services.json"
+          test -s "$RUNNER_TEMP/update-key.pem"
+          test -s "$RUNNER_TEMP/google-services.json"
+          echo "GAUTE_UPDATE_KEY=$RUNNER_TEMP/update-key.pem" >> "$GITHUB_ENV"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+          echo "GAUTE_ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --clean --no-install
+      - name: Build Android APK
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2
+      - name: Sign APK
+        id: sign
+        uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
+        with:
+          releaseDir: android/app/build/outputs/apk/release
+          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
+          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          buildToolsVersion: 36.0.0
+      - name: Verify APK identity
+        env:
+          SIGNED_APK: ${{ steps.sign.outputs.signedFile }}
+          EXPECTED_CERTIFICATE: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$SIGNED_APK" > "$RUNNER_TEMP/apk-certificate.txt"
+          test -n "$EXPECTED_CERTIFICATE"
+          grep -Fqi "$EXPECTED_CERTIFICATE" "$RUNNER_TEMP/apk-certificate.txt"
+      - name: Prepare signed update and release
+        env:
+          GAUTE_SIGNED_APK: ${{ steps.sign.outputs.signedFile }}
+          GAUTE_INCLUDE_UPDATES: '1'
+        run: |
+          npm run update:publish
+          npm run build
+      - run: npm run test:integration
+      - name: Preserve release artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gaute-${{ github.sha }}
+          path: artifacts/gaute-release/
+          include-hidden-files: true
+          retention-days: 14
+      - name: Upload release to server
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          source: artifacts/gaute-release/
+          strip_components: 2
+          target: /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
+      - name: Activate and check release
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          command_timeout: 5m
+          script: bash /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}/scripts/deploy/install-release.sh /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
+      - name: Check public website and APK
+        run: |
+          curl --fail --retry 5 --retry-delay 2 https://gaute.beer/health
+          curl --fail --head https://gaute.beer/apk
+      - name: Publish private GitHub release
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          tag_name: build-${{ github.run_number }}-${{ github.run_attempt }}
+          target_commitish: ${{ github.sha }}
+          name: Gaute build ${{ github.run_number }}
+          prerelease: true
+          files: artifacts/gaute-release/gaute.apk
+          fail_on_unmatched_files: true
+      - name: Remove temporary signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/update-key.pem" "$RUNNER_TEMP/google-services.json"

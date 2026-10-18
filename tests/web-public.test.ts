@@ -5,7 +5,11 @@ import vm from 'node:vm';
 import { publicPages, serviceWorkerSource } from '../scripts/web-public';
 
 test('browser startup shows the app launch screen while static content stays in noscript', () => {
-  const pages = publicPages(readFileSync('public/index.html', 'utf8'), { fetchedAt:'2026-10-16', source:'test', venues:[] });
+  const pages = publicPages(readFileSync('public/index.html', 'utf8'), {
+    fetchedAt: '2026-10-16',
+    source: 'test',
+    venues: [],
+  });
   for (const html of pages.values()) {
     assert.match(html, /class="app-launch" role="status" aria-label="Loading Gaute"/);
     assert.match(html, /<noscript id="app-basic-content"><main[\s\S]*?<\/main><\/noscript>/);
@@ -15,25 +19,54 @@ test('browser startup shows the app launch screen while static content stays in 
 
 test('public venue HTML escapes catalogue content and separates private plans', () => {
   const pages = publicPages(readFileSync('public/index.html', 'utf8'), {
-    fetchedAt: '2026-10-16', source: 'test', venues: [{
-      id: 'bar', name: 'A </script><script>alert(1)</script> & Bar', address: 'Oslo',
-      latitude: null, longitude: null, offers: [
-        { id: 'guide', beer: 'Old guide', price: 1, ml: 500, checkedAt: '2026-10-16', condition: 'Regular', source: 'https://example.org', sourceKind: 'guide' },
-        { id: 'menu', beer: 'Pils', price: 80, ml: 400, checkedAt: '2026-10-16', condition: 'Regular', source: 'javascript:alert(1)', sourceKind: 'menu' },
-      ],
-    }],
+    fetchedAt: '2026-10-16',
+    source: 'test',
+    venues: [
+      {
+        id: 'bar',
+        name: 'A </script><script>alert(1)</script> & Bar',
+        address: 'Oslo',
+        latitude: null,
+        longitude: null,
+        offers: [
+          {
+            id: 'guide',
+            beer: 'Old guide',
+            price: 1,
+            ml: 500,
+            checkedAt: '2026-10-16',
+            condition: 'Regular',
+            source: 'https://example.org',
+            sourceKind: 'guide',
+          },
+          {
+            id: 'menu',
+            beer: 'Pils',
+            price: 80,
+            ml: 400,
+            checkedAt: '2026-10-16',
+            condition: 'Regular',
+            source: 'javascript:alert(1)',
+            sourceKind: 'menu',
+          },
+        ],
+      },
+    ],
   });
   const html = pages.get('/venue/bar')!;
   assert.ok(html.includes('https://gaute.beer/venue/bar'));
-  assert.ok(html.includes('80 kr / 400 ml'));
-  assert.ok(html.includes('100 kr per 0.5 L'));
+  assert.ok(html.includes('80 NOK / 400 ml'));
+  assert.ok(html.includes('100 NOK per 0.5 L'));
   assert.ok(!html.includes('Old guide'));
   assert.ok(!html.includes('href="javascript:'));
   assert.ok(!html.includes('<script>alert(1)'));
   const schema = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1];
   assert.equal(JSON.parse(schema)['@type'], 'BarOrPub');
-  assert.ok(pages.get('/directory')!.includes('href="/venue/bar"'));
+  assert.equal(pages.has('/directory'), false);
+  assert.doesNotMatch(html, /href="\/directory"/);
   assert.ok(pages.get('/join')!.includes('noindex, nofollow'));
+  assert.ok(pages.get('/account')!.includes('noindex, nofollow'));
+  assert.match(pages.get('/account')!, /<title>Account — Gaute<\/title>/);
 });
 
 test('offline worker falls back for navigation and never intercepts private APIs', async () => {
@@ -41,26 +74,186 @@ test('offline worker falls back for navigation and never intercepts private APIs
   const deleted: string[] = [];
   const shell = new Response('cached app shell');
   const context = {
-    self: { location: { origin: 'https://gaute.beer' }, clients: { claim: async () => {} }, addEventListener: (name: string, fn: (event: any) => void) => { handlers[name] = fn; } },
-    caches: { open: async () => ({ match: async () => shell.clone(), addAll: async () => {} }), keys: async () => ['gaute-shell-old', 'other-app'], delete: async (key: string) => { deleted.push(key); } },
-    fetch: async () => { throw new TypeError('offline'); }, URL, Response, Set,
+    self: {
+      location: { origin: 'https://gaute.beer' },
+      clients: { claim: async () => {} },
+      addEventListener: (name: string, fn: (event: any) => void) => {
+        handlers[name] = fn;
+      },
+    },
+    caches: {
+      open: async () => ({ match: async () => shell.clone(), addAll: async () => {} }),
+      keys: async () => ['gaute-shell-old', 'other-app'],
+      delete: async (key: string) => {
+        deleted.push(key);
+      },
+    },
+    fetch: async () => {
+      throw new TypeError('offline');
+    },
+    URL,
+    Response,
+    Set,
   };
   vm.runInNewContext(serviceWorkerSource('new', ['/index.html', '/pwa.js']), context);
   let result: Promise<Response> | undefined;
-  handlers.fetch({ request: { url: 'https://gaute.beer/venue/bar', method: 'GET', mode: 'navigate' }, respondWith: (p: Promise<Response>) => { result = p; } });
+  handlers.fetch({
+    request: { url: 'https://gaute.beer/venue/bar', method: 'GET', mode: 'navigate' },
+    respondWith: (p: Promise<Response>) => {
+      result = p;
+    },
+  });
   assert.equal(await (await result!).text(), 'cached app shell');
-  for (const url of ['/api/queue?token=private', '/api/catalogue', '/apk', '/updates', '/assets/update.hbc', 'https://tile.openstreetmap.org/1.png']) {
+  result = undefined;
+  handlers.fetch({
+    request: { url: 'https://gaute.beer/account', method: 'GET', mode: 'navigate' },
+    respondWith: (p: Promise<Response>) => {
+      result = p;
+    },
+  });
+  assert.equal(await (await result!).text(), 'cached app shell');
+  for (const url of [
+    '/api/queue?token=private',
+    '/api/catalogue',
+    '/apk',
+    '/updates',
+    '/assets/update.hbc',
+    'https://tile.openstreetmap.org/1.png',
+  ]) {
     let intercepted = false;
-    handlers.fetch({ request: { url: new URL(url, 'https://gaute.beer').href, method: 'GET', mode: 'cors' }, respondWith: () => { intercepted = true; } });
+    handlers.fetch({
+      request: { url: new URL(url, 'https://gaute.beer').href, method: 'GET', mode: 'cors' },
+      respondWith: () => {
+        intercepted = true;
+      },
+    });
     assert.equal(intercepted, false, url);
   }
   let activation: Promise<void> | undefined;
-  handlers.activate({ waitUntil: (p: Promise<void>) => { activation = p; } });
+  handlers.activate({
+    waitUntil: (p: Promise<void>) => {
+      activation = p;
+    },
+  });
   await activation;
   assert.deepEqual(deleted, ['gaute-shell-old']);
 });
 
-test('static imported observations have no borrowed source link or verification claim',()=>{
- const pages=publicPages(readFileSync('public/index.html','utf8'),{fetchedAt:'2026-10-16',source:'Imported observations',venues:[{id:'imported',name:'Imported Bar',address:'Oslo',latitude:null,longitude:null,offers:[{id:'price',beer:'Pils',price:99,ml:500,checkedAt:'2026-10-16',condition:'Regular',sourceKind:'imported',source:'https://old-import.example/bar'}]}]});
- const html=pages.get('/venue/imported')!;assert.ok(html.includes('99 kr / 500 ml'));assert.ok(html.includes('Imported · not independently checked'));assert.ok(!html.includes('https://old-import.example'));assert.ok(!html.includes('Checked 2026-10-16'));
+test('static venue pages omit source links, observation dates and verification labels', () => {
+  const pages = publicPages(readFileSync('public/index.html', 'utf8'), {
+    fetchedAt: '2026-10-16',
+    source: 'Imported observations',
+    venues: [
+      {
+        id: 'imported',
+        name: 'Imported Bar',
+        address: 'Oslo',
+        latitude: null,
+        longitude: null,
+        offers: [
+          {
+            id: 'price',
+            beer: 'Pils',
+            price: 99,
+            ml: 500,
+            checkedAt: '2026-10-16',
+            condition: 'Regular',
+            sourceKind: 'imported',
+            source: 'https://old-import.example/bar',
+          },
+        ],
+      },
+    ],
+  });
+  const html = pages.get('/venue/imported')!;
+  assert.ok(html.includes('99 NOK / 500 ml'));
+  assert.ok(!html.includes('Imported · not independently checked'));
+  assert.ok(!html.includes('<th>Observation</th>'));
+  assert.ok(!html.includes('https://old-import.example'));
+  assert.ok(!html.includes('Checked 2026-10-16'));
+});
+
+test('public venue pages preserve Swedish and Danish currencies and identify the correct city', () => {
+  const pages = publicPages(readFileSync('public/index.html', 'utf8'), {
+    fetchedAt: '2026-10-17',
+    source: 'Operator menus',
+    venues: [
+      {
+        id: 'gothenburg-test',
+        city: 'gothenburg',
+        name: 'Göteborg Test Bar',
+        address: 'Testgatan 1, Göteborg',
+        latitude: 57.7,
+        longitude: 11.96,
+        offers: [
+          {
+            id: 'swedish-menu',
+            beer: 'Pilsner',
+            price: 56,
+            ml: 400,
+            currency: 'SEK',
+            checkedAt: '2026-10-17',
+            condition: 'Regular price',
+            sourceKind: 'menu',
+            source: 'https://example.org/se-menu',
+          },
+        ],
+      },
+      // A venue without explicit city/offer-currency fields still has its city-prefixed identity.
+      {
+        id: 'copenhagen-test',
+        name: 'København Test Bar',
+        address: 'Testgade 1, København',
+        latitude: 55.68,
+        longitude: 12.56,
+        offers: [
+          {
+            id: 'danish-menu',
+            beer: 'Pilsner',
+            price: 48,
+            ml: 400,
+            checkedAt: '2026-10-17',
+            condition: 'Regular price',
+            sourceKind: 'menu',
+            source: 'https://example.org/dk-menu',
+          },
+        ],
+      },
+    ],
+  });
+  const swedish = pages.get('/venue/gothenburg-test')!;
+  const danish = pages.get('/venue/copenhagen-test')!;
+  assert.match(swedish, /Beer prices in Gothenburg/);
+  assert.match(swedish, /56 SEK \/ 400 ml/);
+  assert.match(swedish, /70 SEK per 0\.5 L/);
+  assert.match(danish, /Beer prices in Copenhagen/);
+  assert.match(danish, /48 DKK \/ 400 ml/);
+  assert.match(danish, /60 DKK per 0\.5 L/);
+  for (const html of [swedish, danish]) {
+    assert.doesNotMatch(html, /Oslo| NOK | kr \/|All Oslo venues/);
+    assert.doesNotMatch(
+      html,
+      /Checked 2026-10-17|href="https:\/\/example.org\/(se|dk)-menu"|>Source</,
+    );
+    assert.match(html, /href="\/">Back to map/);
+    const schema = JSON.parse(
+      html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1],
+    );
+    assert.equal(schema['@type'], 'BarOrPub');
+    assert.ok(schema.address.endsWith('Göteborg') || schema.address.endsWith('København'));
+  }
+  assert.equal(pages.has('/directory'), false);
+});
+
+test('homepage and install metadata describe one expanding map without an Oslo-only claim', () => {
+  const template = readFileSync('public/index.html', 'utf8');
+  const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
+  const pages = publicPages(template, { fetchedAt: '2026-10-17', source: 'test', venues: [] });
+  for (const html of [template, pages.get('/')!]) {
+    assert.doesNotMatch(html, /Oslo/);
+    assert.match(html, /Beer Map|Bar directory/);
+  }
+  assert.doesNotMatch(JSON.stringify(manifest), /Oslo/);
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.shortcuts[0].url, '/');
 });

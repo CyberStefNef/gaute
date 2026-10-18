@@ -1,0 +1,69 @@
+{
+  "cli": {
+    "version": ">= 25.1.1",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "extends": "production",
+      "developmentClient": true,
+      "distribution": "internal",
+      "autoIncrement": false,
+      "environment": "development",
+      "env": {
+        "APP_VARIANT": "development"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "distribution": "store",
+      "credentialsSource": "local",
+      "autoIncrement": true,
+      "environment": "production",
+      "node": "24.21.0",
+      "env": {
+        "APP_VARIANT": "production",
+        "GAUTE_EAS_BUILD": "1",
+        "EXPO_PUBLIC_POSTHOG_ENABLED": "false",
+        "EXPO_PUBLIC_PRIVACY_EMAIL": "stef.mue02@gmail.com"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
+    "preview": {
+      "extends": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "environment": "preview",
+      "env": {
+        "GAUTE_ANDROID_ARCHITECTURES": "arm64-v8a"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "track": "production",
+        "releaseStatus": "completed"
+      }
+    },
+    "internal": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "completed"
+      }
+    },
+    "closed": {
+      "android": {
+        "track": "alpha",
+        "releaseStatus": "completed"
+      }
+    }
+  }
+}

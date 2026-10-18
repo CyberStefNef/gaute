@@ -3,17 +3,10 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     },
     "resolveJsonModule": true,
-    "types": [
-      "node",
-      "react",
-      "react-native",
-      "nativewind/types"
-    ]
+    "types": ["node", "react", "react-native", "nativewind/types"]
   },
   "exclude": [
     "node_modules",
@@ -24,7 +17,6 @@
     "artifacts",
     "output",
     "evidence",
-    "updates",
-    "hosting"
+    "updates"
   ]
 }

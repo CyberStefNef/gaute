@@ -1,0 +1,96 @@
+{
+  "versionCode": 16,
+  "runtimeVersion": "gaute-native-4",
+  "package": "dev.stef.gautesbeercorner",
+  "artifact": "artifacts/gaute-0.1.0-16.aab",
+  "sha256": "6d66c32f00aedb0b1f38ffebc6c7a3f73fd958e7f6e6afca21e76b20a2545a52",
+  "play": {
+    "checkedAt": "2026-10-17T21:00:36.154Z",
+    "submissionId": "f5e734a7-f364-45b3-94a2-d4348919d9bd",
+    "submissionUrl": "https://expo.dev/accounts/stefnef/projects/gaute/submissions/f5e734a7-f364-45b3-94a2-d4348919d9bd",
+    "internal": {
+      "trackId": "4701417266883682671",
+      "status": "published to internal testers",
+      "lifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+      "versionCode": 16,
+      "optInUrl": "https://play.google.com/apps/internaltest/4701417266883682671"
+    },
+    "closedAlpha": {
+      "trackId": "4699214521728682440",
+      "status": "approved and published to existing closed Alpha testers",
+      "lifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+      "versionCode": 16,
+      "currentlyPublishedVersionCode": 16,
+      "optInUrl": "https://play.google.com/apps/testing/dev.stef.gautesbeercorner",
+      "publicationVerifiedAt": "2026-10-17T21:00:36.154Z"
+    },
+    "submissionServiceAccount": "gaute-play-publisher@gaute-beer.iam.gserviceaccount.com",
+    "easSubmissionCredentialConfigured": true,
+    "testerListsChanged": false,
+    "productionPublished": false,
+    "productionChanged": false
+  },
+  "commit": {
+    "versionCode": 16,
+    "tracks": [
+      "internal",
+      "alpha"
+    ],
+    "editId": "13099168674200751177",
+    "commit": {
+      "id": "13099168674200751177",
+      "expiryTimeSeconds": "1792275201"
+    },
+    "committedAt": "2026-10-17T20:13:28.374Z",
+    "productionChanged": false,
+    "testerListsChanged": false,
+    "uploadedBundleSHA256": "6d66c32f00aedb0b1f38ffebc6c7a3f73fd958e7f6e6afca21e76b20a2545a52",
+    "reviewStatus": "Build 16 publication confirmed through applications.tracks.releases.list."
+  },
+  "availability": {
+    "checkedAt": "2026-10-17T21:00:36.154Z",
+    "tracks": {
+      "internal": {
+        "releases": [
+          {
+            "releaseName": "0.1.0 (16) — Group notifications",
+            "activeArtifacts": [
+              {
+                "versionCode": 16
+              }
+            ],
+            "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+            "track": "internal"
+          }
+        ]
+      },
+      "alpha": {
+        "releases": [
+          {
+            "releaseName": "0.1.0 (16) — Group notifications",
+            "activeArtifacts": [
+              {
+                "versionCode": 16
+              }
+            ],
+            "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+            "track": "alpha"
+          }
+        ]
+      }
+    }
+  },
+  "credentials": {
+    "serviceAccount": "gaute-play-publisher@gaute-beer.iam.gserviceaccount.com",
+    "privateKeyInRepository": false,
+    "easConfigured": true,
+    "cloudIAMRolesAssigned": []
+  },
+  "checks": {
+    "lint": true,
+    "typecheck": true,
+    "uploadedBundleHashMatchesTestedArtifact": true,
+    "freshPlayAPIReadBack": true
+  },
+  "completedAt": "2026-10-17T20:14:27.223818+00:00"
+}

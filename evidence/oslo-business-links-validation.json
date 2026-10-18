@@ -1,0 +1,1988 @@
+{
+  "independentSourceAudit": {
+    "city": "oslo",
+    "checkedAt": "2026-10-17T10:41:41.119608+00:00",
+    "auditor": "/root/map_missing_places",
+    "scope": "Independent accepted-listing evidence, branch identity, premises relationship and actual app URL helper QA; no app/seed mutations.",
+    "counts": {
+      "catalogueRecords": 728,
+      "accepted": 710,
+      "businessListings": 689,
+      "qualifiedPremisesListings": 21,
+      "reviewedHeld": 18,
+      "rawEmbedIdentityAndLiteralIdChecks": 673,
+      "otherReviewedSourceChains": 37,
+      "helperChecks": 710,
+      "placeIdLinks": 677,
+      "specificObservedUrlLinks": 33,
+      "helperRegressionTestsPassed": 6
+    },
+    "failures": [],
+    "rejectedAcceptedIds": [],
+    "resolvedFindings": [
+      {
+        "venueId": "726",
+        "finding": "Reviewer replaced accidentally selected MUNCH BAR with the actual Munch museum parent ID. MUNCH BAR880 retains its separate named business ID."
+      },
+      {
+        "venueId": "1520",
+        "finding": "Independently rendered Bab Touma contact page. Literal embedded Bakgarden FID matches Google entity; operator directly links Bakgarden Facebook and Bab-Touma-Bar booking, proving current dual-name relation."
+      },
+      {
+        "venueId": "1706",
+        "finding": "Independently found direct current operator /oslo-kiel/fakta text placing cafe in Oslo terminal departure hall; supports qualified parent terminal selection."
+      },
+      {
+        "venueId": "515",
+        "finding": "Independent primary registry names CAFE33AS911978989 as operating sub-entity of SPORTSBAR33AS999630464 at Thorvald Meyers33; supports consumer-name reconciliation."
+      },
+      {
+        "venueId": "868",
+        "finding": "Current primary HAUS OSLO/HAUS di Gusto site itself says Hausmannsgate8L; retained catalogue8K is qualified, not presented as current operator address."
+      }
+    ],
+    "manuallyCheckedPremisesRelations": [
+      {
+        "venueId": "416",
+        "name": "Arco - bar & lounge, Anker Hotel",
+        "observedName": "Anker Hotel",
+        "notes": "ArcoBar&Lounge is explicitly identified as the hotelbar on the AnkerHotel operatorpage at Storgata55. This link selects AnkerHotel parentpremises, not a separate Arco businessprofile.",
+        "source": "https://www.google.com/maps?q=Arco+-+bar+%26+lounge%2C+Anker+Hotel%2C+Storgata+55%2C+0182+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "1213",
+        "name": "Barception, Thon Hotel Ullevaal Stadion",
+        "observedName": "Thon Hotel Ullevaal Stadion",
+        "notes": "Parent marker: Thon Hotel Ullevaal Stadion. The operator confirms its lobby bar; this is not a separate Barception business profile.",
+        "source": "https://www.google.com/maps?q=Barception%2C+Thon+Hotel+Ullevaal+Stadion%2C+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "osm-node-13082248709",
+        "name": "Betonghaven",
+        "observedName": "Chateau Neuf - The Norwegian Students' Society",
+        "notes": "Operator’s dedicated Betonghaven page identifies the outdoor terrace as part of ChateauNeuf, connected toGlassbaren. This is parentChateauNeuf premises; nearby indoor Betongconcerthall was not accepted as the outdoorbar’s own profile.",
+        "source": "https://www.google.com/maps?q=Chateau+Neuf+Slemdalsveien+15+Oslo&output=embed&hl=en"
+      },
+      {
+        "venueId": "726",
+        "name": "MUNCH restaurant (tidligere Bistro Tolvte)",
+        "observedName": "Munch",
+        "notes": "Current museumoperator’s dedicated restaurantpage places MUNCHrestaurant/BistroTolvte inside MUNCH. This selects museumparentpremises at EdvardMunchsplass1; MUNCHBAR listing was not substituted for restaurant.",
+        "source": "https://www.google.com/maps?q=MUNCH+museum+Edvard+Munchs+Plass+1+Oslo&output=embed&hl=en"
+      },
+      {
+        "venueId": "927",
+        "name": "Chair Posthallen",
+        "observedName": "Posthallen Drinkhub",
+        "notes": "Parent marker: Posthallen Drinkhub, Prinsens gate8. Chair operator explicitly places Chair Posthallen inside; a distinct Chair profile was not observed.",
+        "source": "https://www.google.com/maps?q=Posthallen+Drink+Hub+Prinsens+gate+8+Oslo&output=embed&hl=en"
+      },
+      {
+        "venueId": "1706",
+        "name": "Color Line Kafé Fergeterminal",
+        "observedName": "Color Line",
+        "notes": "Terminal premises marker, not a separately confirmed cafe profile. Color Line’s own Oslo–Kiel facts page explicitly describes the cafe inside the Oslo terminal departure hall. Mattilsynet confirms Color Line Kafe at Filipstadveien 25, and the owner identifies that exact terminal address.",
+        "source": "https://www.google.com/maps?q=Color+Line+terminal+Oslo&output=embed&hl=en"
+      },
+      {
+        "venueId": "576",
+        "name": "Fjellstua, Megazone",
+        "observedName": "Megazone",
+        "notes": "Current Megazone operator explicitly welcomes visitors to MegazoneandFjellstua at Mariboesgate2 and has dedicated Fjellstua food/drink sections. This selects the parentactivity venue, not a separately named Fjellstua profile.",
+        "source": "https://www.google.com/maps?q=Fjellstua%2C+Megazone%2C+Mariboes+gate+2%2C+0179+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "397",
+        "name": "Låven Bar, Oslo Street Food",
+        "observedName": "Oslo Street Food",
+        "notes": "Parent marker: Oslo Street Food, Torggata16B. Låven has its own bar inside this hall; this is the parent premises profile, not an independent Låven listing.",
+        "source": "https://www.google.com/maps?q=Oslo+Street+Food+Torggata+16+Oslo&output=embed&hl=en"
+      },
+      {
+        "venueId": "466",
+        "name": "Mesh Oslo",
+        "observedName": "Mesh Nationaltheatret - Mesh Community",
+        "notes": "The operator’s dedicated Workbar page explicitly describes the public bar at both Oslo locations and identifies Nationaltheatret at Tordenskiolds gate 2. This selects the Mesh Nationaltheatret parent premises, not a separate Workbar profile.",
+        "source": "https://www.google.com/maps?q=Mesh+Oslo%2C+Tordenskiolds+gate+2%2C+0160+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "417",
+        "name": "Oscar's Bar, Odeon",
+        "observedName": "Odeon Cinema Oslo",
+        "notes": "Parent marker: ODEON Cinema Oslo, Vitaminveien27. Operator confirms BAR on the mezzanine; a separate Oscar’s Bar profile was not observed.",
+        "source": "https://www.google.com/maps?q=Oscar%27s+Bar%2C+Odeon%2C+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "osm-node-12959461597",
+        "name": "Rampen",
+        "observedName": "Mathallen Oslo",
+        "notes": "Current first-party Mathallen page identifies RampenBar(Torget) inside Mathallen,Vulkan5. This selects parentfoodhall premises; old RampenSchweigaards34C profile1.56km away is rejected.",
+        "source": "https://www.google.com/maps?q=Rampen+Mathallen+Vulkan+5+Oslo&output=embed&hl=en"
+      },
+      {
+        "venueId": "544",
+        "name": "Restaurant Pegasus, Bjerke travbane",
+        "observedName": "Bjerke Travbane",
+        "notes": "Bjerke operator’s restaurantpage and official2025 Pegasus event identify Pegasus at its racecourse, Refstadveien27. This is BjerkeTravbane parentpremises marker, not a separate Pegasus restaurantprofile.",
+        "source": "https://www.google.com/maps?q=Bjerke+Travbane+Refstadveien+27+Oslo&output=embed&hl=en"
+      },
+      {
+        "venueId": "545",
+        "name": "Revier restaurant og takterrasse",
+        "observedName": "Revier",
+        "notes": "Parent marker: Revier hotel, Kongens gate5. Operator confirms the rooftop terraces; no separate rooftop profile observed, and current seasonal access is qualified.",
+        "source": "https://www.google.com/maps?q=Revier+hotel+Kongens+gate+5+Oslo&output=embed&hl=en"
+      },
+      {
+        "venueId": "own-4130b00fa84773",
+        "name": "Scandic Holmenkollen Park Bar",
+        "observedName": "Scandic Holmenkollen Park Hotel",
+        "notes": "Operator describes its hotelbars including the winebar in the old hotelcellar at Kongeveien26. Parenthotel premises profile, not the bar’s separate business.",
+        "source": "https://www.google.com/maps?q=Scandic+Holmenkollen+Park+Bar%2C+Kongeveien+26%2C+0787+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "own-5a13f0b080d60f",
+        "name": "Scandic Solli Bar",
+        "observedName": "Scandic Solli",
+        "notes": "ScandicSolli operator identifies the barception in its lobby at Parkveien68. Parenthotel premises profile only, not a separately named ScandicSolliBar profile.",
+        "source": "https://www.google.com/maps?q=Scandic+Solli+Bar%2C+Parkveien+68%2C+0254+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "524",
+        "name": "Scandic St. Olavs plass - bar",
+        "observedName": "Scandic St. Olavs plass",
+        "notes": "Operator’s hotel-specific Restaurant&Bar section identifies its bar at StOlavsplass1. This is ScandicStOlavsplass hotelpremises; separate barprofile not found.",
+        "source": "https://www.google.com/maps?q=Scandic+St.+Olavs+plass+-+bar%2C+St.+Olavs+Plass+1%2C+0165+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "945",
+        "name": "Sur",
+        "observedName": "The Norwegian Theater",
+        "notes": "Premises marker: Det Norske Teatret, Kristian IVs gate8. Former first-party SUR material places SUR inside this theatre; that former URL now returns404 and the current operator promotes Bule. This locates the documented building only, not a current separate SUR profile, business continuity or reopening.",
+        "source": "https://www.google.com/maps?q=Sur%2C+Kristian+IVs+gate+8%2C+0164+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "osm-node-6372803490",
+        "name": "THIEF BAR",
+        "observedName": "THE THIEF",
+        "notes": "Parent marker: THE THIEF hotel, Landgangen1. Operator confirms THIEF BAR inside; no separate bar profile was observed.",
+        "source": "https://www.google.com/maps?q=THIEF+BAR%2C+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "423",
+        "name": "The Thief Rooftop Bar",
+        "observedName": "THE THIEF",
+        "notes": "Parent marker: THE THIEF hotel at Landgangen1. This locates the rooftop premises, not a separate rooftop business profile or proof of seasonal opening.",
+        "source": "https://www.google.com/maps?q=The+Thief+Rooftop+Bar%2C+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "505",
+        "name": "Via Village Bar",
+        "observedName": "VIA Village Food Court",
+        "notes": "Parent marker: VIA Village Food Court, Munkedamsveien29. Operator confirms Village Bar inside; this is a premises marker, not a separate bar profile.",
+        "source": "https://www.google.com/maps?q=Via+Village+Bar%2C+Oslo%2C+Norway&output=embed&hl=en"
+      },
+      {
+        "venueId": "own-7440f0d09f0821",
+        "name": "Voksenåsen Bar & Terrace",
+        "observedName": "Voksenåsen Hotell, BW Signature Collection",
+        "notes": "Parent marker: Voksenåsen hotel, Ullveien4. Operator confirms its bar/salon and connected terrace; this is not a separate bar business profile.",
+        "source": "https://www.google.com/maps?q=Voksen%C3%A5sen+Bar+%26+Terrace%2C+Oslo%2C+Norway&output=embed&hl=en"
+      }
+    ],
+    "sourceChecks": {
+      "rawEmbedAcceptedIds": [
+        "920",
+        "728",
+        "1506",
+        "own-507d91c2f00444",
+        "1714",
+        "658",
+        "956",
+        "702",
+        "746",
+        "399",
+        "643",
+        "840",
+        "1469",
+        "626",
+        "osm-node-2780587774",
+        "1476",
+        "1730",
+        "416",
+        "1349",
+        "492",
+        "738",
+        "osm-node-4506121382",
+        "715",
+        "863",
+        "1520",
+        "386",
+        "1741",
+        "854",
+        "1192",
+        "659",
+        "595",
+        "677",
+        "671",
+        "osm-node-838853685",
+        "493",
+        "1013",
+        "669",
+        "720",
+        "1722",
+        "1471",
+        "509",
+        "1082",
+        "1213",
+        "400",
+        "1020",
+        "1761",
+        "osm-node-3409107012",
+        "1039",
+        "457",
+        "707",
+        "602",
+        "467",
+        "osm-node-13082248709",
+        "osm-node-3402500588",
+        "522",
+        "1212",
+        "1210",
+        "1061",
+        "own-d6fef9bc8e83f2",
+        "726",
+        "380",
+        "459",
+        "551",
+        "osm-node-12297208749",
+        "465",
+        "489",
+        "558",
+        "1768",
+        "651",
+        "554",
+        "osm-node-8089727217",
+        "401",
+        "587",
+        "1090",
+        "own-658ae8104ac214",
+        "own-e50c848d735af8",
+        "884",
+        "osm-node-12431036401",
+        "445",
+        "862",
+        "own-25fc7e194ca1d6",
+        "1254",
+        "426",
+        "717",
+        "384",
+        "618",
+        "487",
+        "652",
+        "647",
+        "810",
+        "745",
+        "600",
+        "656",
+        "628",
+        "1733",
+        "557",
+        "560",
+        "443",
+        "742",
+        "570",
+        "398",
+        "619",
+        "1387",
+        "1446",
+        "549",
+        "736",
+        "1405",
+        "osm-node-12087068292",
+        "567",
+        "1196",
+        "osm-node-14135696131",
+        "712",
+        "714",
+        "927",
+        "875",
+        "395",
+        "870",
+        "osm-node-13090534213",
+        "1727",
+        "440",
+        "502",
+        "osm-node-2576683410",
+        "454",
+        "osm-node-1303161767",
+        "481",
+        "1706",
+        "432",
+        "osm-node-3607116666",
+        "1188",
+        "1009",
+        "565",
+        "osm-node-13065425701",
+        "1144",
+        "1042",
+        "704",
+        "504",
+        "1018",
+        "1019",
+        "428",
+        "577",
+        "569",
+        "750",
+        "1154",
+        "1152",
+        "1537",
+        "837",
+        "1628",
+        "1627",
+        "1113",
+        "1170",
+        "1529",
+        "1525",
+        "1689",
+        "943",
+        "734",
+        "635",
+        "427",
+        "592",
+        "1496",
+        "614",
+        "434",
+        "own-9b392c76474f43",
+        "926",
+        "687",
+        "925",
+        "710",
+        "582",
+        "507",
+        "osm-node-11195796873",
+        "413",
+        "901",
+        "902",
+        "900",
+        "899",
+        "521",
+        "471",
+        "1369",
+        "419",
+        "520",
+        "639",
+        "447",
+        "747",
+        "own-306141cbdf1c2d",
+        "1749",
+        "1739",
+        "osm-node-5246098664",
+        "1779",
+        "1719",
+        "873",
+        "own-eafe9952b71825",
+        "osm-node-12918782770",
+        "own-62b3cd79633abb",
+        "osm-node-9557812431",
+        "472",
+        "576",
+        "1317",
+        "475",
+        "422",
+        "1130",
+        "588",
+        "1159",
+        "1160",
+        "679",
+        "1504",
+        "433",
+        "osm-node-14031969241",
+        "580",
+        "1131",
+        "596",
+        "osm-node-6391976525",
+        "456",
+        "876",
+        "444",
+        "402",
+        "583",
+        "598",
+        "osm-node-13151161851",
+        "586",
+        "osm-node-11523039612",
+        "1528",
+        "495",
+        "751",
+        "osm-node-5031725933",
+        "540",
+        "1547",
+        "531",
+        "osm-node-11800072720",
+        "646",
+        "689",
+        "872",
+        "542",
+        "536",
+        "783",
+        "547",
+        "732",
+        "391",
+        "osm-node-1523679571",
+        "655",
+        "446",
+        "1389",
+        "450",
+        "921",
+        "own-a547498c35718d",
+        "683",
+        "530",
+        "1229",
+        "800",
+        "868",
+        "682",
+        "768",
+        "1691",
+        "615",
+        "625",
+        "994",
+        "993",
+        "482",
+        "731",
+        "1538",
+        "605",
+        "osm-node-1988991449",
+        "1497",
+        "779",
+        "624",
+        "496",
+        "1451",
+        "563",
+        "1111",
+        "503",
+        "1693",
+        "osm-node-13037688098",
+        "474",
+        "722",
+        "osm-node-5298106479",
+        "1767",
+        "555",
+        "osm-node-10727602011",
+        "own-d934d4b2158ef7",
+        "osm-node-4566940681",
+        "858",
+        "708",
+        "1482",
+        "1172",
+        "13",
+        "633",
+        "osm-node-292143391",
+        "838",
+        "osm-node-10933957570",
+        "1199",
+        "940",
+        "1490",
+        "752",
+        "442",
+        "660",
+        "501",
+        "740",
+        "556",
+        "1407",
+        "1794",
+        "513",
+        "own-f48c7d73cdf21b",
+        "1503",
+        "1765",
+        "412",
+        "622",
+        "690",
+        "661",
+        "osm-node-4343892495",
+        "osm-node-2125314713",
+        "581",
+        "1642",
+        "578",
+        "1345",
+        "516",
+        "949",
+        "657",
+        "621",
+        "own-1938437070ec7c",
+        "801",
+        "880",
+        "673",
+        "856",
+        "550",
+        "1502",
+        "703",
+        "own-b6003b8a128c3b",
+        "843",
+        "842",
+        "744",
+        "osm-node-1520489484",
+        "716",
+        "osm-node-13390655526",
+        "802",
+        "705",
+        "1386",
+        "685",
+        "osm-node-13175862476",
+        "osm-node-861277508",
+        "458",
+        "1717",
+        "own-975b0451e19d9c",
+        "1742",
+        "642",
+        "osm-node-13238763758",
+        "877",
+        "613",
+        "1783",
+        "721",
+        "osm-node-10709309321",
+        "478",
+        "1723",
+        "644",
+        "498",
+        "811",
+        "1406",
+        "473",
+        "514",
+        "1083",
+        "759",
+        "762",
+        "761",
+        "765",
+        "911",
+        "763",
+        "760",
+        "912",
+        "764",
+        "448",
+        "1065",
+        "own-3ace459dc8c3c8",
+        "osm-node-14219823406",
+        "667",
+        "397",
+        "607",
+        "548",
+        "1117",
+        "535",
+        "osm-node-2045497212",
+        "532",
+        "645",
+        "546",
+        "1007",
+        "681",
+        "449",
+        "1540",
+        "1738",
+        "1724",
+        "662",
+        "441",
+        "osm-node-13645864460",
+        "466",
+        "477",
+        "1450",
+        "1119",
+        "574",
+        "508",
+        "osm-node-10933877464",
+        "511",
+        "636",
+        "653",
+        "529",
+        "own-dccc75c47ca5fc",
+        "osm-node-1608134659",
+        "431",
+        "711",
+        "767",
+        "537",
+        "847",
+        "1217",
+        "848",
+        "osm-node-1988631732",
+        "831",
+        "411",
+        "809",
+        "693",
+        "839",
+        "737",
+        "osm-node-7200443119",
+        "686",
+        "654",
+        "908",
+        "905",
+        "906",
+        "907",
+        "634",
+        "osm-node-5566894103",
+        "osm-node-33730399",
+        "437",
+        "417",
+        "osm-node-13515486601",
+        "518",
+        "350",
+        "608",
+        "517",
+        "436",
+        "osm-node-9397950222",
+        "1513",
+        "osm-node-11898735802",
+        "osm-node-2284940358",
+        "812",
+        "593",
+        "678",
+        "own-9402fe96ce88de",
+        "479",
+        "1173",
+        "osm-way-545698009",
+        "1766",
+        "394",
+        "1721",
+        "784",
+        "1769",
+        "725",
+        "own-5d264098747e04",
+        "1043",
+        "429",
+        "388",
+        "859",
+        "1453",
+        "410",
+        "1452",
+        "460",
+        "1403",
+        "579",
+        "534",
+        "1705",
+        "733",
+        "1096",
+        "519",
+        "986",
+        "987",
+        "1737",
+        "850",
+        "osm-node-9690305331",
+        "739",
+        "488",
+        "743",
+        "491",
+        "724",
+        "612",
+        "494",
+        "381",
+        "1182",
+        "own-9d4326d2f51c72",
+        "1798",
+        "575",
+        "osm-node-829867463",
+        "623",
+        "1541",
+        "1063",
+        "523",
+        "osm-node-12959461597",
+        "480",
+        "632",
+        "own-5fb2f49174ea28",
+        "1388",
+        "597",
+        "1031",
+        "544",
+        "486",
+        "627",
+        "545",
+        "462",
+        "1740",
+        "11",
+        "osm-node-13872647685",
+        "1758",
+        "396",
+        "719",
+        "osm-node-10632663806",
+        "617",
+        "640",
+        "552",
+        "699",
+        "1792",
+        "782",
+        "osm-node-2408917756",
+        "709",
+        "964",
+        "965",
+        "741",
+        "382",
+        "638",
+        "497",
+        "own-4130b00fa84773",
+        "1643",
+        "own-5a13f0b080d60f",
+        "524",
+        "435",
+        "424",
+        "533",
+        "1455",
+        "846",
+        "1178",
+        "osm-node-13624845683",
+        "own-5389407ee79002",
+        "527",
+        "own-0bf87a54b1a02a",
+        "own-c3d7dbc566b8de",
+        "675",
+        "1644",
+        "670",
+        "697",
+        "421",
+        "1745",
+        "648",
+        "1677",
+        "696",
+        "1764",
+        "1240",
+        "osm-node-12288135412",
+        "osm-node-13317552073",
+        "1521",
+        "944",
+        "538",
+        "515",
+        "485",
+        "own-1e94dc07b65ad4",
+        "405",
+        "694",
+        "1132",
+        "1133",
+        "792",
+        "own-6a2108d91454fa",
+        "945",
+        "835",
+        "1186",
+        "541",
+        "osm-node-11862395293",
+        "1011",
+        "1784",
+        "osm-node-6372803490",
+        "938",
+        "91",
+        "1793",
+        "999",
+        "333",
+        "713",
+        "osm-node-10693357994",
+        "718",
+        "10",
+        "468",
+        "439",
+        "528",
+        "osm-node-12980653794",
+        "own-ff47d0ede3ed3e",
+        "753",
+        "572",
+        "osm-node-10013788402",
+        "637",
+        "423",
+        "415",
+        "1715",
+        "own-ba5f75a1b07966",
+        "osm-node-3549515893",
+        "osm-node-8936035283",
+        "own-6814e24bfa417b",
+        "1534",
+        "799",
+        "851",
+        "559",
+        "539",
+        "osm-node-2192322503",
+        "668",
+        "438",
+        "735",
+        "939",
+        "1169",
+        "1484",
+        "455",
+        "osm-node-4675218490",
+        "1676",
+        "1122",
+        "osm-node-11919355556",
+        "470",
+        "729",
+        "1448",
+        "osm-node-829867465",
+        "osm-node-829867461",
+        "1517",
+        "osm-node-12974816786",
+        "425",
+        "525",
+        "585",
+        "665",
+        "osm-node-14219662343",
+        "own-46e184812f55bc",
+        "463",
+        "385",
+        "476",
+        "1760",
+        "osm-node-4754833645",
+        "1197",
+        "1162",
+        "1641",
+        "505",
+        "osm-node-12146590459",
+        "688",
+        "666",
+        "1396",
+        "1398",
+        "1395",
+        "1397",
+        "osm-node-310780981",
+        "1198",
+        "1038",
+        "857",
+        "727",
+        "409",
+        "own-7440f0d09f0821",
+        "1516",
+        "1750",
+        "684",
+        "500",
+        "571",
+        "490",
+        "osm-node-10712399631",
+        "osm-node-12825596278",
+        "630",
+        "osm-node-13881571924",
+        "1180",
+        "osm-node-7157547001",
+        "584",
+        "1505",
+        "591",
+        "1776",
+        "695",
+        "own-a0c19a99df88f0",
+        "osm-node-12345705738",
+        "osm-node-13853326025",
+        "osm-node-6833199604",
+        "1777",
+        "1253",
+        "603",
+        "1725"
+      ],
+      "otherSources": [
+        {
+          "venueId": "499",
+          "name": "26 North Restaurant & Social Club Oslo",
+          "source": "https://26north.no/oslo/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "1004",
+          "name": "ASIA Aker Brygge",
+          "source": "https://asiaakerbrygge.no/kontakt-oss/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "611",
+          "name": "Amundsen Bryggeri & Spiseri",
+          "source": "https://www.amundsenspiseri.no/kontakt",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "510",
+          "name": "Arakataka",
+          "source": "https://www.arakataka.no/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "own-367f490adf00fa",
+          "name": "BA3",
+          "source": "https://www.ba3.no",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "393",
+          "name": "Bastard Burgers Torggata",
+          "source": "https://bastardburgers.com/no/restaurants/torggata/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "12",
+          "name": "Beer Palace",
+          "source": "https://beerpalace.no",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "osm-node-4739354645",
+          "name": "Billy Bob's",
+          "source": "https://billybobs.no",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "osm-node-13438226572",
+          "name": "Bobler Vinbar",
+          "source": "https://bobleroslo.com/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "629",
+          "name": "Bortenfor",
+          "source": "https://www.ingensteds.no/bortenfor",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "1037",
+          "name": "Brasserie Coucou Oslo",
+          "source": "https://www.brasseriecoucou.no/",
+          "method": "operator-published specific Google place URL whose business display name matches this venue, plus exact street+house visible on that source page; Google page not independently fetched here"
+        },
+        {
+          "venueId": "616",
+          "name": "Brauð toastbar",
+          "source": "https://braud.no/kontakt/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "407",
+          "name": "Brødrene Bergh",
+          "source": "https://brodrenebergh.no/kontakt-oss/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "566",
+          "name": "Buen Bar",
+          "source": "https://www.google.com/maps/search/?api=1&query=Buen%20Bar%2C%20Olaf%20Schous%20vei%202%2C%200572%20Oslo%2C%20Norway",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "512",
+          "name": "Cafe Amsterdam Oslo",
+          "source": "https://www.cafeamsterdam.no/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "379",
+          "name": "Café Sara",
+          "source": "https://cafesara.no/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "484",
+          "name": "Café Skansen",
+          "source": "https://cafeskansen.no/kontakt",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "430",
+          "name": "Castello Restaurant",
+          "source": "https://www.castellorestaurant.no/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "1507",
+          "name": "Digg Pizza - Grünerløkka",
+          "source": "https://digg.no/grunerlokka",
+          "method": "Current exact operator branch publishes literal named Google business feature ID/CID; no inferred PlaceID."
+        },
+        {
+          "venueId": "1183",
+          "name": "Digg Pizza - Majorstuen",
+          "source": "https://digg.no/majorstuen",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "609",
+          "name": "Girotondo",
+          "source": "https://www.girotondo.no/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "561",
+          "name": "Hrimnir Ramen",
+          "source": "https://www.google.com/maps/search/?api=1&query=Hrimnir%20Ramen%2C%20Maridalsveien%209A%2C%200178%20Oslo%2C%20Norway",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "osm-node-13986167025",
+          "name": "Mer Kaos",
+          "source": "https://oslobukta.no/butikker/mer-kaos/",
+          "method": "Literal first-party operator/premises mapanchor followed to actual named Google business URL; other branches/address pages rejected."
+        },
+        {
+          "venueId": "730",
+          "name": "Nedre Løkka Cocktailbar",
+          "source": "https://www.nedrelokka.com/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "403",
+          "name": "No Stress Oslo",
+          "source": "https://www.nostress.bar/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "oslo-no-stress-stroget",
+          "name": "No Stress Strøget",
+          "source": "https://www.nostress.bar/",
+          "method": "Literal first-party operator/premises mapanchor followed to actual named Google business URL; other branches/address pages rejected."
+        },
+        {
+          "venueId": "700",
+          "name": "Norway Yacht Charter - Båtservice Sightseeing",
+          "source": "https://nyc.no/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "420",
+          "name": "PIREN - et glass og en bit",
+          "source": "https://datetips.no/oslo/piren-vinbar",
+          "method": "Public guide serializes a literal Google PlaceID and original business photo attribution; normal browser independently opens exact named Google profile; current primary operator confirms name, address and phone."
+        },
+        {
+          "venueId": "osm-node-7119960771",
+          "name": "Rodins Bistro & Bar",
+          "source": "https://rodins.no/",
+          "method": "operator-published specific Google place URL whose business display name matches this venue, plus exact street+house visible on that source page; Google page not independently fetched here"
+        },
+        {
+          "venueId": "606",
+          "name": "SALT - Art & Music",
+          "source": "https://www.salted.no/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "590",
+          "name": "Sentralpuben",
+          "source": "https://www.google.com/maps/search/?api=1&query=Sentralpuben%2C%20Jernbanetorget%201%2C%200154%20Oslo%2C%20Norway",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "1748",
+          "name": "The Highbury Pub Oslo",
+          "source": "https://www.highbury.no/",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "osm-node-1986831772",
+          "name": "The Pub",
+          "source": "https://www.google.com/maps/search/?api=1&query=The%20Pub%20Majorstuen%2C%20Majorstuveien%2034%2C%200367%20Oslo%2C%20Norway",
+          "method": "Observed reviewed business listing reused for the identical OSM object underlying numeric venue701; both catalogue IDs preserved."
+        },
+        {
+          "venueId": "701",
+          "name": "The Pub Majorstuen",
+          "source": "https://www.google.com/maps/search/?api=1&query=The%20Pub%20Majorstuen%2C%20Majorstuveien%2034%2C%200367%20Oslo%2C%20Norway",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "389",
+          "name": "Vega Snackbar",
+          "source": "https://www.vegascene.no/kino",
+          "method": "Independently opened public Google Maps business listing and matched its business name, full street address/branch and operator website where available."
+        },
+        {
+          "venueId": "414",
+          "name": "Vesper Bar",
+          "source": "https://vesperbar.no/",
+          "method": "operator-published specific Google place URL whose business display name matches this venue, plus exact street+house visible on that source page; Google page not independently fetched here"
+        },
+        {
+          "venueId": "1718",
+          "name": "Yalla Habibi Restaurant og Bar",
+          "source": "https://www.google.com/maps/search/?api=1&query=Yalla+habibi+Grill+Restaurant+bar&query_place_id=ChIJQZSTEQBvQUYRTy3mstuRkag",
+          "method": "Literal Place ID from a published guide map link, independently opened in the collaborative browser and verified against the actual Google business title and full address; primary Mattilsynet named street-number corroboration."
+        }
+      ],
+      "method": "Raw public embed HTML independently re-parsed and matched by literal accepted ID plus exact observed business name/address. Other chains include previously independently browser-verified operator links and named current primary premises/operator links. No city, street or bare-coordinate marker is counted.",
+      "primaryRelationChecks": "All current qualified premises selections checked against dedicated operator/property material; historical SUR relation is explicitly qualified and no successor continuity inferred.",
+      "hardCaseSources": "All four hard-review ledgers record independent primary/first-hand identity research, actual Google business verification when accepted, explicit rejected branches and concrete unresolved outcomes."
+    },
+    "explicitHolds": [
+      {
+        "venueId": "787",
+        "name": "100 Oslo",
+        "status": "held-historical-profile-retitled"
+      },
+      {
+        "venueId": "osm-node-11105786805",
+        "name": "3KT",
+        "status": "reviewed-unresolved-closed-historical-venue"
+      },
+      {
+        "venueId": "749",
+        "name": "Bar G18",
+        "status": "held-concept-continuity-unproven"
+      },
+      {
+        "venueId": "1214",
+        "name": "Bar Voyage",
+        "status": "reviewed-unresolved-no-matching-business-listing"
+      },
+      {
+        "venueId": "osm-node-5005278659",
+        "name": "Brus",
+        "status": "unresolved-no-specific-business-profile-verified"
+      },
+      {
+        "venueId": "1782",
+        "name": "Digg Pizza - Grønland",
+        "status": "unresolved-no-specific-business-profile-verified"
+      },
+      {
+        "venueId": "osm-node-319980266",
+        "name": "Grønland Gym",
+        "status": "reviewed-unresolved-no-business-identifier"
+      },
+      {
+        "venueId": "1168",
+        "name": "Holzweiler Platz Restaurant",
+        "status": "unresolved-no-specific-business-profile-verified"
+      },
+      {
+        "venueId": "osm-node-14045341206",
+        "name": "Ingo's",
+        "status": "unresolved-no-specific-business-profile-verified"
+      },
+      {
+        "venueId": "1771",
+        "name": "JJJJ Oslo",
+        "status": "held-no-verified-business-profile"
+      },
+      {
+        "venueId": "osm-node-10933957569",
+        "name": "Lawo",
+        "status": "unresolved-no-specific-business-profile-verified"
+      },
+      {
+        "venueId": "osm-node-5101765654",
+        "name": "Los Lobos",
+        "status": "reviewed-unresolved-original-business-not-verified"
+      },
+      {
+        "venueId": "osm-node-6369843061",
+        "name": "Old Town Beerhouse",
+        "status": "reviewed-unresolved-no-specific-business-profile"
+      },
+      {
+        "venueId": "1531",
+        "name": "Opa Cafe",
+        "status": "held-legal-name-without-verified-consumer-profile"
+      },
+      {
+        "venueId": "osm-node-9726754410",
+        "name": "Pokalen Parkveien",
+        "status": "held-other-branch-and-successor-results"
+      },
+      {
+        "venueId": "osm-node-11950735460",
+        "name": "Rock In",
+        "status": "held-former-premises-current-site-distinct"
+      },
+      {
+        "venueId": "osm-node-4735009189",
+        "name": "Stage Bar",
+        "status": "reviewed-unresolved-no-business-identifier"
+      },
+      {
+        "venueId": "852",
+        "name": "To-To Public House",
+        "status": "unresolved-no-specific-business-profile-verified"
+      }
+    ],
+    "documentation": [
+      "https://developers.google.com/maps/documentation/urls/get-started",
+      "https://developers.google.com/maps/documentation/places/web-service/place-id"
+    ],
+    "researchInputs": [
+      "oslo-even-review.json",
+      "oslo-odd-review.json",
+      "oslo-hard-review.json",
+      "oslo-hard-review-2.json",
+      "oslo-hard-review-3.json",
+      "oslo-hard-review-4.json",
+      "oslo-root-review.json"
+    ],
+    "limits": "710 links include original closed, historical and qualified internal-premises profiles; they do not certify present operation or prices. The held records are not claimed to lack a Google profile. Root separately owns invariant checks, lint/typecheck and preview."
+  },
+  "projectChecks": {
+    "expoLint": "passed",
+    "typecheck": "passed",
+    "applicationTests": {
+      "passed": 182,
+      "failed": 0
+    },
+    "hostingTests": {
+      "passed": 8,
+      "failed": 0
+    }
+  },
+  "scope": "Oslo research, canonical-data cutover, website and signed runtime-2 Android release. Other-city source files unchanged and expansion seeds excluded from the production application. Backend, APK, API data and queue identity preserved.",
+  "browser": {
+    "viewport": "375x667",
+    "yallaBusinessAction": "literal observed PlaceID retained",
+    "yallaDirections": "same observed destination PlaceID with walking mode",
+    "horizontalOverflow": false
+  },
+  "integrationInvariants": {
+    "passed": true,
+    "records": 728,
+    "specificListingLinks": 715,
+    "allOriginalNonMapsFieldsPreserved": true,
+    "otherCitySeedsByteIdentical": true,
+    "oldApiAndNewMenuPreserveAllLinks": true,
+    "menuUpdatesDoNotRegressLocations": true,
+    "saltRemainsWithoutEligiblePrices": true,
+    "munchMuseumAndBarStayDistinct": true
+  },
+  "finalMobilePreview": {
+    "checkedAt": "2026-10-17T10:44:36.203Z",
+    "previewUrl": "http://localhost:4791/venue/1718?preview=oslo-business-links-final",
+    "viewport": "375x667",
+    "munch": {
+      "passed": true,
+      "venueId": "726",
+      "correctMuseumInsteadOfBar": true,
+      "urls": [
+        {
+          "href": "https://www.google.com/maps/search/?api=1&query=MUNCH+restaurant+%28tidligere+Bistro+Tolvte%29%2C+Edvard+Munchs+Plass+1%2C+0194+Oslo%2C+Oslo%2C+Norway&query_place_id=ChIJJ0uE7VtuQUYRGxJdLJL1PmU",
+          "placeId": "ChIJJ0uE7VtuQUYRGxJdLJL1PmU",
+          "mode": null
+        },
+        {
+          "href": "https://www.google.com/maps/dir/?api=1&destination=MUNCH+restaurant+%28tidligere+Bistro+Tolvte%29%2C+Edvard+Munchs+Plass+1%2C+0194+Oslo%2C+Oslo%2C+Norway&travelmode=walking&destination_place_id=ChIJJ0uE7VtuQUYRGxJdLJL1PmU",
+          "placeId": "ChIJJ0uE7VtuQUYRGxJdLJL1PmU",
+          "mode": "walking"
+        }
+      ]
+    },
+    "yalla": {
+      "passed": true,
+      "venueId": "1718",
+      "viewport": [
+        375,
+        667
+      ],
+      "overflow": false,
+      "urls": [
+        {
+          "href": "https://www.google.com/maps/search/?api=1&query=Yalla+Habibi+Restaurant+og+Bar%2C+Trondheimsveien+14A%2C+0560+Oslo%2C+Oslo%2C+Norway&query_place_id=ChIJQZSTEQBvQUYRTy3mstuRkag",
+          "placeId": "ChIJQZSTEQBvQUYRTy3mstuRkag",
+          "mode": null
+        },
+        {
+          "href": "https://www.google.com/maps/dir/?api=1&destination=Yalla+Habibi+Restaurant+og+Bar%2C+Trondheimsveien+14A%2C+0560+Oslo%2C+Oslo%2C+Norway&travelmode=walking&destination_place_id=ChIJQZSTEQBvQUYRTy3mstuRkag",
+          "placeId": "ChIJQZSTEQBvQUYRTy3mstuRkag",
+          "mode": "walking"
+        }
+      ]
+    }
+  },
+  "localPreviewIntegration": {
+    "base": "http://127.0.0.1:4791",
+    "passed": true,
+    "checks": [
+      "complete public catalogue matches the source seed",
+      "three member group",
+      "private scores absent from other/anonymous payloads",
+      "creator-only reveal rejects member/forgery",
+      "automatic reveal after all votes",
+      "creator early reveal",
+      "concurrent queue fields preserved",
+      "operation retries idempotent",
+      "invalid route rejected",
+      "saved route persisted"
+    ]
+  },
+  "localPreviewHealth": {
+    "url": "http://localhost:4791/health",
+    "ok": true
+  },
+  "directMapsFollowup": {
+    "checkedAt": "2026-10-17T10:53:06.185Z",
+    "previousSpecificLinks": 710,
+    "previousExceptionsDirectlyReviewed": 18,
+    "newSpecificLinks": 5,
+    "currentCounts": {
+      "records": 728,
+      "businessLinks": 693,
+      "premisesLinks": 22,
+      "totalSpecificListingLinks": 715,
+      "withObservedPlaceId": 682,
+      "unresolved": 13,
+      "initialBusinessLinks": 45
+    },
+    "newMatches": [
+      {
+        "venueId": "749",
+        "name": "Bar G18",
+        "observed": {
+          "observedName": "Craft Coffee House",
+          "observedAddress": "Grønlandsleiret 18A, 0190 Oslo",
+          "googlePlaceId": "ChIJ_XKiKOtlQUYRQxFpnNCqsKI",
+          "observedCid": "11723057642999451971",
+          "observedFeatureId": "0x464165eb28a272fd:0xa2b0aad09c691143",
+          "category": "Bar"
+        },
+        "googleMapsKind": "venue",
+        "googleMapsNotes": "Actual Google business panel explicitly displays Craft Coffee House as primary heading and Bar G18 as secondary heading, at exact Grønlandsleiret18A. Both names persist when opened directly by the observed listing ID with no G18 search query. This confirms the Google listing's explicit dual name; it does not independently establish operator continuity, current operation or validity of historical prices."
+      },
+      {
+        "venueId": "1782",
+        "name": "Digg Pizza - Grønland",
+        "observed": {
+          "observedName": "Digg Pizza - Grønland",
+          "observedAddress": "Grønlandsleiret 1, 0190 Oslo",
+          "observedWebsite": "https://digg.no/gronland",
+          "googlePlaceId": "ChIJHXFYxnBvQUYROKS0urs7W1I",
+          "observedCid": "5934402611468084280",
+          "observedFeatureId": "0x46416f70c658711d:0x525b3bbbbab4a438",
+          "category": "Pizza restaurant"
+        },
+        "googleMapsKind": "venue",
+        "googleMapsNotes": "Direct Google Maps business panel names Digg Pizza - Grønland at the exact address and links digg.no. The branch was missed by initial text/embed searches; its observed feature ID resolves to a literal Place ID via the public CID page. No price, hours or point changes."
+      },
+      {
+        "venueId": "1168",
+        "name": "Holzweiler Platz Restaurant",
+        "observed": {
+          "observedName": "Café Holzweiler",
+          "observedAddress": "Operagata 61D, 0194 Oslo",
+          "observedWebsite": "https://cafeholzweiler.com/",
+          "googlePlaceId": "ChIJj4Gwj8xvQUYRra9uKC4_WQU",
+          "observedCid": "385408710596276141",
+          "observedFeatureId": "0x46416fcc8fb0818f:0x5593f2e286eafad",
+          "category": "Cafeteria"
+        },
+        "googleMapsKind": "venue",
+        "googleMapsNotes": "Original restaurant profile displayed as Café Holzweiler at exact Operagata61D and cafeholzweiler.com, explicitly permanently closed. Its own-domain published menu is titled HOLZWEILER PLATZ; first-hand architect and landlord material also document the named restaurant. This is the restaurant profile, distinct from Holzweiler retail-store marker. Existing closure/price evidence remains unchanged."
+      },
+      {
+        "venueId": "osm-node-14045341206",
+        "name": "Ingo's",
+        "observed": {
+          "observedName": "Nye Nadderud Stadion",
+          "observedAddress": "Gamle Ringeriksvei 58, 1357 Bekkestua",
+          "googlePlaceId": "ChIJId5UYgBtQUYR0kYldawAd1Y",
+          "observedFeatureId": "0x46416d006254de21:0x567700ac752546d2"
+        },
+        "googleMapsKind": "premises",
+        "googleMapsNotes": "Premises marker: Nye Nadderud Stadion, Gamle Ringeriksvei 58. Stabæk’s official pages place Ingo’s supporter pub inside this new stadium and document its May 2026 opening. This is the new stadium’s listing, not a separate Ingo’s profile, the older Nadderud ground at 59, or uncle Blaa. Matchday access and current pub hours are not revalidated; catalogue point and all price observations remain unchanged."
+      },
+      {
+        "venueId": "osm-node-10933957569",
+        "name": "Lawo",
+        "observed": {
+          "observedName": "Lawo OSLO",
+          "observedAddress": "Universitetsgata 26, 0162 Oslo",
+          "observedWebsite": "https://lawooslo.com/",
+          "googlePlaceId": "ChIJvf15VHxuQUYRv3Z5-iACSmE",
+          "observedCid": "7010418110620071615",
+          "observedFeatureId": "0x46416e7c5479fdbd:0x614a0220fa7976bf",
+          "category": "Bar"
+        },
+        "googleMapsKind": "venue",
+        "googleMapsNotes": "Historical Lawo OSLO profile explicitly marked permanently closed in Google Maps. The named bar at Universitetsgata26 links lawooslo.com, matching the independently imported operator domain and mapped point. Not the distinct Lawo Terrasse profile. This identifies the historical business, not present operation; no price, hours or point changes."
+      }
+    ],
+    "independentRootAdditionsAudit": {
+      "city": "oslo",
+      "checkedAt": "2026-10-17T10:50:21.128355+00:00",
+      "scope": "Independent QA of three newly accepted root direct-UI profiles only; prior710 not repeated. No app/seed/shared-ledger changes.",
+      "counts": {
+        "acceptedRowsAudited": 3,
+        "rawLiteralIdIdentityChecksPassed": 3,
+        "helperChecksPassed": 3,
+        "primaryIdentityChainsChecked": 3,
+        "failures": 0
+      },
+      "failures": [],
+      "rejectedAcceptedIds": [],
+      "venues": [
+        {
+          "venueId": "1782",
+          "name": "Digg Pizza - Grønland",
+          "auditStatus": "pass",
+          "observedName": "Digg Pizza - Grønland",
+          "observedAddress": "Grønlandsleiret 1, 0190 Oslo",
+          "googlePlaceId": "ChIJHXFYxnBvQUYROKS0urs7W1I",
+          "observedFeatureId": "0x46416f70c658711d:0x525b3bbbbab4a438",
+          "observedCid": "5934402611468084280",
+          "category": "Pizza restaurant",
+          "observedWebsite": "https://digg.no/gronland",
+          "rawSource": "output/google-business-links/root-digg-direct-cid.html",
+          "checks": [
+            "Independently reparsed raw public HTML literal business tuple",
+            "Accepted PlaceID/name/full address/FID/CID all match raw source",
+            "Feature hexadecimal ID corresponds exactly to observed decimal CID",
+            "Actual app listing and walking helpers preserve observed PlaceID",
+            "Historical/closure qualifications do not alter app prices or location"
+          ],
+          "independentIdentityProof": [
+            {
+              "source": "https://digg.no/gronland",
+              "finding": "Current dedicated operator branch page explicitly names DIGG Gronland and lists Gronlandsleiret1,0190Oslo; exact domain/path also emitted in raw Google business tuple."
+            }
+          ]
+        },
+        {
+          "venueId": "osm-node-10933957569",
+          "name": "Lawo",
+          "auditStatus": "pass",
+          "observedName": "Lawo OSLO",
+          "observedAddress": "Universitetsgata 26, 0162 Oslo",
+          "googlePlaceId": "ChIJvf15VHxuQUYRv3Z5-iACSmE",
+          "observedFeatureId": "0x46416e7c5479fdbd:0x614a0220fa7976bf",
+          "observedCid": "7010418110620071615",
+          "category": "Bar",
+          "observedWebsite": "https://lawooslo.com/",
+          "rawSource": "output/google-business-links/root-lawo-direct-cid.html",
+          "checks": [
+            "Independently reparsed raw public HTML literal business tuple",
+            "Accepted PlaceID/name/full address/FID/CID all match raw source",
+            "Feature hexadecimal ID corresponds exactly to observed decimal CID",
+            "Actual app listing and walking helpers preserve observed PlaceID",
+            "Historical/closure qualifications do not alter app prices or location"
+          ],
+          "independentIdentityProof": [
+            {
+              "source": "https://www.openstreetmap.org/node/10933957569",
+              "finding": "Independent existing catalogue source names original Lawo and publishes lawooslo.com; exact raw named Google bar retains same domain. Distinct Lawo Terrasse not selected."
+            },
+            {
+              "source": "https://www.oslo.kommune.no/get-file/1126216/33ef5b7717ed4f593dc14d17bff1c755b8b4b0fa418bb1e8c7e42e323956d956/",
+              "finding": "Municipal2024 cultural-application publication contains organiser first-hand description distinguishing rented Lawo Oslo at Universitetsgata26 from warm-season Lawo Terrasse at Karl Johans gate26; corroborates original separate business identity without current-opening inference."
+            }
+          ]
+        },
+        {
+          "venueId": "1168",
+          "name": "Holzweiler Platz Restaurant",
+          "auditStatus": "pass",
+          "observedName": "Café Holzweiler",
+          "observedAddress": "Operagata 61D, 0194 Oslo",
+          "googlePlaceId": "ChIJj4Gwj8xvQUYRra9uKC4_WQU",
+          "observedFeatureId": "0x46416fcc8fb0818f:0x5593f2e286eafad",
+          "observedCid": "385408710596276141",
+          "category": "Cafeteria",
+          "observedWebsite": "https://cafeholzweiler.com/",
+          "rawSource": "output/google-business-links/root-holzweiler-direct-cid.html",
+          "checks": [
+            "Independently reparsed raw public HTML literal business tuple",
+            "Accepted PlaceID/name/full address/FID/CID all match raw source",
+            "Feature hexadecimal ID corresponds exactly to observed decimal CID",
+            "Actual app listing and walking helpers preserve observed PlaceID",
+            "Historical/closure qualifications do not alter app prices or location"
+          ],
+          "independentIdentityProof": [
+            {
+              "source": "https://www.snohetta.com/projects/holzweiler-platz",
+              "finding": "First-hand project architect explicitly identifies Holzweiler Platz as fashion store connected with its own restaurant Cafe Platz, distinguishing restaurant from retail marker."
+            },
+            {
+              "source": "https://www.carucel.no/aktuelt/motehuset-som-startet-restaurant",
+              "finding": "Landlord2023 interview with founder confirms Holzweiler Platz combines restaurant and store, at exact Operagata61D. Matches original Cafe Holzweiler restaurant profile, not replacement tenant."
+            }
+          ]
+        }
+      ],
+      "limits": "Original Lawo and Cafe Holzweiler are explicitly closed historical profiles; no current operation or historical-price validity inferred. Root performed the live UI observations; this audit independently checks their literal cached IDs and consumer/branch source chains."
+    },
+    "independentSecondaryAudit": {
+      "checkedAt": "2026-10-17T10:53:06.023Z",
+      "g18": {
+        "url": "https://www.google.com/maps/place/Craft+Coffee+House/@59.9122183,10.7658271,17z/data=!3m1!4b1!4m6!3m5!1s0x464165eb28a272fd:0xa2b0aad09c691143!8m2!3d59.9122183!4d10.7658271!16s%2Fg%2F11jdnzm2xv?hl=en&entry=ttu&g_ep=EgoyMDI2MTAxMy4wIKXMDSoASAFQAw%3D%3D",
+        "headings": [
+          "Craft Coffee House",
+          "Bar G18",
+          "Add missing information",
+          "Photos",
+          "Review summary",
+          "Reviews",
+          "Map details",
+          "Map tools",
+          "Map type"
+        ],
+        "fields": [
+          {
+            "id": "address",
+            "label": "Address: Grønlandsleiret 18A, 0190 Oslo "
+          },
+          {
+            "id": "phone:tel:91315610",
+            "label": "Phone: 91 31 56 10 "
+          }
+        ],
+        "text": "\n\n\nNearby restaurants\n\nHotels\n\nThings to do\n\nBars\n\nCoffee\n\nTakeout\n\nGroceries\n\n\n\nSaved\n\nRecents\nCraft Coffee House\n\nGet app\n\nSee photos\nCraft Coffee House\nBar G18\n4.6\n(70)\n\nBar·\nOverview\nReviews\nAbout\n\nDirections\n\nSave\n\nNearby\n\nSend to phone\n\nShare\n \n\nGrønlandsleiret 18A, 0190 Oslo\n\n\nOpen · Closes 2 am\n\n\n91 31 56 10\n\n\n\nWQ68+V8 Oslo\n\n\nLGBTQ+ friendly\nIdentifies as women-owned\n \n\nSuggest an edit\n \nAdd missing information\n\n\nAdd website\n \n"
+      },
+      "ingo": {
+        "url": "https://www.google.com/maps/place/Nye+Nadderud+Stadion/@59.9202224,10.5800469,17z/data=!3m1!4b1!4m6!3m5!1s0x46416d006254de21:0x567700ac752546d2!8m2!3d59.9202224!4d10.5800469!16s%2Fg%2F11z5_c6sf_?hl=en&entry=ttu&g_ep=EgoyMDI2MTAxMy4wIKXMDSoASAFQAw%3D%3D",
+        "heading": "Nye Nadderud Stadion",
+        "address": "Address: Gamle Ringeriksvei 58, 1357 Bekkestua ",
+        "text": "\n\n\nRestaurants\n\nHotels\n\nThings to do\n\nTransit\n\nParking\n\nPharmacies\n\nATMs\n\n\n\nSaved\n\nRecents\nNye Nadderud Stadion\n\nGet app\n\nSee photos\nNye Nadderud Stadion\n4.8\n(10)\n\nSports complex\nOverview\nReviews\nAbout\n\nDirections\n\nSave\n\nNearby\n\nSend to phone\n\nShare\n \n\nGamle Ringeriksvei 58, 1357 Bekkestua\n\n\nWHCJ+32 Bekkestua\n\n\n\nClaim this business\n\n \n\nSuggest an edit\n \nAdd missing information\n\n\nAdd place's phone number\n\nAdd hours\n\nAdd website\n \n"
+      },
+      "ingoPrimarySources": [
+        "https://www.stabak.no/nyheter/her-blir-shinglene-plassert-pa-stadion",
+        "https://www.stabak.no/nyheter/apningshelg-program"
+      ],
+      "conclusion": "Root independently confirmed the G18 explicit secondary business name and the new-stadium panel/address, and read the operator's Ingo's premises proof. No geometry, offers, hours, or availability changed."
+    },
+    "sourceReviewFiles": [
+      "oslo-direct-maps-root.json",
+      "oslo-direct-maps-a.json",
+      "oslo-direct-maps-b.json",
+      "oslo-direct-maps-c.json"
+    ],
+    "projectChecks": {
+      "expoLint": "passed",
+      "typecheck": "passed",
+      "applicationTests": {
+        "passed": 182,
+        "failed": 0
+      },
+      "localHostedIntegration": {
+        "base": "http://127.0.0.1:4791",
+        "passed": true,
+        "checks": [
+          "complete public catalogue matches the source seed",
+          "three member group",
+          "private scores absent from other/anonymous payloads",
+          "creator-only reveal rejects member/forgery",
+          "automatic reveal after all votes",
+          "creator early reveal",
+          "concurrent queue fields preserved",
+          "operation retries idempotent",
+          "invalid route rejected",
+          "saved route persisted"
+        ]
+      },
+      "gitDiffCheck": "passed"
+    },
+    "finalMobilePreview": {
+      "checkedAt": "2026-10-17T10:54:37.045Z",
+      "previewUrl": "http://localhost:4791/venue/1782?preview=oslo-direct-maps-final",
+      "digg": {
+        "passed": true,
+        "venueId": "1782",
+        "viewport": [
+          375,
+          667
+        ],
+        "overflow": false,
+        "urls": [
+          {
+            "url": "https://www.google.com/maps/search/?api=1&query=Digg+Pizza+-+Gr%C3%B8nland%2C+Gr%C3%B8nlandsleiret+1%2C+0190+Oslo%2C+Oslo%2C+Norway&query_place_id=ChIJHXFYxnBvQUYROKS0urs7W1I",
+            "id": "ChIJHXFYxnBvQUYROKS0urs7W1I",
+            "mode": null
+          },
+          {
+            "url": "https://www.google.com/maps/dir/?api=1&destination=Digg+Pizza+-+Gr%C3%B8nland%2C+Gr%C3%B8nlandsleiret+1%2C+0190+Oslo%2C+Oslo%2C+Norway&travelmode=walking&destination_place_id=ChIJHXFYxnBvQUYROKS0urs7W1I",
+            "id": "ChIJHXFYxnBvQUYROKS0urs7W1I",
+            "mode": "walking"
+          }
+        ]
+      },
+      "ingo": {
+        "passed": true,
+        "venueId": "osm-node-14045341206",
+        "viewport": [
+          375,
+          667
+        ],
+        "overflow": false,
+        "urls": [
+          {
+            "url": "https://www.google.com/maps/search/?api=1&query=Ingo%27s%2C+Gamle+Ringeriksvei%2C+B%C3%A6rum%2C+Oslo%2C+Norway&query_place_id=ChIJId5UYgBtQUYR0kYldawAd1Y",
+            "id": "ChIJId5UYgBtQUYR0kYldawAd1Y",
+            "mode": null
+          },
+          {
+            "url": "https://www.google.com/maps/dir/?api=1&destination=Ingo%27s%2C+Gamle+Ringeriksvei%2C+B%C3%A6rum%2C+Oslo%2C+Norway&travelmode=walking&destination_place_id=ChIJId5UYgBtQUYR0kYldawAd1Y",
+            "id": "ChIJId5UYgBtQUYR0kYldawAd1Y",
+            "mode": "walking"
+          }
+        ]
+      }
+    },
+    "finalPreviewCatalogue": {
+      "fullApiMatchesCanonicalBytes": true,
+      "sha256": "9c42dd380f844825ee41158d63142fa5f4fa8ef3022f579df9683c1c7c84ecc7",
+      "osloRecords": 728,
+      "specificListingLinks": 715,
+      "premisesLinks": 22,
+      "health": {
+        "ok": true
+      }
+    }
+  },
+  "historicalSnapshots": [
+    "independentSourceAudit",
+    "projectChecks",
+    "browser",
+    "integrationInvariants",
+    "finalMobilePreview",
+    "localPreviewIntegration",
+    "localPreviewHealth",
+    "directMapsFollowup"
+  ],
+  "snapshotQualification": "Those top-level sections record earlier728-record link-only reviews. The final approved cutover is recorded in currentReview; all prior legacy-ID compatibility checks are superseded, and733canonicalrecords are published.",
+  "currentReview": {
+    "kind": "canonical-source-cutover",
+    "counts": {
+      "records": 733,
+      "retainedOriginalRecords": 721,
+      "newBranches": 12,
+      "businessLinks": 696,
+      "premisesLinks": 26,
+      "totalSpecificListingLinks": 722,
+      "withObservedPlaceId": 690,
+      "withObservedUrlOnly": 32,
+      "unresolved": 11,
+      "retiredDuplicateImports": 7,
+      "initialBusinessLinks": 45
+    },
+    "sourceIdentityIndependentReview": {
+      "counts": {
+        "reviewed": 2,
+        "pass": 2,
+        "fail": 0,
+        "passWithQualifications": 2
+      },
+      "venues": [
+        {
+          "venueId": "osm-node-319980266",
+          "verdict": "pass-with-qualifications",
+          "qualifications": [
+            "Historical alias business link; does not establish current Grønland Gym operation or reopening.",
+            "Retain observed Google permanent-closure qualification separately from the 2024 eight-day municipal sanction.",
+            "Do not refresh historical prices, infer another branch, transfer Google geometry or infer legal ownership continuity."
+          ]
+        },
+        {
+          "venueId": "osm-node-9726754410",
+          "verdict": "pass-with-qualifications",
+          "qualifications": [
+            "Existing record1528 is the same documented consumer premises/profile; do not count this pair as two active branches.",
+            "Shared historical/current consumer profile; does not date a legal ownership change or establish legal-operator continuity.",
+            "Do not refresh historical Pokalen prices, move the old pin, or transfer Google geometry."
+          ]
+        }
+      ]
+    },
+    "cutoverValidation": {
+      "passed": true,
+      "canonicalOsloRecords": 733,
+      "originalRowsRetained": 721,
+      "retiredImportsArchived": 7,
+      "newLocations": 12,
+      "specificListingLinks": 722,
+      "placeIdLinks": 690,
+      "observedUrlOnlyLinks": 32,
+      "unresolved": 11,
+      "originalOffersPreserved": 1463,
+      "newLocationsHaveNoCopiedPrices": true,
+      "otherCitiesUnchanged": true,
+      "legacyCompatibility": false,
+      "oldCacheCannotRestoreRetiredRows": true
+    },
+    "projectChecks": {
+      "expoLint": "passed",
+      "typecheck": "passed",
+      "applicationTests": {
+        "passed": 183,
+        "failed": 0
+      },
+      "diffCheck": "passed"
+    },
+    "mobilePreview": {
+      "checkedAt": "2026-10-17T11:30:49.319Z",
+      "viewport": {
+        "width": 375,
+        "height": 667
+      },
+      "canonicalVenue": {
+        "passed": true,
+        "canonicalId": "1217",
+        "viewport": {
+          "width": 375,
+          "height": 667
+        },
+        "opened": [
+          {
+            "url": "https://www.google.com/maps/search/?api=1&query=No+Name+Sentrum%2C+Nedre+Slottsgate+2C%2C+0153+Oslo%2C+Oslo%2C+Norway&query_place_id=ChIJT4NXm8RvQUYRiidasiXnPPA",
+            "id": "ChIJT4NXm8RvQUYRiidasiXnPPA",
+            "mode": null
+          },
+          {
+            "url": "https://www.google.com/maps/dir/?api=1&destination=No+Name+Sentrum%2C+Nedre+Slottsgate+2C%2C+0153+Oslo%2C+Oslo%2C+Norway&travelmode=walking&destination_place_id=ChIJT4NXm8RvQUYRiidasiXnPPA",
+            "id": "ChIJT4NXm8RvQUYRiidasiXnPPA",
+            "mode": "walking"
+          }
+        ],
+        "overflow": false
+      },
+      "newBranch": {
+        "passed": true,
+        "newVenueId": "oslo-branch-mesh-youngstorget",
+        "viewport": {
+          "width": 375,
+          "height": 667
+        },
+        "opened": [
+          {
+            "url": "https://www.google.com/maps/search/?api=1&query=Mesh+Youngstorget+Workbar%2C+M%C3%B8llergata+6%E2%80%938%2C+0179+Oslo%2C+Oslo%2C+Norway&query_place_id=ChIJyyUs4QBvQUYRXh40vGSPSPs",
+            "id": "ChIJyyUs4QBvQUYRXh40vGSPSPs",
+            "mode": null
+          },
+          {
+            "url": "https://www.google.com/maps/dir/?api=1&destination=Mesh+Youngstorget+Workbar%2C+M%C3%B8llergata+6%E2%80%938%2C+0179+Oslo%2C+Oslo%2C+Norway&travelmode=walking&destination_place_id=ChIJyyUs4QBvQUYRXh40vGSPSPs",
+            "id": "ChIJyyUs4QBvQUYRXh40vGSPSPs",
+            "mode": "walking"
+          }
+        ],
+        "overflow": false
+      },
+      "retiredId": {
+        "passed": true,
+        "retiredId": "848",
+        "text": "Venue details\nVenue unavailable\nThis place is currently unavailable.\nBack",
+        "redirected": false,
+        "overflow": false
+      },
+      "canonicalSearch": {
+        "passed": true,
+        "search": "No Name",
+        "osloDetailButtons": [
+          "Details for No Name Sentrum",
+          "Details for No Name Grunerløkka"
+        ],
+        "overflow": false
+      }
+    },
+    "localPreviewIntegration": {
+      "base": "http://127.0.0.1:4791",
+      "passed": true,
+      "checks": [
+        "complete public catalogue matches the source seed",
+        "three member group",
+        "private scores absent from other/anonymous payloads",
+        "creator-only reveal rejects member/forgery",
+        "automatic reveal after all votes",
+        "creator early reveal",
+        "concurrent queue fields preserved",
+        "operation retries idempotent",
+        "invalid route rejected",
+        "saved route persisted"
+      ]
+    },
+    "productionRelease": {
+      "passed": true,
+      "releaseId": "oslo-20261017T112949Z",
+      "publishedAt": "2026-10-17T11:29:52Z",
+      "kind": "oslo-data-only",
+      "publicCatalogue": "https://gaute.beer/api/catalogue?full=1",
+      "sha256": "d19054d6147027aeb228e5f112a84cb7450bfb6d05bb6f02d609ad089ec103c9",
+      "records": 733,
+      "offers": 1463,
+      "specificLinks": 722,
+      "venueProfiles": 696,
+      "premisesMarkers": 26,
+      "unresolved": 11,
+      "dataDirectory": "/var/lib/gaute/catalogues/oslo-20261017T112949Z",
+      "activeDataPointer": "/var/lib/gaute/data-current",
+      "previousCatalogueSHA256": "7350c004403281686114a37936ae95eb64d45af0a8a4e499ab43fddc81e216ed",
+      "rollbackEnvironment": "/etc/gaute/gaute.env.before-catalogue-oslo-20261017T112949Z",
+      "appFilesUnchanged": true,
+      "queueDatabaseIdentityUnchanged": true,
+      "queueDatabasePath": "/var/lib/gaute/data/queues.sqlite",
+      "queueBackupBeforeRelease": "success",
+      "otherCitiesPublished": false,
+      "applicationDeployed": false,
+      "before": {
+        "appRelease": "/opt/gaute/releases/20261017T103933Z-gaute-0.1.0-apk",
+        "releaseManifestSHA256": "7dd9296fe04f7f30e12af127cc8f537b99f0b307528ad80ae5fff9bed81ef4d6",
+        "serverSHA256": "2a085a3c85d0fb358453d340d141c90c61fcef959501d91ed747f7357c3f9af0",
+        "webTreeSHA256": "4bc27f022d3ea2cce68fc83f334124fd5aad9f352661fbd7c4e7e4ce5e010227"
+      },
+      "independentPublicReadbackExact": true,
+      "independentVerification": {
+        "passed": true,
+        "checks": 20,
+        "source": "evidence/oslo-business-links-validation.json#currentReview.independentProductionVerification"
+      },
+      "scopeQualification": "Only the canonical Oslo API data was released. Clean-cutover client code and expanded city offline bundles remain local preview; existing app files were not redeployed."
+    },
+    "independentProductionVerification": {
+      "passed": true,
+      "checkedAt": "2026-10-17T11:31:02.421200+00:00",
+      "releaseId": "oslo-20261017T112949Z",
+      "method": "Independent read-only public HTTPS GET of full/normal catalogue and health plus authenticated SSH read-only config, symlink, immutable app hashes and queue file metadata. No remote mutation.",
+      "checks": {
+        "health200": true,
+        "bothApiResponses200": true,
+        "exactReleaseAndLocalSHA": true,
+        "exactLocalPayloadBytes": true,
+        "733UniqueOsloOnlyFull": true,
+        "733UniqueOsloOnlyNormal": true,
+        "normalAndFullSameIds": true,
+        "1463FullOffers": true,
+        "722Links696Venue26Premises": true,
+        "sevenRetiredIdsAbsent": true,
+        "serviceActive": true,
+        "versionedDataPointerCorrect": true,
+        "onlyCatalogueEnvironmentChanged": true,
+        "currentAppReleaseUnchanged": true,
+        "releaseManifestUnchanged": true,
+        "serverUnchanged": true,
+        "entireWebTreeUnchanged": true,
+        "originalCatalogueRollbackIntact": true,
+        "queueFileIdentityUnchanged": true,
+        "queueBackupSuccessful": true
+      },
+      "retiredIdsChecked": [
+        "848",
+        "863",
+        "osm-node-13065425701",
+        "osm-node-13881571924",
+        "osm-node-1986831772",
+        "osm-node-7157547001",
+        "osm-node-9726754410"
+      ],
+      "public": {
+        "/health": {
+          "url": "https://gaute.beer/health",
+          "status": 200,
+          "cacheControl": "no-store",
+          "sha256": "4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93",
+          "bytes": 11,
+          "body": {
+            "ok": true
+          }
+        },
+        "/api/catalogue?full=1": {
+          "url": "https://gaute.beer/api/catalogue?full=1",
+          "status": 200,
+          "cacheControl": "no-store",
+          "sha256": "d19054d6147027aeb228e5f112a84cb7450bfb6d05bb6f02d609ad089ec103c9",
+          "bytes": 1429511,
+          "fetchedAt": "2026-10-17T11:24:52.299Z",
+          "source": "Independent venue reviews, imported historical observations, published opening hours and OpenStreetMap discovery",
+          "venueCount": 733,
+          "uniqueIds": 733,
+          "cityCounts": {
+            "oslo": 733
+          },
+          "offerCount": 1463,
+          "listingCount": 722,
+          "listingKinds": {
+            "venue": 696,
+            "premises": 26
+          },
+          "localOsloSha256": "d19054d6147027aeb228e5f112a84cb7450bfb6d05bb6f02d609ad089ec103c9",
+          "exactLocalOsloBytes": true
+        },
+        "/api/catalogue": {
+          "url": "https://gaute.beer/api/catalogue",
+          "status": 200,
+          "cacheControl": "no-store",
+          "sha256": "236292e58aca9e426c145d1d5f25400a9b717332deece563799a204772d09ebc",
+          "bytes": 1237165,
+          "fetchedAt": "2026-10-17T11:24:52.299Z",
+          "source": "Independent venue reviews, imported historical observations, published opening hours and OpenStreetMap discovery",
+          "venueCount": 733,
+          "uniqueIds": 733,
+          "cityCounts": {
+            "oslo": 733
+          },
+          "offerCount": 582,
+          "listingCount": 722,
+          "listingKinds": {
+            "venue": 696,
+            "premises": 26
+          }
+        }
+      },
+      "remote": {
+        "currentAppRelease": "/opt/gaute/releases/20261017T103933Z-gaute-0.1.0-apk",
+        "releaseManifestSHA256": "7dd9296fe04f7f30e12af127cc8f537b99f0b307528ad80ae5fff9bed81ef4d6",
+        "serverSHA256": "2a085a3c85d0fb358453d340d141c90c61fcef959501d91ed747f7357c3f9af0",
+        "webFileCount": 4505,
+        "webTreeSHA256": "4bc27f022d3ea2cce68fc83f334124fd5aad9f352661fbd7c4e7e4ce5e010227",
+        "indexSHA256": "c4450953e0f429a59a1e2d9698a94629c257bd7d9c00be59b641657dfd048319",
+        "allowedEnvironment": {
+          "GAUTE_HOST": "172.19.0.1",
+          "GAUTE_PORT": "4790",
+          "GAUTE_DATA_DIR": "/var/lib/gaute/data",
+          "GAUTE_WEB_DIR": "/opt/gaute/current/web",
+          "GAUTE_CATALOGUE_FILE": "/var/lib/gaute/data-current/catalogue.json",
+          "GAUTE_APK_FILE": "/opt/gaute/current/gaute-0.1.0.apk",
+          "GAUTE_UPDATES_DIR": "/var/lib/gaute/updates"
+        },
+        "onlyCatalogueEnvironmentValueChanged": true,
+        "activeDataSymlink": "/var/lib/gaute/catalogues/oslo-20261017T112949Z",
+        "activeCatalogueRealPath": "/var/lib/gaute/catalogues/oslo-20261017T112949Z/catalogue.json",
+        "activeCatalogueSHA256": "d19054d6147027aeb228e5f112a84cb7450bfb6d05bb6f02d609ad089ec103c9",
+        "unchangedOriginalCatalogueSHA256": "7350c004403281686114a37936ae95eb64d45af0a8a4e499ab43fddc81e216ed",
+        "queueDatabase": {
+          "path": "/var/lib/gaute/data/queues.sqlite",
+          "device": 65025,
+          "inode": 46223
+        },
+        "serviceState": "active",
+        "backupService": "Result=success\nExecMainStatus=0"
+      },
+      "limits": [
+        "Normal catalogue intentionally filters to one currently eligible offer per venue; complete1463offer verification uses full=1.",
+        "This check verifies only the data release; existing web/Android application behavior is unchanged."
+      ]
+    },
+    "independentCutoverReview": {
+      "checkedAt": "2026-10-17T11:32:00.664Z",
+      "passed": true,
+      "blockingFindings": [],
+      "scope": "Read-only application/data/docs review of final Oslo canonical cutover; only output audit/test files and isolated disposable output fixture were written.",
+      "counts": {
+        "canonicalRecords": 733,
+        "originalBaselineRecords": 728,
+        "retiredArchivedIds": 7,
+        "newBranches": 12,
+        "offers": 1463,
+        "specificLinks": 722,
+        "placeIdLinks": 690,
+        "urlOnlyLinks": 32,
+        "explicitHolds": 11
+      },
+      "checks": {
+        "allOriginalOfferFieldsAndMultiplicityPreserved": true,
+        "retiredSetExactlyMatchesArchive": true,
+        "retiredIdsAbsentActiveAndOtherCities": true,
+        "newBranchesHaveNoCopiedOffers": true,
+        "otherCitySeedBytesUnchanged": true,
+        "flatRetiredIdsExcludedFromOldCacheAndPreviousServerSeed": true,
+        "noRetiredIdRedirection": true,
+        "withExpansionAdmitsUnknownFutureIdsAllThreeCities": true,
+        "serverAdmitsFutureOsloIds": true,
+        "serverExportRetainsOtherCitySeeds": true
+      },
+      "existingValidator": {
+        "command": "bun output/google-business-links/validate-cutover.ts",
+        "exitCode": 0,
+        "assessment": "Meaningful: compares each original location/name/address record to surviving seed or archive, checks offers on canonical roots, new branch location provenance, unchanged other cities, Maps helpers, and cache restoration. Supplemented its existence-based offer checks with exact full-offer multiset equality and independently recomputed link counts."
+      },
+      "focusedTests": {
+        "command": "bun test tests/catalogue-cutover.test.ts tests/catalogue-files.test.ts",
+        "passed": 7,
+        "failed": 0,
+        "note": "Bun also discovered three archived output/language-copy-deploy copies. Four active tests plus three copies passed."
+      },
+      "codeReview": {
+        "files": [
+          "src/lib/catalogue.ts",
+          "server/catalogue-files.ts"
+        ],
+        "finding": "Both use exact membership of the seven-ID flat exclusion set. No canonical target mapping or legacy ID redirect is introduced. withExpansion retains bundled cities and arbitrary valid new IDs. Server writer remains intentionally Oslo-input-specific and includes the other city seeds in its complete export."
+      },
+      "releaseEvidence": "evidence/oslo-data-release.json",
+      "releaseQualification": "Release manifest reviewed; independent audit did not deploy or repeat production mutation. Public API byte readback is recorded by root release evidence, not independently repeated here.",
+      "appDataDocsMutated": false,
+      "productionMutated": false
+    },
+    "applicationRelease": "evidence/oslo-app-release.json"
+  }
+}

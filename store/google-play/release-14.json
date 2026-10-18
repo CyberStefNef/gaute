@@ -1,0 +1,71 @@
+{
+  "name": "Gaute",
+  "package": "dev.stef.gautesbeercorner",
+  "version": "0.1.0",
+  "versionCode": 14,
+  "targetSdk": 36,
+  "runtimeVersion": "gaute-native-3",
+  "buildId": "cedf5d7e-a5dc-4b2d-be31-edc5bc4ea4b9",
+  "buildUrl": "https://expo.dev/accounts/stefnef/projects/gaute/builds/cedf5d7e-a5dc-4b2d-be31-edc5bc4ea4b9",
+  "artifact": "artifacts/gaute-0.1.0-14.aab",
+  "artifactBytes": 103417363,
+  "sha256": "ba7e5ade67692bebaec8d7c41f5f9134c5914e4fdba01e62d6f94a6ec672ba71",
+  "apk": {
+    "artifact": "artifacts/gaute-0.1.0-14-arm64.apk",
+    "bytes": 57897212,
+    "sha256": "4b97c9635cfc018ee1e40c7a179765a65d7fe02a511d27b8700b7d3661e4e289",
+    "derivedFromSameBundle": true,
+    "downloadUrl": "https://gaute.beer/apk?v=0.1.0-14",
+    "publicDownloadVerification": {
+      "bytes": 57897212,
+      "sha256": "4b97c9635cfc018ee1e40c7a179765a65d7fe02a511d27b8700b7d3661e4e289",
+      "matchesTestedRelease": true
+    }
+  },
+  "signerSHA256": "869cf98d6aa52b49c4015c73782600450c194916c919727925dd1efbd57d3df1",
+  "bundleValidation": "passed",
+  "signatureVerification": "passed",
+  "arm64NativeLibraryAlignment": "all 28 libraries passed 16 KB ELF alignment",
+  "apkZipAlignment": "passed 16 KB alignment",
+  "validation": {
+    "focusedClientTests": 56,
+    "backendTests": 11,
+    "productionRoundAPIChecks": 8,
+    "lint": "passed",
+    "typecheck": "passed",
+    "emulator": "Android 16 API 36; in-place code 10 to 14 upgrade, offline persistence/outbox, SecureStore migration, long-press queue dragging and beer counters, camera permission/preview",
+    "physicalQRRecognition": "not tested",
+    "fullSuite": "Three pre-existing catalogue test failures; focused changed-feature suites passed"
+  },
+  "play": {
+    "checkedAt": "2026-10-17T17:34:57.842724+00:00",
+    "internal": {
+      "trackId": "4701417266883682671",
+      "releaseId": "2",
+      "status": "available to internal testers",
+      "consolePublishedAt": "17 Oct 2026 19:34",
+      "optInUrl": "https://play.google.com/apps/internaltest/4701417266883682671"
+    },
+    "closedAlpha": {
+      "trackId": "4699214521728682440",
+      "releaseId": "2",
+      "status": "submitted; Google pre-checks/review pending",
+      "optInUrl": "https://play.google.com/apps/testing/dev.stef.gautesbeercorner"
+    },
+    "testerListsChanged": false,
+    "productionPublished": false
+  },
+  "deployment": {
+    "backend": "/opt/gaute/releases/gaute-0.1.0-14-rounds",
+    "backendRollback": "/opt/gaute/releases/20261017T103933Z-gaute-0.1.0-apk",
+    "web": "/opt/gaute/releases/gaute-0.1.0-14-rounds/web-runtime3",
+    "webRollback": "/var/lib/gaute/web-releases/ui-audit-20261017T155520Z/web",
+    "queueBackup": "/var/lib/gaute/backups/pre-round-payments-20261017.sqlite",
+    "apkEnvironmentRollback": "/var/lib/gaute/backups/runtime3-before-apk.env",
+    "catalogueUnchanged": true,
+    "existingGroupDataPreserved": true,
+    "runtime2OTAUnchanged": true,
+    "runtime3OTA": "204; embedded bundle"
+  },
+  "historicalRelease": "store/google-play/release-10.json"
+}

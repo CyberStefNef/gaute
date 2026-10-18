@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /updates
-Disallow: /join
-Disallow: /queue-map
-Sitemap: https://gaute.beer/sitemap.xml

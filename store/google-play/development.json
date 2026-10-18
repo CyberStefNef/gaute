@@ -1,0 +1,22 @@
+{
+  "name": "Gaute Dev",
+  "version": "0.1.0",
+  "package": "dev.stef.gautesbeercorner.dev",
+  "buildId": "b9b1c02f-c2d2-4467-a1f9-100db109fda5",
+  "buildUrl": "https://expo.dev/accounts/stefnef/projects/gaute/builds/b9b1c02f-c2d2-4467-a1f9-100db109fda5",
+  "downloadUrl": "https://expo.dev/artifacts/eas/CLxctOr6GkhrsJ6gMpFrk2VyHWLy7qIFgCrXmKKHzXg.apk",
+  "artifact": "artifacts/gaute-0.1.0-dev.apk",
+  "bytes": 330008930,
+  "sha256": "0370b79d0d03df689a8624f520a0189d1a0822b83a98f80ef6730a829a43ea45",
+  "nativeModules": {
+    "MLRNCameraModule": true,
+    "MLRNPackage": true,
+    "LocalizationModule": true
+  },
+  "aligned64BitLibraries": 54,
+  "deviceRuntimeTested": true,
+  "runtimeTest": "Android 16 / API 36 x86_64 emulator: connected to live Metro, map tiles and markers rendered, camera pan worked, no ReactNativeJS or AndroidRuntime errors after load",
+  "nativeSourceManifest": "output/gaute-0.1.0-source-manifest.json",
+  "runtimeJavaScriptSource": "live workspace through Metro",
+  "launchUrl": "gaute-dev://expo-development-client/?url=http%3A%2F%2F192.168.1.13%3A8081"
+}

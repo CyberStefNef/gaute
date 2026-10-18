@@ -1,0 +1,104 @@
+{
+  "publishedAt": "2026-10-17T20:01:59.971Z",
+  "releaseId": "route-dismiss-persistent-20261017T200132Z",
+  "website": "https://gaute.beer",
+  "webDirectory": "/var/lib/gaute/web-releases/route-dismiss-persistent-20261017T200132Z/web",
+  "updates": [
+    {
+      "runtime": "gaute-native-2",
+      "id": "58a483dc-fcf3-46ad-828d-da95529e6c69",
+      "assets": 32,
+      "sha256": "214109370341aeac3b4f018e876be2149b16543e327375834ae93e620acfe5d3"
+    },
+    {
+      "runtime": "gaute-native-3",
+      "id": "50a05487-159b-40e6-88bc-0981d62590b9",
+      "assets": 32,
+      "sha256": "57ead0cca91b779c4fd28c325cecc5abb50efe85830a78ca0b3ba6ed3b7b44e4"
+    },
+    {
+      "runtime": "gaute-native-4",
+      "id": "947e38b4-57eb-49f4-90b3-8b14737fd5fe",
+      "assets": 32,
+      "sha256": "6589c6531ee41ac0009f9dbe92da8395f33fe19510ab692d5ae9076545eb8c08"
+    }
+  ],
+  "problem": "Dismissal was committed only when routing succeeded. A service failure or cancellation left the removed pub in the itinerary and map and lost its exclusion.",
+  "change": [
+    "Record exclusions immediately, independently of routing.",
+    "Remove dismissed stops from the visible itinerary immediately.",
+    "Clear stale walking geometry and disable directions and saving until a fresh plan succeeds.",
+    "Retain all dismissals through overlapping requests, failures, cancellation and retry."
+  ],
+  "validation": {
+    "lint": true,
+    "typecheck": true,
+    "runtime2Typecheck": true,
+    "runtime3Typecheck": true,
+    "runtime4Typecheck": true,
+    "focusedTestsPassed": 31,
+    "regressionFailedOnPreviousProduction": true,
+    "browser": {
+      "passed": true,
+      "base": "https://gaute.beer",
+      "dismissed": [
+        "The Old Irish Pub - Klingenberg",
+        "Döner Bros Oslo S",
+        "Rett inn Bar",
+        "Baba Bar",
+        "T.G.I. Friday's Sportsbar - City (underetasje)",
+        "SIP Oslo"
+      ],
+      "routing": "Controlled failures and delays",
+      "checks": [
+        "immediate removal from itinerary and map",
+        "failure retains exclusions",
+        "retry excludes removed pubs",
+        "repeated dismissals",
+        "multiple dismissals while recalculating",
+        "cancellation retains exclusions",
+        "late responses cannot restore pubs"
+      ]
+    },
+    "native3": {
+      "passed": true,
+      "runtime": "gaute-native-3",
+      "updateId": "50a05487-159b-40e6-88bc-0981d62590b9",
+      "dismissed": [
+        "Dismiss Döner Bros Oslo S and replan route",
+        "Dismiss Mastermind Bar avd. Telegrafen and replan route"
+      ],
+      "offlineFailureRetainsRemoval": true,
+      "retryRetainsRemoval": true,
+      "realWalkingService": true,
+      "successfulLaunchCount": 1,
+      "failedLaunchCount": 0,
+      "versionCode": 14
+    },
+    "native4": {
+      "passed": true,
+      "runtime": "gaute-native-4",
+      "updateId": "947e38b4-57eb-49f4-90b3-8b14737fd5fe",
+      "dismissed": [
+        "Dismiss Döner Bros Oslo S and replan route",
+        "Dismiss Mastermind Bar avd. Telegrafen and replan route"
+      ],
+      "offlineFailureRetainsRemoval": true,
+      "retryRetainsRemoval": true,
+      "realWalkingService": true,
+      "successfulLaunchCount": 1,
+      "failedLaunchCount": 0,
+      "versionCode": 16
+    }
+  },
+  "rollback": {
+    "web": "/opt/gaute/releases/push-16-20261017194852/web",
+    "manifests": "/var/lib/gaute/backups/route-dismiss-persistent-20261017T200132Z"
+  },
+  "preserved": {
+    "backend": true,
+    "catalogue": true,
+    "APK": "Production code 16 unchanged",
+    "groupData": "No deployment writes"
+  }
+}

@@ -1,0 +1,480 @@
+[
+  {
+    "id": "litovel",
+    "name": "Litovel",
+    "aliases": [
+      "Litovel Pils",
+      "Litovel Pilsner",
+      "Litovel Lager",
+      "Littovel"
+    ]
+  },
+  {
+    "id": "ringnes",
+    "name": "Ringnes",
+    "aliases": [
+      "Ringnes Pils",
+      "Ringnes Pilsner",
+      "Ringnes Lager",
+      "Ringes Pils",
+      "Ringnes øl"
+    ]
+  },
+  {
+    "id": "ringnes-lite",
+    "name": "Ringnes Lite",
+    "aliases": [
+      "Ringnes LITE Pils",
+      "Ringnes Lite Glutenfri",
+      "Ringnes Lite Gluten Free"
+    ]
+  },
+  {
+    "id": "frydenlund",
+    "name": "Frydenlund",
+    "aliases": [
+      "Frydenlund Pils",
+      "Frydenlund Pilsner",
+      "Frydenlund Bryggerier Pilsner"
+    ]
+  },
+  {
+    "id": "frydenlund-juicy-ipa",
+    "name": "Frydenlund Juicy IPA",
+    "aliases": []
+  },
+  {
+    "id": "hansa",
+    "name": "Hansa",
+    "aliases": [
+      "Hansa Beer",
+      "Hansa Pils",
+      "Hansa Pilsener",
+      "Hansa Pilsner"
+    ]
+  },
+  {
+    "id": "hansa-lite",
+    "name": "Hansa Lite",
+    "aliases": [
+      "Hansa Lite Pils",
+      "Hansa Lite Glutenfri",
+      "Hansa Lite Pils Gluten-free"
+    ]
+  },
+  {
+    "id": "hansa-mango-ipa",
+    "name": "Hansa Mango IPA",
+    "aliases": []
+  },
+  {
+    "id": "aass",
+    "name": "Aass",
+    "aliases": [
+      "Aass Pils",
+      "Aass Pilsner",
+      "Aass Snitt"
+    ]
+  },
+  {
+    "id": "schous",
+    "name": "Schous",
+    "aliases": [
+      "Schous Pils",
+      "Schous Pilsner",
+      "Schous Pillsner Pale Lager"
+    ]
+  },
+  {
+    "id": "schous-lite",
+    "name": "Schous Lite",
+    "aliases": []
+  },
+  {
+    "id": "heineken",
+    "name": "Heineken",
+    "aliases": [
+      "Heineken Lager",
+      "Heineken (lager)"
+    ]
+  },
+  {
+    "id": "carlsberg",
+    "name": "Carlsberg",
+    "aliases": [
+      "Carlsberg Pilsner"
+    ]
+  },
+  {
+    "id": "carlsberg-hof",
+    "name": "Carlsberg Hof",
+    "aliases": [
+      "Carlsberg Hof Organic",
+      "Carlsberg Group Organic Carlsberg Hof",
+      "Carlsberg Hof Lager"
+    ]
+  },
+  {
+    "id": "carlsberg-export",
+    "name": "Carlsberg Export",
+    "aliases": []
+  },
+  {
+    "id": "tuborg-classic",
+    "name": "Tuborg Classic",
+    "aliases": [
+      "Tuborg Classic Lager",
+      "Tuborg Classic Pilsner",
+      "Tuborg Classic dark lager",
+      "Tuborg Classic (lager)",
+      "Tuborg Classic (dark lager)"
+    ]
+  },
+  {
+    "id": "tuborg-pilsner",
+    "name": "Tuborg Pilsner",
+    "aliases": [
+      "Grøn Tuborg",
+      "Grøn Tuborg Lager",
+      "Grøn Tuborg pilsner",
+      "Grøn Tuborg organic pilsner"
+    ]
+  },
+  {
+    "id": "guinness",
+    "name": "Guinness",
+    "aliases": [
+      "Guinness Draught",
+      "Guinness Draft",
+      "Guinness Stout",
+      "Guinness Guinness Draught",
+      "Guinness stout",
+      "Guinness (stout)"
+    ]
+  },
+  {
+    "id": "guinness-extra-stout",
+    "name": "Guinness Extra Stout",
+    "aliases": []
+  },
+  {
+    "id": "krusovice",
+    "name": "Krušovice",
+    "aliases": [
+      "Krusovice",
+      "Krusovic",
+      "Krušovice Lager",
+      "Krusovice Lager",
+      "Krušovice Pilsner"
+    ]
+  },
+  {
+    "id": "krusovice-imperial",
+    "name": "Krušovice Imperial",
+    "aliases": []
+  },
+  {
+    "id": "1664-blanc",
+    "name": "1664 Blanc",
+    "aliases": [
+      "Kronenbourg 1664 Blanc",
+      "Kronenbourg Blanc",
+      "Kronenbourg1664 Blanc",
+      "1664 Kronenbourg Blanc",
+      "Kronenbourg Blanc1664",
+      "Kronenbourg Blanc 1664",
+      "Kronenbourg 1664 Blanc wheat beer",
+      "1664 Blanc wheat beer",
+      "Kronenbourg Blanc wheat beer",
+      "Kronenbourg 1664 Blanc Witbier",
+      "1664 Blanc (wheat beer)",
+      "Kronenbourg Blanc (wheat)",
+      "Kronenbourg Blanc (wheat beer)",
+      "Kronenbourg1664 Blanc (wheat)",
+      "Kronenbourg 1664 Blanc (wheat)",
+      "1664 Kronenbourg Blanc (wheat beer)"
+    ]
+  },
+  {
+    "id": "kronenbourg-1664",
+    "name": "Kronenbourg 1664",
+    "aliases": [
+      "Kronenbourg1664",
+      "Kronenbourg1664 Lager",
+      "Kronenbourg 1664 Lager",
+      "Kronenbourg1664 Bière",
+      "Kronenbourg 1664 Bière",
+      "1664 Biére",
+      "Kronenbourg Bière",
+      "Kronenbourg 1664 (lager)",
+      "Kronenbourg1664 Bière (lager)",
+      "Kronenbourg Bière (lager)"
+    ]
+  },
+  {
+    "id": "brooklyn-lager",
+    "name": "Brooklyn Lager",
+    "aliases": [
+      "Brooklyn Brewery Lager"
+    ]
+  },
+  {
+    "id": "brooklyn-east-ipa",
+    "name": "Brooklyn East IPA",
+    "aliases": [
+      "Brooklyn EIPA",
+      "Brooklyn East India Pale Ale"
+    ]
+  },
+  {
+    "id": "brooklyn-stonewall-ipa",
+    "name": "Brooklyn Stonewall Inn IPA",
+    "aliases": [
+      "Brooklyn Stonewall IPA",
+      "The Stonewall Inn IPA"
+    ]
+  },
+  {
+    "id": "brooklyn-pulp-art",
+    "name": "Brooklyn Pulp Art Hazy IPA",
+    "aliases": []
+  },
+  {
+    "id": "brewdog-punk-ipa",
+    "name": "BrewDog Punk IPA",
+    "aliases": [
+      "Punk IPA"
+    ]
+  },
+  {
+    "id": "norrlands-guld",
+    "name": "Norrlands Guld",
+    "aliases": []
+  },
+  {
+    "id": "mariestads",
+    "name": "Mariestads",
+    "aliases": [
+      "Mariestad"
+    ]
+  },
+  {
+    "id": "mariestads-export",
+    "name": "Mariestads Export",
+    "aliases": [
+      "Mariestad Export"
+    ]
+  },
+  {
+    "id": "mariestads-ofiltrerade",
+    "name": "Mariestads Ofiltrerade",
+    "aliases": []
+  },
+  {
+    "id": "eriksberg",
+    "name": "Eriksberg",
+    "aliases": [
+      "Eriksberg Lager"
+    ]
+  },
+  {
+    "id": "eriksberg-karaktar",
+    "name": "Eriksberg Karaktär",
+    "aliases": [
+      "Eriksberg Karaktär Lager"
+    ]
+  },
+  {
+    "id": "falcon-export",
+    "name": "Falcon Export",
+    "aliases": []
+  },
+  {
+    "id": "pilsner-urquell",
+    "name": "Pilsner Urquell",
+    "aliases": []
+  },
+  {
+    "id": "pripps-bla",
+    "name": "Pripps Blå",
+    "aliases": []
+  },
+  {
+    "id": "becks",
+    "name": "Beck’s",
+    "aliases": [
+      "Becks",
+      "Beck's"
+    ]
+  },
+  {
+    "id": "tsingtao",
+    "name": "Tsingtao",
+    "aliases": [
+      "Tsing Tao"
+    ]
+  },
+  {
+    "id": "stella-artois",
+    "name": "Stella Artois",
+    "aliases": []
+  },
+  {
+    "id": "birra-moretti",
+    "name": "Birra Moretti",
+    "aliases": [
+      "Birra Moretti Lager"
+    ]
+  },
+  {
+    "id": "peroni-nastro-azzurro",
+    "name": "Peroni Nastro Azzurro",
+    "aliases": []
+  },
+  {
+    "id": "peroni-nastro-azzurro-gluten-free",
+    "name": "Peroni Nastro Azzurro Gluten Free",
+    "aliases": []
+  },
+  {
+    "id": "kirin-ichiban",
+    "name": "Kirin Ichiban",
+    "aliases": [
+      "Kirin Ichiban Lager",
+      "Kirin Ichiban Premium Lager"
+    ]
+  },
+  {
+    "id": "staropramen",
+    "name": "Staropramen",
+    "aliases": [
+      "Staropramen Premium",
+      "Staropramen Premium Lager"
+    ]
+  },
+  {
+    "id": "a-ship-full-of-ipa",
+    "name": "A Ship Full of IPA",
+    "aliases": [
+      "Ship Full of IPA"
+    ]
+  },
+  {
+    "id": "tail-of-a-whale",
+    "name": "Tail of a Whale",
+    "aliases": [
+      "Tail of Whale",
+      "The Tail of Whale",
+      "The Tail of the Whale",
+      "Tale of a Whale",
+      "Tail of a Whale (wheat ale)",
+      "Tail of Whale (wheat ale)",
+      "The Tail of Whale (wheat ale)",
+      "Tale of a Whale (wheat ale)"
+    ]
+  },
+  {
+    "id": "sleepy-bulldog",
+    "name": "Sleepy Bulldog Pale Ale",
+    "aliases": [
+      "Sleepy Bulldog PA",
+      "Sleepy Bulldog pale ale",
+      "Sleepy Bulldog (pale ale)"
+    ]
+  },
+  {
+    "id": "sitting-bulldog",
+    "name": "Sitting Bulldog IPA",
+    "aliases": [
+      "Sitting Bulldog",
+      "Sitting Bulldog IPA",
+      "Sitting Bulldog (IPA)"
+    ]
+  },
+  {
+    "id": "hazy-bulldog",
+    "name": "Hazy Bulldog APA",
+    "aliases": [
+      "Hazy Bulldog American pale ale",
+      "Hazy Bulldog (American pale ale)"
+    ]
+  },
+  {
+    "id": "jacobsen-brown-ale",
+    "name": "Jacobsen Brown Ale",
+    "aliases": []
+  },
+  {
+    "id": "jacobsen-yakima",
+    "name": "Jacobsen Yakima IPA",
+    "aliases": [
+      "Jacobsen Yakima IPA",
+      "Jacobsen Yakima (IPA)"
+    ]
+  },
+  {
+    "id": "jacobsen-juicy-ipa",
+    "name": "Jacobsen Juicy IPA",
+    "aliases": []
+  },
+  {
+    "id": "royal-pilsner",
+    "name": "Royal Pilsner",
+    "aliases": []
+  },
+  {
+    "id": "royal-classic",
+    "name": "Royal Classic",
+    "aliases": [
+      "Royal Classic Lager",
+      "Royal Classic (lager)"
+    ]
+  },
+  {
+    "id": "royal-blanche",
+    "name": "Royal Blanche",
+    "aliases": [
+      "Royal Blanche wheat",
+      "Royal Blanche wheat beer",
+      "Royal Blanche (wheat)"
+    ]
+  },
+  {
+    "id": "mikkeller-burst",
+    "name": "Mikkeller Burst IPA",
+    "aliases": []
+  },
+  {
+    "id": "mikkeller-windy-hill",
+    "name": "Mikkeller Windy Hill Hazy IPA",
+    "aliases": [
+      "Mikkeller Windy Hill NEIPA"
+    ]
+  },
+  {
+    "id": "to-ol-snublejuice",
+    "name": "To Øl Snublejuice",
+    "aliases": [
+      "To Øl Snuble Juice",
+      "To Øl Snublejuice IPA",
+      "To Øl Snublejuice Session IPA"
+    ]
+  },
+  {
+    "id": "grimbergen-blonde",
+    "name": "Grimbergen Blonde",
+    "aliases": [
+      "Grimbergen Blonde abbey ale"
+    ]
+  },
+  {
+    "id": "grimbergen-double-ambree",
+    "name": "Grimbergen Double Ambrée",
+    "aliases": [
+      "Grimbergen Double Ambré",
+      "Grimbergen Double Ambrée abbey ale",
+      "Grimbergen Double Ambré abbey ale",
+      "Grimbergen D.A. (Double Ambrée)"
+    ]
+  }
+]

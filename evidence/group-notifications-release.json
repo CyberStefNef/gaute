@@ -1,0 +1,70 @@
+{
+  "completedAt": "2026-10-17T18:50:59.512090+00:00",
+  "server": "/opt/gaute/releases/notifications-20261017T184736Z",
+  "web": "/opt/gaute/releases/notifications-20261017T184736Z/web",
+  "archiveSHA256": "70258ce712726f5f48d02ec24acc2a867437472247288ba6707351bbc599abc9",
+  "rollback": {
+    "server": "/opt/gaute/releases/max-round-fix-20261017",
+    "web": "/opt/gaute/releases/member-cleanup-20261017T1815/web",
+    "databaseBackup": "/var/lib/gaute/backups/notifications-20261017T184736Z/queues.sqlite",
+    "runtimeManifestBackups": "/var/lib/gaute/backups/notifications-20261017T184736Z/runtimes",
+    "migration": "Additive tables; restore previous code and manifests without dropping live data."
+  },
+  "publishedFeatures": [
+    "Check-in activity for other existing members",
+    "Come here invites with server cooldown",
+    "Notification inbox and unread state",
+    "Group map actions"
+  ],
+  "updates": [
+    {
+      "runtime": "gaute-native-2",
+      "id": "43a4f223-bef1-4c60-8d38-ea21645e15ab",
+      "assets": 32,
+      "payloadSHA256": "bf033ea6ecd245f8da2f7d354272b9f08ce7b53162000527f3bba59ac4de224a",
+      "backgroundPush": false
+    },
+    {
+      "runtime": "gaute-native-3",
+      "id": "bafb7989-bd1a-4885-8c85-7f8076c77211",
+      "assets": 32,
+      "payloadSHA256": "0a51c5819bbac4fdba91afbeaea3edda579b41f590efe4958b86eba8ba690a57",
+      "backgroundPush": false
+    }
+  ],
+  "preservation": {
+    "existingGroupTablesUnchangedAtActivation": true,
+    "publishedCatalogueSHA256": "d19054d6147027aeb228e5f112a84cb7450bfb6d05bb6f02d609ad089ec103c9",
+    "publishedVenueCount": 733,
+    "apkUnchanged": "0.1.0 code 14",
+    "playTracksChanged": false,
+    "researchCataloguePublished": false
+  },
+  "validation": {
+    "lint": true,
+    "typecheck": true,
+    "hostingTypecheck": true,
+    "focusedTests": 52,
+    "hostingTests": 13,
+    "productionAPIChecks": 14,
+    "nativeOTA": {
+      "runtime": "gaute-native-3",
+      "versionCode": 14,
+      "publishedUpdateId": "bafb7989-bd1a-4885-8c85-7f8076c77211",
+      "notificationsScreenVisible": true,
+      "nativeCrash": false,
+      "successfulLaunchCount": 3,
+      "failedLaunchCount": 0
+    },
+    "runtime2": "Signed manifest and all referenced public asset hashes verified; no expo-notifications import in frozen compatibility source.",
+    "productionWeb": "390px review confirms sender, bar, event types, read state and map actions.",
+    "fullSuite": "219 passed; three previously known catalogue test failures."
+  },
+  "backgroundPush": {
+    "deployedServerSupport": true,
+    "availableToInstalledApps": false,
+    "nativeRuntime4Built": false,
+    "blocker": "Gaute Firebase google-services.json and FCM v1 credentials are unavailable. EAS production environment has no configured variables; Firebase Console requires sign-in. User has been asked for the configuration.",
+    "existingRuntimeBehavior": "Runtime 2 and 3 updates intentionally contain only in-app activity and invites; native push module is excluded."
+  }
+}

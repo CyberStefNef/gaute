@@ -1,0 +1,58 @@
+{
+  "completedAt": "2026-10-17T18:16:28.816018+00:00",
+  "oneOff": true,
+  "automaticNameMerging": false,
+  "groupsChanged": 2,
+  "registrationsRemoved": 6,
+  "roundQueuesUpdated": 1,
+  "itemsUpdated": 0,
+  "totalsPreserved": true,
+  "subsequentDryRunChanges": 0,
+  "latestRegistrationRetained": true,
+  "legacyCredentialsPreservedWithAuthenticatedAliases": true,
+  "unnamedCreatorHidden": true,
+  "hostRoleLabelsRemoved": true,
+  "backup": "/var/lib/gaute/backups/member-cleanup-20261017T1815.sqlite",
+  "backend": "/opt/gaute/releases/member-cleanup-20261017T1815",
+  "web": "/opt/gaute/releases/member-cleanup-20261017T1815/web",
+  "updates": [
+    {
+      "runtime": "gaute-native-2",
+      "id": "649c720e-3637-4373-8c08-03c3acbdf7f2",
+      "assets": 32,
+      "payloadSHA256": "b0ae166544f8a51e13bc80f69d5eab690a05dc81dac475508609b5e86687cb68"
+    },
+    {
+      "runtime": "gaute-native-3",
+      "id": "800533aa-5f73-43b6-83a6-5c5e2335db0a",
+      "assets": 32,
+      "payloadSHA256": "a99d246fe148ce7ab8cd56b3630a8d67425d3f45654d7f2d149b3e472914fc5d"
+    }
+  ],
+  "validation": {
+    "tests": 38,
+    "lint": true,
+    "typecheck": true,
+    "hostingTypecheck": true,
+    "signedPublicManifestAndAssetsVerified": true,
+    "unmodifiedCode10OTASuccessfulLaunch": true,
+    "publicWebMatchesRelease": true
+  },
+  "updateRollbackDirectory": "/var/lib/gaute/backups/member-cleanup-20261017T1815-updates",
+  "maxCorrection": {
+    "at": "2026-10-17T18:18:34.582026+00:00",
+    "reason": "User clarified the former Host identity is Max; it was incorrectly treated as an unnamed placeholder.",
+    "existingIdentityRestoredAs": "Max",
+    "payerOrder": [
+      "Stefan",
+      "Gaute",
+      "J\u00f8rgen",
+      "Max"
+    ],
+    "nextPayer": "Stefan",
+    "credentialsAndTotalsPreserved": true,
+    "backup": "/var/lib/gaute/backups/before-restore-max-20261017.sqlite",
+    "backend": "/opt/gaute/releases/max-round-fix-20261017",
+    "regressionTestsPassed": 13
+  }
+}

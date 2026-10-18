@@ -1,0 +1,2652 @@
+{
+  "checkedAt": "2026-10-18T15:07:20.131275+00:00",
+  "baselineSHA256": "f9e93ac9102cb8147b4e4a08c1ee9e14ea5bbae4d8b5303ae9a920162fa34dbb",
+  "candidateSHA256": "aee7d4c12d6a94225b6e2f399f7742d5a04eb15f2dea1b180ae16e6562cf5994",
+  "counts": {
+    "records": 1849,
+    "offers": 4292,
+    "gothenburg": 1099,
+    "gothenburgOffers": 2320,
+    "gothenburgPriced": 201,
+    "gothenburgConfirmedUnpriced": 30,
+    "offersAdded": 29,
+    "oslo": 750,
+    "osloOffers": 1972,
+    "retired": 0
+  },
+  "changes": [
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800042",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://utopiajazz.com/wp-content/uploads/2026/09/UtopiaMeny.260820-UTKAST-5.pdf",
+          "checkedAt": "2026-10-18T14:42:56.790168+00:00",
+          "notes": "Own linked menu explicitly lists draught and bottled alcoholic beers, including Carlsberg Export and Tuborg Grön; no numeric beer servings."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own linked menu explicitly lists draught and bottled alcoholic beers, including Carlsberg Export and Tuborg Grön; no numeric beer servings.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:56.790168+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://utopiajazz.com/wp-content/uploads/2026/09/UtopiaMeny.260820-UTKAST-5.pdf",
+        "checkedAt": "2026-10-18T14:42:56.790168+00:00",
+        "sha256": "280cebd89d1780dadf80a67abfa3854760489df1c02dbf44c426b4d53e98c94a",
+        "cacheKey": "55f2a77633e5da9ec6f65a4b",
+        "reason": "Own linked menu explicitly lists draught and bottled alcoholic beers, including Carlsberg Export and Tuborg Grön; no numeric beer servings."
+      },
+      "beforeSHA256": "b85ec83c542fd4b207c5efcabb233a4d94a9413faaedb3dce3e25c55327d8e40"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34806160",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://tsukihana.net/meny",
+          "checkedAt": "2026-10-18T14:42:56.213792+00:00",
+          "notes": "Own Torslanda menu explicitly lists Mariestads Export 5.3% and Norrlands Guld 5.3%, but omits beer serving quantities."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own Torslanda menu explicitly lists Mariestads Export 5.3% and Norrlands Guld 5.3%, but omits beer serving quantities.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:56.213792+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://tsukihana.net/meny",
+        "checkedAt": "2026-10-18T14:42:56.213792+00:00",
+        "sha256": "f867b6f570fa7777c2a67a36376681e267bd8bb07049ba4d756c79bf8766ca88",
+        "cacheKey": "27d35e21770bf46df6997c5a",
+        "reason": "Own Torslanda menu explicitly lists Mariestads Export 5.3% and Norrlands Guld 5.3%, but omits beer serving quantities."
+      },
+      "beforeSHA256": "da399047b8ca7b5c023541fa4f43410f39ae8350ebc712e7510a7f1cdd652186"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34805970",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://kappabar.se/wp-content/uploads/2026/06/KAPPAMENY_A3_GOTEBORG-1.pdf",
+          "checkedAt": "2026-10-18T14:47:23.043946+00:00",
+          "notes": "Current Göteborg food menu identifies Rosenlundsgatan 8 and draught/bottled alcoholic beers. Current linked cocktail PDF is internally labelled Linköping and is rejected for Göteborg. Older 2025 40cl menu is superseded; no current size inferred."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current Göteborg food menu identifies Rosenlundsgatan 8 and draught/bottled alcoholic beers. Current linked cocktail PDF is internally labelled Linköping and is rejected for Göteborg. Older 2025 40cl menu is superseded; no current size inferred.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:47:23.043946+00:00",
+        "notices": [],
+        "menuUrl": "https://kappabar.se/wp-content/uploads/2026/06/KAPPAMENY_A3_GOTEBORG-1.pdf"
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://kappabar.se/wp-content/uploads/2026/06/KAPPAMENY_A3_GOTEBORG-1.pdf",
+        "checkedAt": "2026-10-18T14:47:23.043946+00:00",
+        "sha256": "d57e5fee54875da6260d0a1b171d56a10574a8a472d93ac9b25e1e1cc39c7d64",
+        "cacheKey": "39b9924984887379d4d1260c",
+        "reason": "Current Göteborg food menu identifies Rosenlundsgatan 8 and draught/bottled alcoholic beers. Current linked cocktail PDF is internally labelled Linköping and is rejected for Göteborg. Older 2025 40cl menu is superseded; no current size inferred."
+      },
+      "beforeSHA256": "8281b2fe72656e936c4567946a05729072b84e04c5c840a5b38ce2d69735ff21"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800651",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.barmaria.se/kontakt/",
+          "checkedAt": "2026-10-18T14:42:57.457453+00:00",
+          "notes": "Current operator explicitly welcomes café/bistro guests at Mariaplan 1D and offers beer and wine. No comparable sized beer price established."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current operator explicitly welcomes café/bistro guests at Mariaplan 1D and offers beer and wine. No comparable sized beer price established.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:57.457453+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.barmaria.se/kontakt/",
+        "checkedAt": "2026-10-18T14:42:57.457453+00:00",
+        "sha256": "7033bc61fad1d5bc3b797f75662d276d3fd6503c3115b7ec52a0835269d77117",
+        "cacheKey": "4f8f4725daa0bb245ee14fd5",
+        "reason": "Current operator explicitly welcomes café/bistro guests at Mariaplan 1D and offers beer and wine. No comparable sized beer price established."
+      },
+      "beforeSHA256": "12b85e0691722f7cd34fce89cd330edb1f53dfd0d8fcefe19682f8f39d58616a"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800106",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.eggandmilk.se/",
+          "checkedAt": "2026-10-18T14:42:57.921821+00:00",
+          "notes": "Own public café menu explicitly lists Brooklyn East India Pale Ale 6.9% and Defender IPA 6.7%, both 69 SEK, without numeric beer serving sizes."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own public café menu explicitly lists Brooklyn East India Pale Ale 6.9% and Defender IPA 6.7%, both 69 SEK, without numeric beer serving sizes.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:57.921821+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.eggandmilk.se/",
+        "checkedAt": "2026-10-18T14:42:57.921821+00:00",
+        "sha256": "fff9357b8e15470fe50912ba461a7db9a779e5c1803bf8fb325368415911fefc",
+        "cacheKey": "20f6f54d50a2b8d5ff50f1e4",
+        "reason": "Own public café menu explicitly lists Brooklyn East India Pale Ale 6.9% and Defender IPA 6.7%, both 69 SEK, without numeric beer serving sizes."
+      },
+      "beforeSHA256": "e0ae862dcde0222f3a5bb2dbace1b985f2f81dafb1be6378e73fc1f39e4e2835"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800417",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://blindmangobar.com/",
+          "checkedAt": "2026-10-18T14:42:48.981660+00:00",
+          "notes": "Current operator describes a public neighbourhood bar at Nordenskiöldsgatan 3 serving beer, wine and cocktails. Current scanned drinks menu has beer prices without serving sizes."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current operator describes a public neighbourhood bar at Nordenskiöldsgatan 3 serving beer, wine and cocktails. Current scanned drinks menu has beer prices without serving sizes.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:48.981660+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://blindmangobar.com/",
+        "checkedAt": "2026-10-18T14:42:48.981660+00:00",
+        "sha256": "93ba8dfb6e1c4fedd740b213518eb7a6222480a9387925a2a4fb1588a5acefa3",
+        "cacheKey": "79f25e343deee796c3f47694",
+        "reason": "Current operator describes a public neighbourhood bar at Nordenskiöldsgatan 3 serving beer, wine and cocktails. Current scanned drinks menu has beer prices without serving sizes."
+      },
+      "beforeSHA256": "038bbf8a51c367439da0892c7f18ea8f368a5322ebb50234a15c05dd5f9e0f2a"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34802060",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.musikenshus.se/meny/",
+          "checkedAt": "2026-10-18T14:42:58.545323+00:00",
+          "notes": "Café Hängmattan public restaurant/bar menu lists draught Pripps Blå, Tuborg Classic, Brooklyn IPA and bottled beer. Public restaurant opening is distinct from separately ticketed concerts; event entry is not included or represented as a free concert."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Café Hängmattan public restaurant/bar menu lists draught Pripps Blå, Tuborg Classic, Brooklyn IPA and bottled beer. Public restaurant opening is distinct from separately ticketed concerts; event entry is not included or represented as a free concert.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:58.545323+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.musikenshus.se/meny/",
+        "checkedAt": "2026-10-18T14:42:58.545323+00:00",
+        "sha256": "06c292f90a4c458630bc398bc88b91fd9b4aa48f38f2d77a93ab7592b1b0f1a4",
+        "cacheKey": "f5db2b6ab2090dfb5f659f4a",
+        "reason": "Café Hängmattan public restaurant/bar menu lists draught Pripps Blå, Tuborg Classic, Brooklyn IPA and bottled beer. Public restaurant opening is distinct from separately ticketed concerts; event entry is not included or represented as a free concert."
+      },
+      "beforeSHA256": "7a252baae00af2ad5f7d469b090c1ff7819a2a212dfc0196b7ebc1ec2a14cae4"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800078",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.posidonas.se/meny.html",
+          "checkedAt": "2026-10-18T14:42:58.859870+00:00",
+          "notes": "Own restaurant menu explicitly lists Mythos, Mariestad, Paulaner, Efes and other alcoholic beers, but no numeric beer serving sizes."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own restaurant menu explicitly lists Mythos, Mariestad, Paulaner, Efes and other alcoholic beers, but no numeric beer serving sizes.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:58.859870+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.posidonas.se/meny.html",
+        "checkedAt": "2026-10-18T14:42:58.859870+00:00",
+        "sha256": "a4ed3a4838f26dd2ca80ced7c3da38d72bad96cf4144b5776860b5a804f83094",
+        "cacheKey": "d0423d9dca6a8ca60952e632",
+        "reason": "Own restaurant menu explicitly lists Mythos, Mariestad, Paulaner, Efes and other alcoholic beers, but no numeric beer serving sizes."
+      },
+      "beforeSHA256": "b0ec28aef2e98f8be11b149d77629d60548bce2114f2007a4ce55a0943f6f37f"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-osm-node-3590440977",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://tavernaaverna.se/s/tavernaaverna-sallskapsmeny-web.pdf",
+          "checkedAt": "2026-10-18T14:42:55.441110+00:00",
+          "notes": "Own linked drinks menu lists alcoholic Mariestads Export, Menabrea and Ship Full of IPA. General operator menu page confirms ordinary restaurant service; no serving sizes are inferred from drinks in the group menu."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own linked drinks menu lists alcoholic Mariestads Export, Menabrea and Ship Full of IPA. General operator menu page confirms ordinary restaurant service; no serving sizes are inferred from drinks in the group menu.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:55.441110+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://tavernaaverna.se/s/tavernaaverna-sallskapsmeny-web.pdf",
+        "checkedAt": "2026-10-18T14:42:55.441110+00:00",
+        "sha256": "1713832fad9c0a2d0abcdd276a7416517559843799f2cc1de9b408ecd227fde6",
+        "cacheKey": "957b7151ffee70ccc2b91d28",
+        "reason": "Own linked drinks menu lists alcoholic Mariestads Export, Menabrea and Ship Full of IPA. General operator menu page confirms ordinary restaurant service; no serving sizes are inferred from drinks in the group menu."
+      },
+      "beforeSHA256": "83bd9add6dfa6e1c5e291e04684786960646b896bec20e07d59ec3bd06e698ba"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-osm-node-10689322333",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://ilsekrog.se/s/ilse-sallskapsmeny-web.pdf",
+          "checkedAt": "2026-10-18T14:42:49.550135+00:00",
+          "notes": "Own linked drinks menu lists alcoholic draught Mariestads, Ship Full of IPA and Meteor Blanche, without numeric beer serving sizes."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own linked drinks menu lists alcoholic draught Mariestads, Ship Full of IPA and Meteor Blanche, without numeric beer serving sizes.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:49.550135+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://ilsekrog.se/s/ilse-sallskapsmeny-web.pdf",
+        "checkedAt": "2026-10-18T14:42:49.550135+00:00",
+        "sha256": "e6bac8afba1736e0ac0420f9e2908bf166deb0f3621e8cb2e7dba96bef383c58",
+        "cacheKey": "0ba4040f669c79a9f40a5997",
+        "reason": "Own linked drinks menu lists alcoholic draught Mariestads, Ship Full of IPA and Meteor Blanche, without numeric beer serving sizes."
+      },
+      "beforeSHA256": "3557ef7b183b22544b1a610b02f9238e036e240ddb5ed7e0b7de2237f3960eeb"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800168",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://vapiano.se/wp-content/uploads/sites/35/2025/10/Meny-till-hemsida-24-Oktober-2025.pdf",
+          "checkedAt": "2026-10-18T14:42:57.205606+00:00",
+          "notes": "Current Kungsport restaurant page links the beer menu listing 40cl alcoholic draught and 33cl/50cl bottled beers; printed beer prices are absent."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current Kungsport restaurant page links the beer menu listing 40cl alcoholic draught and 33cl/50cl bottled beers; printed beer prices are absent.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:57.205606+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://vapiano.se/wp-content/uploads/sites/35/2025/10/Meny-till-hemsida-24-Oktober-2025.pdf",
+        "checkedAt": "2026-10-18T14:42:57.205606+00:00",
+        "sha256": "fffb69bb764a60e5b2a0a040f5bdbc8ae3e23460fc5db63f901844e7908501b1",
+        "cacheKey": "d805d631a55631f05eb571f8",
+        "reason": "Current Kungsport restaurant page links the beer menu listing 40cl alcoholic draught and 33cl/50cl bottled beers; printed beer prices are absent."
+      },
+      "beforeSHA256": "904a9ee52fdb0d116c807ee561a62f3599d21d4dda5d838076d409886c3055cb"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800674",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.viktorskaffe.se/meny",
+          "checkedAt": "2026-10-18T14:42:59.108032+00:00",
+          "notes": "Current operator menu explicitly offers beer at 75 SEK. No beer identity/size or transfer of a serving size between the two cafés is inferred."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current operator menu explicitly offers beer at 75 SEK. No beer identity/size or transfer of a serving size between the two cafés is inferred.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:59.108032+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.viktorskaffe.se/meny",
+        "checkedAt": "2026-10-18T14:42:59.108032+00:00",
+        "sha256": "9c89a81d07fc0ec56c33372f2acacb4daea01ba0430f6f6700b402a0ca6ec5be",
+        "cacheKey": "d6ec71fddd0b204bf89d61f4",
+        "reason": "Current operator menu explicitly offers beer at 75 SEK. No beer identity/size or transfer of a serving size between the two cafés is inferred."
+      },
+      "beforeSHA256": "0a09206c7028c9c159ef4381e56ac0fb6a039e58a37c9d7d1cc45e857adb6ef8"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34803491",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://calmabar.se/var-drinkmeny",
+          "checkedAt": "2026-10-18T14:42:48.982366+00:00",
+          "notes": "Own public bar/restaurant drinks page explicitly offers beer alongside wine and cocktails and publishes ordinary opening hours. Nightclub admission is not claimed to be included."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own public bar/restaurant drinks page explicitly offers beer alongside wine and cocktails and publishes ordinary opening hours. Nightclub admission is not claimed to be included.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:48.982366+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://calmabar.se/var-drinkmeny",
+        "checkedAt": "2026-10-18T14:42:48.982366+00:00",
+        "sha256": "77f5604e6ef204d1d4ab62ce6610f5ac505e2f4aff86d1b9e07dd5f9691f66d7",
+        "cacheKey": "e9e1954c5568cb11f3c5d04d",
+        "reason": "Own public bar/restaurant drinks page explicitly offers beer alongside wine and cocktails and publishes ordinary opening hours. Nightclub admission is not claimed to be included."
+      },
+      "beforeSHA256": "ddc6e978043799db4856f0d3063b162bed48086edf2433e5b43d24bf0b9b8591"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34806230",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://static.thatsup.website/129/26301/vinlista-2023.pdf?v=1701265125",
+          "checkedAt": "2026-10-18T14:42:54.150328+00:00",
+          "notes": "Own current website still links its drinks menu listing alcoholic Norrlands Guld and Ship Full of IPA. Old filename is not treated as a price observation date; numeric beer sizes remain absent."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own current website still links its drinks menu listing alcoholic Norrlands Guld and Ship Full of IPA. Old filename is not treated as a price observation date; numeric beer sizes remain absent.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:54.150328+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://static.thatsup.website/129/26301/vinlista-2023.pdf?v=1701265125",
+        "checkedAt": "2026-10-18T14:42:54.150328+00:00",
+        "sha256": "fe90779279a65df6f63d5f88a33425190bf2168a4f477ee65646a8efc366bafd",
+        "cacheKey": "9e0a069e35f22b71dcfaa555",
+        "reason": "Own current website still links its drinks menu listing alcoholic Norrlands Guld and Ship Full of IPA. Old filename is not treated as a price observation date; numeric beer sizes remain absent."
+      },
+      "beforeSHA256": "31d4b0cea57d57b73021daeeb9e7cb98f478dd21eef4a981e9e0429a26e97ee6"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34803566",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.amsterdamgbg.com/",
+          "checkedAt": "2026-10-18T14:42:57.374833+00:00",
+          "notes": "Current operator explicitly invites public guests to a Dutch/Belgian neighbourhood beer bar and lists alcoholic draught/bottled beers; no numeric serving quantities."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current operator explicitly invites public guests to a Dutch/Belgian neighbourhood beer bar and lists alcoholic draught/bottled beers; no numeric serving quantities.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:57.374833+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.amsterdamgbg.com/",
+        "checkedAt": "2026-10-18T14:42:57.374833+00:00",
+        "sha256": "8d1d98bfca0a3ed88d0b5ae53bf66865b1bcabed68b5ee26ea28bdc98f42ec39",
+        "cacheKey": "1c9bdb899c8d4cef610fb7a3",
+        "reason": "Current operator explicitly invites public guests to a Dutch/Belgian neighbourhood beer bar and lists alcoholic draught/bottled beers; no numeric serving quantities."
+      },
+      "beforeSHA256": "d4492f4c676d1fbb6174346062a8feb8e4bc912c15b8de90077bf26362b2c7f5"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34804358",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://usercontent.one/wp/www.cheri-lee.se/wp-content/uploads/2026/09/CL-menu-Q326.docx-1.pdf?media=1788769191",
+          "checkedAt": "2026-10-18T14:42:56.763204+00:00",
+          "notes": "Current own Cheri-Lee menu lists alcoholic Carlsberg, Kronenbourg Blanc and Asahi, without metric beer servings. This fact applies to Cheri-Lee restaurant, not an independently priced Milou bar."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current own Cheri-Lee menu lists alcoholic Carlsberg, Kronenbourg Blanc and Asahi, without metric beer servings. This fact applies to Cheri-Lee restaurant, not an independently priced Milou bar.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:56.763204+00:00",
+        "notices": [],
+        "name": "Cheri-Lee"
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://usercontent.one/wp/www.cheri-lee.se/wp-content/uploads/2026/09/CL-menu-Q326.docx-1.pdf?media=1788769191",
+        "checkedAt": "2026-10-18T14:42:56.763204+00:00",
+        "sha256": "6a0287bdd60d4a38758c66a855c69f134b6f9e4bfa9956ffe36614bdfe62c3db",
+        "cacheKey": "78acdab3096dfa6a587fe668",
+        "reason": "Current own Cheri-Lee menu lists alcoholic Carlsberg, Kronenbourg Blanc and Asahi, without metric beer servings. This fact applies to Cheri-Lee restaurant, not an independently priced Milou bar."
+      },
+      "beforeSHA256": "f51a999200973e7bd23ffa7dc5599de55850d5cc4d1b0d2ca45d4b9e6c5bbf50"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800436",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.hotelbellora.se/wp-content/uploads/Bellora-ALC-Meny.pdf",
+          "checkedAt": "2026-10-18T14:42:57.962924+00:00",
+          "notes": "Current restaurant menu lists alcoholic Birra Poretti, Carlsberg Export and Brooklyn IPA on draught. No rooftop Cielo prices or wine quantities are transferred."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current restaurant menu lists alcoholic Birra Poretti, Carlsberg Export and Brooklyn IPA on draught. No rooftop Cielo prices or wine quantities are transferred.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:57.962924+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.hotelbellora.se/wp-content/uploads/Bellora-ALC-Meny.pdf",
+        "checkedAt": "2026-10-18T14:42:57.962924+00:00",
+        "sha256": "faece2f25b787b524bb3b50b13765d6c05fb7af6788d43b22608a8ff92918fbf",
+        "cacheKey": "797a6aeda88fe0ed9975b068",
+        "reason": "Current restaurant menu lists alcoholic Birra Poretti, Carlsberg Export and Brooklyn IPA on draught. No rooftop Cielo prices or wine quantities are transferred."
+      },
+      "beforeSHA256": "76ac2c4c12be04aea10ffdb20eaaa6ec912aa5c7fc64b311866bdbf3c613ca69"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800437",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://bastardburgers.com/se/restaurants/ostra-hamngatan/",
+          "checkedAt": "2026-10-18T14:42:48.980320+00:00",
+          "notes": "Exact Östra Hamngatan restaurant page offers Budvar and How To Be A Bastard beer. Conflicting lower chain-wide PDF prices and its serving sizes are not joined to local prices."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Exact Östra Hamngatan restaurant page offers Budvar and How To Be A Bastard beer. Conflicting lower chain-wide PDF prices and its serving sizes are not joined to local prices.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:48.980320+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://bastardburgers.com/se/restaurants/ostra-hamngatan/",
+        "checkedAt": "2026-10-18T14:42:48.980320+00:00",
+        "sha256": "aa931592e10228eea767ba2317b2565ed41377a3f1f70ce70cdad15f78702829",
+        "cacheKey": "e55704c87171033a05677755",
+        "reason": "Exact Östra Hamngatan restaurant page offers Budvar and How To Be A Bastard beer. Conflicting lower chain-wide PDF prices and its serving sizes are not joined to local prices."
+      },
+      "beforeSHA256": "c624d59e87fc5333e4aa1cfe09cc55fac2411d74a315c9197cc2bc9a817b5eaa"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34802410",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://joefarelli.com/sv/a-la-carte/",
+          "checkedAt": "2026-10-18T14:42:50.433656+00:00",
+          "notes": "Current own à-la-carte menu explicitly prints bottled Badjävel 50cl 114 SEK; remaining draught and bottled rows lack numeric beer quantities."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current own à-la-carte menu explicitly prints bottled Badjävel 50cl 114 SEK; remaining draught and bottled rows lack numeric beer quantities.",
+        "menuStatus": "Published beer prices and numeric serving sizes visually or literally verified",
+        "menuCheckedAt": "2026-10-18T14:42:50.433656+00:00",
+        "notices": [],
+        "name": "Joe Farelli’s"
+      },
+      "offers": [
+        {
+          "beer": "Badjävel",
+          "ml": 500,
+          "price": 114,
+          "condition": "Regular price · Bottle",
+          "id": "gbg-evening-root-864198cbfd0df0",
+          "currency": "SEK",
+          "source": "https://joefarelli.com/sv/a-la-carte/",
+          "sourceKind": "menu",
+          "checkedAt": "2026-10-18T14:42:50.433656+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://joefarelli.com/sv/a-la-carte/",
+        "checkedAt": "2026-10-18T14:42:50.433656+00:00",
+        "sha256": "5331d235268e0d3689794988e6e94367ac2348f540842a7bfdddf26ff616b6b2",
+        "cacheKey": "6f404e072f15032bbb757248",
+        "reason": "Current own à-la-carte menu explicitly prints bottled Badjävel 50cl 114 SEK; remaining draught and bottled rows lack numeric beer quantities."
+      },
+      "beforeSHA256": "98ca6e9ec1b3ca6fc07c2827356f761ebe7801913d3f5bda7f9d94c192f09e1b"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34801131",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://static.thatsup.website/158/42693/TheParlour_Menyfolder_dryck_40ex.pdf?v=1727198815",
+          "checkedAt": "2026-10-18T14:42:54.410163+00:00",
+          "notes": "Current own operator links the drinks menu listing alcoholic draught/bottled beers without numeric serving quantities; cocktail ginger beer and spirit/wine measures are excluded."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current own operator links the drinks menu listing alcoholic draught/bottled beers without numeric serving quantities; cocktail ginger beer and spirit/wine measures are excluded.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:54.410163+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://static.thatsup.website/158/42693/TheParlour_Menyfolder_dryck_40ex.pdf?v=1727198815",
+        "checkedAt": "2026-10-18T14:42:54.410163+00:00",
+        "sha256": "81fe8e8fcca7a5d9fd8d2f1cf3a56262942bf3b5f8ce4e151f366ae6f7ef48b6",
+        "cacheKey": "d0e9a8863c755086af49c214",
+        "reason": "Current own operator links the drinks menu listing alcoholic draught/bottled beers without numeric serving quantities; cocktail ginger beer and spirit/wine measures are excluded."
+      },
+      "beforeSHA256": "00c5053eebdc41e5b2f7bc2c3114cb2b5eb3cf099aad5d14bde80ac63491c880"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800015",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://skanshof.se/s/skanshof-sallskapsmeny.pdf",
+          "checkedAt": "2026-10-18T14:42:54.119124+00:00",
+          "notes": "Current Skanshof operator menu confirms public restaurant/bar beer service. Confirmation concerns Skanshof only, not the other concepts combined in the original municipal licence label. Beer quantities are not published."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current Skanshof operator menu confirms public restaurant/bar beer service. Confirmation concerns Skanshof only, not the other concepts combined in the original municipal licence label. Beer quantities are not published.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:54.119124+00:00",
+        "notices": [],
+        "name": "Skanshof"
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://skanshof.se/s/skanshof-sallskapsmeny.pdf",
+        "checkedAt": "2026-10-18T14:42:54.119124+00:00",
+        "sha256": "3407a8fa35373819b09c76b6a93390e69fc5a57d2ec7ac1f2875840e51c23b88",
+        "cacheKey": "8a6528a6a6b617887b96616e",
+        "reason": "Current Skanshof operator menu confirms public restaurant/bar beer service. Confirmation concerns Skanshof only, not the other concepts combined in the original municipal licence label. Beer quantities are not published."
+      },
+      "beforeSHA256": "ff27ec05c3dc3e7d06cd3bc564ae2db51ae91d07520314fbf16976b8c22620b9"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800513",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.lostintokyo.se/en/meny?location=Fredsgatan&menu=dryck",
+          "checkedAt": "2026-10-18T14:42:58.396060+00:00",
+          "notes": "Exact Fredsgatan operator drinks menu lists bottled Sapporo, Kirin Ichiban, Mariestad and Ship Full of IPA at 75 SEK, without numeric sizes. No prices transferred to another branch."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Exact Fredsgatan operator drinks menu lists bottled Sapporo, Kirin Ichiban, Mariestad and Ship Full of IPA at 75 SEK, without numeric sizes. No prices transferred to another branch.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:58.396060+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.lostintokyo.se/en/meny?location=Fredsgatan&menu=dryck",
+        "checkedAt": "2026-10-18T14:42:58.396060+00:00",
+        "sha256": "7d952cfd2c2cfa7413c11fd84a108ec4a9402d0c2cf5950733be0117c30ae13c",
+        "cacheKey": "a3c1c45f7f3918c56ce9a629",
+        "reason": "Exact Fredsgatan operator drinks menu lists bottled Sapporo, Kirin Ichiban, Mariestad and Ship Full of IPA at 75 SEK, without numeric sizes. No prices transferred to another branch."
+      },
+      "beforeSHA256": "40d6443143456cb4562da0101b4820d664f52c9b666febe47ea4896474c529c9"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800128",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.hotelpigalle.se/wp-content/uploads/2025/08/Pigalle-Restaurang-Brunch_100ex.pdf",
+          "checkedAt": "2026-10-18T14:42:58.025208+00:00",
+          "notes": "Own public hotel restaurant menu lists alcoholic Kronenburg lager draft 5.5%, Carlsberg Hof and other beers. Numeric beer quantities remain absent."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own public hotel restaurant menu lists alcoholic Kronenburg lager draft 5.5%, Carlsberg Hof and other beers. Numeric beer quantities remain absent.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:58.025208+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://www.hotelpigalle.se/wp-content/uploads/2025/08/Pigalle-Restaurang-Brunch_100ex.pdf",
+        "checkedAt": "2026-10-18T14:42:58.025208+00:00",
+        "sha256": "5db365d6b7e176d0a3a47a539e7469def830f5e1cf307bd6c752dfb1d1266086",
+        "cacheKey": "dce04ae49b5bd5b11c7a9fae",
+        "reason": "Own public hotel restaurant menu lists alcoholic Kronenburg lager draft 5.5%, Carlsberg Hof and other beers. Numeric beer quantities remain absent."
+      },
+      "beforeSHA256": "e513bdd1c3c4a8782e6b41d35c2b8ac649b602cafa466b0df488798cc1a7696b"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800614",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://cdn.prod.website-files.com/6598484f37f3ee8e509be26b/6a05badf9492cf709ea61a1a_Hono%20BBQ_140526.pdf",
+          "checkedAt": "2026-10-18T14:42:48.982837+00:00",
+          "notes": "Current own Hono BBQ menu beer page lists alcoholic Kirin Ichiban, Asahi, Terra and Carlsberg. Soda/water 33cl and soju measures do not establish beer servings."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current own Hono BBQ menu beer page lists alcoholic Kirin Ichiban, Asahi, Terra and Carlsberg. Soda/water 33cl and soju measures do not establish beer servings.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:48.982837+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://cdn.prod.website-files.com/6598484f37f3ee8e509be26b/6a05badf9492cf709ea61a1a_Hono%20BBQ_140526.pdf",
+        "checkedAt": "2026-10-18T14:42:48.982837+00:00",
+        "sha256": "e965db84993f41e30bdb32999f62c150d8166e15435da14f79ff6fdea62787a8",
+        "cacheKey": "82db9d999060af8202e1d206",
+        "reason": "Current own Hono BBQ menu beer page lists alcoholic Kirin Ichiban, Asahi, Terra and Carlsberg. Soda/water 33cl and soju measures do not establish beer servings."
+      },
+      "beforeSHA256": "e6b2cf56934f2e81dd2fc22fb2cb696a6dd840d11062b7b42f6d96ac370f9d79"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34802470",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://levantine.se/s/levantine-sallskapsmeny.pdf",
+          "checkedAt": "2026-10-18T14:42:52.807428+00:00",
+          "notes": "Own restaurant menu lists alcoholic Mariestads Ljusa Brygd, Meteor Blanche and Ship Full of IPA, without numeric beer quantities. No sister-venue menu transfer."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own restaurant menu lists alcoholic Mariestads Ljusa Brygd, Meteor Blanche and Ship Full of IPA, without numeric beer quantities. No sister-venue menu transfer.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:52.807428+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://levantine.se/s/levantine-sallskapsmeny.pdf",
+        "checkedAt": "2026-10-18T14:42:52.807428+00:00",
+        "sha256": "beba78461e070c6afb17f4487a3e09488812cf168c82c83e1b2d466dca9076f0",
+        "cacheKey": "35572eec88ea9fe8a0facf51",
+        "reason": "Own restaurant menu lists alcoholic Mariestads Ljusa Brygd, Meteor Blanche and Ship Full of IPA, without numeric beer quantities. No sister-venue menu transfer."
+      },
+      "beforeSHA256": "a727eb2539398ff2ae4f4355bb639652cec756fe3e04a988d4c24d042b769ad7"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34800457",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://tavolo.se/dryckesmeny/",
+          "checkedAt": "2026-10-18T14:42:55.512060+00:00",
+          "notes": "Own drinks menu explicitly offers alcoholic draught Birra Poretti and Stonewall IPA. Two prices per beer do not establish glass volumes; wine 3L is not beer."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Own drinks menu explicitly offers alcoholic draught Birra Poretti and Stonewall IPA. Two prices per beer do not establish glass volumes; wine 3L is not beer.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:55.512060+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://tavolo.se/dryckesmeny/",
+        "checkedAt": "2026-10-18T14:42:55.512060+00:00",
+        "sha256": "3263b42be2b82631e03eae333947edca26ec4ac00db4016010e4cdbcf0d7a70f",
+        "cacheKey": "ce0505e33e0579216e12ebad",
+        "reason": "Own drinks menu explicitly offers alcoholic draught Birra Poretti and Stonewall IPA. Two prices per beer do not establish glass volumes; wine 3L is not beer."
+      },
+      "beforeSHA256": "3e40d361acc12c1c424cbf905c0348a8f998a0bfbde514cb8cd11d1bf5a8177c"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-permit-34806270",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://primegrill.se/s/primegrill-sallskapsmeny.pdf",
+          "checkedAt": "2026-10-18T14:42:53.086818+00:00",
+          "notes": "Current Prime Grill operator menu lists alcoholic Mariestads Export, Menabrea and Ship Full of IPA. Confirmation concerns Prime Grill, not a separate Lounges concept. No metric beer quantities."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current Prime Grill operator menu lists alcoholic Mariestads Export, Menabrea and Ship Full of IPA. Confirmation concerns Prime Grill, not a separate Lounges concept. No metric beer quantities.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:53.086818+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://primegrill.se/s/primegrill-sallskapsmeny.pdf",
+        "checkedAt": "2026-10-18T14:42:53.086818+00:00",
+        "sha256": "1d4fb791c48efeb390a2b61bdd55c40e5d29647676c764dd2402b0685e33cb5d",
+        "cacheKey": "b17ddf2fe25d994e61640ab7",
+        "reason": "Current Prime Grill operator menu lists alcoholic Mariestads Export, Menabrea and Ship Full of IPA. Confirmation concerns Prime Grill, not a separate Lounges concept. No metric beer quantities."
+      },
+      "beforeSHA256": "61a22b69a3f500e421e7ec323f746a65ec5306952dcc4a87ec753c1cffa2ed68"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-tourism-301399",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://umarellrestaurant.se/wp-content/uploads/2026/09/Umarell-matmeny-engelska-.pdf",
+          "checkedAt": "2026-10-18T14:42:56.658552+00:00",
+          "notes": "Current own Umarell menu lists alcoholic Mariestads Continental 4.2% and Daura Damm 5.4% in the bottle/can beer section, without numeric beer volumes."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current own Umarell menu lists alcoholic Mariestads Continental 4.2% and Daura Damm 5.4% in the bottle/can beer section, without numeric beer volumes.",
+        "menuStatus": "Current beer service confirmed; numeric beer serving price not established",
+        "menuCheckedAt": "2026-10-18T14:42:56.658552+00:00",
+        "notices": []
+      },
+      "offers": [],
+      "evidence": {
+        "source": "https://umarellrestaurant.se/wp-content/uploads/2026/09/Umarell-matmeny-engelska-.pdf",
+        "checkedAt": "2026-10-18T14:42:56.658552+00:00",
+        "sha256": "1f1a6ec6c97125c2de10f214b438d5b0f9a7f2450189a04450f5e9687514b022",
+        "cacheKey": "09761ac46982a74c09a613e5",
+        "reason": "Current own Umarell menu lists alcoholic Mariestads Continental 4.2% and Daura Damm 5.4% in the bottle/can beer section, without numeric beer volumes."
+      },
+      "beforeSHA256": "c985903d6139a75c26e96e8f867918831d72393920ae8b8f906937818f9e5f26"
+    },
+    {
+      "origin": "root/proposals.json",
+      "venueId": "gothenburg-tourism-304193",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf",
+          "checkedAt": "2026-10-18T14:42:50.229201+00:00",
+          "notes": "Exact upstairs Izakaya by Komo operator website currently links its own branded drinks PDF. Visually verified Draft Beer 20cl / 40cl and three price pairs. Separate consumer venue from KOMO downstairs; no price transfer between venues."
+        },
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Exact upstairs Izakaya by Komo operator website currently links its own branded drinks PDF. Visually verified Draft Beer 20cl / 40cl and three price pairs. Separate consumer venue from KOMO downstairs; no price transfer between venues.",
+        "menuStatus": "Published beer prices and numeric serving sizes visually or literally verified",
+        "menuCheckedAt": "2026-10-18T14:42:50.229201+00:00",
+        "notices": [],
+        "menuUrl": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf"
+      },
+      "offers": [
+        {
+          "beer": "Melleruds Pilsner",
+          "ml": 200,
+          "price": 40,
+          "condition": "Regular price · Draught beer",
+          "id": "gbg-evening-root-ca172fa9cbdf82",
+          "currency": "SEK",
+          "source": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf",
+          "sourceKind": "menu",
+          "checkedAt": "2026-10-18T14:42:50.229201+00:00"
+        },
+        {
+          "beer": "Melleruds Pilsner",
+          "ml": 400,
+          "price": 80,
+          "condition": "Regular price · Draught beer",
+          "id": "gbg-evening-root-f03296fc77942d",
+          "currency": "SEK",
+          "source": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf",
+          "sourceKind": "menu",
+          "checkedAt": "2026-10-18T14:42:50.229201+00:00"
+        },
+        {
+          "beer": "Inedit Damm (malt and wheat beer)",
+          "ml": 200,
+          "price": 43,
+          "condition": "Regular price · Draught beer",
+          "id": "gbg-evening-root-ac2fe5a35beda9",
+          "currency": "SEK",
+          "source": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf",
+          "sourceKind": "menu",
+          "checkedAt": "2026-10-18T14:42:50.229201+00:00"
+        },
+        {
+          "beer": "Inedit Damm (malt and wheat beer)",
+          "ml": 400,
+          "price": 85,
+          "condition": "Regular price · Draught beer",
+          "id": "gbg-evening-root-d36f593f50b9df",
+          "currency": "SEK",
+          "source": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf",
+          "sourceKind": "menu",
+          "checkedAt": "2026-10-18T14:42:50.229201+00:00"
+        },
+        {
+          "beer": "Omaka A.K.A.I.P.A",
+          "ml": 200,
+          "price": 48,
+          "condition": "Regular price · Draught beer",
+          "id": "gbg-evening-root-c13aa4c0243cea",
+          "currency": "SEK",
+          "source": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf",
+          "sourceKind": "menu",
+          "checkedAt": "2026-10-18T14:42:50.229201+00:00"
+        },
+        {
+          "beer": "Omaka A.K.A.I.P.A",
+          "ml": 400,
+          "price": 95,
+          "condition": "Regular price · Draught beer",
+          "id": "gbg-evening-root-f2ad33594bb15f",
+          "currency": "SEK",
+          "source": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf",
+          "sourceKind": "menu",
+          "checkedAt": "2026-10-18T14:42:50.229201+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://izakaya.nu/wp-content/uploads/Izakaya-Drink-Meny.pdf-30-juni-2026.pdf",
+        "checkedAt": "2026-10-18T14:42:50.229201+00:00",
+        "sha256": "8976143b3d686c22a7fa541dd43de32b98097e869344a37246cb64b78ef4fe7f",
+        "cacheKey": "1603d76c460868a2c3afdefb",
+        "reason": "Exact upstairs Izakaya by Komo operator website currently links its own branded drinks PDF. Visually verified Draft Beer 20cl / 40cl and three price pairs. Separate consumer venue from KOMO downstairs; no price transfer between venues."
+      },
+      "beforeSHA256": "2d91ae467e2bec76e15e1c7a6084fd75f436ba6e01d9b605f0d2c0012955b418"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34800651",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-91a45f13-4fc6-459a-a5f7-700baba7945b",
+          "beer": "Carlsberg",
+          "ml": 400,
+          "price": 59,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-08T13:36:12.72841+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "91a45f13-4fc6-459a-a5f7-700baba7945b",
+        "recordAddress": "Mariaplan 1D, 414 70 Göteborg",
+        "guideRecordUpdatedAt": "2026-05-08T13:36:12.72841+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "5b5a7df969bd61dcde14f37a8dc33f581ea64de0080597edcb8eb370690652b7"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34800417",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-035c52fc-44b2-4c84-b055-754d97d7227f",
+          "beer": "Pripps Blå",
+          "ml": 400,
+          "price": 59,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-07T09:06:22.019032+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "035c52fc-44b2-4c84-b055-754d97d7227f",
+        "recordAddress": "Nordenskiöldsgatan 3, 413 09 Göteborg",
+        "guideRecordUpdatedAt": "2026-05-07T09:06:22.019032+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "64fa00b4fc3855de5f83f3b33f97aae8d57885c50b41ef13c4f837836bd008d1"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34805820",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-192469b8-a2ab-487c-a3ee-23f125252d86",
+          "beer": "Menabrea",
+          "ml": 300,
+          "price": 68,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-07T09:06:20.974414+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "192469b8-a2ab-487c-a3ee-23f125252d86",
+        "recordAddress": "Linnégatan 27, 413 04 Göteborg, Sverige",
+        "guideRecordUpdatedAt": "2026-05-07T09:06:20.974414+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "2913a6bd131aad244c434e62394fdfe9b88d243b6cde443a290e143c9eb29ccb"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34800168",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-a16a5c40-8e3a-4d58-a5f2-970cea240fba",
+          "beer": "Carlsberg Export",
+          "ml": 400,
+          "price": 59,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-01T10:58:55.576429+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "a16a5c40-8e3a-4d58-a5f2-970cea240fba",
+        "recordAddress": "Östra Hamngatan 35, 411 10 Göteborg",
+        "guideRecordUpdatedAt": "2026-05-01T10:58:55.576429+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "61bc60c1622cca008b8a2e15a2c402b9f9d2b944089ec2e7e288b4329dfec23d"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34806230",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-e82f75d8-afb8-431d-9125-2f83726ff0b3",
+          "beer": "Norrlands Guld",
+          "ml": 400,
+          "price": 69,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-07T09:06:21.047278+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "e82f75d8-afb8-431d-9125-2f83726ff0b3",
+        "recordAddress": "Västra Hamngatan 24, 411 17 Göteborg",
+        "guideRecordUpdatedAt": "2026-05-07T09:06:21.047278+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "52aab97b82b2ed9a5365cf8f934a7a8c83091ab1b09855e1f01293ca74f3dcbc"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34803566",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Operator explicitly publishes Odinsgatan 19–21; guide 19 and municipal21 are the same consumer venue.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-471de968-7651-4910-85be-76cad444c80f",
+          "beer": "Budels Pils",
+          "ml": 400,
+          "price": 69,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-07T09:06:20.775854+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "471de968-7651-4910-85be-76cad444c80f",
+        "recordAddress": "Odinsgatan 19, 411 03 Göteborg, Sverige",
+        "guideRecordUpdatedAt": "2026-05-07T09:06:20.775854+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Operator explicitly publishes Odinsgatan 19–21; guide 19 and municipal21 are the same consumer venue."
+      },
+      "beforeSHA256": "2ece9d1beb4db1bbe4c97d1135cb90befb84f0d669e97d6418083ef00b9b20d6"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34800436",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-c6b6c9b9-f443-4e22-aaa0-50c57b93da21",
+          "beer": "Birra Poretti",
+          "ml": 400,
+          "price": 89,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-07T09:06:21.984827+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "c6b6c9b9-f443-4e22-aaa0-50c57b93da21",
+        "recordAddress": "Kungsportsavenyen 6, 411 36 Göteborg, Sverige",
+        "guideRecordUpdatedAt": "2026-05-07T09:06:21.984827+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "f362a8ac3c01f71187ebd1837bd23e6bc4877a8bac80ffc8ccf12bffa0998c05"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34800513",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-53f601f3-f91d-4170-beae-8c2ed9e84ade",
+          "beer": "Sapporo",
+          "ml": 330,
+          "price": 75,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-07T09:06:22.95618+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "53f601f3-f91d-4170-beae-8c2ed9e84ade",
+        "recordAddress": "Fredsgatan 1, 411 06 Göteborg, Sverige",
+        "guideRecordUpdatedAt": "2026-05-07T09:06:22.95618+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "60548f16aac8854efc8dd61ef530082564612043f7012e31a8c10256c59b666e"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34802470",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-5c34247a-922c-41ef-9847-9eb360c7cb03",
+          "beer": "Mariestads Ljusa Brygd",
+          "ml": 400,
+          "price": 78,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-07T09:06:21.042665+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "5c34247a-922c-41ef-9847-9eb360c7cb03",
+        "recordAddress": "Aschebergsgatan 22, 411 27 Göteborg",
+        "guideRecordUpdatedAt": "2026-05-07T09:06:21.042665+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "af3692a4a26e8ada9849ac516b32d69a9f9e303e5f269ceac4fb811b785fa94d"
+    },
+    {
+      "origin": "root/guide-proposals.json",
+      "venueId": "gothenburg-permit-34806270",
+      "patch": {
+        "reviewNotes": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used. Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected.",
+        "menuStatus": "Dated local-guide beer price and metric serving size; current operator serving price not independently confirmed",
+        "discoveryReviewStatus": "reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-guide-eb1ce245-7120-46c4-81d4-f295b01aa733",
+          "beer": "Mariestads Export",
+          "ml": 400,
+          "price": 78,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+          "sourcePublishedAt": "2026-05-01T11:03:58.378987+00:00"
+        }
+      ],
+      "evidence": {
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "sourceData": "https://izrgqxgsuhogrukisfrd.supabase.co/rest/v1/venues?select=id%2Cname%2Ctype%2Caddress%2Cbeer_name%2Cbeer_price%2Cbeer_volume%2Cbeer_price_happy_hour%2Ccreated_at%2Cupdated_at%2Cwebsite%2Cmenu_url%2Crequires_membership%2Copening_hours%2Cpublic_comment%2Cactivities&city_id=eq.9d40cedf-5580-4ba2-8fc4-93892b6655f6&beer_price=not.is.null&order=beer_price.asc",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sha256": "bcc12f02c67f3989caaf5f445952dfbfb759f9186138da43c8e5c941ac2b6c28",
+        "recordId": "eb1ce245-7120-46c4-81d4-f295b01aa733",
+        "recordAddress": " Kungsportsavenyen 5, 411 36 Göteborg",
+        "guideRecordUpdatedAt": "2026-05-01T11:03:58.378987+00:00",
+        "dateQualification": "Dated Billigöl community guide record for this exact named branch and address. sourcePublishedAt is the public guide-row update timestamp, not a claimed visit or operator verification date. Happy-hour numbers without verified schedules are excluded. No guide geometry used.",
+        "identity": "Literal exact named street/number match to canonical consumer venue; unrelated fuzzy-name candidates rejected."
+      },
+      "beforeSHA256": "8dc859130894dbda998f371cebd0166f7d10a84cd6c657478928bd92866f62ec"
+    },
+    {
+      "origin": "named/metadata-updates.json",
+      "venueId": "gothenburg-permit-34801347",
+      "patch": {
+        "name": "Intill",
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.intill.se/",
+          "checkedAt": "2026-10-18T14:38:03.009446+00:00",
+          "notes": "Operator explicitly welcomes drop-in beer, describes schysst öl and ordinary evening service. Tuesday–Thursday17–22,Friday–Saturday16–23. Food menu has no sized beer prices."
+        },
+        "googleMapsUrl": "https://www.google.com/maps?cid=5507682380682982858",
+        "googlePlaceId": "ChIJW70OwSH1T0YRynVJvPE3b0w",
+        "googleMapsCheckedAt": "2026-10-18T14:38:57.849444+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Intill+Kyrk%C3%A5sgatan+13+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsKind": "venue",
+        "openingHours": {
+          "text": "Tu-Th 17:00-22:00; Fr-Sa 16:00-23:00",
+          "source": "https://www.intill.se/",
+          "sourceKind": "official",
+          "checkedAt": "2026-10-18T14:38:03.009446+00:00",
+          "notes": "Current operator-published ordinary opening hours."
+        }
+      },
+      "evidence": {
+        "observedName": "Intill",
+        "observedAddress": "Kyrkåsgatan 13, 416 56 Göteborg, Sweden",
+        "observedWebsite": "http://intill.se/",
+        "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/639f1584636e9dc4969c54e79f51eeaeb3e3d392815ad3a3bf9f25c10fa58c12.html",
+        "geometryUsed": false,
+        "locationAction": "retain existing independently municipal-sourced point unchanged"
+      },
+      "beforeSHA256": "9f2a8dd0ba4f6834cf21c605818debde5e63ea0cf1771a80fdbca0a0628e4d16"
+    },
+    {
+      "origin": "named/metadata-updates.json",
+      "venueId": "gothenburg-permit-34800059",
+      "patch": {
+        "name": "Lilla Restaurangen",
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://lillarestaurangen.se/startsida/",
+          "checkedAt": "2026-10-18T14:38:06.867704+00:00",
+          "notes": "Operator explicitly confirms cold beer,32 indoor bar seats,sports viewing and ordinary evening service. Current homepage Mon–Thu11–22,Fri11–01,Sat12–01,Sun12–21; a-la-carte page saysSun12–22, so Sunday discrepancy is preserved in evidence rather than arbitrarily resolved."
+        },
+        "googleMapsUrl": "https://www.google.com/maps?cid=9208168165618090079",
+        "googlePlaceId": "ChIJE_EpzX_0T0YRXwC63yj8yX8",
+        "googleMapsCheckedAt": "2026-10-18T14:38:57.850239+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Lilla+Restaurangen+Redbergsv%C3%A4gen+8+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsKind": "venue"
+      },
+      "evidence": {
+        "observedName": "Lilla Restaurangen",
+        "observedAddress": "Redbergsvägen 8, 416 65 Göteborg, Sweden",
+        "observedWebsite": "http://lillarestaurangen.se/",
+        "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/ed0dcf29da553fc6843f49b74211c1e4229050c7ba0df694f5cf72f95a4307f7.html",
+        "geometryUsed": false,
+        "locationAction": "retain existing independently municipal-sourced point unchanged"
+      },
+      "beforeSHA256": "140a3821b1e1ae160a363550b040366fbbad7162516943c55b0c4e485b9acf9f"
+    },
+    {
+      "origin": "named/metadata-updates.json",
+      "venueId": "gothenburg-permit-34800062",
+      "patch": {
+        "name": "Kopps",
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.kopps.se/meny/",
+          "checkedAt": "2026-10-18T14:39:38.418640+00:00",
+          "notes": "Current own menu explicitly offers burger+fatöl199SEK, confirming beer service but not a standalone beer price. Drop-in,Mon–Thu08–22:30,Fri08–23:30,Sat09–23:30,Sun09–22:30."
+        },
+        "googleMapsUrl": "https://www.google.com/maps?cid=14178790231794227838",
+        "googlePlaceId": "ChIJmdchG2bzT0YRfprf5pcuxcQ",
+        "googleMapsCheckedAt": "2026-10-18T14:46:08.642790+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Kopps+Kungsgatan+40+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsKind": "venue",
+        "openingHours": {
+          "text": "Mo-Th 08:00-22:30; Fr 08:00-23:30; Sa 09:00-23:30; Su 09:00-22:30",
+          "source": "https://www.kopps.se/meny/",
+          "sourceKind": "official",
+          "checkedAt": "2026-10-18T14:39:38.418640+00:00",
+          "notes": "Current operator-published ordinary opening hours."
+        }
+      },
+      "evidence": {
+        "observedName": "Kopps",
+        "observedAddress": "Kungsgatan 40, 411 19 Göteborg, Sweden",
+        "observedWebsite": "http://www.kopps.se/",
+        "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/53f941a0eaf1b6226173ac9abd49f42736e04ff755c74bebf12eaf64c551b620.html",
+        "geometryUsed": false,
+        "locationAction": "retain existing independently municipal-sourced point unchanged"
+      },
+      "beforeSHA256": "126692007be47f4ec8e3505cef46022f36abe739a94087882cc07b22ce52169d"
+    },
+    {
+      "origin": "named/price-proposals.json",
+      "venueId": "gothenburg-permit-34800059",
+      "offers": [
+        {
+          "id": "gbg-named-guide-34800059-2026-05-16",
+          "beer": "Fat 21",
+          "price": 55,
+          "ml": 400,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "sourcePublishedAt": "2026-05-16",
+          "checkedAt": "2026-10-18T14:55:03.092470+00:00"
+        }
+      ],
+      "patch": {
+        "menuStatus": "Dated local-guide beer price and metric serving size; operator serving price not independently confirmed",
+        "reviewNotes": "Date is the public guide record last-update time, not an asserted visit date, price-confirmation date or primary operator verification. checkedAt is retrieval only."
+      },
+      "evidence": {
+        "reportType": "community-price-guide",
+        "sourceRecordId": "7d3cda0c-5f5d-4f24-b29e-c6b8583e0de4",
+        "observedName": "Lilla Restaurangen",
+        "observedAddress": "Redbergsvägen 8",
+        "literalBeer": "Fat 21",
+        "literalPriceSEK": 55,
+        "literalVolumeCl": 40,
+        "rawSourceFile": "output/gothenburg-evening-bars-2026-10-18/named/billigol-public-named-records.json",
+        "sourceChain": "output/gothenburg-evening-bars-2026-10-18/named/billigol-public-named-records-source.json",
+        "sourceRecordUpdatedAt": "2026-05-16T08:04:22.372584+00:00",
+        "dateQualification": "Date is the public guide record last-update time, not an asserted visit date, price-confirmation date or primary operator verification. checkedAt is retrieval only.",
+        "format": "Not asserted: guide does not explicitly label bottle/can/draught.",
+        "beerSpellingQualification": null
+      },
+      "beforeSHA256": "03707848e556f3ee0089d750d6a87b23f58db5acccb60e8d3a697c76822dea8a"
+    },
+    {
+      "origin": "named/price-proposals.json",
+      "venueId": "gothenburg-permit-34800062",
+      "offers": [
+        {
+          "id": "gbg-named-guide-34800062-2026-05-07",
+          "beer": "Zuber",
+          "price": 75,
+          "ml": 500,
+          "currency": "SEK",
+          "condition": "Regular price · Local guide report",
+          "sourceKind": "guide",
+          "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+          "sourcePublishedAt": "2026-05-07",
+          "checkedAt": "2026-10-18T14:55:03.092470+00:00"
+        }
+      ],
+      "patch": {
+        "menuStatus": "Dated local-guide beer price and metric serving size; operator serving price not independently confirmed",
+        "reviewNotes": "Date is the public guide record last-update time, not an asserted visit date, price-confirmation date or primary operator verification. checkedAt is retrieval only."
+      },
+      "evidence": {
+        "reportType": "community-price-guide",
+        "sourceRecordId": "d8cc9986-49d1-4d06-9b9a-ea8108293ef2",
+        "observedName": "Kopps Kungsgatan",
+        "observedAddress": "Kungsgatan 40, 411 19 Göteborg",
+        "literalBeer": "Zuber",
+        "literalPriceSEK": 75,
+        "literalVolumeCl": 50,
+        "rawSourceFile": "output/gothenburg-evening-bars-2026-10-18/named/billigol-public-named-records.json",
+        "sourceChain": "output/gothenburg-evening-bars-2026-10-18/named/billigol-public-named-records-source.json",
+        "sourceRecordUpdatedAt": "2026-05-07T09:06:21.115884+00:00",
+        "dateQualification": "Date is the public guide record last-update time, not an asserted visit date, price-confirmation date or primary operator verification. checkedAt is retrieval only.",
+        "format": "Not asserted: guide does not explicitly label bottle/can/draught.",
+        "beerSpellingQualification": "Source spelling Zuber retained literally; not silently changed to Zubr."
+      },
+      "beforeSHA256": "feb36ddb121103e4f4e675e74563cccf92027a4a40d0c8405ae617dbc806d170"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800446",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "notes": "Current public café/restaurant beer list. Public ordinary alcoholic serving conservatively only Saturday–Sunday from12; larger weekday events require booking."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://hgcgolf.nu/kok-bar/",
+          "finalUrl": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "sha256": "042b15e02260049f1b30745eb8b0e86aed98c1914845eb3ee03b6c0b98a570b7",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/4714d92c6fe530c4b5d2ed0950f68c0305737fbfcfc2eab463b4827225b139ef.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/4714d92c6fe530c4b5d2ed0950f68c0305737fbfcfc2eab463b4827225b139ef.txt",
+          "notes": "Current public café/restaurant beer list. Public ordinary alcoholic serving conservatively only Saturday–Sunday from12; larger weekday events require booking.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "ab1560791b3f092b36fd0f1ebf1127c6ef565b07559e1912a910711b90564fa4"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-bistro-1",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://bistroett.se/",
+          "checkedAt": "2026-10-18T14:44:35.764096+00:00",
+          "notes": "Café by day, evening kitchen from16; current own40cl draught and50cl bottle menu. Five exact eligible offers already in candidate; not re-added."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://bistroett.se/",
+          "finalUrl": "https://bistroett.se/",
+          "checkedAt": "2026-10-18T14:44:35.764096+00:00",
+          "sha256": "5a837fd4552f76e6f2403dd68a2cb735f77bec501912ca633a1da58ec84bf4f1",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/0f44fa0fee50efc28336234b89499fb2b202e34311fafa2c0cc92ee4b4a8f9b1.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/0f44fa0fee50efc28336234b89499fb2b202e34311fafa2c0cc92ee4b4a8f9b1.txt",
+          "notes": "Café by day, evening kitchen from16; current own40cl draught and50cl bottle menu. Five exact eligible offers already in candidate; not re-added.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "3a77e5825cb6c22c8cefdfe9579ebb0d7ed9da5c0fa8e50bdfb86e1dddd7adef"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800474",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.vinarium.se/",
+          "checkedAt": "2026-10-18T14:44:35.764792+00:00",
+          "notes": "Own site explicitly offers locally produced beer. Published hours conflict: Tuesday–Thursday17 and Friday–Saturday16 schedule, plus all-week-closed line. This confirms menu/service publication, not current opening status."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://www.vinarium.se/",
+          "finalUrl": "https://www.vinarium.se/",
+          "checkedAt": "2026-10-18T14:44:35.764792+00:00",
+          "sha256": "3df738a1d80fbae753b5ac970fa2671e4c355eabe99cecdba9e09e6c34c4fba2",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/30ae838beefba8a0b855be851e0a22f20820736a2aaa4051c35fdb3166af5871.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/30ae838beefba8a0b855be851e0a22f20820736a2aaa4051c35fdb3166af5871.txt",
+          "notes": "Own site explicitly offers locally produced beer. Published hours conflict: Tuesday–Thursday17 and Friday–Saturday16 schedule, plus all-week-closed line. This confirms menu/service publication, not current opening status.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "2454381c84595b9d122513fdee6ab9a4a4845db5ef59eb8dce34c717598e0cae"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800500",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://ranchosportsbar.com/",
+          "checkedAt": "2026-10-18T14:44:35.765726+00:00",
+          "notes": "Exact Kaggeledstorget1 sportsbar primary explicitly advertises frostade öl. No metric price-volume pair observed."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://ranchosportsbar.com/",
+          "finalUrl": "https://ranchosportsbar.com/sv",
+          "checkedAt": "2026-10-18T14:44:35.765726+00:00",
+          "sha256": "8424bdebc15c174f194955469504014e5ea6fa9fa73442ded2d8d11be6008f7a",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/6f0a6eda9f389987482a18c43b27b1bb8a87b936cc77d24820cd8494bb52a6f1.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/6f0a6eda9f389987482a18c43b27b1bb8a87b936cc77d24820cd8494bb52a6f1.txt",
+          "notes": "Exact Kaggeledstorget1 sportsbar primary explicitly advertises frostade öl. No metric price-volume pair observed.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "853c213222ad8df036294ebbc5d3920683c5169433a7aa42c2a50238d2f79b71"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800193",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://masalakitchen.se/ol/",
+          "checkedAt": "2026-10-18T14:44:36.531064+00:00",
+          "notes": "Exact GAMLESTAN section: Budvar5.0%75SEK and Lagunitas6.2%79SEK draught, but no quantity. The later40cl rows belong to Selma, so cannot transfer."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://masalakitchen.se/ol/",
+          "finalUrl": "https://masalakitchen.se/ol/",
+          "checkedAt": "2026-10-18T14:44:36.531064+00:00",
+          "sha256": "68ac3daf156508c4ecf84d34d7df39c692d380624115006f44d2ef855d46e9a6",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/06dd857692502243f59209da85ab73090521774909e5d4d7d0d97fa0026d4c8e.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/06dd857692502243f59209da85ab73090521774909e5d4d7d0d97fa0026d4c8e.txt",
+          "notes": "Exact GAMLESTAN section: Budvar5.0%75SEK and Lagunitas6.2%79SEK draught, but no quantity. The later40cl rows belong to Selma, so cannot transfer.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "debfe194dc91a58283700e8fc82ffe02cbcf0e8af80cd16be7f4c6dde42f52c8"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800588",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.ternan.se/",
+          "checkedAt": "2026-10-18T12:54:25.261094+00:00",
+          "notes": "Primary Ternan atMittviksvägen4 savedcrawl publishes6 alcoholic beer prices65/67/75/85/87/87 but no numeric sizes. No inferred bottle capacity."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://www.ternan.se/",
+          "checkedAt": "2026-10-18T12:54:25.261094+00:00",
+          "sha256": "fd19216b40484cedf6c97941e00f2d4dc84595c76d8153a526970e323c27764b",
+          "cacheKey": "3a4c4598802e55a9eac0262c",
+          "cacheFile": "output/gothenburg-deep-audit-2026-10-18/shared/cache/3a4c4598802e55a9eac0262c.body",
+          "textFile": "output/gothenburg-deep-audit-2026-10-18/shared/cache/3a4c4598802e55a9eac0262c.txt",
+          "excerpt": "3/730\nMousserande\nDryck\nPris inkl. moms\nClos amador cava\n99/420\nProsecco\n99/420\nÖl\nDryck\nPris inkl. moms\nS:t Eriks Lager\n65\nBudvar Czech Lager\n67\nBirra Moretti\n75\nS:t Eriks sour\n85\nLagunitas IPA\n87\nPoppels London Dark Lager\n87\nCider och RMD\nDryck\nPris inkl. moms\nSmirnoff Ice\n75\nSommersby Pear\n65\nDrinkar\nDryck\nPris inkl. moms\nAperol Spritz\n109\nCuba Libre\n125\nGin & Tonic\n125\nMimosa\n109\nBarnmeny\nBarn är väldigt olika i sin matsmak. Somliga vill ha pannkakor och glass\nmedan andra föredrar mer vuxna smaker. Därför har vi alltid barnportioner\nav några vuxenrätter samtidigt som vi erbjuder pannkakor med sylt och\ngrädde, pannkakor med glass, eller en ren glassportion.\nRätt\nPris inkl. moms\nPannkakor med sylt & grädde\n79\nPannkakor med glass\n79\nGlasstallrik, 3 kulor\n79\nJulbord\nÄven om det är mörkt när ni anländer så ligger havet precis in på knuten och känns ständigt närvarande. Det är bara 20-talet steg från en mysig färjetur som tagit er från Saltholmen, Stenpiren eller Lind",
+          "contextCount": 5
+        }
+      ],
+      "beforeSHA256": "1ed27c25e99a1e2d1746408904fe0e5c1bd8e924f561432ee7871eae4998523b"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800990",
+      "patch": {
+        "availability": {
+          "status": "temporarily-closed",
+          "source": "https://sophierestaurang.se/",
+          "checkedAt": "2026-10-18T14:44:36.712863+00:00",
+          "notes": "Own homepage: Vi har tillfälligt stängt för renovering. No reopening date observed."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://sophierestaurang.se/",
+          "finalUrl": "https://sophierestaurang.se/",
+          "checkedAt": "2026-10-18T14:44:36.712863+00:00",
+          "sha256": "b89e734004eef35cde0353726c08de20abd38893392c7357bf9a02affec85464",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/e758eb1dabe4e0ad9b1be5effacff07a2516534144339e4e762b240b35a3c0f4.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/e758eb1dabe4e0ad9b1be5effacff07a2516534144339e4e762b240b35a3c0f4.txt",
+          "notes": "Explicit primary temporary renovation closure.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "d386e7fa4e865ec2bccf4264e46279be7640c3b878325ba38e3ad1205f3ebd5c"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800420",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://hopsbar.se/",
+          "checkedAt": "2026-10-18T14:44:37.434183+00:00",
+          "notes": "Primary describes beer from worldwide with tap,bottle,can list. No explicit matching numeric serving prices observed."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://hopsbar.se/",
+          "finalUrl": "https://hopsbar.se/",
+          "checkedAt": "2026-10-18T14:44:37.434183+00:00",
+          "sha256": "ab014a357c1a24cbccfddd134a84a3841025aae9fec776e2c3d0b255d935f8a4",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/86a932c1c1b62d9b90cbfe256cc75496509dedb0b8af89266d089e626aa4a0b0.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/86a932c1c1b62d9b90cbfe256cc75496509dedb0b8af89266d089e626aa4a0b0.txt",
+          "notes": "Primary describes beer from worldwide with tap,bottle,can list. No explicit matching numeric serving prices observed.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "4a6e6fa9dc371964fe941f163a3549d639981313adf77a91b7dd97ee8d3c0333"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34805350",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://kvillespastahouse.se/",
+          "checkedAt": "2026-10-18T14:44:39.386894+00:00",
+          "notes": "Current own site explicitly offers rotating draft beer. Month beer Falcon59 has only cl without numeric amount. Tap and bottle photos visually inspected; no readable price table."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://kvillespastahouse.se/",
+          "finalUrl": "https://kvillespastahouse.se/",
+          "checkedAt": "2026-10-18T14:44:39.386894+00:00",
+          "sha256": "704dd4e17b40137b6513e246a19d5f38aa7a41d9f24cf69761e0d2b34da348fc",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/19d93df72a75c75cddd4c6f6c528608f393aa9a4054c87ef19d99ed975958602.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/19d93df72a75c75cddd4c6f6c528608f393aa9a4054c87ef19d99ed975958602.txt",
+          "notes": "Current own site explicitly offers rotating draft beer. Month beer Falcon59 has only cl without numeric amount. Tap and bottle photos visually inspected; no readable price table.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "3eddf39247c81b6f995e8b1f95f45fc2993566b41da3c61e66f20b9e387d5d6a"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800570",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+          "checkedAt": "2026-10-18T14:46:30.661833+00:00",
+          "notes": "Current operator-linked draught and bottled beer image visually reviewed."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+          "finalUrl": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+          "checkedAt": "2026-10-18T14:46:30.661833+00:00",
+          "sha256": "b5962194f9ef01e9cc27d9e3c0b3cd7922a19cbc3e6c7f8893e56534fc0020a4",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/ce4612cb08e81a59b757d4a84f16d0192ebde40be79f1b24b8a3cf5a59b230d1.image",
+          "textFile": null,
+          "notes": "Original image visually reviewed; explicit alcoholic beer tables.",
+          "visualReview": true
+        }
+      ],
+      "beforeSHA256": "0d2cbb1e3021acd8c9658c33503d826b53d7c49475c3e1c95afa2f86abd0ddf9"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800523",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://enotecaroma.se/",
+          "checkedAt": "2026-10-18T14:44:40.422272+00:00",
+          "notes": "Operator embeds own branded aperitivo post advertising Beer59 everyFriday16–18. No brand or numeric serving amount. Confirms beer service only; post date not inferred from wording."
+        }
+      },
+      "offers": [],
+      "evidence": [
+        {
+          "url": "https://enotecaroma.se/",
+          "finalUrl": "https://enotecaroma.se/",
+          "checkedAt": "2026-10-18T14:44:40.422272+00:00",
+          "sha256": "224ca47a804c0931d332fcbc4db9f200e4a0bb093ecfa9b7df3bb9add17358ee",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/b0029696b1596d8d888c50695af745d78d8a6b7519da69bef905a8a4b50d9cb9.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/b0029696b1596d8d888c50695af745d78d8a6b7519da69bef905a8a4b50d9cb9.txt",
+          "notes": "Operator embeds own branded aperitivo post advertising Beer59 everyFriday16–18. No brand or numeric serving amount. Confirms beer service only; post date not inferred from wording.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "cb66be3ceb25303acb9163369db54c8b34667e80dffa29ac74080e1b31188ff6"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800446",
+      "patch": {
+        "menuUrl": "https://hgcgolf.nu/kok-bar/",
+        "menuCheckedAt": "2026-10-18T14:43:03.134557+00:00",
+        "menuStatus": "Published beer menu checked; conservative weekend service restriction retained"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-2a58ea516ab038",
+          "beer": "Höl in One 3.5% (Odd Island Brewing)",
+          "ml": 330,
+          "price": 49,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "condition": "Saturday–Sunday from 12:00 · Format unspecified · On-premise menu"
+        },
+        {
+          "id": "gbg-evening-97ca6a0518cfbb",
+          "beer": "Mulligan (Odd Island Brewing)",
+          "ml": 330,
+          "price": 69,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "condition": "Saturday–Sunday from 12:00 · Format unspecified · On-premise menu"
+        },
+        {
+          "id": "gbg-evening-7887a77df3f064",
+          "beer": "Baseball (Odd Island Brewing)",
+          "ml": 330,
+          "price": 69,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "condition": "Saturday–Sunday from 12:00 · Format unspecified · On-premise menu"
+        },
+        {
+          "id": "gbg-evening-c58e555bc90c15",
+          "beer": "Poppelino (Poppels)",
+          "ml": 330,
+          "price": 69,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "condition": "Saturday–Sunday from 12:00 · Format unspecified · On-premise menu"
+        },
+        {
+          "id": "gbg-evening-5da46ac38a60f0",
+          "beer": "Åbro",
+          "ml": 500,
+          "price": 69,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "condition": "Saturday–Sunday from 12:00 · Format unspecified · On-premise menu"
+        },
+        {
+          "id": "gbg-evening-31b6ceb35f7b23",
+          "beer": "Bryggmästaren",
+          "ml": 500,
+          "price": 79,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "condition": "Saturday–Sunday from 12:00 · Format unspecified · On-premise menu"
+        },
+        {
+          "id": "gbg-evening-b80f4b9ae61dc5",
+          "beer": "Lounge Beer (Odd Island Brewing)",
+          "ml": 500,
+          "price": 89,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "condition": "Saturday–Sunday from 12:00 · Draught · On-premise menu"
+        }
+      ],
+      "evidence": [
+        {
+          "url": "https://hgcgolf.nu/kok-bar/",
+          "finalUrl": "https://hgcgolf.nu/kok-bar/",
+          "checkedAt": "2026-10-18T14:43:03.134557+00:00",
+          "sha256": "042b15e02260049f1b30745eb8b0e86aed98c1914845eb3ee03b6c0b98a570b7",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/4714d92c6fe530c4b5d2ed0950f68c0305737fbfcfc2eab463b4827225b139ef.html",
+          "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/4714d92c6fe530c4b5d2ed0950f68c0305737fbfcfc2eab463b4827225b139ef.txt",
+          "notes": "Four alcoholic 33cl rows and three 50cl rows. Only Lounge Beer explicitly says Fatöl. Adjacent contradictory headings say from12 every day / only Sat-Sun except larger bookings; use conservative publicly available Sat-Sun window. 0.2% excluded. No golf booking or membership requirement stated for café.",
+          "visualReview": false
+        }
+      ],
+      "beforeSHA256": "03c48e7feabf8d848797def2153b40114af5cdf77b726bbd16d1dd1bcdfdbaca"
+    },
+    {
+      "origin": "discovery/integration-proposals.json",
+      "venueId": "gothenburg-permit-34800570",
+      "patch": {
+        "menuUrl": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+        "menuCheckedAt": "2026-10-18T14:46:30.661833+00:00",
+        "menuStatus": "Current operator-linked drinks image visually reviewed"
+      },
+      "offers": [
+        {
+          "id": "gbg-evening-447d9e53a93a5b",
+          "beer": "Wisby Weissbier",
+          "ml": 400,
+          "price": 92,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+          "checkedAt": "2026-10-18T14:46:30.661833+00:00",
+          "condition": "Regular menu price · Draught · Served on premises"
+        },
+        {
+          "id": "gbg-evening-a5b8c7435cd1a9",
+          "beer": "Blue Moon Belgian White",
+          "ml": 400,
+          "price": 94,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+          "checkedAt": "2026-10-18T14:46:30.661833+00:00",
+          "condition": "Regular menu price · Draught · Served on premises"
+        },
+        {
+          "id": "gbg-evening-a4da63da79da94",
+          "beer": "Wisby Sitting Bulldog IPA",
+          "ml": 400,
+          "price": 96,
+          "currency": "SEK",
+          "sourceKind": "menu",
+          "source": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+          "checkedAt": "2026-10-18T14:46:30.661833+00:00",
+          "condition": "Regular menu price · Draught · Served on premises"
+        }
+      ],
+      "evidence": [
+        {
+          "url": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+          "finalUrl": "https://impro.usercontent.one/appid/oneComWsb/domain/stumari.se/media/stumari.se/onewebmedia/250911%20DRYCK%20SVENSKA.jpg?etag=%2254aae-68fa0242%22&sourceContentType=image%2Fjpeg&quality=85",
+          "checkedAt": "2026-10-18T14:46:30.661833+00:00",
+          "sha256": "b5962194f9ef01e9cc27d9e3c0b3cd7922a19cbc3e6c7f8893e56534fc0020a4",
+          "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/ce4612cb08e81a59b757d4a84f16d0192ebde40be79f1b24b8a3cf5a59b230d1.image",
+          "textFile": null,
+          "notes": "Fatöl header40cl|50cl. Weissbier92, BlueMoon94, SittingBulldog96 each align in LEFT40cl column; 50cl column blank. Existing six paired-size rows and nine split packaged product labels are already in current candidate and are not re-added. Literal combined choice labels Heineken|Budvar33078 and BernardAmber/Celebration50098 remain evidence only. GingerJoe excluded alcopop; cider/alcohol-free excluded.",
+          "visualReview": true
+        }
+      ],
+      "beforeSHA256": "803de48f2001e379cb7c1ee35d08129aa6d4f188fafd65f6c852bf1349c0c25e"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-osm-node-7813945747",
+      "patch": {
+        "website": "https://www.spikebrewery.com/taproom",
+        "address": "Slakthusområdet, Hus C, 415 02 Göteborg",
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.spikebrewery.com/taproom",
+          "checkedAt": "2026-10-18T14:56:36.805493+00:00",
+          "notes": "Public taproom with approximately20 own beers on tap. Ordinary Thursday–Saturday service; optional beer tastings and private events are separate."
+        },
+        "openingHours": {
+          "text": "Thursday 16:00–22:00; Friday 11:00–23:00; Saturday 12:00–23:00.",
+          "source": "https://www.spikebrewery.com/taproom",
+          "sourceKind": "official",
+          "checkedAt": "2026-10-18T14:56:36.805493+00:00"
+        },
+        "locationSource": "https://www.openstreetmap.org/node/7813945747",
+        "locationCheckedAt": "2026-10-18T15:02:50.523355+00:00",
+        "locationPrecision": "venue",
+        "locationNotes": "Existing independent OSM named-bar point retained; not an entrance survey. Current operator confirms SlakthusområdetHusC."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.spikebrewery.com/taproom",
+            "finalUrl": "https://www.spikebrewery.com/taproom",
+            "checkedAt": "2026-10-18T14:56:36.805493+00:00",
+            "sha256": "07d1b037b52097ca41c846ba221cb31bb5d9f0640f9169ab72a36bd07a6c2d5a",
+            "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/beb40778ade5e3ed17b3e6aeb20750ce6bb88fca6317787e3fc0bbb15f05c592.html",
+            "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/beb40778ade5e3ed17b3e6aeb20750ce6bb88fca6317787e3fc0bbb15f05c592.txt",
+            "notes": "Current own taproom describes ordinary table booking and approximately20 beers on tap,distinct from optional booked tastings/conferences. Regular public Thu–Sat hours published. Fresh independent OSM named bar/operator/website point matches existing pin; Google geometry never used."
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "908cdfb63e02d172b6b38ffb6eb9d2cfd51c39f1485035a8818b28ab8e84d623"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34805270",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.backyardgbg.se/",
+          "checkedAt": "2026-10-18T14:59:46.837693+00:00",
+          "notes": "Exact Väverigatan5 current primary explicitly says local beer, cocktails and public restaurant/culture venue. No bowling/ticket requirement for ordinary bar service stated."
+        }
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.backyardgbg.se/",
+            "finalUrl": "https://backyardgbg.se/",
+            "checkedAt": "2026-10-18T14:59:46.837693+00:00",
+            "sha256": "70490c890740118e52f29db333729c9e55001aeba45be16acbef1366f7203e42",
+            "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/3499d67b11412edb40074eefd3f8b157e811e1277c29c8808ef2e9a9530c8970.html",
+            "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/3499d67b11412edb40074eefd3f8b157e811e1277c29c8808ef2e9a9530c8970.txt",
+            "notes": "Exact Väverigatan5 current primary explicitly says local beer, cocktails and public restaurant/culture venue. No bowling/ticket requirement for ordinary bar service stated."
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "377471a962ffc1fff3452221523aaae76bcf53ad4966bf090b32e60605bad4f2"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34800594",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://delissimo.se/",
+          "checkedAt": "2026-10-18T14:56:37.799550+00:00",
+          "notes": "Current primary explicitly invites a glass of beer or wine and includes Gamlestaden as a public branch. No sizedbeer price published in visible menu."
+        }
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://delissimo.se/",
+            "finalUrl": "https://delissimo.se/",
+            "checkedAt": "2026-10-18T14:56:37.799550+00:00",
+            "sha256": "31bb471a8be9426aed56b91c0496ac0a320722dad0ed0b2d07454825a9f9f631",
+            "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/547c2a15c6a033978c85b026d679c3d6cbd77ce3dff190108d85268edcfba7c3.html",
+            "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/547c2a15c6a033978c85b026d679c3d6cbd77ce3dff190108d85268edcfba7c3.txt",
+            "notes": "Current primary explicitly invites a glass of beer or wine and includes Gamlestaden as a public branch. No sizedbeer price published in visible menu."
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "7e94f17ea5f3249de41db870f70033b0cd0aa59a114a0ca363c2cfd6d9987ad5"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-osm-node-12864883486",
+      "patch": {
+        "beerService": {
+          "status": "confirmed",
+          "source": "https://www.dubbelhakangbg.se/_files/ugd/e883cf_c745561396b14a65a3e88e3dec3878f7.pdf",
+          "checkedAt": "2026-10-18T14:59:48.336692+00:00",
+          "notes": "Current operator-linked menuPDF visually rendered/page1: ÖL,Fat21Lager5.0%75SEK,LokalIPA119SEK. No numeric servingquantity, so no price rows accepted. Separate from adjacent RollinBistros despite sharedVäverigatan5."
+        }
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.dubbelhakangbg.se/_files/ugd/e883cf_c745561396b14a65a3e88e3dec3878f7.pdf",
+            "finalUrl": "https://www.dubbelhakangbg.se/_files/ugd/e883cf_c745561396b14a65a3e88e3dec3878f7.pdf",
+            "checkedAt": "2026-10-18T14:59:48.336692+00:00",
+            "sha256": "7befcc3124ade12c0b0f04455d859495623686bc3b165ce0ec359bd0213fb2c7",
+            "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/pdfs/3fb73fdf037a5bedfef04850e4dd740e1b55b67c713e9398f27c5228e11303f9.pdf",
+            "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/pdfs/3fb73fdf037a5bedfef04850e4dd740e1b55b67c713e9398f27c5228e11303f9.txt",
+            "notes": "Current operator-linked menuPDF visually rendered/page1: ÖL,Fat21Lager5.0%75SEK,LokalIPA119SEK. No numeric servingquantity, so no price rows accepted. Separate from adjacent RollinBistros despite sharedVäverigatan5.",
+            "visualReview": true,
+            "page": 1,
+            "render": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/renders/dubbelhakan-menu-page1.png"
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "9ed5de05bd430eb415f3c68e9a5b247bfa4db63ea2bfcc7988640fbe3dcc6f1a"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34804465",
+      "patch": {
+        "name": "Le 20ème",
+        "address": "Lars Kaggsgatan 2A, 415 13 Göteborg",
+        "discoveryReviewStatus": "reviewed",
+        "reviewNotes": "Current consumer brand Le20ème; municipal register still calls premises Mugg&Tilltugg. No historical prices transferred. Current independent OSM point agrees with retained municipal point within a few metres. Current alcoholbeer service is not inferred solely from winebar classification."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.goteborg.com/platser/le-20eme",
+            "finalUrl": "https://www.goteborg.com/platser/le-20eme",
+            "checkedAt": "2026-10-18T14:58:31.238683+00:00",
+            "sha256": "c70e7691d2a0f8b502f7be61f3267fbf9df9026a3fbb31dbf4549ea0b400d381",
+            "cacheFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/6cdbec3a052627a4440bffa6bca012128966fd69761630ed435f8654415cdbb8.html",
+            "textFile": "/home/stef/personal/code/gautesbeercorner/output/gothenburg-evening-bars-2026-10-18/discovery/cache/6cdbec3a052627a4440bffa6bca012128966fd69761630ed435f8654415cdbb8.txt",
+            "notes": "Current official tourism and fresh independent namedOSM14080744101 identify Le20ème atLarsKaggsgatan2A. GP documented takeover of Mugg&Tilltugg byRémiDandoli and nameLe20ème. Old canonical record is unpriced. This is a current consumer-name correction, not creation of a second bar."
+          }
+        ],
+        "identityEvidenceURLs": [
+          "https://www.goteborg.com/platser/le-20eme",
+          "https://www.openstreetmap.org/node/14080744101",
+          "https://www.gp.se/kultur/restaurang/wine-mechanics-oppnar-vinbar-i-stora-saluhallen.5adb39ce-d9eb-4b88-9074-7aecfa9330f6"
+        ]
+      },
+      "beforeSHA256": "f3a07ba488d852fd173697ccc4d01f76eae52277db88e0513ea08074f3cf45db"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-osm-node-7813945747",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Spike+Brewery%2C+Slakthusomr%C3%A5det%2C+Hus+C%2C+415+02+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ9Z2GAIr0T0YREhmHvUyPZVo",
+        "googlePlaceId": "ChIJ9Z2GAIr0T0YREhmHvUyPZVo",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:14.350082+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Spike+Brewery+Taproom+Slakthusomr%C3%A5det+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Spike+Brewery+Taproom+Slakthusomr%C3%A5det+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:14.350082+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/85cda867d451cb905e3764feabd37c271e20f7a2bb0dd4cc5b61203ad0a67e4f.html",
+            "observedName": "Spike Brewery",
+            "observedAddress": "Slakthusområdet, Hus C, 415 02 Göteborg, Sweden",
+            "observedWebsite": "http://www.spikebrewery.com/",
+            "literalFeatureId": "0x464ff48a00869df5:0x5a658f4cbd871912",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "a3a67609e5c37a103827d4757f9503396e147efa9e515c8d98d06fa995728525"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34804465",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Le+20%C3%A8me%2C+Lars+Kaggsgatan+2A%2C+415+13+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJgy2uG8f1T0YRXIX_YL97fnw",
+        "googlePlaceId": "ChIJgy2uG8f1T0YRXIX_YL97fnw",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:14.350942+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Le+20%C3%A8me+Lars+Kaggsgatan+2A+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Le+20%C3%A8me+Lars+Kaggsgatan+2A+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:14.350942+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/4d81addcbd1310287372ff3f5402055fec0483a5b869cc7218c993f23aa5f4b2.html",
+            "observedName": "Le 20ème",
+            "observedAddress": "Lars Kaggsgatan 2A, 415 13 Göteborg, Sweden",
+            "observedWebsite": null,
+            "literalFeatureId": "0x464ff5c71bae2d83:0x7c7e7bbf60ff855c",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "7fce2c7360041b56642af7b4cee25533f0b4edfaaf64120b85ed2dfbee7b63d8"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34806960",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Strike+%26+Co%2C+Gamlestadsv%C3%A4gen+2%2C+415+11+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJM7ckoWP0T0YR9nIxjfJSwP8",
+        "googlePlaceId": "ChIJM7ckoWP0T0YR9nIxjfJSwP8",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:14.351472+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Classic+Bowl+Gamlestadsv%C3%A4gen+2+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Classic+Bowl+Gamlestadsv%C3%A4gen+2+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:14.351472+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/e84c903729a4e72bd8860e70b870bef57e7677c2b1590e770a64b603fe1774d5.html",
+            "observedName": "Strike & Co",
+            "observedAddress": "Gamlestadsvägen 2, 415 11 Göteborg, Sweden",
+            "observedWebsite": "https://www.classicbowlgoteborg.se/",
+            "literalFeatureId": "0x464ff463a124b733:0xffc052f28d3172f6",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "b00f316d7e1fece6f4285f75c042570c8a805a1ef06b14fdb6abfabba9671b03"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34800349",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Wine+Mechanics+%7C+Gamlestan%2C+Lilla+Waterloogatan+15%2C+415+02+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJmT8VJ4r0T0YRQex6n_4rlb8",
+        "googlePlaceId": "ChIJmT8VJ4r0T0YRQex6n_4rlb8",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:14.352688+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Wine+Mechanics+Lilla+Waterloogatan+15+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Wine+Mechanics+Lilla+Waterloogatan+15+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:14.352688+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/0cc8f19c82d3b55b8def42c8bc6c7f8f15d80f7631199c00695cac33144ac310.html",
+            "observedName": "Wine Mechanics | Gamlestan",
+            "observedAddress": "Lilla Waterloogatan 15, 415 02 Göteborg, Sweden",
+            "observedWebsite": "http://www.winemechanics.se/",
+            "literalFeatureId": "0x464ff48a27153f99:0xbf952bfe9f7aec41",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "66ba65f342b682cb546d7dc7acfa5b9e7117ceafde59cbe0c5d895e8876e15e0"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34800717",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=La+Cerveza%2C+Brahegatan+6A%2C+415+14+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ69anWYL1T0YRsOe0cb4GOI8",
+        "googlePlaceId": "ChIJ69anWYL1T0YRsOe0cb4GOI8",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:15.690805+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=La+Cerveza+Brahegatan+6A+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=La+Cerveza+Brahegatan+6A+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:15.690805+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/160ee34a1cda37461c5c1ab7e6f5c9edefbb4288d967312eb7d539c2f3552abf.html",
+            "observedName": "La Cerveza",
+            "observedAddress": "Brahegatan 6A, 415 14 Göteborg, Sweden",
+            "observedWebsite": "https://la-cerveza.se/",
+            "literalFeatureId": "0x464ff58259a7d6eb:0x8f3806be71b4e7b0",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "29a45a3f4a57823837685770aac0f6b2d9388b3a1b7e26a73ff689411c24fe58"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34800682",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Mariki%2C+Artillerigatan+18%2C+415+14+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ2fVfHLzzT0YRDTuI9TVsal0",
+        "googlePlaceId": "ChIJ2fVfHLzzT0YRDTuI9TVsal0",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:15.717514+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Mariki+Artillerigatan+18+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Mariki+Artillerigatan+18+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:15.717514+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/533e73aa64aac9c2bfc07ca82e4124e8d29230af5a9a85ba98ee221ad32e6aa1.html",
+            "observedName": "Mariki",
+            "observedAddress": "Artillerigatan 18, 415 14 Göteborg, Sweden",
+            "observedWebsite": "https://mariki.se/",
+            "literalFeatureId": "0x464ff3bc1c5ff5d9:0x5d6a6c35f5883b0d",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "23b52702eb8d9df15bbdeb1629404aef8eec33a23be927609f7bd8c5775ccd4c"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34800594",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Delissimo+Gamlestaden%2C+Gamlestads+Torg+7%2C+415+12+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJv2rJCsf1T0YRMs-t9RjF9dA",
+        "googlePlaceId": "ChIJv2rJCsf1T0YRMs-t9RjF9dA",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:15.738231+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Delissimo+Gamlestads+torg+7+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Delissimo+Gamlestads+torg+7+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:15.738231+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/4f6e307d3175237cc121e4d90b3c6fe1cbc076440dc8ec2a12b164481ab1cfe5.html",
+            "observedName": "Delissimo Gamlestaden",
+            "observedAddress": "Gamlestads Torg 7, 415 12 Göteborg, Sweden",
+            "observedWebsite": "https://delissimo.se/",
+            "literalFeatureId": "0x464ff5c70ac96abf:0xd0f5c518f5adcf32",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "d29b18b07a696b7bd0394b3b05de8ea030ce4aea2a8f6c9e61276bfc9a93f1f7"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34801008",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Glenn+Gamlestan%2C+Brahegatan+7%2C+415+14+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJmY71Nuf1T0YRO4uZfX1bgeo",
+        "googlePlaceId": "ChIJmY71Nuf1T0YRO4uZfX1bgeo",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:15.774848+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Glenn+Sportsbar+Brahegatan+7+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Glenn+Sportsbar+Brahegatan+7+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:15.774848+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/ed0811afce1b8c231c567ee31d88d3fbf0485bc45fa1daa38226db5986b5509e.html",
+            "observedName": "Glenn Gamlestan",
+            "observedAddress": "Brahegatan 7, 415 14 Göteborg, Sweden",
+            "observedWebsite": "https://www.glennsportsbar.se/gamlestan/",
+            "literalFeatureId": "0x464ff5e736f58e99:0xea815b7d7d998b3b",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "1a7c1c316b9cbc5939ec0e7007c698b600d9f593e3c851e3d3258d8fd4f8607c"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34803410",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Old+Corner%2C+Artillerigatan+14%2C+415+03+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJdWpNNWH0T0YRzrATS2xgfrg",
+        "googlePlaceId": "ChIJdWpNNWH0T0YRzrATS2xgfrg",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:17.888810+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Old+Corner+Artillerigatan+14+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Old+Corner+Artillerigatan+14+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:17.888810+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/5be4aeec61e0789d2e60b397d66a9699700757d8f3a10e2f1b3043025fda30fe.html",
+            "observedName": "Old Corner",
+            "observedAddress": "Artillerigatan 14, 415 03 Göteborg, Sweden",
+            "observedWebsite": null,
+            "literalFeatureId": "0x464ff461354d6a75:0xb87e606c4b13b0ce",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "06718e1d0b80cb62aed6b65d4799937547612fc6339396ebb410a31398e6d022"
+    },
+    {
+      "origin": "discovery/gamlestaden-integration-proposals.json",
+      "venueId": "gothenburg-permit-34800648",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Ego+Distillers%2C+V%C3%A4verigatan+7%2C+415+11+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJTbXmQQD1T0YRhCPLM1Mt_Hw",
+        "googlePlaceId": "ChIJTbXmQQD1T0YRhCPLM1Mt_Hw",
+        "googleMapsKind": "venue",
+        "googleMapsCheckedAt": "2026-10-18T15:00:17.922585+00:00",
+        "googleMapsSource": "https://www.google.com/maps?q=Ego+Distillers+V%C3%A4verigatan+7+G%C3%B6teborg&output=embed&hl=en",
+        "googleMapsNotes": "Observed exact named business and branch address. Listing used only as outbound identity link; no Google geometry imported."
+      },
+      "offers": [],
+      "evidence": {
+        "proof": [
+          {
+            "url": "https://www.google.com/maps?q=Ego+Distillers+V%C3%A4verigatan+7+G%C3%B6teborg&output=embed&hl=en",
+            "checkedAt": "2026-10-18T15:00:17.922585+00:00",
+            "cacheFile": "output/gothenburg-evening-bars-2026-10-18/discovery/maps-cache/ca006cb7adcbee2efe5f47e840e807dd0c97e5afb9b7a944e132c7b364ab423b.html",
+            "observedName": "Ego Distillers",
+            "observedAddress": "Väverigatan 7, 415 11 Göteborg, Sweden",
+            "observedWebsite": "https://egodistillers.se/",
+            "literalFeatureId": "0x464ff50041e6b54d:0x7cfc2d5333cb2384",
+            "geometryUsed": false
+          }
+        ],
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "dcc4af418d91d0a0f6a18963ca5f549f58d6aa39f7ea2b38afab4f024d0338d2"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-permit-34800717",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=10320005961140725680",
+        "googlePlaceId": "ChIJ69anWYL1T0YRsOe0cb4GOI8",
+        "googleMapsSource": "https://www.google.com/maps?q=La+Cerveza+BRAHEGATAN+6A%2C+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:48.604068+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "La Cerveza",
+          "observedAddress": "Brahegatan 6A, 415 14 Göteborg, Sweden",
+          "observedWebsite": "https://la-cerveza.se/",
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/3fe8c3ebc22967bb25e76d9dc128c3f4a3c68ff7d2bea7bac025f15b5cca9295.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "f5a7ba3367a8819812a69328f6c7418cc984b3f31d4b35acce4eaa54bbf47d66"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-permit-34800682",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=6731311572067040013",
+        "googlePlaceId": "ChIJ2fVfHLzzT0YRDTuI9TVsal0",
+        "googleMapsSource": "https://www.google.com/maps?q=MARIKI+ARTILLERIGATAN+18%2C+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:48.604840+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "Mariki",
+          "observedAddress": "Artillerigatan 18, 415 14 Göteborg, Sweden",
+          "observedWebsite": "https://mariki.se/",
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/b6afd38716de830638c56cfe979f185127988c44d22d5ee47b5b4bfb249ed41b.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "d4e57f2c481b4691156e3d4a04c214cd06a9741b158f8ad8de9229e1500ab5c8"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-permit-34803871",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=10041318462248272174",
+        "googlePlaceId": "ChIJa2afS631T0YRLkHhsvDtWYs",
+        "googleMapsSource": "https://www.google.com/maps?q=Tycho+Mat+%26+M%C3%B6te+BRAHEGATAN+10B%2C+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:48.605404+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "Tycho Mat & Möte",
+          "observedAddress": "Brahegatan 10, 415 14 Göteborg, Sweden",
+          "observedWebsite": "http://www.tychobar.se/",
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/ea5628a67e10873e9810341202d4ad835297a6f8168cba2b1262c185263ccd21.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google. Current operator publishes Brahegatan10–12,Google10,and existing permit10B: consumer samebranch; preserve independently sourced original point."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "8c1e7b746693fbaa2012686c9f177388d26fa8ecb9f85feab8ddae34990049e3"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-permit-34800349",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=13804988605371444289",
+        "googlePlaceId": "ChIJmT8VJ4r0T0YRQex6n_4rlb8",
+        "googleMapsSource": "https://www.google.com/maps?q=Wine+Mechanics+LILLA+WATERLOOGATAN+15%2C+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:49.584491+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "Wine Mechanics | Gamlestan",
+          "observedAddress": "Lilla Waterloogatan 15, 415 02 Göteborg, Sweden",
+          "observedWebsite": "http://www.winemechanics.se/",
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/e2053034761376a5a96b842a31ac242b4bba1716a9a5a8cd0c50ca6662b94f90.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "944c77b50f648511fdc767cb0238fa59c64fcaf9f86b29324a4f43b00b997270"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-permit-34800594",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=15057157640174817074",
+        "googlePlaceId": "ChIJv2rJCsf1T0YRMs-t9RjF9dA",
+        "googleMapsSource": "https://www.google.com/maps?q=Delissimo+GAMLESTADS+TORG+7%2C+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:49.603556+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "Delissimo Gamlestaden",
+          "observedAddress": "Gamlestads Torg 7, 415 12 Göteborg, Sweden",
+          "observedWebsite": "https://delissimo.se/",
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/dba4095a4fafb11edd68a4087a72da49efe1720ed8acb3fae301d42674b9f887.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "2c070361f75a30536dddfcc4e77736bc2d64986caa1fdeee833361885fde4f9f"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-permit-34803410",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=13294169168276598990",
+        "googlePlaceId": "ChIJdWpNNWH0T0YRzrATS2xgfrg",
+        "googleMapsSource": "https://www.google.com/maps?q=Old+Corner+ARTILLERIGATAN+14%2C+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:49.615801+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "Old Corner",
+          "observedAddress": "Artillerigatan 14, 415 03 Göteborg, Sweden",
+          "observedWebsite": null,
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/2942fa43cecd4ec8639cb15cbd2894d1f532c1f1d940ddf12f4788aa292378fe.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "696bca50ca5379363d40772e0246c8c386b41505ccdb54bdd568f5c56f921cc7"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-permit-34800696",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=17380723141180062778",
+        "googlePlaceId": "ChIJv0M-NST1T0YROvxyIZy7NPE",
+        "googleMapsSource": "https://www.google.com/maps?q=Lille+Grisen+Slakthuset+LILLA+WATERLOOGATAN+8%2C+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:51.601809+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "Lille Grisen Slakthuset Ab",
+          "observedAddress": "Lilla Waterloogatan 8, 415 02 Göteborg, Sweden",
+          "observedWebsite": "https://lillegrisen.se/slakthuset/",
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/4f08a244c1d66535146803b6d9aaf0ce021626e0868a10a8133ec7a07937e5ea.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "fa1d5c49f86089ae269c0c4a9d616fd0babf78051a5ae9aba148eed70f81fa55"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-permit-34801008",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=16897887871407065915",
+        "googlePlaceId": "ChIJmY71Nuf1T0YRO4uZfX1bgeo",
+        "googleMapsSource": "https://www.google.com/maps?q=Glenn+Sportsbar+-+Gamlestan+BRAHEGATAN+7B%2C+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:51.662275+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "Glenn Gamlestan",
+          "observedAddress": "Brahegatan 7, 415 14 Göteborg, Sweden",
+          "observedWebsite": "https://www.glennsportsbar.se/gamlestan/",
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/4e4b5cdb243475851ea5cde6bf492e0fb90e6e90b68b3ef9d77880d6236826c9.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "1a32cfe27a940a8f2c8f5af3db66575feb8763193e71f7f37f7dac6e749309b8"
+    },
+    {
+      "origin": "named/gamlestaden-normalized-proposals.json",
+      "venueId": "gothenburg-osm-node-7813945747",
+      "patch": {
+        "googleMapsUrl": "https://www.google.com/maps?cid=6513769995821324562",
+        "googlePlaceId": "ChIJ9Z2GAIr0T0YREhmHvUyPZVo",
+        "googleMapsSource": "https://www.google.com/maps?q=Spike+Brewery+Taproom+G%C3%B6teborg+Sweden&output=embed&hl=en",
+        "googleMapsCheckedAt": "2026-10-18T14:59:51.709855+00:00",
+        "googleMapsKind": "venue"
+      },
+      "offers": [],
+      "evidence": {
+        "proof": {
+          "observedName": "Spike Brewery",
+          "observedAddress": "Slakthusområdet, Hus C, 415 02 Göteborg, Sweden",
+          "observedWebsite": "http://www.spikebrewery.com/",
+          "sourceCache": "output/gothenburg-evening-bars-2026-10-18/named/maps-cache/a2a529db1ccf9e26a34e736c016564c49e1643062d3de27e26c9d66bfa47c052.html",
+          "geometryUsed": false,
+          "notes": "Exact named business and primary-operator branch context match; coordinates are never copied from Google. Observed address Slakthusområdet,HusC agrees current Spike operator. Municipal Spike&Buddies duplicate handled by separate identity agent; do not create a second taproom from this listing."
+        },
+        "identityEvidenceURLs": null
+      },
+      "beforeSHA256": "6fe90b25fc444b25c982498badcabbeb70973e94a0acff4b1da988637c895ef2"
+    }
+  ],
+  "retiredRecords": [],
+  "archivedPriorObservations": [
+    {
+      "venueId": "gothenburg-permit-34800168",
+      "offer": {
+        "id": "gbg-evening-guide-a16a5c40-8e3a-4d58-a5f2-970cea240fba",
+        "beer": "Carlsberg Export",
+        "ml": 400,
+        "price": 59,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-01T10:58:55.576429+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34806230",
+      "offer": {
+        "id": "gbg-evening-guide-e82f75d8-afb8-431d-9125-2f83726ff0b3",
+        "beer": "Norrlands Guld",
+        "ml": 400,
+        "price": 69,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-07T09:06:21.047278+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34803566",
+      "offer": {
+        "id": "gbg-evening-guide-471de968-7651-4910-85be-76cad444c80f",
+        "beer": "Budels Pils",
+        "ml": 400,
+        "price": 69,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-07T09:06:20.775854+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34800436",
+      "offer": {
+        "id": "gbg-evening-guide-c6b6c9b9-f443-4e22-aaa0-50c57b93da21",
+        "beer": "Birra Poretti",
+        "ml": 400,
+        "price": 89,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-07T09:06:21.984827+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34800651",
+      "offer": {
+        "id": "gbg-evening-guide-91a45f13-4fc6-459a-a5f7-700baba7945b",
+        "beer": "Carlsberg",
+        "ml": 400,
+        "price": 59,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-08T13:36:12.72841+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34800513",
+      "offer": {
+        "id": "gbg-evening-guide-53f601f3-f91d-4170-beae-8c2ed9e84ade",
+        "beer": "Sapporo",
+        "ml": 330,
+        "price": 75,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-07T09:06:22.95618+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34800417",
+      "offer": {
+        "id": "gbg-evening-guide-035c52fc-44b2-4c84-b055-754d97d7227f",
+        "beer": "Pripps Blå",
+        "ml": 400,
+        "price": 59,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-07T09:06:22.019032+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34805820",
+      "offer": {
+        "id": "gbg-evening-guide-192469b8-a2ab-487c-a3ee-23f125252d86",
+        "beer": "Menabrea",
+        "ml": 300,
+        "price": 68,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-07T09:06:20.974414+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34802470",
+      "offer": {
+        "id": "gbg-evening-guide-5c34247a-922c-41ef-9847-9eb360c7cb03",
+        "beer": "Mariestads Ljusa Brygd",
+        "ml": 400,
+        "price": 78,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-07T09:06:21.042665+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    },
+    {
+      "venueId": "gothenburg-permit-34806270",
+      "offer": {
+        "id": "gbg-evening-guide-eb1ce245-7120-46c4-81d4-f295b01aa733",
+        "beer": "Mariestads Export",
+        "ml": 400,
+        "price": 78,
+        "currency": "SEK",
+        "condition": "Regular price · Local guide report",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/vad-kostar-olen/goteborg",
+        "checkedAt": "2026-10-18T14:48:39.378645+00:00",
+        "sourcePublishedAt": "2026-05-01T11:03:58.378987+00:00"
+      },
+      "reason": "Normalize guide publication metadata to the established YYYY-MM-DD date format; exact public guide row timestamp remains in the source evidence. Actual report day, beer, volume, price and retrieval time unchanged."
+    }
+  ],
+  "scope": "Only Gothenburg venue research and general named-unpriced marker behavior. Published Oslo objects retained exactly; Copenhagen unpublished. Licence presence alone does not establish public beer service. Guide row update dates are publication metadata, not claimed visits or price verification.",
+  "baselineRetiredIdsSHA256": "11591e66a929f74ba0d188aaf462878de49cdf3d74d8e2be6560c60a38569e3f",
+  "originalBaselineSHA256": "3e0249973f05ca92106dc79e11548a7f21429735b45d1b300a692fdb1624c61b",
+  "publicationDateFormatCorrection": "YYYY-MM-DD guide publication metadata; raw source row timestamp retained separately. No price, quantity, condition or report-day changes."
+}

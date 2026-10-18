@@ -1,0 +1,7 @@
+No login, subscription or purchase is required to browse the venue map, inspect prices, search for venues, save a personal plan or use route planning.
+
+Location permission is optional. Reviewers can select places manually and can deny location permission.
+
+To review shared planning, create a new shared group from Tonight/Invite and choose a display name. Open its generated invitation on another browser or device to test joining and shared edits. A view-only invitation permits viewing the shared plan. No pre-existing group or developer-provided login is needed.
+
+An internet connection is needed for fresh map tiles, walking directions, price refreshes and shared groups. The bundled/saved catalogue and personal plan remain available offline. Cloud analytics is disabled in this Play build.

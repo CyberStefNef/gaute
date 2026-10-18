@@ -1,0 +1,3 @@
+I develop and maintain Gaute, a beer map and evening planner for adults. It is built with Expo SDK 57, React Native and TypeScript, with native Android maps, local SQLite storage, optional foreground location and shared evening plans.
+
+Gaute is currently available as a web app and a signed Android APK at https://gaute.beer. I am preparing its Google Play release with EAS Build, release signing, a privacy policy and automated lint, TypeScript and application checks.

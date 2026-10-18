@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "releaseId": "gothenburg-deep-20261018T141848Z",
+  "publishedAt": "2026-10-18T14:19:04Z",
+  "kind": "Gothenburg catalogue data release",
+  "publicCatalogue": "https://gaute.beer/api/catalogue?full=1",
+  "sha256": "3e0249973f05ca92106dc79e11548a7f21429735b45d1b300a692fdb1624c61b",
+  "previousSHA256": "1f869da55f673373a9afd44abeea05d657323d25610ad7dd80a9f995a1e38a21",
+  "dataDirectory": "/var/lib/gaute/catalogues/gothenburg-deep-20261018T141848Z",
+  "activeDataPointer": "/var/lib/gaute/data-current",
+  "previousDataPointer": "/var/lib/gaute/catalogues/oslo-deep-20261018T010545Z",
+  "counts": {
+    "gothenburgRecords": 1099,
+    "gothenburgOffers": 2291,
+    "gothenburgPricedVenues": 186,
+    "records": 1849,
+    "offers": 4263,
+    "addedOffers": 1592,
+    "newVenues": 8
+  },
+  "fullPublicReadbackExact": true,
+  "applicationChangedByThisRelease": false,
+  "publishedCities": [
+    "oslo",
+    "gothenburg"
+  ],
+  "copenhagenPublished": false,
+  "queueDatabaseTouched": false,
+  "queueDatabaseIdentityUnchanged": true,
+  "restartRequired": false,
+  "appReleaseBefore": "/opt/gaute/releases/group-journey-20261018T004119Z",
+  "appReleaseAfter": "/opt/gaute/releases/group-journey-20261018T004119Z",
+  "webReleaseBefore": "/var/lib/gaute/web-releases/group-journey-eta-20261018T004906Z/web",
+  "webReleaseAfter": "/var/lib/gaute/web-releases/group-journey-eta-20261018T004906Z/web",
+  "environmentUnchanged": true,
+  "rollback": "Atomically restore data-current to previousDataPointer; previous immutable catalogue retained.",
+  "verifiedAt": "2026-10-18T14:22:44.017789+00:00",
+  "independentProductionVerification": {
+    "passed": true,
+    "checksPassed": 13,
+    "artifact": "output/gothenburg-deep-audit-2026-10-18/outer/independent-production-verification.json",
+    "sha256": "4f6e83ae925b8be069c9a10c0285d2e6311d3952c4d61a3e9cfd1e5f92bab3ba"
+  },
+  "projectChecks": {
+    "lint": "passed",
+    "typecheck": "passed",
+    "testsPassed": 237
+  },
+  "sourceAudit": {
+    "file": "evidence/gothenburg-deep-audit.json",
+    "sha256": "aa6179c4e32c74c7e7a82384481e6ee8d68c7f2f3004e144d5870d1ba10ca020"
+  },
+  "preview": {
+    "url": "http://127.0.0.2:4799/?venue=gothenburg-haket",
+    "running": true,
+    "exactSameCatalogue": true
+  },
+  "mobileMapSmokeCheck": {
+    "loaded": true,
+    "viewport": "390x844",
+    "currency": "SEK",
+    "artifact": "output/gothenburg-deep-audit-2026-10-18/root/production-browser-verification.json"
+  }
+}

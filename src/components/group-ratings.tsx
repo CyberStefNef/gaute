@@ -1,52 +1,43 @@
-import React, { useState } from "react";
-import { View, Pressable } from "react-native";
-import {
-  Star,
-  ChevronDown,
-  Ellipsis,
-  Eye,
-  LockKeyhole,
-} from "lucide-react-native";
-import { Text } from "./ui/text";
-import { Button } from "./ui/button";
-import { useStore } from "@/lib/store";
-import { Card } from "./ui/card";
-import type { GroupRatingRound } from "@/lib/shared-protocol";
+import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import Star from 'lucide-react-native/icons/star';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
+import Eye from 'lucide-react-native/icons/eye';
+import LockKeyhole from 'lucide-react-native/icons/lock-keyhole';
+import { Text } from './ui/text';
+import { Button } from './ui/button';
+import { useStore } from '@/lib/store';
+import { Card } from './ui/card';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import type { GroupRatingRound } from '@/lib/shared-protocol';
 
-const descriptions = ["Poor", "Okay", "Good", "Great", "Excellent"];
+const descriptions = ['Poor', 'Okay', 'Good', 'Great', 'Excellent'];
 export function GroupRatings() {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
   const s = useStore();
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState('');
   const [choosing, setChoosing] = useState(false),
     [history, setHistory] = useState(false);
   if (!s.shared) return null;
   const venues = [
-    ...new Map(
-      s.plan.map((p) => [p.venueId, { id: p.venueId, name: p.venue }]),
-    ).values(),
+    ...new Map(s.plan.map((p) => [p.venueId, { id: p.venueId, name: p.venue }])).values(),
   ];
-  const voting = [...s.groupRounds]
-    .reverse()
-    .filter((r) => r.status === "voting");
-  const revealed = [...s.groupRounds]
-    .reverse()
-    .filter((r) => r.status === "revealed");
-  const host =
-    s.groupMembers.find((m) => m.id === s.groupAdminMemberId)?.name ||
-    "The host";
+  const voting = [...s.groupRounds].reverse().filter((r) => r.status === 'voting');
+  const revealed = [...s.groupRounds].reverse().filter((r) => r.status === 'revealed');
+  const creatorName =
+    s.groupMembers.find((m) => m.id === s.groupAdminMemberId)?.name || t('Group member');
   async function run(fn: () => Promise<void>) {
     setBusy(true);
-    setError("");
+    setError('');
     try {
       await fn();
       setChoosing(false);
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "Could not save your rating. Try again.",
-      );
+      setError(e instanceof Error ? e.message : 'Could not save your rating. Try again.');
     } finally {
       setBusy(false);
     }
@@ -63,18 +54,14 @@ export function GroupRatings() {
             onPress={() => setChoosing(!choosing)}
             accessibilityState={{ expanded: choosing }}
           >
-            <Star size={18} color="#6A0DAD" />
+            <Star size={18} color={colors.primary} />
             <Text>
-              {choosing
-                ? "Cancel"
-                : voting.length
-                  ? "Rate another bar"
-                  : "Rate a bar"}
+              {choosing ? t('Cancel') : voting.length ? t('Rate another bar') : t('Rate a bar')}
             </Text>
           </Button>
           {!venues.length && (
             <Text className="mt-2 text-sm text-muted-foreground">
-              Add a bar to the plan first.
+              {t('Add a bar to the plan first.')}
             </Text>
           )}
           {choosing && (
@@ -82,29 +69,20 @@ export function GroupRatings() {
               {[...venues]
                 .sort(
                   (a, b) =>
-                    Number(b.id === s.groupCurrentVenueId) -
-                    Number(a.id === s.groupCurrentVenueId),
+                    Number(b.id === s.groupCurrentVenueId) - Number(a.id === s.groupCurrentVenueId),
                 )
                 .map((venue) => (
                   <Button
                     key={venue.id}
                     variant="ghost"
-                    disabled={
-                      busy || voting.some((r) => r.venueId === venue.id)
-                    }
+                    disabled={busy || voting.some((r) => r.venueId === venue.id)}
                     className="h-auto min-h-11 justify-start"
-                    accessibilityLabel={"Start rating " + venue.name}
-                    onPress={() =>
-                      void run(() => s.startRatingRound(venue.id, venue.name))
-                    }
+                    accessibilityLabel={t('Start rating ') + venue.name}
+                    onPress={() => void run(() => s.startRatingRound(venue.id, venue.name))}
                   >
-                    <Text className="min-w-0 flex-1 text-left">
-                      {venue.name}
-                    </Text>
+                    <Text className="min-w-0 flex-1 text-left">{venue.name}</Text>
                     {venue.id === s.groupCurrentVenueId && (
-                      <Text className="text-xs text-muted-foreground">
-                        Meeting point
-                      </Text>
+                      <Text className="text-xs text-muted-foreground">{t('Meeting point')}</Text>
                     )}
                   </Button>
                 ))}
@@ -114,11 +92,11 @@ export function GroupRatings() {
       )}
       {!voting.length && !revealed.length && (
         <View className="gap-2 py-4">
-          <Text className="font-semibold">No ratings yet</Text>
+          <Text className="font-semibold">{t('No ratings yet')}</Text>
           <Text className="text-sm leading-5 text-muted-foreground">
             {s.isGroupAdmin
-              ? "Choose a bar, then everyone rates it from 1 to 5."
-              : `${host} can start a rating for the group.`}
+              ? t('Choose a bar, then everyone rates it from 1 to 5.')
+              : t('%{v0} can start a rating for the group.', { v0: creatorName })}
           </Text>
         </View>
       )}
@@ -141,33 +119,40 @@ export function GroupRatings() {
         />
       )}
       {revealed.length > 1 && (
-        <>
-          <Button
-            variant="ghost"
-            className="justify-between"
-            onPress={() => setHistory(!history)}
-            accessibilityState={{ expanded: history }}
-          >
-            <Text>Past ratings · {revealed.length - 1}</Text>
-            <ChevronDown size={17} color="#75647D" />
-          </Button>
-          {history &&
-            revealed
-              .slice(1)
-              .map((round) => (
-                <RatingRound
-                  key={round.id}
-                  round={round}
-                  busy={busy}
-                  onVote={() => {}}
-                  onReveal={() => {}}
-                />
-              ))}
-        </>
+        <Accordion
+          type="single"
+          collapsible
+          value={history ? 'history' : ''}
+          onValueChange={(value) => setHistory(value === 'history')}
+        >
+          <AccordionItem value="history" className="border-0">
+            <AccordionTrigger
+              className="min-h-11 items-center py-2"
+              accessibilityLabel={t('Past ratings ·') + ' ' + (revealed.length - 1)}
+            >
+              <Text>
+                {t('Past ratings ·')} {revealed.length - 1}
+              </Text>
+            </AccordionTrigger>
+            <AccordionContent className="pb-0">
+              <View className="gap-3">
+                {revealed.slice(1).map((round) => (
+                  <RatingRound
+                    key={round.id}
+                    round={round}
+                    busy={busy}
+                    onVote={() => {}}
+                    onReveal={() => {}}
+                  />
+                ))}
+              </View>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       )}
       {!!error && (
         <Text accessibilityRole="alert" className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </Text>
       )}
     </View>
@@ -184,22 +169,20 @@ function RatingRound({
   onVote: (score: number) => void;
   onReveal: () => void;
 }) {
+  const { t, number } = useTranslation();
+  const { colors } = useAppTheme();
   const s = useStore();
   const [options, setOptions] = useState(false),
     [showMembers, setShowMembers] = useState(false);
   const eligible =
-    !s.readonly &&
-    !!s.currentMemberId &&
-    round.eligibleMemberIds.includes(s.currentMemberId);
+    !s.readonly && !!s.currentMemberId && round.eligibleMemberIds.includes(s.currentMemberId);
   const submitted = round.submittedMemberIds.length,
     total = round.eligibleMemberIds.length;
   const memberName = (id: string) =>
-    (s.groupMembers.find((m) => m.id === id)?.name || "Group member") +
-    (id === s.currentMemberId ? " (you)" : "");
-  const waiting = round.eligibleMemberIds.filter(
-    (id) => !round.submittedMemberIds.includes(id),
-  );
-  const scores = round.status === "revealed" ? round.ratings || [] : [];
+    (s.groupMembers.find((m) => m.id === id)?.name || t('Group member')) +
+    (id === s.currentMemberId ? t(' (you)') : '');
+  const waiting = round.eligibleMemberIds.filter((id) => !round.submittedMemberIds.includes(id));
+  const scores = round.status === 'revealed' ? round.ratings || [] : [];
   const average = scores.length
     ? scores.reduce((sum, r) => sum + r.score, 0) / scores.length
     : undefined;
@@ -207,28 +190,25 @@ function RatingRound({
     <Card className="gap-3 p-3">
       <View className="flex-row items-start gap-2">
         <Text className="min-w-0 flex-1 font-semibold">{round.venueName}</Text>
-        {round.status === "voting" && s.isGroupAdmin && (
+        {round.status === 'voting' && s.isGroupAdmin && (
           <Button
             size="icon"
             variant="ghost"
             className="-mr-1 -mt-2"
             disabled={busy}
-            accessibilityLabel={"Rating options for " + round.venueName}
+            accessibilityLabel={t('Rating options for ') + round.venueName}
             accessibilityState={{ expanded: options }}
             onPress={() => setOptions(!options)}
           >
-            <Ellipsis size={20} color="#75647D" />
+            <Ellipsis size={20} color={colors.mutedForeground} />
           </Button>
         )}
       </View>
-      {round.status === "voting" ? (
+      {round.status === 'voting' ? (
         <>
           <View className="gap-2">
-            <Text
-              accessibilityLiveRegion="polite"
-              className="text-xs text-muted-foreground"
-            >
-              {submitted} of {total} rated
+            <Text accessibilityLiveRegion="polite" className="text-xs text-muted-foreground">
+              {t('%{submitted} of %{total} rated', { submitted, total })}
             </Text>
             <View className="h-1 overflow-hidden rounded-full bg-secondary">
               <View
@@ -240,14 +220,20 @@ function RatingRound({
           {eligible ? (
             <>
               <View
-                accessibilityLabel={"Your rating for " + round.venueName}
+                accessibilityLabel={t('Your rating for ') + round.venueName}
                 className="flex-row gap-2"
               >
                 {[1, 2, 3, 4, 5].map((score) => (
-                  <Pressable
+                  <Button
+                    variant={round.myScore === score ? 'secondary' : 'outline'}
+                    size="icon"
                     key={score}
                     accessibilityRole="button"
-                    accessibilityLabel={`Rate ${round.venueName} ${score} out of 5 stars, ${descriptions[score - 1]}`}
+                    accessibilityLabel={t('Rate %{v0} %{v1} out of 5 stars, %{v2}', {
+                      v0: round.venueName,
+                      v1: score,
+                      v2: t(descriptions[score - 1]),
+                    })}
                     accessibilityState={{
                       selected: round.myScore === score,
                       disabled: busy,
@@ -255,57 +241,52 @@ function RatingRound({
                     disabled={busy}
                     onPress={() => onVote(score)}
                     className={
-                      "h-12 flex-1 items-center justify-center rounded-xl " +
-                      (round.myScore === score
-                        ? "bg-secondary"
-                        : "bg-background")
+                      'h-12 w-0 flex-1 items-center justify-center rounded-xl ' +
+                      (round.myScore === score ? 'bg-secondary' : 'bg-background')
                     }
                   >
                     <Star
                       size={26}
-                      color="#6A0DAD"
-                      fill={
-                        (round.myScore || 0) >= score
-                          ? "#FFD700"
-                          : "transparent"
-                      }
+                      color={colors.primary}
+                      fill={(round.myScore || 0) >= score ? '#FFD700' : 'transparent'}
                     />
-                  </Pressable>
+                  </Button>
                 ))}
               </View>
               <Text accessibilityLiveRegion="polite" className="text-sm">
                 {busy
-                  ? "Saving…"
+                  ? t('Saving…')
                   : round.myScore
-                    ? `Your rating: ${round.myScore}/5 · ${descriptions[round.myScore - 1]} · Saved`
-                    : "Tap a star to rate this bar"}
+                    ? t('Your rating: %{v0}/5 · %{v1} · Saved', {
+                        v0: round.myScore,
+                        v1: t(descriptions[round.myScore - 1]),
+                      })
+                    : t('Tap a star to rate this bar')}
               </Text>
             </>
           ) : (
             <Text className="text-sm text-muted-foreground">
               {s.readonly
-                ? "View only · results appear after everyone rates."
-                : "You joined after this rating started. You can rate the next bar."}
+                ? t('View only · results appear after everyone rates.')
+                : t('You joined after this rating started. You can rate the next bar.')}
             </Text>
           )}
           <View className="flex-row items-start gap-2">
-            <LockKeyhole size={13} color="#75647D" style={{ marginTop: 3 }} />
+            <LockKeyhole size={13} color={colors.mutedForeground} style={{ marginTop: 3 }} />
             <Text className="min-w-0 flex-1 text-xs leading-5 text-muted-foreground">
-              Scores stay hidden until everyone rates.
-              {round.myScore && eligible
-                ? " You can change yours until then."
-                : ""}
+              {t('Scores stay hidden until everyone rates.')}
+              {round.myScore && eligible ? t(' You can change yours until then.') : ''}
             </Text>
           </View>
           {waiting.length > 0 && (
             <Text className="text-xs leading-5 text-muted-foreground">
-              Waiting for {waiting.map(memberName).join(", ")}
+              {t('Waiting for')} {waiting.map(memberName).join(', ')}
             </Text>
           )}
           {options && s.isGroupAdmin && (
             <View className="gap-2 border-t border-border pt-3">
               <Text className="text-sm text-muted-foreground">
-                Reveal now and close voting for everyone?
+                {t('Reveal now and close voting for everyone?')}
               </Text>
               <Button
                 variant="outline"
@@ -313,18 +294,11 @@ function RatingRound({
                 disabled={busy || submitted === 0}
                 onPress={onReveal}
               >
-                <Eye size={16} color="#6A0DAD" />
-                <Text>
-                  Reveal {submitted} submitted{" "}
-                  {submitted === 1 ? "rating" : "ratings"}
-                </Text>
+                <Eye size={16} color={colors.primary} />
+                <Text>{t('revealRatingCount', { count: submitted })}</Text>
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onPress={() => setOptions(false)}
-              >
-                <Text>Keep voting</Text>
+              <Button variant="ghost" size="sm" onPress={() => setOptions(false)}>
+                <Text>{t('Cancel')}</Text>
               </Button>
             </View>
           )}
@@ -332,27 +306,21 @@ function RatingRound({
       ) : (
         <>
           <View className="flex-row items-center gap-2">
-            <Star size={24} color="#6A0DAD" fill="#FFD700" />
+            <Star size={24} color={colors.primary} fill="#FFD700" />
             <Text className="text-3xl font-bold text-primary">
-              {average === undefined ? "—" : average.toFixed(1)}
+              {average === undefined ? '—' : number(average)}
               <Text className="text-sm text-muted-foreground"> / 5</Text>
             </Text>
             <Text className="ml-auto text-xs text-muted-foreground">
-              {scores.length} {scores.length === 1 ? "rating" : "ratings"} ·
-              Revealed
+              {t('ratingCount', { count: scores.length })} {t('· Revealed')}
             </Text>
           </View>
           {(showMembers ? scores : scores.slice(0, 3)).map((r) => (
-            <View
-              key={r.memberId}
-              className="flex-row items-center justify-between gap-3"
-            >
-              <Text className="min-w-0 flex-1 text-sm">
-                {memberName(r.memberId)}
-              </Text>
+            <View key={r.memberId} className="flex-row items-center justify-between gap-3">
+              <Text className="min-w-0 flex-1 text-sm">{memberName(r.memberId)}</Text>
               <View className="flex-row items-center gap-1">
                 <Text className="text-sm font-semibold">{r.score}</Text>
-                <Star size={13} color="#6A0DAD" fill="#FFD700" />
+                <Star size={13} color={colors.primary} fill="#FFD700" />
               </View>
             </View>
           ))}
@@ -363,12 +331,12 @@ function RatingRound({
               onPress={() => setShowMembers(!showMembers)}
               accessibilityState={{ expanded: showMembers }}
             >
-              <Text>{showMembers ? "Show less" : "All ratings"}</Text>
+              <Text>{showMembers ? t('Show less') : t('All ratings')}</Text>
             </Button>
           )}
           {scores.length === 0 && (
             <Text className="text-sm text-muted-foreground">
-              Closed without any ratings.
+              {t('Closed without any ratings.')}
             </Text>
           )}
         </>
