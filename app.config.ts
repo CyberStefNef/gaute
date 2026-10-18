@@ -53,7 +53,7 @@ const config: ExpoConfig = {
   },
   web: { bundler: 'metro', output: 'single', favicon: './assets/favicon.png' },
   locales: { en: './src/locales/native-en.json', nb: './src/locales/native-nb.json' },
-  runtimeVersion: 'gaute-native-5',
+  runtimeVersion: { policy: 'fingerprint' },
   updates: {
     enabled: !isDevelopment,
     url: 'https://gaute.beer/updates',

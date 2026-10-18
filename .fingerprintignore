@@ -1,0 +1,3 @@
+# Continuous Native Generation: generated projects are never the source of truth.
+android/**/*
+ios/**/*

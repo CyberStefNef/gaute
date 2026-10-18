@@ -1,6 +1,8 @@
 # GitHub deployment
 
-The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` validates pull requests and automatically deploys pushes to `main`, including Google Play's existing internal and closed Alpha testing tracks. The workflow can also be dispatched manually on `main`. Validation, signed build, server deployment, and Play testing are separate jobs; rerunning a failed deployment reuses its verified signed artifact. Google Play production publication remains a separate manual operation.
+The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` validates pull requests. Every push to `main` deploys the website/API and a signed Android OTA update. APK and Google Play binaries are built only when Expo's Android native fingerprint differs from the last successfully published binary, or when a maintainer requests a manual release.
+
+Web/OTA deployment completes independently of the expensive native job. New main pushes can deploy while an earlier native build runs. Server activation is serialized briefly, with version guards that prevent an older queued run from replacing a newer release. Native builds serialize separately and recheck the published fingerprint after waiting, avoiding a duplicate build if a preceding run has just published the same runtime.
 
 ## Actions used
 
@@ -9,12 +11,12 @@ The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` valid
 - `jlumbroso/free-disk-space`: removes unused .NET/Haskell installations from the temporary build runner; Android, preinstalled runtimes, and swap are retained.
 - `gradle/actions/setup-gradle`: wrapper validation and the basic GitHub-backed dependency cache.
 - `ilharp/sign-android-release`: signing with the existing Android identity.
-- `actions/upload-artifact`, `actions/download-artifact`: complete signed release retained for 14 days and handed to the deployment job.
+- `actions/upload-artifact`, `actions/download-artifact`: web/OTA, signed APK, and Play bundle artifacts retained separately for 14 days.
 - `appleboy/scp-action`: transfer to a new immutable server release directory.
 - `appleboy/ssh-action`: execute the existing application activation hook.
 - `r0adkll/upload-google-play`: uploads the signed AAB once and assigns it to both `internal` and `alpha`, sending changes for Google's review. It does not target production.
 
-All actions are pinned to full commit hashes. Dependabot proposes updates. There is no custom SSH transport, installer framework, or alternative hosting provider. The small activation hook in `scripts/deploy/install-release.sh` handles the server-specific systemd service, atomic symlink, health check, and rollback. `scripts/publish-update.ts` generates the signed Expo protocol manifest required by the installed apps; transfer is handled by the SCP action.
+All actions are pinned to full commit hashes. Dependabot proposes updates. There is no custom SSH transport, installer framework, or alternative hosting provider. The small activation hooks in `scripts/deploy/` handle the server-specific systemd service, atomic web/APK pointers, health checks, and rollback. Expo's installed `expo-updates runtimeversion:resolve` CLI supplies the native fingerprint; there is no filename-based native-change heuristic or custom build service. `scripts/publish-update.ts` generates the signed Expo protocol manifest required by the installed apps; transfer is handled by the SCP action.
 
 ## Repository configuration
 
@@ -39,39 +41,48 @@ Repository variables:
 - `ANDROID_CERT_SHA256`: Android certificate digest without colons; the workflow checks the signed APK against it.
 - `PUBLIC_PRIVACY_EMAIL`: optional public contact included in the release.
 
-The `production` GitHub environment is used for server deployment status; `play-testing` records Play submissions. Deployments run only for `refs/heads/main`; pull requests do not receive signing/deployment credentials. Main runs serialize and are not cancelled halfway through activation.
+The `production` GitHub environment records web/API deployment; `play-testing` records native testing releases. Deployments run only for `refs/heads/main`; pull requests do not receive signing/deployment credentials. Activation jobs are not cancelled halfway through their pointer swaps.
 
 ## What a main push does
 
 1. Installs from the npm lockfile, then runs Oxlint, Oxfmt check, TypeScript, and all unit tests.
-2. Generates Android from Expo configuration and builds with Java 17 and Gradle, with a 4 GiB heap, 1 GiB metaspace, and the standard build cache enabled. Builds the small standalone APK for arm64 and the Play AAB for arm64, ARMv7, x86, and x86_64, preserving the previous Play bundle's architectures. CI sets `GAUTE_EXTERNAL_SIGNING=1` so the generated release archives are unsigned; the signing action signs both with the existing Android key, and the workflow verifies both certificates.
-3. Uses Android version code `1000 + github.run_number`, so successive workflow builds can upgrade installed APKs. A rerun retains its version code.
-4. Prepares an update signed by the existing update key for `runtimeVersion` in `app.config.ts`.
-5. Builds a standalone Node server and website, adds the APK/update, and writes `SHA256SUMS`.
-6. Exercises the compiled server against an isolated temporary SQLite database.
-7. Uploads to `/opt/gaute/releases/github-RUN-ATTEMPT-COMMIT/` using the SCP action.
-8. Verifies checksums and backs up the live queue database. Saves the previous application/configuration/update pointers, switches `/opt/gaute/current`, restarts `gaute.service`, and checks local health. Failure restores the previous application and manifests.
-9. Copies content-addressed update assets before atomically replacing the current runtime manifest. Older runtime manifests and assets remain available.
-10. Checks public health and APK download. The APK is hosted by the existing server; the signed server/Play artifacts are also retained in Actions for 14 days. No additional GitHub Release or tag is required.
-11. Downloads the separately preserved Play bundle and R8 mapping, then submits the bundle to the existing `internal` and closed `alpha` tracks. Tester lists, countries, store declarations, and production are not changed. Submission can succeed while Google's review is still pending; check the track's published lifecycle state before claiming testers can download it.
+2. Resolves the Android native runtime using the installed Expo SDK's fingerprint policy, with the production configuration. A stable relative Firebase configuration path avoids runner-specific fingerprint changes. Store version counters are excluded; dependencies, native config/plugins, signing certificate, and native assets remain inputs. Generated Android/iOS projects are excluded because this project uses CNG.
+3. Reads `/opt/gaute/native-current/native-release.json` through the standard SSH action. A missing record or different runtime schedules a native release. The record exists only after successful Play submission and APK activation; a failed release therefore remains eligible for retry.
+4. Exports Android JavaScript/assets, resolves and verifies the same runtime, and signs the OTA manifest with the existing trusted update key.
+5. Builds the standalone Node server and website, includes the signed update, and writes `SHA256SUMS`. The APK is independent and is not copied into every web artifact.
+6. Tests the compiled server against an isolated temporary SQLite database, uploads the web artifact, and transfers it using the standard SCP action.
+7. Verifies checksums and backs up the live queue database, preserves the application/environment/update pointers, switches `/opt/gaute/current`, restarts `gaute.service`, and checks local health. Activation failure restores the previous application and manifests.
+8. Copies content-addressed OTA assets before atomically replacing that runtime's manifest. Older runtime manifests remain available. Public health and APK download are checked; a JavaScript-only release leaves the current APK and Play tracks unchanged.
 
-`GAUTE_WEB_DIR` and `GAUTE_APK_FILE` select the active release's `web/` and `gaute.apk`. Other service configuration is preserved. Application deployments leave the database and the independently reviewed catalogue at `GAUTE_CATALOGUE_FILE` untouched. SQL migrations must remain backward-compatible for application rollback; the database backup is available for a separately reviewed recovery if needed.
+When a native release is required, a separate job then generates Android from Expo configuration and builds using Java 17 and Gradle with the standard build cache, 4 GiB heap, and 1 GiB metaspace. The standalone APK targets arm64; the Play AAB retains arm64, ARMv7, x86, and x86_64. Both are signed and verified against the existing Android certificate. The version code is `1000 + github.run_number`; reruns keep the same version.
 
-The APK requires an update when native dependencies/configuration change. Bump the native runtime in that case; old installed runtimes keep their previous compatible manifests until users install the new APK. Never publish a JavaScript bundle needing new native APIs to an older runtime.
+The signed AAB and R8 mapping are submitted to the existing `internal` and closed `alpha` tracks through `r0adkll/upload-google-play`. After successful submission, the signed APK and native publication metadata are staged under `/opt/gaute/native-releases/github-RUN-ATTEMPT-COMMIT/`, checksummed, and activated by atomically switching `/opt/gaute/native-current`. A compatible signed OTA must already be available. Native activation never switches the website or rewinds its newer OTA manifest. Google's review can remain pending after a successful submission. Production Play publication remains manual.
+
+`GAUTE_WEB_DIR=/opt/gaute/current/web` and `GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk` select independent releases. The first deployment migrates the existing APK pointer without rebuilding or copying the old binary. Database and independently curated catalogue paths remain unchanged. SQL migrations must remain backward-compatible for application rollback; restoring a database backup is a separate recovery operation.
+
+The fingerprint policy replaces manually numbered native runtimes. Its introduction requires one new binary. Older `gaute-native-1` through `gaute-native-5` installs keep their existing compatible signed manifests until users install the new APK or Play update. Future JavaScript-only changes ship OTA to the matching fingerprint; native changes produce a new runtime and binary automatically. Never override a fingerprint to send incompatible JavaScript to older native code.
 
 ## Existing server prerequisites
 
-The server already provides Node 24 at `/usr/local/bin/node`, `gaute.service`, the Caddy route, `/etc/gaute/gaute.env`, and persistent state under `/var/lib/gaute/`. The release account needs writable `/opt/gaute/releases`, `/var/lib/gaute/backups`, `/var/lib/gaute/updates`, and `/var/lib/gaute/deploy.lock`, plus permission to switch `/opt/gaute/current`, preserve the environment file, and restart `gaute.service`.
+The server already provides Node 24 at `/usr/local/bin/node`, `gaute.service`, the Caddy route, `/etc/gaute/gaute.env`, and persistent state under `/var/lib/gaute/`. The release account needs writable `/opt/gaute/releases`, `/opt/gaute/native-releases`, `/var/lib/gaute/backups`, `/var/lib/gaute/updates`, and `/var/lib/gaute/deploy.lock`, plus permission to switch `/opt/gaute/current` and `/opt/gaute/native-current`, preserve the environment file, and restart `gaute.service`.
 
 The verified host fingerprint is pinned in the workflow. A dedicated restricted SSH key is authorized for Actions. Private signing/SSH material is stored in Actions secrets rather than the repository or release artifact.
 
 ## Manual operations
 
+To create a binary release even when native code is unchanged, run the workflow manually on `main` with **Build native** enabled (the default):
+
+```sh
+gh workflow run ci.yml --repo CyberStefNef/gaute --ref main -f build_native=true
+```
+
+With `build_native=false`, a manual run follows the normal fingerprint decision: it still builds a binary if native compatibility has changed. It always deploys web/API and signed OTA.
+
 Inspect the Actions run and the server service logs after a failed deployment. Activation failures roll back automatically. To select a previous successful release, use its recorded immutable directory and corresponding environment/update backups under `/var/lib/gaute/backups/`, then restart the service. Do not restore a SQLite backup over live groups as part of ordinary application rollback.
 
 For local Android release builds, set `JAVA_HOME`, `ANDROID_HOME`, `GAUTE_KEYSTORE`, `GAUTE_KEY_ALIAS`, `GAUTE_KEYSTORE_PASSWORD`, and optionally `GAUTE_KEY_PASSWORD`, then run `npm run build:apk`. The output defaults to `artifacts/gaute.apk`.
 
-If a Play upload has already been committed, do not upload that version code again. Promote its existing bundle in Console when appropriate, or dispatch a new main workflow for a new version code. If only the server deployment failed, rerun its failed job to reuse the retained signed artifacts.
+If a Play upload has already been committed, do not upload that version code again. Promote its existing bundle in Console when appropriate, or dispatch a new main workflow for a new version code. If web deployment alone failed, rerun its failed job to reuse its artifact. If Play succeeded but native activation failed, use the retained signed native artifact and its activation hook, or dispatch a new native release; do not rerun the committed Play upload.
 
 For local signed-update preparation, set `GAUTE_UPDATE_KEY` to the external PEM file and run `npm run update:publish`. This only prepares files under ignored `updates/`; it does not upload them.
 

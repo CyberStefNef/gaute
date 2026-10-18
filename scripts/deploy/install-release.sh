@@ -4,12 +4,27 @@ set -euo pipefail
 release_dir=${1:?Pass the staged release directory}
 [[ "$release_dir" =~ ^/opt/gaute/releases/github-[0-9]+-[0-9]+-[a-f0-9]{40}$ ]] || { echo 'Invalid release directory' >&2; exit 1; }
 exec 9>/var/lib/gaute/deploy.lock
-flock -n 9 || { echo 'Another release is being activated' >&2; exit 1; }
+flock -w 60 9 || { echo 'Another release is being activated' >&2; exit 1; }
 cd "$release_dir"
 sha256sum --check --quiet SHA256SUMS
-[[ -s gaute.apk && -s updates/current.json && -s web/index.html ]]
-/usr/local/bin/node scripts/deploy/backup-queues.mjs
+[[ -s updates/current.json && -s web/index.html ]]
 previous=$(readlink -f /opt/gaute/current)
+run=$(/usr/local/bin/node -p "require('./release.json').runNumber")
+previous_run=$(/usr/local/bin/node -p "require('$previous/release.json').runNumber || 0")
+[[ "$run" =~ ^[0-9]+$ && "$previous_run" =~ ^[0-9]+$ ]]
+attempt=$(/usr/local/bin/node -p "require('./release.json').runAttempt")
+previous_attempt=$(/usr/local/bin/node -p "require('$previous/release.json').runAttempt || 0")
+[[ "$attempt" =~ ^[0-9]+$ && "$previous_attempt" =~ ^[0-9]+$ ]]
+if (( run < previous_run || (run == previous_run && attempt < previous_attempt) )); then
+  echo 'A newer web release is active; retaining it and its OTA manifests.'
+  exit 0
+fi
+# One-time migration: keep the currently served signed APK outside the web pointer.
+if [[ ! -e /opt/gaute/native-current ]]; then
+  [[ -s "$previous/gaute.apk" ]]
+  sudo -n ln -s "$previous" /opt/gaute/native-current
+fi
+/usr/local/bin/node scripts/deploy/backup-queues.mjs
 backup=/var/lib/gaute/backups/$(basename "$release_dir")
 mkdir -m 700 "$backup"
 sudo -n cp -p /etc/gaute/gaute.env "$backup/service.env"
@@ -36,7 +51,7 @@ rollback() {
 }
 trap rollback ERR INT TERM
 # Preserve secrets, the queue database, and the independently curated catalogue.
-sudo -n sed -i -e 's|^GAUTE_WEB_DIR=.*|GAUTE_WEB_DIR=/opt/gaute/current/web|' -e 's|^GAUTE_APK_FILE=.*|GAUTE_APK_FILE=/opt/gaute/current/gaute.apk|' /etc/gaute/gaute.env
+sudo -n sed -i -e 's|^GAUTE_WEB_DIR=.*|GAUTE_WEB_DIR=/opt/gaute/current/web|' -e 's|^GAUTE_APK_FILE=.*|GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk|' /etc/gaute/gaute.env
 sudo -n ln -sfn "$release_dir" /opt/gaute/.current-next
 sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current
 sudo -n systemctl restart gaute.service

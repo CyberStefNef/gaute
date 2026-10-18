@@ -15,4 +15,4 @@ npm run test:integration
 
 Keep non-route code outside `src/app/`. Preserve platform-specific `.web.tsx` implementations, source provenance, and applied SQL migrations. Do not include local databases, generated native projects, credentials, private keys, or build outputs.
 
-Pull requests run validation and a credential-free web/server build. Merging to `main` deploys production, including a signed APK and an update for the current native runtime. Change `runtimeVersion` in `app.config.ts` whenever native compatibility changes. Google Play releases remain an explicit maintainer task.
+Pull requests run validation and a credential-free web/server build. Merging to `main` deploys web/API and a signed OTA update. Expo fingerprints detect native compatibility changes and trigger a signed APK plus Google Play internal/Alpha testing release; manual workflow releases can also force a binary. Keep the fingerprint runtime policy in `app.config.ts`. Google Play production releases remain an explicit maintainer task.

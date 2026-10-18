@@ -4,13 +4,20 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build_native:
+        description: Build and publish a new APK and Google Play testing release
+        type: boolean
+        default: true
 permissions:
   contents: read
-concurrency:
-  group: pipeline-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# Native builds never block newer web/OTA pushes. Activation is serialized per job
+# and server-side version guards reject deployments superseded while queued.
 jobs:
   check:
+    concurrency:
+      group: check-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -36,7 +43,10 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 20
+    outputs:
+      runtime: ${{ steps.runtime.outputs.runtime }}
+      native_required: ${{ steps.native.outputs.required }}
     env:
       APP_VARIANT: production
       EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
@@ -47,116 +57,60 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Make room for Android and Gradle cache
-        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
-        with:
-          android: 'false'
-          dotnet: 'true'
-          haskell: 'true'
-          large-packages: 'false'
-          docker-images: 'false'
-          preinstalled-runtimes: 'false'
-          swap-storage: 'false'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          cache-provider: basic
-      - name: Prepare signing configuration
+      - name: Prepare production configuration
         env:
-          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           umask 077
-          printf '%s' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update-key.pem"
-          printf '%s' "$GOOGLE_SERVICES" > "$RUNNER_TEMP/google-services.json"
-          test -s "$RUNNER_TEMP/update-key.pem"
-          test -s "$RUNNER_TEMP/google-services.json"
-          echo "GAUTE_UPDATE_KEY=$RUNNER_TEMP/update-key.pem" >> "$GITHUB_ENV"
-          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+          mkdir -p .expo
+          printf '%s' "$GOOGLE_SERVICES" > .expo/google-services.json
+          test -s .expo/google-services.json
+          echo 'GOOGLE_SERVICES_JSON=./.expo/google-services.json' >> "$GITHUB_ENV"
           echo "GAUTE_ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-      - name: Generate Android project
-        run: npx expo prebuild --platform android --clean --no-install
-      - name: Build Android APK
-        working-directory: android
-        run: >-
-          ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
-          --no-daemon --build-cache --max-workers=2
-          -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
-      - name: Build Google Play bundle
-        working-directory: android
-        run: >-
-          ./gradlew :app:bundleRelease
-          -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86,x86_64
-          --no-daemon --build-cache --max-workers=2
-          -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
-      - name: Sign APK
-        id: sign
-        uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
-        with:
-          releaseDir: android/app/build/outputs/apk/release
-          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
-          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          buildToolsVersion: 36.0.0
-      - name: Verify APK identity
-        env:
-          SIGNED_APK: ${{ steps.sign.outputs.signedFile }}
-          EXPECTED_CERTIFICATE: ${{ vars.ANDROID_CERT_SHA256 }}
+      - name: Resolve Android native fingerprint with the installed Expo SDK
+        id: runtime
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$SIGNED_APK" > "$RUNNER_TEMP/apk-certificate.txt"
-          test -n "$EXPECTED_CERTIFICATE"
-          grep -Fqi "$EXPECTED_CERTIFICATE" "$RUNNER_TEMP/apk-certificate.txt"
-      - name: Sign Google Play bundle
-        id: sign-play
-        uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
+          npx expo-updates runtimeversion:resolve --platform android --workflow managed > .expo/runtime.json
+          runtime=$(node -p "require('./.expo/runtime.json').runtimeVersion")
+          [[ "$runtime" =~ ^[a-f0-9]{40}$ ]]
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+          echo "GAUTE_RUNTIME_VERSION=$runtime" >> "$GITHUB_ENV"
+      - name: Read successfully published native runtime
+        id: published
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
-          releaseDir: android/app/build/outputs/bundle/release
-          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
-          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          buildToolsVersion: 36.0.0
-      - name: Verify and preserve Play bundle
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          capture_stdout: true
+          script: |
+            if [ -f /opt/gaute/native-current/native-release.json ]; then
+              cat /opt/gaute/native-current/native-release.json
+            fi
+      - name: Decide whether a binary is needed
+        id: native
         env:
-          SIGNED_AAB: ${{ steps.sign-play.outputs.signedFile }}
-          EXPECTED_CERTIFICATE: ${{ vars.ANDROID_CERT_SHA256 }}
-        run: |
-          jarsigner -verify "$SIGNED_AAB"
-          keytool -printcert -jarfile "$SIGNED_AAB" -rfc | openssl x509 -noout -fingerprint -sha256 | tr -d ':' > "$RUNNER_TEMP/aab-certificate.txt"
-          test -n "$EXPECTED_CERTIFICATE"
-          grep -Fqi "$EXPECTED_CERTIFICATE" "$RUNNER_TEMP/aab-certificate.txt"
-          mkdir -p artifacts/gaute-play
-          cp "$SIGNED_AAB" artifacts/gaute-play/gaute.aab
-          cp android/app/build/outputs/mapping/release/mapping.txt artifacts/gaute-play/mapping.txt
-      - name: Preserve Google Play artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: gaute-play-${{ github.sha }}
-          path: artifacts/gaute-play/
-          retention-days: 14
-          if-no-files-found: error
-          overwrite: true
-      - name: Prepare signed update and release
+          GAUTE_PUBLISHED_NATIVE: ${{ steps.published.outputs.stdout }}
+          GAUTE_FORCE_NATIVE: ${{ inputs.build_native || false }}
+        run: node scripts/native-release-needed.mjs
+      - name: Prepare signed update and web/API release
         env:
-          GAUTE_SIGNED_APK: ${{ steps.sign.outputs.signedFile }}
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           GAUTE_INCLUDE_UPDATES: '1'
         run: |
+          umask 077
+          printf '%s' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update-key.pem"
+          export GAUTE_UPDATE_KEY="$RUNNER_TEMP/update-key.pem"
           npm run update:publish
           npm run build
       - run: npm run test:integration
-      - name: Preserve release artifact
+      - name: Preserve web/API and signed update artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gaute-${{ github.sha }}
@@ -165,12 +119,15 @@ jobs:
           retention-days: 14
           if-no-files-found: error
           overwrite: true
-      - name: Remove temporary signing files
+      - name: Remove temporary configuration and update key
         if: always()
-        run: rm -f "$RUNNER_TEMP/update-key.pem" "$RUNNER_TEMP/google-services.json"
+        run: rm -f "$RUNNER_TEMP/update-key.pem" .expo/google-services.json
   deploy:
     needs: build
     if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: web-deploy-main
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -207,18 +164,195 @@ jobs:
         run: |
           curl --fail --retry 5 --retry-delay 2 https://gaute.beer/health
           curl --fail --head https://gaute.beer/apk
-  play-testing:
+  native:
+    name: Native APK and Google Play testing
     needs: [build, deploy]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.native_required == 'true'
+    concurrency:
+      group: native-release-main
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 120
     environment: play-testing
+    env:
+      APP_VARIANT: production
+      EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
+      EXPO_PUBLIC_PRIVACY_EMAIL: ${{ vars.PUBLIC_PRIVACY_EMAIL }}
+      GAUTE_ANDROID_ARCHITECTURES: arm64-v8a,armeabi-v7a,x86,x86_64
+      GAUTE_EXTERNAL_SIGNING: '1'
+      GAUTE_RUNTIME_VERSION: ${{ needs.build.outputs.runtime }}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read successfully published native runtime
+        id: published
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          capture_stdout: true
+          script: |
+            if [ -f /opt/gaute/native-current/native-release.json ]; then
+              cat /opt/gaute/native-current/native-release.json
+            fi
+      - name: Decide whether a binary is needed
+        id: native
+        env:
+          GAUTE_PUBLISHED_NATIVE: ${{ steps.published.outputs.stdout }}
+          GAUTE_FORCE_NATIVE: ${{ inputs.build_native || false }}
+        run: node scripts/native-release-needed.mjs
+      - name: Make room for Android and Gradle cache
+        if: steps.native.outputs.required == 'true'
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          android: 'false'
+          dotnet: 'true'
+          haskell: 'true'
+          large-packages: 'false'
+          docker-images: 'false'
+          preinstalled-runtimes: 'false'
+          swap-storage: 'false'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.native.outputs.required == 'true'
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+        if: steps.native.outputs.required == 'true'
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        if: steps.native.outputs.required == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        if: steps.native.outputs.required == 'true'
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        if: steps.native.outputs.required == 'true'
+        with:
+          cache-provider: basic
+      - name: Prepare native production configuration
+        if: steps.native.outputs.required == 'true'
+        env:
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          umask 077
+          mkdir -p .expo
+          printf '%s' "$GOOGLE_SERVICES" > .expo/google-services.json
+          test -s .expo/google-services.json
+          echo 'GOOGLE_SERVICES_JSON=./.expo/google-services.json' >> "$GITHUB_ENV"
+          echo "GAUTE_ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: Verify native runtime matches the signed update
+        if: steps.native.outputs.required == 'true'
+        run: |
+          npx expo-updates runtimeversion:resolve --platform android --workflow managed > .expo/runtime.json
+          test "$(node -p "require('./.expo/runtime.json').runtimeVersion")" = "$GAUTE_RUNTIME_VERSION"
+      - name: Generate Android project
+        if: steps.native.outputs.required == 'true'
+        run: npx expo prebuild --platform android --clean --no-install
+      - name: Build Android APK
+        if: steps.native.outputs.required == 'true'
+        working-directory: android
+        run: >-
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+          --no-daemon --build-cache --max-workers=2
+          -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
+      - name: Build Google Play bundle
+        if: steps.native.outputs.required == 'true'
+        working-directory: android
+        run: >-
+          ./gradlew :app:bundleRelease
+          -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86,x86_64
+          --no-daemon --build-cache --max-workers=2
+          -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
+      - name: Sign APK
+        if: steps.native.outputs.required == 'true'
+        id: sign
+        uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
+        with:
+          releaseDir: android/app/build/outputs/apk/release
+          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
+          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          buildToolsVersion: 36.0.0
+      - name: Verify APK identity
+        if: steps.native.outputs.required == 'true'
+        env:
+          SIGNED_APK: ${{ steps.sign.outputs.signedFile }}
+          EXPECTED_CERTIFICATE: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$SIGNED_APK" > "$RUNNER_TEMP/apk-certificate.txt"
+          test -n "$EXPECTED_CERTIFICATE"
+          grep -Fqi "$EXPECTED_CERTIFICATE" "$RUNNER_TEMP/apk-certificate.txt"
+          test "$(unzip -p "$SIGNED_APK" assets/fingerprint)" = "$GAUTE_RUNTIME_VERSION"
+      - name: Sign Google Play bundle
+        if: steps.native.outputs.required == 'true'
+        id: sign-play
+        uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
+        with:
+          releaseDir: android/app/build/outputs/bundle/release
+          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
+          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          buildToolsVersion: 36.0.0
+      - name: Verify and preserve Play bundle
+        if: steps.native.outputs.required == 'true'
+        env:
+          SIGNED_AAB: ${{ steps.sign-play.outputs.signedFile }}
+          EXPECTED_CERTIFICATE: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          jarsigner -verify "$SIGNED_AAB"
+          test "$(unzip -p "$SIGNED_AAB" base/assets/fingerprint)" = "$GAUTE_RUNTIME_VERSION"
+          keytool -printcert -jarfile "$SIGNED_AAB" -rfc | openssl x509 -noout -fingerprint -sha256 | tr -d ':' > "$RUNNER_TEMP/aab-certificate.txt"
+          test -n "$EXPECTED_CERTIFICATE"
+          grep -Fqi "$EXPECTED_CERTIFICATE" "$RUNNER_TEMP/aab-certificate.txt"
+          mkdir -p artifacts/gaute-play
+          cp "$SIGNED_AAB" artifacts/gaute-play/gaute.aab
+          cp android/app/build/outputs/mapping/release/mapping.txt artifacts/gaute-play/mapping.txt
+      - name: Preserve Google Play artifact
+        if: steps.native.outputs.required == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gaute-play-${{ github.sha }}
           path: artifacts/gaute-play/
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
+      - name: Package signed standalone APK and publication metadata
+        if: steps.native.outputs.required == 'true'
+        env:
+          SIGNED_APK: ${{ steps.sign.outputs.signedFile }}
+        run: |
+          mkdir -p artifacts/gaute-native/scripts/deploy
+          cp "$SIGNED_APK" artifacts/gaute-native/gaute.apk
+          cp scripts/deploy/install-native.sh artifacts/gaute-native/scripts/deploy/
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from 'node:fs';
+          writeFileSync('artifacts/gaute-native/native-release.json', JSON.stringify({
+            runtimeVersion: process.env.GAUTE_RUNTIME_VERSION,
+            versionCode: Number(process.env.GAUTE_ANDROID_VERSION_CODE),
+            sourceCommit: process.env.GITHUB_SHA,
+          }) + '\n');
+          NODE
+          cd artifacts/gaute-native
+          sha256sum gaute.apk native-release.json scripts/deploy/install-native.sh > SHA256SUMS
+      - name: Preserve signed APK artifact
+        if: steps.native.outputs.required == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gaute-native-${{ github.sha }}
+          path: artifacts/gaute-native/
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
       - name: Publish to existing internal and closed Alpha testers
+        if: steps.native.outputs.required == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -229,3 +363,29 @@ jobs:
           status: completed
           releaseName: Gaute 0.1.0 — GitHub build ${{ github.run_number }}
           changesNotSentForReview: 'false'
+      - name: Upload signed APK to server
+        if: steps.native.outputs.required == 'true'
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          source: artifacts/gaute-native/
+          strip_components: 2
+          target: /opt/gaute/native-releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
+      - name: Activate native release
+        if: steps.native.outputs.required == 'true'
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          script: bash /opt/gaute/native-releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}/scripts/deploy/install-native.sh /opt/gaute/native-releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
+      - name: Check public APK
+        if: steps.native.outputs.required == 'true'
+        run: curl --fail --head https://gaute.beer/apk
+      - name: Remove temporary Firebase configuration
+        if: always()
+        run: rm -f .expo/google-services.json
