@@ -347,9 +347,13 @@ export class SharedQueue {
         event: clean(event),
         groupKey: state.group.key,
         attempts: 0,
+        nextAttemptAt: Date.now(),
         expiresAt: Date.now() + 3600000,
       });
-      await this.writer.scheduler.runAfter(0, internal.pushDelivery.deliver, { id });
+      const scheduledJob = await this.writer.scheduler.runAfter(0, internal.pushDelivery.deliver, {
+        id,
+      });
+      await this.writer.db.patch(id, { scheduledJob });
     }
   }
   async apply(token: string, operations: unknown, auth: QueueHeaders = {}) {

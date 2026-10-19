@@ -33,15 +33,57 @@ export const finish = internalMutation({
       for (const s of subscriptions) if (s.token === job.token) await ctx.db.delete(s._id);
     }
     if (input.ticketId) {
-      await ctx.db.patch(job._id, { ticketId: input.ticketId, expiresAt: Date.now() + 86400000 });
-      await ctx.scheduler.runAfter(900000, internal.pushDelivery.deliver, { id: job._id });
+      const scheduledJob = await ctx.scheduler.runAfter(900000, internal.pushDelivery.deliver, {
+        id: job._id,
+      });
+      await ctx.db.patch(job._id, {
+        ticketId: input.ticketId,
+        expiresAt: Date.now() + 86400000,
+        nextAttemptAt: Date.now() + 900000,
+        scheduledJob,
+      });
     } else if (input.retry && job.attempts < 8 && job.expiresAt > Date.now()) {
-      await ctx.db.patch(job._id, { attempts: job.attempts + 1 });
-      await ctx.scheduler.runAfter(
-        Math.min(300000, 1000 * 2 ** job.attempts),
+      const delay = Math.min(300000, 1000 * 2 ** job.attempts);
+      const scheduledJob = await ctx.scheduler.runAfter(delay, internal.pushDelivery.deliver, {
+        id: job._id,
+      });
+      await ctx.db.patch(job._id, {
+        attempts: job.attempts + 1,
+        nextAttemptAt: Date.now() + delay,
+        scheduledJob,
+      });
+    } else await ctx.db.delete(job._id);
+  },
+});
+
+// Exports contain the durable delivery records, while Convex scheduled-function
+// state is outside the export. Recreate only missing/failed schedules, preserving
+// receipt delays. This also recovers jobs whose action exhausted platform retries.
+export const recover = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db
+      .query('pushDeliveries')
+      .paginate({ cursor: cursor ?? null, numItems: 100 });
+    for (const job of page.page) {
+      if (job.expiresAt <= Date.now()) {
+        await ctx.db.delete(job._id);
+        continue;
+      }
+      const scheduled = job.scheduledJob ? await ctx.db.system.get(job.scheduledJob) : null;
+      if (
+        scheduled &&
+        (scheduled.state.kind === 'pending' || scheduled.state.kind === 'inProgress')
+      )
+        continue;
+      const scheduledJob = await ctx.scheduler.runAfter(
+        Math.max(0, job.nextAttemptAt - Date.now()),
         internal.pushDelivery.deliver,
         { id: job._id },
       );
-    } else await ctx.db.delete(job._id);
+      await ctx.db.patch(job._id, { scheduledJob });
+    }
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(0, internal.push.recover, { cursor: page.continueCursor });
   },
 });
