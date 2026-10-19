@@ -15,8 +15,6 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "data:assemble": "node --import tsx scripts/assemble-catalogue.ts",
     "update:publish": "node --import tsx scripts/publish-update.ts",
-    "build:apk": "bash scripts/build-apk.sh",
-    "play:credentials": "node scripts/prepare-play-credentials.mjs",
     "play:build": "npx eas-cli@latest build --platform android --profile production",
     "play:submit:internal": "npx eas-cli@latest submit --platform android --profile internal",
     "play:submit:closed": "npx eas-cli@latest submit --platform android --profile closed",

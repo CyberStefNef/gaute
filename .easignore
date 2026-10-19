@@ -68,7 +68,7 @@ output/
 /src/data/catalogue.json.tmp
 /scripts/*
 !/scripts/with-release-signing.cjs
-!/scripts/with-gaute-cutover.cjs
+!/scripts/with-optional-camera.cjs
 
 
 # Firebase CLI debug output may contain authentication details.
