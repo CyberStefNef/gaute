@@ -11,6 +11,9 @@ module.exports = {
   sourceSkips: [
     'ExpoConfigRuntimeVersionIfString',
     'ExpoConfigVersions',
-    'PackageJsonAndroidAndIosScriptsIfNotContainRun',
+    // Native code/config plugins are fingerprinted separately. Maintenance and
+    // npm command changes must not require a new binary for the same native APIs.
+    'PackageJsonScriptsAll',
+    'GitIgnore',
   ],
 };
