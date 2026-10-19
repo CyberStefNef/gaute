@@ -67,3 +67,33 @@ test('Come here enforces check-in, membership and cooldown while notifying only 
   await queue.comeHere(host.token, auth);
   await assert.rejects(queue.comeHere(host.token, auth), { status: 429 });
 });
+
+test('restored deliveries recreate missing schedules once and preserve the receipt delay', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { queue, t, seedVenue } = database();
+  await seedVenue('bar', 'Bar');
+  const host = await queue.create('Host'),
+    friend = await queue.member(host.token, { name: 'Friend' });
+  await queue.notifications(
+    host.token,
+    { action: 'subscribe', pushToken: pushA },
+    { memberToken: friend.memberToken },
+  );
+  await queue.presence(
+    host.token,
+    { scope: 'member', venueId: 'bar' },
+    { memberToken: host.memberToken },
+  );
+  const [job] = await t.run((ctx) => ctx.db.query('pushDeliveries').collect());
+  const nextAttemptAt = Date.now() + 900000;
+  await t.run((ctx) =>
+    ctx.db.patch(job._id, { scheduledJob: undefined, ticketId: 'accepted-ticket', nextAttemptAt }),
+  );
+  await t.mutation(internal.push.recover, {});
+  const restored = await t.run((ctx) => ctx.db.get(job._id));
+  assert.ok(restored?.scheduledJob);
+  assert.equal(restored.nextAttemptAt, nextAttemptAt);
+  assert.equal(restored.ticketId, 'accepted-ticket');
+  await t.mutation(internal.push.recover, {});
+  assert.equal((await t.run((ctx) => ctx.db.get(job._id)))?.scheduledJob, restored.scheduledJob);
+});

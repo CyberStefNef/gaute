@@ -44,5 +44,7 @@ export default defineSchema({
     attempts: v.number(),
     expiresAt: v.number(),
     ticketId: v.optional(v.string()),
+    nextAttemptAt: v.number(),
+    scheduledJob: v.optional(v.id('_scheduled_functions')),
   }).index('groupId', ['groupId']),
 });
