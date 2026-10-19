@@ -1,12 +1,17 @@
 import { deliverPush } from '../queue/push';
 import { Expo } from 'expo-server-sdk';
 import { Agent } from 'undici';
-import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer } from 'node:http';
+import { Hono, type Context } from 'hono';
+import { getRequestListener } from '@hono/node-server';
+import { cors } from 'hono/cors';
+import { bodyLimit } from 'hono/body-limit';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { once } from 'node:events';
-import { SharedQueue, bearer, identities, body, handle, json, noContent } from '../queue/queue';
+import { SharedQueue, bearer, identities, type QueueHeaders } from '../queue/queue';
+import { QueueError } from '../queue/error';
+import { parseInput, changesSchema, memberSchema } from '../queue/schemas';
 import { queueStream } from '../queue/queue-stream';
 import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { conditionLabel } from '../../src/lib/copy';
@@ -73,224 +78,154 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     db.close();
     throw error;
   }
-  async function fetch(request: Request): Promise<Response> {
-    return handle(async () => {
-      const url = new URL(request.url),
-        pathname = url.pathname,
-        method = request.method;
-      if (method === 'OPTIONS' && (pathname.startsWith('/api/') || pathname === '/updates'))
-        return noContent();
-      if (pathname === '/health')
-        return method === 'GET' || method === 'HEAD'
-          ? json({ ok: true })
-          : json({ error: 'Method not allowed' }, 405);
-      if (pathname === '/api/live-sse') return queueStream(request, db);
-      if (pathname === '/api/catalogue') {
-        if (method !== 'GET' && method !== 'HEAD') return json({ error: 'GET required' }, 405);
-        const seed = loadCatalogue();
-        const value =
-          url.searchParams.get('full') === '1'
-            ? seed.text
-            : JSON.stringify({
-                ...seed.data,
-                venues: seed.data.venues.map((v) => {
-                  const offer = cheapest(v, new Date());
-                  return {
-                    ...v,
-                    offers: offer
-                      ? [{ ...offer, displayCondition: conditionLabel(offer.condition) }]
-                      : [],
-                  };
-                }),
-              });
-        return new Response(method === 'HEAD' ? null : value, {
-          headers: {
-            'Content-Type': 'application/json; charset=utf-8',
-            'Access-Control-Allow-Origin': '*',
-            'Cache-Control': 'no-store',
-            'X-Content-Type-Options': 'nosniff',
-          },
-        });
-      }
-      if (pathname.startsWith('/api/')) {
-        if (pathname === '/api/queues' && method === 'POST') {
-          const input = request.body ? await body(request) : {};
-          return json(await queue.create(input?.name), 201);
-        }
-        if (pathname === '/api/queue' && method === 'GET')
-          return json(await queue.get(bearer(request), identities(request)));
-        if (method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-        const token = bearer(request),
-          auth = identities(request);
-        if (pathname === '/api/queue') {
-          const input = await body(request);
-          return json(await queue.apply(token, input?.operations, auth));
-        }
-        if (pathname === '/api/members')
-          return json(await queue.member(token, await body(request), auth));
-        if (pathname === '/api/payment-rounds')
-          return json(await queue.paymentRounds(token, await body(request), auth));
-        if (pathname === '/api/ratings')
-          return json(await queue.ratings(token, await body(request), auth));
-        if (pathname === '/api/routes')
-          return json(await queue.routes(token, await body(request, 262144), auth));
-        if (pathname === '/api/notifications')
-          return json(await queue.notifications(token, await body(request), auth));
-        if (pathname === '/api/come-here') return json(await queue.comeHere(token, auth));
-        if (pathname === '/api/presence')
-          return json(await queue.presence(token, await body(request), auth));
-        if (pathname === '/api/share') {
-          if (request.body) await body(request);
-          return json(await queue.viewShare(token, auth));
-        }
-        return json({ error: 'Not found' }, 404);
-      }
-      if (method !== 'GET' && method !== 'HEAD')
-        return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
-      if (pathname === '/apk') return apkDownload(request, config.apkFile);
-      if (pathname === '/updates') return expoUpdate(request, config.updatesDir);
-      if (pathname.startsWith('/assets/')) {
-        const name = pathname.slice('/assets/'.length);
-        if (/^[-A-Za-z0-9_]{43}\.[a-zA-Z0-9]+$/.test(name)) {
-          const file = containedFile(path.join(config.updatesDir, 'assets'), '/' + name);
-          if (file) return staticFile(request, file, true);
-        }
-        // The web export also has /assets; continue with its bounded static lookup.
-      }
-      const file = containedFile(config.webDir, pathname);
-      if (file) return staticFile(request, file, /\/(?:_expo\/static|assets)\//.test(pathname));
-      if (
-        pathname === '/account' ||
-        pathname === '/notifications' ||
-        pathname === '/directory' ||
-        pathname === '/join' ||
-        pathname === '/queue-map' ||
-        /^\/venue\/[^/]+\/?$/.test(pathname)
-      ) {
-        const page = containedFile(config.webDir, pathname.replace(/\/$/, '') + '.html');
-        if (page) return staticFile(request, page);
-      }
-      if (
-        /^\/(?:account|notifications|join|route|queue-map|about|directory)?\/?$/.test(pathname) ||
-        /^\/venue\/[^/]+\/?$/.test(pathname)
-      ) {
-        const index = containedFile(config.webDir, '/index.html');
-        if (index) return staticFile(request, index);
-      }
-      return new Response('Not found', {
-        status: 404,
-        headers: { 'X-Content-Type-Options': 'nosniff' },
-      });
-    });
-  }
-  return { config, db, fetch, close: () => db.close() };
-}
-export type HostedApp = ReturnType<typeof createHostedApp>;
-async function sendResponse(response: Response, res: ServerResponse) {
-  res.writeHead(response.status, Object.fromEntries(response.headers));
-  if (!response.body) {
-    res.end();
-    return;
-  }
-  const reader = response.body.getReader();
-  const disconnected = new AbortController();
-  const cancel = () => {
-    disconnected.abort();
-    void reader.cancel().catch(() => {});
-  };
-  res.once('close', cancel);
-  try {
-    res.flushHeaders();
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done || res.destroyed) break;
-      if (!res.write(value)) await once(res, 'drain', { signal: disconnected.signal });
-    }
-    if (!res.destroyed) res.end();
-  } catch {
-    if (!res.destroyed) res.destroy();
-  } finally {
-    res.off('close', cancel);
-    await reader.cancel().catch(() => {});
-    reader.releaseLock();
-  }
-}
-// Cancellation must drain an oversized upload, not destroy the TCP socket before
-// the shared bounded body reader can return its HTTP 413 response.
-function incomingBody(req: IncomingMessage) {
-  let finished = false,
-    detach = () => {};
-  return new ReadableStream<Uint8Array>({
-    start(controller) {
-      const clear = () => {
-        req.off('data', data);
-        req.off('end', end);
-        req.off('error', error);
-      };
-      const data = (chunk: Buffer) => {
-        if (finished) return;
-        controller.enqueue(chunk);
-        if ((controller.desiredSize || 0) <= 0) req.pause();
-      };
-      const end = () => {
-        if (finished) return;
-        finished = true;
-        clear();
-        controller.close();
-      };
-      const error = () => {
-        if (finished) return;
-        finished = true;
-        clear();
-        controller.error(Error('Request interrupted'));
-      };
-      req.on('data', data);
-      req.once('end', end);
-      req.once('error', error);
-      req.pause();
-      // Detach the stream consumers on cancel; remaining upload bytes are discarded.
-      detach = clear;
-    },
-    pull() {
-      if (!finished) req.resume();
-    },
-    cancel() {
-      if (finished) return;
-      finished = true;
-      detach();
-      req.resume();
-    },
+  const app = new Hono();
+  app.use('*', async (c, next) => {
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Referrer-Policy', 'no-referrer');
+    await next();
   });
-}
-export function nodeHandler(app: HostedApp) {
-  return async (req: IncomingMessage, res: ServerResponse) => {
-    try {
-      const controller = new AbortController();
-      req.once('aborted', () => controller.abort());
-      const headers = new Headers();
-      for (const [name, value] of Object.entries(req.headers))
-        if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(',') : value);
-      const method = req.method || 'GET',
-        request = new Request(new URL(req.url || '/', 'http://localhost'), {
-          method,
-          headers,
-          signal: controller.signal,
-          ...(method === 'GET' || method === 'HEAD'
-            ? {}
-            : { body: incomingBody(req), duplex: 'half' }),
-        } as RequestInit);
-      const response = await app.fetch(request);
-      if (request.body && !request.body.locked) await request.body.cancel().catch(() => {});
-      await sendResponse(response, res);
-    } catch {
-      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
-      if (!res.destroyed) res.end('{"error":"Service unavailable"}');
-    }
+  app.onError((error) => {
+    if (error instanceof QueueError)
+      return Response.json({ error: error.message }, { status: error.status });
+    console.error('Queue request failed', error instanceof Error ? error.message : 'Unknown error');
+    return Response.json({ error: 'Queue service unavailable. Please retry.' }, { status: 503 });
+  });
+  const corsOptions = {
+    origin: '*',
+    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowHeaders: ['Authorization', 'Content-Type', 'X-Queue-Member', 'X-Queue-Admin'],
   };
+  const api = new Hono<{ Variables: { token: string; auth: QueueHeaders } }>();
+  api.use('*', cors(corsOptions), async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    await next();
+  });
+  const limited = (maxSize: number) =>
+    bodyLimit({ maxSize, onError: (c) => c.json({ error: 'Request too large' }, 413) });
+  const normalLimit = limited(65536),
+    routeLimit = limited(262144);
+  api.get('/catalogue', (c) => {
+    const seed = loadCatalogue();
+    if (c.req.query('full') === '1')
+      return c.body(seed.text, 200, {
+        'Content-Type': 'application/json; charset=utf-8',
+      });
+    return c.json({
+      ...seed.data,
+      venues: seed.data.venues.map((venue) => {
+        const offer = cheapest(venue, new Date());
+        return {
+          ...venue,
+          offers: offer ? [{ ...offer, displayCondition: conditionLabel(offer.condition) }] : [],
+        };
+      }),
+    });
+  });
+  api.all('/catalogue', (c) => c.json({ error: 'GET required' }, 405));
+  api.post('/queues', normalLimit, async (c) => {
+    const input = parseInput(memberSchema, c.req.raw.body ? await readJson(c) : {});
+    return c.json(await queue.create(input.name), 201);
+  });
+  api.get('/live-sse', (c) =>
+    c.req.method === 'HEAD' ? c.json({ error: 'GET required' }, 405) : queueStream(c.req.raw, db),
+  );
+  api.all('/live-sse', (c) => c.json({ error: 'GET required' }, 405));
+  api.use('*', async (c, next) => {
+    if (c.req.method !== 'POST' && !(c.req.path === '/api/queue' && c.req.method === 'GET'))
+      return c.json({ error: 'Method not allowed' }, 405);
+    c.set('token', bearer(c.req.raw));
+    c.set('auth', identities(c.req.raw));
+    await next();
+  });
+  api.use('*', (c, next) =>
+    c.req.method === 'POST'
+      ? (c.req.path === '/api/routes' ? routeLimit : normalLimit)(c, next)
+      : next(),
+  );
+  api.get('/queue', async (c) => c.json(await queue.get(c.get('token'), c.get('auth'))));
+  api.post('/queue', async (c) => {
+    const input = parseInput(changesSchema, await readJson(c));
+    return c.json(await queue.apply(c.get('token'), input.operations, c.get('auth')));
+  });
+  api.post('/members', async (c) =>
+    c.json(await queue.member(c.get('token'), await readJson(c), c.get('auth'))),
+  );
+  api.post('/payment-rounds', async (c) =>
+    c.json(await queue.paymentRounds(c.get('token'), await readJson(c), c.get('auth'))),
+  );
+  api.post('/ratings', async (c) =>
+    c.json(await queue.ratings(c.get('token'), await readJson(c), c.get('auth'))),
+  );
+  api.post('/routes', async (c) =>
+    c.json(await queue.routes(c.get('token'), await readJson(c), c.get('auth'))),
+  );
+  api.post('/notifications', async (c) =>
+    c.json(await queue.notifications(c.get('token'), await readJson(c), c.get('auth'))),
+  );
+  api.post('/come-here', async (c) => c.json(await queue.comeHere(c.get('token'), c.get('auth'))));
+  api.post('/presence', async (c) =>
+    c.json(await queue.presence(c.get('token'), await readJson(c), c.get('auth'))),
+  );
+  api.post('/share', async (c) => {
+    if (c.req.raw.body) await readJson(c);
+    return c.json(await queue.viewShare(c.get('token'), c.get('auth')));
+  });
+  api.all('*', (c) => c.json({ error: 'Not found' }, 404));
+  app.route('/api', api);
+  app.get('/health', (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ ok: true });
+  });
+  app.all('/health', (c) => c.json({ error: 'Method not allowed' }, 405));
+  app.use('/updates', cors(corsOptions));
+  app.use('*', async (c, next) =>
+    c.req.method === 'GET' || c.req.method === 'HEAD'
+      ? next()
+      : c.text('Method not allowed', 405, { Allow: 'GET, HEAD' }),
+  );
+  app.get('/apk', (c) => apkDownload(c.req.raw, config.apkFile));
+  app.get('/updates', (c) => expoUpdate(c.req.raw, config.updatesDir));
+  app.get('/assets/:name', async (c, next) => {
+    const name = c.req.param('name');
+    if (/^[-A-Za-z0-9_]{43}\.[a-zA-Z0-9]+$/.test(name)) {
+      const file = containedFile(path.join(config.updatesDir, 'assets'), '/' + name);
+      if (file) return staticFile(c.req.raw, file, true);
+    }
+    await next();
+  });
+  app.get('*', (c) => {
+    const pathname = new URL(c.req.url).pathname;
+    const file = containedFile(config.webDir, pathname);
+    if (file) return staticFile(c.req.raw, file, /\/(?:_expo\/static|assets)\//.test(pathname));
+    if (
+      ['/account', '/notifications', '/directory', '/join', '/queue-map'].includes(pathname) ||
+      /^\/venue\/[^/]+\/?$/.test(pathname)
+    ) {
+      const page = containedFile(config.webDir, pathname.replace(/\/$/, '') + '.html');
+      if (page) return staticFile(c.req.raw, page);
+    }
+    if (
+      /^\/(?:account|notifications|join|route|queue-map|about|directory)?\/?$/.test(pathname) ||
+      /^\/venue\/[^/]+\/?$/.test(pathname)
+    ) {
+      const index = containedFile(config.webDir, '/index.html');
+      if (index) return staticFile(c.req.raw, index);
+    }
+    return c.text('Not found', 404);
+  });
+  return { config, db, fetch: app.fetch, close: () => db.close() };
+}
+async function readJson(c: Context): Promise<unknown> {
+  if (!c.req.raw.body) throw new QueueError(400, 'Request body required');
+  try {
+    return await c.req.json<unknown>();
+  } catch {
+    throw new QueueError(400, 'Invalid JSON');
+  }
 }
 export async function startServer(config: HostedConfig = hostedConfig()) {
   const app = createHostedApp(config),
-    server = http.createServer(nodeHandler(app));
+    server = createServer(getRequestListener(app.fetch, { overrideGlobalObjects: false }));
   server.requestTimeout = 30000;
   server.headersTimeout = 15000;
   server.keepAliveTimeout = 5000;
