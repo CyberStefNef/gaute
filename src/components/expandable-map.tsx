@@ -6,7 +6,7 @@ import Maximize from 'lucide-react-native/icons/maximize';
 import X from 'lucide-react-native/icons/x';
 import { useState, type ReactNode } from 'react';
 import { Modal, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ModalSafeAreaProvider, SafeAreaView } from '@/components/ui/safe-area';
 
 type MapViewOptions = {
   expanded: boolean;
@@ -73,7 +73,7 @@ export function ExpandableMap({
         supportedOrientations={['portrait', 'landscape']}
         onRequestClose={close}
       >
-        <SafeAreaProvider>
+        <ModalSafeAreaProvider>
           <SafeAreaView className="flex-1 bg-background">
             <View className="flex-row items-center gap-2 border-b border-border bg-card px-3 py-1">
               <View className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function ExpandableMap({
             </View>
             {expanded && map(true)}
           </SafeAreaView>
-        </SafeAreaProvider>
+        </ModalSafeAreaProvider>
       </Modal>
     </>
   );

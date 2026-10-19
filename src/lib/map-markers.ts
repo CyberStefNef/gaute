@@ -21,6 +21,16 @@ export function mapMarkerLayout(label: string, count: number) {
     height: MAP_MARKER_FRAME_HEIGHT,
   };
 }
+/** Visible price pill relative to the marker's geographic center anchor. */
+export function mapMarkerBounds(label: string, count: number) {
+  const layout = mapMarkerLayout(label, count);
+  return {
+    left: -layout.width / 2,
+    right: -layout.width / 2 + layout.priceWidth,
+    top: MAP_MARKER_TOP - layout.height / 2,
+    bottom: MAP_MARKER_TOP - layout.height / 2 + MAP_MARKER_HEIGHT,
+  };
+}
 export function mapClusterSize(labels: string[], maxCount = 2) {
   return {
     width:

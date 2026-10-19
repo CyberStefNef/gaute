@@ -11,16 +11,21 @@ export function MapZoomControls({
   onZoomOut,
   canZoomIn = true,
   canZoomOut = true,
+  bottomInset = 24,
 }: {
   onZoomIn: () => void;
   onZoomOut: () => void;
   canZoomIn?: boolean;
   canZoomOut?: boolean;
+  bottomInset?: number;
 }) {
   const { t } = useTranslation();
 
   return (
-    <View className="absolute bottom-6 right-2 rounded-md border border-border bg-card shadow-sm shadow-black/10">
+    <View
+      className="absolute right-2 rounded-md border border-border bg-card shadow-xs shadow-black/10"
+      style={{ bottom: bottomInset }}
+    >
       <Button
         variant="ghost"
         size="icon"

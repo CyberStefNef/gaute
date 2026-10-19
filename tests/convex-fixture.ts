@@ -27,16 +27,41 @@ export function database() {
     'notifications',
     'presence',
   ] as const;
+  const snapshotMethods = [
+    'apply',
+    'paymentRounds',
+    'ratings',
+    'routes',
+    'comeHere',
+    'notifications',
+    'presence',
+  ] as const;
+  type SnapshotMethod = (typeof snapshotMethods)[number];
   const queue = Object.fromEntries(
     methods.map((name) => [
       name,
       (...args: unknown[]) =>
-        t.run((ctx) => {
+        t.run(async (ctx) => {
           const service = new SharedQueue(ctx);
-          return (service[name] as (...values: unknown[]) => Promise<unknown>).apply(service, args);
+          const result = await (service[name] as (...values: unknown[]) => Promise<unknown>).apply(
+            service,
+            args,
+          );
+          if ((snapshotMethods as readonly string[]).includes(name))
+            return service.get(
+              args[0] as string,
+              (name === 'comeHere' ? args[1] : args[2]) as
+                | { memberToken?: string; adminToken?: string }
+                | undefined,
+            );
+          return result;
         }),
     ]),
-  ) as Pick<SharedQueue, (typeof methods)[number]>;
+  ) as Omit<Pick<SharedQueue, (typeof methods)[number]>, SnapshotMethod> & {
+    [K in SnapshotMethod]: (
+      ...args: Parameters<SharedQueue[K]>
+    ) => Promise<Awaited<ReturnType<SharedQueue['get']>>>;
+  };
   return {
     queue,
     t,

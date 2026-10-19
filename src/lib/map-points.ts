@@ -84,7 +84,8 @@ export function groupMapPoints<Point extends MapVenuePoint>(
     (a, b) =>
       currency(a).localeCompare(currency(b)) ||
       comparison(a) - comparison(b) ||
-      (!a.offer && !b.offer ? a.venue.name.localeCompare(b.venue.name) : 0),
+      (!a.offer && !b.offer ? a.venue.name.localeCompare(b.venue.name) : 0) ||
+      a.venue.id.localeCompare(b.venue.id),
   );
   for (const point of sorted) {
     const lat = point.venue.latitude,
@@ -110,11 +111,18 @@ export function groupMapPoints<Point extends MapVenuePoint>(
     const column = Math.floor(x / width),
       row = Math.floor(y / height);
     let nearby: Group | undefined;
-    for (let dx = -1; dx <= 1 && !nearby; dx++) {
-      for (let dy = -1; dy <= 1 && !nearby; dy++) {
-        nearby = cells
-          .get(`${currency(point)}:${column + dx}:${row + dy}`)
-          ?.find((group) => Math.abs(group.x - x) < width && Math.abs(group.y - y) < height);
+    let nearest = Infinity;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const group of cells.get(`${currency(point)}:${column + dx}:${row + dy}`) ?? []) {
+          const distanceX = Math.abs(group.x - x);
+          const distanceY = Math.abs(group.y - y);
+          const distance = (distanceX / width) ** 2 + (distanceY / height) ** 2;
+          if (distanceX < width && distanceY < height && distance < nearest) {
+            nearby = group;
+            nearest = distance;
+          }
+        }
       }
     }
     if (nearby) {

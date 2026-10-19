@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { startServer, hostedConfig, type HostedConfig } from '../server/hosted';
+import { APP_PATHS } from '../src/lib/navigation';
 
 function fixture() {
   const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-hosted-')),
@@ -114,8 +115,7 @@ test('HTTP static boundaries, exact catalogue, ranges and OTA retain protocols',
       '/queue-map',
       '/venue/bar',
       '/account',
-      '/about',
-      '/directory',
+      ...APP_PATHS,
     ])
       assert.equal(await (await fetch(base + route)).text(), '<html>Gaute app</html>');
     const assetlinks = await fetch(base + '/.well-known/assetlinks.json');

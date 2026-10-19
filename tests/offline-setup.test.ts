@@ -2,19 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import ts from 'typescript';
+import { transformSync } from 'esbuild';
 
-const source = ts.transpileModule(readFileSync('src/components/offline-setup.web.tsx', 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS },
-}).outputText;
+const source = transformSync(readFileSync('src/components/offline-setup.web.tsx', 'utf8'), {
+  loader: 'tsx',
+  format: 'cjs',
+}).code;
 
 function mount({ development = false, loaded = true, secure = true, supported = true } = {}) {
   const registrations: { url: string; updateViaCache: string }[] = [];
   const listeners = new Map<string, () => void>();
   let cleanup: (() => void) | undefined;
   const exports = { OfflineSetup: () => {} };
+  const module = { exports };
   vm.runInNewContext(source, {
     exports,
+    module,
     __DEV__: development,
     require: (name: string) => {
       assert.equal(name, 'react');
@@ -44,7 +47,7 @@ function mount({ development = false, loaded = true, secure = true, supported = 
       : {},
     console,
   });
-  exports.OfflineSetup();
+  module.exports.OfflineSetup();
   return { registrations, listeners, unmount: () => cleanup?.() };
 }
 

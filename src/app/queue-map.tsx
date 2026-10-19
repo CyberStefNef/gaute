@@ -1,9 +1,9 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { Card } from '@/components/ui/card';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
-import { router } from 'expo-router';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import { Text } from '@/components/ui/text';
@@ -23,6 +23,7 @@ import {
 import { walkingClient, type RoutePlace, type WalkingRoute } from '@/lib/routes';
 
 export default function QueueMapScreen() {
+  const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const {
     plan,
@@ -45,10 +46,10 @@ export default function QueueMapScreen() {
     points = useMemo(() => queueRoutePoints(signature), [signature]);
   const [retry, setRetry] = useState(0);
   const open = (visit: QueueVisit) =>
-    router.push({ pathname: '/venue/[id]', params: { id: visit.venueId } });
+    appNavigation.open({ pathname: '/venue/[id]', params: { id: visit.venueId } });
   return (
     <Screen>
-      <ScreenHeader title={t('Queue map')} fallback="/?view=tonight" backLabel={t('Back')} />
+      <ScreenHeader title={t('Queue map')} fallback="/tonight" backLabel={t('Back')} />
       {!ready ? (
         <ActivityIndicator accessibilityLabel={t('Loading queue')} color="#6A0DAD" />
       ) : (
@@ -59,7 +60,7 @@ export default function QueueMapScreen() {
               className="mb-3 h-auto min-h-14 justify-start"
               accessibilityLabel={t('View tonight’s stops')}
               onPress={() =>
-                router.push({ pathname: '/', params: { view: 'tonight', section: 'plan' } })
+                appNavigation.open({ pathname: '/tonight', params: { section: 'plan' } })
               }
             >
               <Text>
@@ -75,7 +76,7 @@ export default function QueueMapScreen() {
             <View className="items-center rounded-2xl border border-dashed border-border p-8">
               <MapPin size={32} color="#75647D" />
               <Text className="mt-3 font-semibold">{t('No bars in Tonight')}</Text>
-              <Button className="mt-4" onPress={() => router.replace('/?view=tonight')}>
+              <Button className="mt-4" onPress={() => appNavigation.open('/tonight', 'replace')}>
                 <Text>{t('Back')}</Text>
               </Button>
             </View>

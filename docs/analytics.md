@@ -18,7 +18,7 @@ The app owns consent even in cookieless mode: PostHog's `opt_out_capturing()` is
 
 ## Useful product events
 
-Generic screen names: `home`, `about`, `directory`, `route`, `queue-map`, `venue`, `join`. Concrete venue IDs, URL queries and invite fragments never leave the device.
+Generic screen names: `home`, `route`, `queue-map`, `venue`, `join`. The Explore, Prices and Tonight tabs report `home`. Concrete venue IDs, URL queries and invite fragments never leave the device.
 
 Feature events: `route_started`, `route_completed`, `route_failed`, `beer_added`, `group_created`, `group_joined`, `route_saved`, `share_started`, `share_fallback`. They carry no names, email, GPS, search text, notes, ratings, invite URLs or error messages. Share events describe attempts/fallbacks, not confirmed delivery. They are forwarded independently of optional local counters, with cloud transmission gated by cloud consent.
 

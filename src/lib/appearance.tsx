@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
-import { useColorScheme } from 'nativewind';
+import { Uniwind, useUniwind } from 'uniwind';
 import * as SystemUI from 'expo-system-ui';
 import { readState, writeState } from './storage';
 import { THEME } from './theme';
@@ -25,12 +25,11 @@ const AppearanceContext = createContext<{
 } | null>(null);
 
 export function AppearanceProvider({ children }: { children: React.ReactNode }) {
-  const { colorScheme, setColorScheme } = useColorScheme();
-  const applyScheme = useRef(setColorScheme);
+  const { theme } = useUniwind();
   const [preference, updatePreference] = useState(initialPreference);
   const [ready, setReady] = useState(Platform.OS === 'web');
   const writes = useRef(Promise.resolve());
-  const isDark = colorScheme === 'dark';
+  const isDark = theme === 'dark';
   const colors = THEME[isDark ? 'dark' : 'light'];
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -48,7 +47,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
   useEffect(() => {
-    if (ready) applyScheme.current(preference);
+    if (ready) Uniwind.setTheme(preference);
   }, [preference, ready]);
   useEffect(() => {
     if (Platform.OS === 'web') {

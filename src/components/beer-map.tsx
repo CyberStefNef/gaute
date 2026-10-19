@@ -9,22 +9,19 @@ import { createMapPriceFormatter } from '@/lib/currency';
 import { useCurrency } from '@/lib/currency-context';
 import {
   mapMarkerLayout,
+  mapMarkerBounds,
   mapClusterSize,
   MAP_MARKER_HEIGHT,
   MAP_MARKER_TOP,
 } from '@/lib/map-markers';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import { MAP_STYLES } from '@/lib/map-theme';
+import { useOfflineMapStyle } from '@/lib/map-theme';
+import { GauteMapCompanion, type GauteMapHandle } from './gaute-map-companion';
+import type { CompanionVenue } from '@/lib/map-companion';
 import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { View, StyleSheet, Text, Linking } from 'react-native';
-import {
-  Map,
-  Camera,
-  Marker,
-  TransformRequestManager,
-  type CameraRef,
-} from '@maplibre/maplibre-react-native';
+import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
 import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
 import {
@@ -58,12 +55,7 @@ export type MapProps = {
   target?: { id: string; name: string; latitude: number | null; longitude: number | null };
   location?: Position;
 };
-TransformRequestManager.addHeader({
-  id: 'osm-app-identity',
-  match: '^https://tile\\.openstreetmap\\.org/',
-  name: 'User-Agent',
-  value: 'Gaute/0.1.0 (personal beer map)',
-});
+
 export default function BeerMap({
   initialView,
   onViewChange,
@@ -86,10 +78,13 @@ export default function BeerMap({
   const mapPrice = useMemo(() => createMapPriceFormatter(locale), [locale]);
   const { price } = useCurrency();
   const { isDark, colors } = useAppTheme();
-  const style = MAP_STYLES[isDark ? 'dark' : 'light'];
+  const style = useOfflineMapStyle(isDark);
   const [initial] = useState(() => initialView);
   const lastOverview = useRef(0);
   const camera = useRef<CameraRef>(null);
+  const map = useRef<MapRef>(null);
+  const companion = useRef<GauteMapHandle>(null);
+  const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
   const [viewport, setViewport] = useState<{ zoom: number; bounds?: Bounds }>({
     zoom: initial?.zoom ?? 6,
   });
@@ -172,6 +167,45 @@ export default function BeerMap({
       ),
     ),
   ];
+  const companionVenues = useMemo(() => {
+    const placeBounds = {
+      left: -MAP_PLACE_MARKER_WIDTH / 2,
+      right: MAP_PLACE_MARKER_WIDTH / 2,
+      top: -MAP_PLACE_MARKER_HEIGHT / 2,
+      bottom: MAP_PLACE_MARKER_HEIGHT / 2,
+    };
+    const grouped = groups.map(({ point, count }) => {
+      const value = point.offer
+        ? price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+        : undefined;
+      return {
+        venue: point.venue,
+        marker: value
+          ? mapMarkerBounds(mapPrice(value.amount, value.currency), count)
+          : placeBounds,
+      };
+    });
+    const venues =
+      target && !grouped.some(({ venue }) => venue.id === target.id)
+        ? [...grouped, { venue: target, marker: placeBounds }]
+        : grouped;
+    return venues.flatMap(({ venue, marker }): CompanionVenue[] =>
+      venue.latitude != null &&
+      venue.longitude != null &&
+      Number.isFinite(venue.latitude) &&
+      Number.isFinite(venue.longitude)
+        ? [
+            {
+              id: venue.id,
+              name: venue.name,
+              latitude: venue.latitude,
+              longitude: venue.longitude,
+              marker,
+            },
+          ]
+        : [],
+    );
+  }, [groups, target, price, mapPrice]);
   const label = (point: MapVenuePoint) =>
     point.offer
       ? mapPrice(
@@ -196,19 +230,33 @@ export default function BeerMap({
   return (
     <View
       style={StyleSheet.absoluteFill}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setMapSize((old) =>
+          old.width === width && old.height === height ? old : { width, height },
+        );
+      }}
       onTouchStart={onInteraction}
       accessibilityLabel={t('Beer prices and places map')}
     >
       <Map
-        onPress={onDismiss}
+        ref={map}
+        onPress={(event) => {
+          onDismiss?.();
+          const [longitude, latitude] = event.nativeEvent.lngLat;
+          companion.current?.walkTo({ longitude, latitude });
+        }}
         style={{ flex: 1 }}
         mapStyle={style}
         attributionPosition={{ bottom: 8, left: 8 }}
         compassPosition={{ top: 116, right: 12 }}
         onRegionWillChange={(e) => {
+          companion.current?.moving();
           if (e.nativeEvent.userInteraction) onInteraction?.();
         }}
         onRegionDidChange={(e) => {
+          companion.current?.zooming(e.nativeEvent.zoom);
+          companion.current?.settled();
           if (e.nativeEvent.userInteraction) onInteraction?.();
           onViewChange?.({
             longitude: e.nativeEvent.center[0],
@@ -221,7 +269,21 @@ export default function BeerMap({
             latitude: e.nativeEvent.center[1],
           });
         }}
+        onRegionIsChanging={(event) => {
+          companion.current?.moving(event.nativeEvent);
+          companion.current?.zooming(event.nativeEvent.zoom);
+        }}
+        onDidFinishLoadingMap={() => companion.current?.settled()}
       >
+        <GauteMapCompanion
+          ref={companion}
+          map={map}
+          size={mapSize}
+          zoom={viewport.zoom}
+          venues={companionVenues}
+          selected={selected}
+          onSelect={onSelect}
+        />
         <Camera
           ref={camera}
           initialViewState={
@@ -321,7 +383,7 @@ export default function BeerMap({
             return (
               <Marker
                 key={point.venue.id}
-                id={'place-' + point.venue.id}
+                id={'venue-' + point.venue.id}
                 lngLat={[point.venue.longitude!, point.venue.latitude!]}
                 onPress={(event) => {
                   event.stopPropagation();
@@ -359,7 +421,7 @@ export default function BeerMap({
           return (
             <Marker
               key={point.venue.id}
-              id={(point.offer ? 'price-' : 'place-') + point.venue.id}
+              id={'venue-' + point.venue.id}
               lngLat={[point.venue.longitude!, point.venue.latitude!]}
               onPress={(event) => {
                 event.stopPropagation();
@@ -496,7 +558,7 @@ export default function BeerMap({
           padding: 2,
         }}
       >
-        © OpenStreetMap contributors
+        © OpenStreetMap contributors · Protomaps
       </Text>
     </View>
   );

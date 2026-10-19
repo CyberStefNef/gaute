@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { PMTiles } from 'pmtiles';
+import { CITY_IDS } from '../src/lib/cities';
+import { createMapDownloads, type MapFiles, type SavedMaps } from '../src/lib/map-downloads';
+import { parseMapManifest, resourcePath } from '../src/lib/map-download-schema';
+
+function manifest(version: string) {
+  const file = (name: string) => ({
+    path: `releases/${version}/${name}`,
+    bytes: 10,
+    sha256: 'a'.repeat(64),
+  });
+  return parseMapManifest({
+    version,
+    createdAt: '2026-10-19',
+    resources: file('resources.zip'),
+    overview: file('overview.pmtiles'),
+    cities: Object.fromEntries(CITY_IDS.map((id) => [id, file(id + '.pmtiles')])),
+  });
+}
+function harness(initial?: SavedMaps) {
+  let stored = initial;
+  let offered = manifest('new');
+  let fail = '';
+  const present = new Set(
+    initial
+      ? ([
+          initial.shared?.resources.path,
+          initial.shared?.overview.path,
+          ...Object.values(initial.cities).map((x) => x!.path),
+        ].filter(Boolean) as string[])
+      : [],
+  );
+  const downloaded: string[] = [];
+  const removed: string[] = [];
+  const files: MapFiles = {
+    load: async () => stored ?? null,
+    save: async (value) => {
+      if (fail === 'save' && value.cities.oslo?.path.includes('/new/')) throw Error('disk full');
+      stored = structuredClone(value);
+    },
+    has: async (file) => present.has(file.path),
+    hasResources: async (value) => present.has(value.resources.path),
+    download: async (file, signal, progress) => {
+      downloaded.push(file.path);
+      if (fail === 'wait')
+        await new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(Error('aborted')), { once: true }),
+        );
+      if (fail === 'verify' && file.path.endsWith('oslo.pmtiles'))
+        throw Error('The downloaded map could not be verified. Try again.');
+      signal.throwIfAborted();
+      present.add(file.path);
+      progress(file.bytes);
+    },
+    extract: async () => {},
+    remove: async (file) => {
+      present.delete(file.path);
+      removed.push(file.path);
+    },
+    removeResources: async (value) => {
+      present.delete(value.resources.path);
+      present.delete(value.overview.path);
+      removed.push(value.resources.path);
+    },
+    archive: () => ({}) as PMTiles,
+    sourceURL: (file, installed) => (installed ? 'local:' : 'remote:') + file.path,
+    resourcesURL: (value, installed) => (installed ? 'local:' : 'remote:') + value.version,
+  };
+  const manager = createMapDownloads(files, (async () => Response.json(offered)) as typeof fetch);
+  return {
+    manager,
+    downloaded,
+    removed,
+    present,
+    stored: () => stored,
+    fail: (value: string) => {
+      fail = value;
+    },
+    offer: (value: ReturnType<typeof manifest>) => {
+      offered = value;
+    },
+    files,
+  };
+}
+const old = manifest('old');
+const existing: SavedMaps = { manifest: old, shared: old, cities: { oslo: old.cities.oslo } };
+
+test('city downloads share resources, publish only completed files, and restore offline after restart', async () => {
+  const h = harness();
+  await h.manager.initialize();
+  await h.manager.download('oslo');
+  await h.manager.download('gothenburg');
+  assert.equal(h.downloaded.filter((x) => x.endsWith('resources.zip')).length, 1);
+  assert.equal(h.downloaded.filter((x) => x.endsWith('overview.pmtiles')).length, 1);
+  assert.match(h.manager.sourceURL('oslo')!, /^local:/);
+  const restored = createMapDownloads(h.files, (async () => {
+    throw Error('offline');
+  }) as typeof fetch);
+  await restored.initialize();
+  assert.match(restored.sourceURL('oslo')!, /^local:/);
+  assert.match(restored.sourceURL('copenhagen')!, /^remote:/);
+  assert.match(restored.resourcesURL()!, /^local:/);
+});
+for (const failure of ['verify', 'save'])
+  test(`a failed ${failure} keeps the previous map and removes incomplete replacement files`, async () => {
+    const h = harness(existing);
+    await h.manager.initialize();
+    h.fail(failure);
+    await h.manager.download('oslo');
+    assert.equal(h.manager.getSnapshot().cities.oslo?.path, old.cities.oslo.path);
+    assert.equal(h.manager.getSnapshot().shared?.version, 'old');
+    assert.ok(h.present.has(old.cities.oslo.path));
+    assert.ok(!h.present.has(manifest('new').resources.path));
+    assert.ok(h.manager.getSnapshot().error);
+  });
+test('cancel stops the transfer and concurrent requests cannot start a second download', async () => {
+  const h = harness();
+  await h.manager.initialize();
+  h.fail('wait');
+  const pending = h.manager.download('oslo');
+  await new Promise((resolve) => setImmediate(resolve));
+  await h.manager.download('gothenburg');
+  h.manager.cancel();
+  await pending;
+  assert.equal(h.downloaded.length, 1);
+  assert.equal(h.manager.getSnapshot().active, undefined);
+  assert.equal(h.manager.getSnapshot().error, undefined);
+  assert.deepEqual(h.manager.getSnapshot().cities, {});
+});
+test('deleting the final city also releases shared maps and label assets', async () => {
+  const h = harness(existing);
+  await h.manager.initialize();
+  await h.manager.remove('oslo');
+  assert.deepEqual(h.manager.getSnapshot().cities, {});
+  assert.equal(h.manager.getSnapshot().shared, undefined);
+  assert.equal(h.present.size, 0);
+});
+
+test('a manifest refresh cannot overwrite a city installation that finishes while it saves', async () => {
+  const h = harness();
+  await h.manager.initialize();
+  const originalSave = h.files.save;
+  let release!: () => void;
+  let holding = true;
+  h.files.save = async (value) => {
+    if (holding && value.manifest?.version === 'newer')
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    await originalSave(value);
+  };
+  h.offer(manifest('newer'));
+  const refresh = h.manager.refresh();
+  await new Promise((resolve) => setImmediate(resolve));
+  const download = h.manager.download('oslo');
+  await new Promise((resolve) => setImmediate(resolve));
+  holding = false;
+  release();
+  await Promise.all([refresh, download]);
+  assert.ok(h.stored()?.cities.oslo);
+  assert.equal(h.stored()?.manifest?.version, 'newer');
+});
+test('manifest and resource paths cannot escape map storage or mix release versions', () => {
+  const invalid = manifest('new');
+  invalid.overview.path = '../private';
+  assert.throws(() => parseMapManifest(invalid));
+  const mixed = manifest('new');
+  mixed.overview.path = 'releases/old/overview.pmtiles';
+  assert.throws(() => parseMapManifest(mixed));
+  const parent = manifest('new');
+  parent.overview.path = 'releases/new/..';
+  assert.throws(() => parseMapManifest(parent));
+  for (const path of [
+    '../credentials.json',
+    '/private',
+    'fonts/../../x',
+    'sprites/light.png/../../x',
+  ])
+    assert.throws(() => resourcePath(path));
+  assert.equal(
+    resourcePath('fonts/Noto Sans Regular/0-255.pbf'),
+    'fonts/Noto Sans Regular/0-255.pbf',
+  );
+});

@@ -18,7 +18,18 @@ const service = await startServer({
 });
 const base = 'http://127.0.0.1:' + service.server.address().port;
 const client = new ConvexHttpClient(process.env.CONVEX_INTEGRATION_URL || 'http://127.0.0.1:3210');
-const call = (method, args) => client.mutation(makeFunctionReference('groups:' + method), args);
+const call = async (method, args) => {
+  const result = await client.mutation(makeFunctionReference('groups:' + method), args);
+  if (!['create', 'member', 'viewShare'].includes(method)) {
+    const { token, memberToken, adminToken } = args;
+    return client.query(makeFunctionReference('groups:snapshot'), {
+      token,
+      ...(memberToken ? { memberToken } : {}),
+      ...(adminToken ? { adminToken } : {}),
+    });
+  }
+  return result;
+};
 const snapshot = (args) => client.query(makeFunctionReference('groups:snapshot'), args);
 const auth = (group) => ({
   token: group.token,

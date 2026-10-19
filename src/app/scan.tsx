@@ -6,10 +6,7 @@ export default function ScanInvite() {
   const { t } = useTranslation();
   return (
     <Screen>
-      <ScreenHeader
-        title={t('Scan to join')}
-        fallback={{ pathname: '/', params: { view: 'tonight' } }}
-      />
+      <ScreenHeader title={t('Scan to join')} fallback={'/tonight'} />
       <InviteScanner />
     </Screen>
   );

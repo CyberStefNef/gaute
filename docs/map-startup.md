@@ -17,6 +17,16 @@ An IP hint cannot override a saved view or an accepted device location. Any user
 
 Manual view changes save the exact center and zoom on the device. The untouched initial overview is not saved, so it cannot accidentally prevent a future city hint. Storage failures do not interrupt browsing.
 
-Below zoom level 8, individual price markers become compact city-name markers with counts of distinct mapped bars in the current results. The markers use the existing purple styling and have 44-point/pixel touch targets. A city tap zooms to level 12, revealing the existing price clusters. Cities without matching results have no marker; active beer, time, and price filters therefore remain reflected in the counts. Both native MapLibre and browser Leaflet use the same aggregation and startup policy.
+Below zoom level 8, individual price markers become compact city-name markers with counts of distinct mapped bars in the current results. The markers use the existing purple styling and have 44-point/pixel touch targets. A city tap zooms to level 12, revealing the existing price clusters. Cities without matching results have no marker; active beer, time, and price filters therefore remain reflected in the counts. Native and browser MapLibre use the same aggregation and startup policy.
 
 Tests cover saved-view validation, supported-city checks, source priorities in either arrival order, late-result cancellation, deep links, persistence, distinct filtered counts, and native permission/accuracy behavior. Native device checks are still needed to exercise OS-specific location availability and MapLibre gestures.
+
+## Downloaded maps
+
+MapLibre renders Protomaps v4 vector archives hosted at `https://gaute.beer/maps/`. The APK and OTA contain styles and integration code, with no city archives, overview tiles, font glyphs, or sprites. Settings → Offline maps downloads a selected city and the shared overview/label resources. Sizes come from the published manifest; the first download includes those shared resources, and subsequent cities reuse them.
+
+Native downloads use Expo FileSystem in persistent document storage, with progress, cancellation, SHA-256 verification, and publication of the installed record after every file is ready. Cancelling or failing an update leaves the previous map usable. Deleting the last city also removes shared resources. Web uses IndexedDB for archives and a separate service-worker cache for explicitly downloaded glyphs and sprites; browser eviction can require downloading again.
+
+Light and dark styles use the same map data. Gaute reads water and bridges from the same local archive as the map. New walking directions, online place search, and live group updates still require a connection. Detailed offline coverage is limited to downloaded city boundaries; the shared overview supplies the wider region. Map data updates do not require rebuilding the APK.
+
+Validation covers transactional installation, cancellation, checksum failures, storage failures, restoration without network access, metadata write races, deletion, and real Protomaps terrain geometry. Test native rendering on a device in airplane mode after producing a development/release build.

@@ -1,11 +1,19 @@
 import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
 import React, { useEffect, useRef } from 'react';
-import * as L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import type { Map, Marker } from 'maplibre-gl';
 import { View } from 'react-native';
-import { useLeafletZoomControls } from './leaflet-zoom-controls.web';
+import {
+  createWebMap,
+  addWebMarker,
+  drawWalk,
+  fitWebBounds,
+  useWebMapStyle,
+} from '@/lib/web-map.web';
+import { useWebMapZoomControls } from './web-map-zoom-controls.web';
 import { queueMarkers } from '@/lib/queue-route';
 import type { QueueRouteMapProps } from './queue-route-map';
+
 export default function QueueRouteMap({
   visits,
   walk,
@@ -13,26 +21,20 @@ export default function QueueRouteMap({
   onVisit,
   expanded = false,
 }: QueueRouteMapProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(),
+    { isDark } = useAppTheme();
+  const initialDark = useRef(isDark);
   const root = useRef<HTMLDivElement>(null),
-    map = useRef<L.Map | null>(null),
-    markers = useRef<L.Layer[]>([]),
-    lines = useRef<L.Layer[]>([]),
+    map = useRef<Map | null>(null),
     callback = useRef(onVisit);
   useEffect(() => {
     callback.current = onVisit;
   }, [onVisit]);
   useEffect(() => {
     if (!root.current) return;
-    const m = L.map(root.current, { zoomControl: false });
-    m.attributionControl.setPrefix(false);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
-      maxZoom: 19,
-      referrerPolicy: 'strict-origin-when-cross-origin',
-    }).addTo(m);
+    const m = createWebMap(root.current, initialDark.current);
     map.current = m;
-    const observer = new ResizeObserver(() => m.invalidateSize());
+    const observer = new ResizeObserver(() => m.resize());
     observer.observe(root.current);
     return () => {
       observer.disconnect();
@@ -40,8 +42,9 @@ export default function QueueRouteMap({
       map.current = null;
     };
   }, []);
+  useWebMapStyle(map, isDark);
   const geometry = JSON.stringify(
-    walk?.coordinates ||
+    walk?.coordinates ??
       visits
         .filter((v) => v.latitude !== null && v.longitude !== null)
         .map((v) => [v.longitude, v.latitude]),
@@ -49,38 +52,24 @@ export default function QueueRouteMap({
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    lines.current.forEach((l) => l.remove());
-    lines.current = [];
-    if (walk && walk.coordinates.length > 1) {
-      const coords = walk.coordinates.map(([lon, lat]) => L.latLng(lat, lon));
-      lines.current = [
-        L.polyline(coords, { color: 'white', weight: 8 }).addTo(m),
-        L.polyline(coords, { color: '#2679DC', weight: 5 }).addTo(m),
-      ];
-    }
+    const draw = () => drawWalk(m, walk?.coordinates ?? []);
+    m.on('style.load', draw);
+    if (m.isStyleLoaded()) draw();
+    return () => {
+      m.off('style.load', draw);
+    };
   }, [walk]);
   useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    const coords = (JSON.parse(geometry) as [number, number][]).map(([lon, lat]) =>
-      L.latLng(lat, lon),
-    );
-    if (coords.length)
-      m.fitBounds(L.latLngBounds(coords), {
-        paddingTopLeft: [20, 60],
-        paddingBottomRight: [60, 32],
-        maxZoom: 16,
-      });
+    if (map.current) fitWebBounds(map.current, JSON.parse(geometry));
   }, [geometry]);
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    markers.current.forEach((l) => l.remove());
-    markers.current = [];
+    const markers: Marker[] = [];
     for (const marker of queueMarkers(visits)) {
       const current = marker.visits.some((v) => v.venueId === currentVenueId),
-        done = marker.visits.every((v) => v.beers.every((b) => b.done)),
-        button = document.createElement('button');
+        done = marker.visits.every((v) => v.beers.every((b) => b.done));
+      const button = document.createElement('button');
       button.type = 'button';
       button.textContent = marker.visits
         .map((v) => v.number + (v.beers.every((b) => b.done) ? '✓' : ''))
@@ -111,29 +100,19 @@ export default function QueueRouteMap({
         cursor: 'pointer',
         boxShadow: current ? '0 0 0 3px #FFD70066' : '0 2px 5px #0003',
       });
-      L.DomEvent.disableClickPropagation(button);
       button.onclick = () =>
         callback.current(
           marker.visits.find((v) => v.beers.some((b) => !b.done)) || marker.visits[0],
         );
-      markers.current.push(
-        L.marker([marker.latitude, marker.longitude], {
-          keyboard: false,
-          icon: L.divIcon({
-            html: button,
-            className: 'queue-marker',
-            iconSize: [34, 34],
-            iconAnchor: [17, 17],
-          }),
-        }).addTo(m),
-      );
+      markers.push(addWebMarker(m, button, marker.latitude, marker.longitude));
     }
+    return () => markers.forEach((marker) => marker.remove());
   }, [visits, currentVenueId, t]);
   useEffect(() => {
-    if (expanded) map.current?.scrollWheelZoom.enable();
-    else map.current?.scrollWheelZoom.disable();
+    if (expanded) map.current?.scrollZoom.enable();
+    else map.current?.scrollZoom.disable();
   }, [expanded]);
-  const zoomControls = useLeafletZoomControls({ map });
+  const zoomControls = useWebMapZoomControls({ map });
   return (
     <View className="absolute inset-0">
       <div

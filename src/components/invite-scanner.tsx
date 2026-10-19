@@ -1,7 +1,8 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { scannedInviteTarget } from '@/lib/scan-invite';
@@ -9,6 +10,7 @@ import { Button } from './ui/button';
 import { Text } from './ui/text';
 
 export function InviteScanner() {
+  const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
@@ -95,7 +97,7 @@ export function InviteScanner() {
                       locked.current = true;
                       setScanning(false);
                       try {
-                        router.replace(scannedInviteTarget(data));
+                        appNavigation.open(scannedInviteTarget(data), 'replace');
                       } catch {
                         setError('This QR code is not a Gaute group invite.');
                       }
@@ -129,14 +131,7 @@ export function InviteScanner() {
           <Text>{t('Scan again')}</Text>
         </Button>
       )}
-      <Button
-        variant="ghost"
-        onPress={() =>
-          router.canGoBack()
-            ? router.back()
-            : router.replace({ pathname: '/', params: { view: 'tonight' } })
-        }
-      >
+      <Button variant="ghost" onPress={() => appNavigation.back('/tonight')}>
         <Text>{t('Cancel')}</Text>
       </Button>
     </View>

@@ -1,6 +1,7 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import Bell from 'lucide-react-native/icons/bell';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import { Screen, ScreenHeader, ScreenScroll, EmptyState } from '@/components/screen';
@@ -13,6 +14,7 @@ import { useAppTheme } from '@/lib/appearance';
 import { pushToken, supportsPush, pushUnavailableMessage } from '@/lib/notifications';
 
 export default function NotificationsScreen() {
+  const appNavigation = useAppNavigation();
   const s = useStore(),
     { t, locale, language } = useTranslation(),
     { colors } = useAppTheme();
@@ -167,7 +169,7 @@ export default function NotificationsScreen() {
                   onPress={() => {
                     if (n.revision > s.notificationsReadRevision)
                       void act(() => s.readNotifications(n.revision));
-                    router.push({ pathname: '/', params: { venue: n.venueId } });
+                    appNavigation.open({ pathname: '/explore', params: { venue: n.venueId } });
                   }}
                 >
                   <MapPin size={16} color={colors.primary} />

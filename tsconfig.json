@@ -6,7 +6,7 @@
       "@/*": ["./src/*"]
     },
     "resolveJsonModule": true,
-    "types": ["node", "react", "react-native", "nativewind/types"]
+    "types": ["node", "react", "react-native"]
   },
   "exclude": [
     "node_modules",

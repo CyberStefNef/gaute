@@ -1,30 +1,31 @@
 import * as SQLite from 'expo-sqlite';
+import { SQLiteStorage } from 'expo-sqlite/kv-store';
 import * as SecureStore from 'expo-secure-store';
 import { createCredentialStorage, isCredentialState } from './credential-storage';
-let opened: Promise<SQLite.SQLiteDatabase> | undefined;
-async function database() {
-  if (!opened)
-    opened = (async () => {
+const storage = new SQLiteStorage('pils-oslo.sqlite');
+let initialized: Promise<void> | undefined;
+async function initialize() {
+  if (!initialized)
+    initialized = (async () => {
       const db = await SQLite.openDatabaseAsync('pils-oslo.sqlite');
-      await db.execAsync(
-        'PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL);',
-      );
-      return db;
+      await db.execAsync('PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON;');
+      // One schema upgrade preserves existing plans and SecureStore references.
+      // After renaming, Expo owns the table and all key-value operations.
+      if (
+        await db.getFirstAsync("SELECT name FROM sqlite_master WHERE type='table' AND name='state'")
+      )
+        await db.execAsync('ALTER TABLE state RENAME TO storage;');
     })();
-  return opened;
+  await initialized;
 }
 async function readRaw(key: string): Promise<unknown> {
-  const db = await database();
-  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM state WHERE key=?', key);
-  return row ? JSON.parse(row.value) : null;
+  await initialize();
+  const value = await storage.getItem(key);
+  return value === null ? null : JSON.parse(value);
 }
 async function writeRaw(key: string, value: unknown) {
-  const db = await database();
-  await db.runAsync(
-    'INSERT OR REPLACE INTO state(key,value) VALUES(?,?)',
-    key,
-    JSON.stringify(value),
-  );
+  await initialize();
+  await storage.setItem(key, JSON.stringify(value));
 }
 const credentials = createCredentialStorage({
   readRaw,

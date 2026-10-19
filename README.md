@@ -25,7 +25,7 @@ npm run test:integration
 
 `npm run format` applies Oxfmt; `npm run lint:fix` applies Oxlint fixes. Oxlint retains the Expo environment-variable rules through the upstream Expo plugin. That plugin currently pulls ESLint in transitively; ESLint is not the lint runner. TypeScript validates imports through React Native's conditional package exports; Oxlint's namespace check is disabled only for the RN Primitives wrappers where it reports false positives.
 
-Android uses MapLibre, and browser maps use Leaflet. Native modules require a development client rather than Expo Go. `npm start` starts the development client server; `npm run dev:build` builds a development client with EAS. Generated `android/` and `ios/` folders are not maintained by hand.
+Android and browser maps use MapLibre. Styling uses Tailwind 4 with Uniwind; native press feedback uses component state. Expo 58 supplies React 19.3 and React Native 0.88. Native modules require a development client rather than Expo Go. `npm start` starts the development client server; `npm run dev:build` builds a development client with EAS. Generated `android/` and `ios/` folders are not maintained by hand.
 
 ## Layout
 

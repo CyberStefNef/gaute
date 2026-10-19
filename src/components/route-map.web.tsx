@@ -1,11 +1,19 @@
 import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
 import React, { useEffect, useRef } from 'react';
-import * as L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import type { Map, Marker } from 'maplibre-gl';
 import { View } from 'react-native';
-import { useLeafletZoomControls } from './leaflet-zoom-controls.web';
+import {
+  createWebMap,
+  addWebMarker,
+  drawWalk,
+  fitWebBounds,
+  useWebMapStyle,
+} from '@/lib/web-map.web';
+import { useWebMapZoomControls } from './web-map-zoom-controls.web';
 import type { RouteMapProps } from './route-map';
 import { venuePlace } from '@/lib/routes';
+
 export default function RouteMap({
   start,
   end,
@@ -15,30 +23,24 @@ export default function RouteMap({
   expanded = false,
 }: RouteMapProps) {
   const { t } = useTranslation();
+  const { isDark } = useAppTheme();
+  const initialDark = useRef(isDark);
   const root = useRef<HTMLDivElement>(null),
-    map = useRef<L.Map | null>(null),
-    items = useRef<L.Layer[]>([]),
-    callback = useRef(onStop);
-  const pick = useRef(onPick);
+    map = useRef<Map | null>(null);
+  const callback = useRef(onStop),
+    pick = useRef(onPick);
   useEffect(() => {
     callback.current = onStop;
     pick.current = onPick;
   }, [onStop, onPick]);
   useEffect(() => {
     if (!root.current) return;
-    const m = L.map(root.current, { zoomControl: false });
-    m.attributionControl.setPrefix(false);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
-      maxZoom: 19,
-      referrerPolicy: 'strict-origin-when-cross-origin',
-    }).addTo(m);
+    const m = createWebMap(root.current, initialDark.current);
     map.current = m;
-    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(m);
     m.on('click', (event) =>
-      pick.current?.({ latitude: event.latlng.lat, longitude: event.latlng.lng }),
+      pick.current?.({ latitude: event.lngLat.lat, longitude: event.lngLat.lng }),
     );
-    const observer = new ResizeObserver(() => m.invalidateSize());
+    const observer = new ResizeObserver(() => m.resize());
     observer.observe(root.current);
     return () => {
       observer.disconnect();
@@ -46,79 +48,64 @@ export default function RouteMap({
       map.current = null;
     };
   }, []);
+  useWebMapStyle(map, isDark);
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    items.current.forEach((i) => i.remove());
-    items.current = [];
-    const coords = plan?.walk.coordinates || [
+    const markers: Marker[] = [];
+    const coordinates = plan?.walk.coordinates ?? [
       [start.longitude, start.latitude],
       [end.longitude, end.latitude],
     ];
-    if (plan) {
-      const latlng = plan.walk.coordinates.map(([lon, lat]) => L.latLng(lat, lon));
-      items.current.push(
-        L.polyline(latlng, { color: 'white', weight: 8 }).addTo(m),
-        L.polyline(latlng, { color: '#2679DC', weight: 5 }).addTo(m),
-      );
-    }
+    const draw = () => drawWalk(m, plan?.walk.coordinates ?? []);
+    m.on('style.load', draw);
+    if (m.isStyleLoaded()) draw();
     const points = [
-      { place: start, label: 'A' },
-      ...(plan?.stops || []).map((s, i) => ({
+      { place: start, label: 'A', venueId: '' },
+      ...(plan?.stops ?? []).map((s, i) => ({
         place: venuePlace(s.venue),
         label: String(i + 1),
         venueId: s.venue.id,
       })),
-      { place: end, label: 'B' },
+      { place: end, label: 'B', venueId: '' },
     ];
     for (const p of points) {
-      const marker = document.createElement('button');
-      marker.type = 'button';
-      marker.textContent = p.label;
-      marker.setAttribute('aria-label', p.label + ': ' + p.place.name);
-      Object.assign(marker.style, {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = p.label;
+      button.setAttribute('aria-label', p.label + ': ' + p.place.name);
+      Object.assign(button.style, {
         width: '34px',
         height: '34px',
         borderRadius: '50%',
         border: '2px solid white',
-        background: p.label === 'A' || p.label === 'B' ? '#2679DC' : '#6A0DAD',
+        background: p.venueId ? '#6A0DAD' : '#2679DC',
         color: 'white',
         fontWeight: '700',
         cursor: 'pointer',
         boxShadow: '0 2px 5px #0003',
       });
-      L.DomEvent.disableClickPropagation(marker);
-      marker.onclick = () => {
+      button.onclick = () => {
         if (pick.current)
           pick.current({ latitude: p.place.latitude, longitude: p.place.longitude });
-        else if ('venueId' in p) callback.current(p.venueId);
+        else if (p.venueId) callback.current(p.venueId);
       };
-      items.current.push(
-        L.marker([p.place.latitude, p.place.longitude], {
-          keyboard: false,
-          icon: L.divIcon({
-            html: marker,
-            className: 'route-marker',
-            iconSize: [34, 34],
-            iconAnchor: [17, 17],
-          }),
-        }).addTo(m),
-      );
+      markers.push(addWebMarker(m, button, p.place.latitude, p.place.longitude));
     }
-    m.fitBounds(L.latLngBounds(coords.map(([lon, lat]) => L.latLng(lat, lon))), {
-      paddingTopLeft: [20, 60],
-      paddingBottomRight: [60, 32],
-      maxZoom: 16,
-    });
+    fitWebBounds(m, coordinates);
+    return () => {
+      m.off('style.load', draw);
+      markers.forEach((marker) => marker.remove());
+    };
   }, [start, end, plan]);
   useEffect(() => {
     if (root.current) root.current.style.cursor = onPick ? 'crosshair' : '';
   }, [onPick]);
   useEffect(() => {
-    if (expanded) map.current?.scrollWheelZoom.enable();
-    else map.current?.scrollWheelZoom.disable();
+    if (expanded) map.current?.scrollZoom.enable();
+    else map.current?.scrollZoom.disable();
   }, [expanded]);
-  const zoomControls = useLeafletZoomControls({ map });
+  const zoomControls = useWebMapZoomControls({ map });
   return (
     <View className="absolute inset-0">
       <div

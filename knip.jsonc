@@ -1,23 +1,31 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  // Runtime entry points loaded by Expo, generated HTML, systemd, or build subprocesses.
-  "entry": [
-    "fingerprint.config.js",
-    "public/*.js",
-    "scripts/prepare-web.ts",
-    "scripts/with-*.cjs",
-    "convex/**/*.{ts,js}",
-    "tests/*.{test.ts,integration.mjs}",
-  ],
-  "project": [
-    "*.{js,ts,css}",
-    "src/**/*.{ts,tsx}",
-    "server/**/*.ts",
-    "convex/**/*.{ts,js}",
-    "scripts/**/*.{ts,mjs,cjs}",
-    "tests/*.{ts,mjs}",
-  ],
-  // expo-router loads expo-font internally and requires it as a peer dependency.
-  "ignoreDependencies": ["expo-font"],
   "ignoreExportsUsedInFile": true,
+  // Optional artwork tooling is installed by the host, outside npm.
+  "ignoreBinaries": ["magick", "rsvg-convert"],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "fingerprint.config.js",
+        "public/*.js",
+        "scripts/prepare-web.ts",
+        "scripts/with-*.cjs",
+        "convex/**/*.{ts,js}",
+        "tests/*.{test.ts,integration.mjs}",
+      ],
+      "project": [
+        "*.{js,ts,css}",
+        "src/**/*.{ts,tsx}",
+        "server/**/*.ts",
+        "convex/**/*.{ts,js}",
+        "scripts/**/*.{ts,mjs,cjs}",
+        "tests/*.{ts,mjs}",
+      ],
+    },
+    "packages/*": {
+      "project": ["src/**/*.{ts,tsx}"],
+      // Renderer entry points use these peers; the independent core does not.
+      "ignoreIssues": { "package.json": ["optionalPeerDependencies"] },
+    },
+  },
 }

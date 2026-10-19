@@ -104,7 +104,13 @@ test('screen names never contain capabilities, concrete IDs, queries or fragment
   assert.equal(analyticsScreen('/join?invite=secret#view=private'), 'join');
   assert.equal(analyticsScreen('/venue/private-id?location=59,10'), 'venue');
   assert.equal(analyticsScreen('/'), 'home');
-  for (const path of ['/unknown', '/join/secret', '/venue/id/secret', '/about/secret'])
+  for (const path of [
+    '/explore?venue=secret-id',
+    '/prices?query=private',
+    '/tonight?section=ratings',
+  ])
+    assert.equal(analyticsScreen(path), 'home');
+  for (const path of ['/unknown', '/join/secret', '/venue/id/secret', '/account/secret'])
     assert.equal(analyticsScreen(path), null);
 });
 

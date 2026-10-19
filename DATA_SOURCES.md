@@ -1,6 +1,6 @@
 # Catalogue sources and verification
 
-The catalogue combines reviewed city data from [Oslo](src/data/oslo.json), [Gothenburg](src/data/gothenburg.json), and [Copenhagen](src/data/copenhagen.json). Source observations describe the evidence available when reviewed; they do not guarantee that a venue is still operating or that its prices and opening hours are unchanged. Production catalogue publication is separate from application deployment.
+The catalogue combines reviewed city data from [Oslo](src/data/oslo.json), [Gothenburg](src/data/gothenburg.json), [Copenhagen](src/data/copenhagen.json), and [Ålesund](src/data/alesund.json). Source observations describe the evidence available when reviewed; they do not guarantee that a venue is still operating or that its prices and opening hours are unchanged. Production catalogue publication is separate from application deployment.
 
 ## Prices and beer identities
 
@@ -8,7 +8,7 @@ Keep the original menu wording, source URL, actual price, currency, serving quan
 
 Dated guide reports remain `sourceKind: guide`, with their actual publication or visit date. Do not relabel them as operator-confirmed observations or substitute a visit date for an unknown publication date. Imported observations without independent confirmation remain qualified as imported; do not invent a source or refresh their verification date.
 
-Unknown-volume servings, meal bundles, takeaway prices, predecessor-operator prices, and insufficiently specified reports are excluded from ordinary beer comparisons. Student, membership, seasonal, admission, and timed offers retain their literal restrictions. A normalized 500 ml comparison is not evidence that the venue sells a 500 ml serving.
+Unknown-volume servings, meal bundles, takeaway prices, predecessor-operator prices, and insufficiently specified reports are excluded from ordinary beer comparisons. Student, membership, seasonal, admission, and timed offers retain their literal restrictions. A normalized 500 ml comparison is not evidence that the venue sells a 500 ml serving. When explicitly requested, a serving-volume estimate may be used if venue-specific glass photographs and a documented glass capacity or local serving context support it. Label the estimated quantity in the offer condition and record the photo, reasoning, alternatives and uncertainty in the venue review notes. Keep the actual reported price, original source and date; a glass-capacity reference does not verify the pour or refresh an older price. Comparisons based on such volumes remain estimates.
 
 Compare only eligible observations in the same currency: `price per 500 ml = actual price × 500 / actual ml`. NOK, SEK, and DKK remain separate. Keep bottle, can, and draught formats distinct. Canonical beer names and reviewed spellings are maintained through [beer identities](docs/beer-identities.md); the original menu label remains available.
 
@@ -21,6 +21,8 @@ Reconcile the venue's identity and address before importing facts. Use source-su
 Opening schedules retain their source, review date, partial information, seasonal qualifications, overnight closing, and known conflicts. Licence service-hour limits, kitchen hours, and reservation availability are not ordinary bar opening hours. Raw permit-holder, invoice, and private contact fields do not belong in application data.
 
 Some venue discovery and opening observations originate from OpenStreetMap: © OpenStreetMap contributors, ODbL. Preserve the source attribution and applicable licences when changing or redistributing observations. Operator publications and guide reports retain their own source URLs and qualifications in the city data.
+
+The [Ålesund coverage review](docs/alesund-coverage-2026-10-19.json) reconciles 94 national serving-register cards across Ålesund, Sula and Giske. The destination includes the urban islands, student-housing/campus area, Sula, Giske/Vigra and the road corridor through Skodje/Sjøholt. The review records replacements, private/event-only premises, mobile vessels, distant ferry-island venues and unresolved operators. Licence counts are not bar counts. Qualified discovery entries can lack a verified beer menu or current public access; these limits remain in their venue notes. Historical customer prices keep their original dates and explicitly historical conditions, and do not qualify as current ordinary prices.
 
 ## Maintenance
 

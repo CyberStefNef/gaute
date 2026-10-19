@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as crons from "../crons.js";
 import type * as error from "../error.js";
 import type * as groups from "../groups.js";
 import type * as model from "../model.js";
@@ -22,6 +23,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  crons: typeof crons;
   error: typeof error;
   groups: typeof groups;
   model: typeof model;

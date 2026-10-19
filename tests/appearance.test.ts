@@ -68,23 +68,3 @@ test('both palettes give normal text at least 4.5:1 contrast on their surfaces',
     }
   }
 });
-
-test('NativeWind compiles both palettes as native root variables', async () => {
-  const { createRequire } = await import('node:module');
-  const require = createRequire(import.meta.url);
-  const postcss = require('postcss');
-  const tailwind = require('tailwindcss');
-  const { cssToReactNativeRuntime } = require('react-native-css-interop/css-to-rn');
-  const config = require('../tailwind.config.js');
-  const compiled = await postcss([
-    tailwind({ ...config, content: [{ raw: 'dark bg-background text-foreground bg-card' }] }),
-  ]).process(readFileSync('global.css', 'utf8'), { from: undefined });
-  const { rootVariables } = cssToReactNativeRuntime(compiled.css, {
-    darkMode: { type: 'class', value: 'dark' },
-  });
-  for (const token of ['--background', '--foreground', '--card']) {
-    assert.ok(rootVariables[token].light, `${token}: light palette missing`);
-    assert.ok(rootVariables[token].dark, `${token}: dark palette missing`);
-    assert.notDeepEqual(rootVariables[token].light, rootVariables[token].dark);
-  }
-});

@@ -7,7 +7,7 @@ import {
   type Offer,
   type Venue,
 } from './domain';
-import { cityForVenue, type CityId } from './cities';
+import { CITIES, CITY_IDS, cityForVenue, type CityId } from './cities';
 
 export function searchText(value: string) {
   return value
@@ -25,14 +25,17 @@ export function searchText(value: string) {
 
 export function matchesSearch(value: string, query: string) {
   const text = searchText(value);
-  const compact = text.replace(/ /g, '');
   return searchText(query)
     .split(' ')
-    .every((word) => text.includes(word) || (word.length >= 4 && compact.includes(word)));
+    .every(
+      (word) =>
+        text.includes(word) ||
+        (word.length >= 4 && new RegExp('(?:^| )' + [...word].join(' ?') + '(?: |$)').test(text)),
+    );
 }
 export function venueSearchText(venue: Venue): string {
   const city = cityForVenue(venue);
-  return `${venue.name} ${(venue.aliases || []).join(' ')} ${venue.address} ${city.name} ${city.localName} ${city.country} ${city.id === 'copenhagen' ? 'Kopenhagen' : ''}`;
+  return `${venue.name} ${(venue.aliases || []).join(' ')} ${venue.address} ${city.name} ${city.localName} ${city.country} ${(city.aliases || []).join(' ')}`;
 }
 
 export type VenueResult = { venue: Venue; offer?: Offer; distance?: number };
@@ -52,8 +55,16 @@ export function searchVenues(
   },
 ): VenueResult[] {
   const { query, date, regular, exact, beerId, max = Infinity, position, sort } = options;
+  const cityQuery = CITY_IDS.find((id) =>
+    [CITIES[id].name, CITIES[id].localName, ...(CITIES[id].aliases ?? [])].some(
+      (name) => searchText(name) === searchText(query),
+    ),
+  );
   return venues
     .flatMap((venue) => {
+      // A destination by itself selects that city, even when another city's
+      // street address mentions it (for example Copenhagen's Oslo Plads).
+      if (cityQuery && cityForVenue(venue).id !== cityQuery) return [];
       const text = venueSearchText(venue);
       const named = matchesSearch(text, query);
       const offer = authoritativeOffers(venue)

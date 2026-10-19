@@ -3,7 +3,7 @@ import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React from 'react';
 import { View, Pressable } from 'react-native';
-import { router } from 'expo-router';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import Plus from 'lucide-react-native/icons/plus';
 import Check from 'lucide-react-native/icons/check';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
@@ -16,6 +16,7 @@ import { useStore } from '@/lib/store';
 import { conditionLabel } from '@/lib/copy';
 import { perHalf, type Venue, type Offer } from '@/lib/domain';
 import { cityForVenue } from '@/lib/cities';
+import { useGauteSpot } from './gaute-spot';
 
 export function VenueCard({
   venue,
@@ -30,14 +31,36 @@ export function VenueCard({
   distance?: number;
   onDismiss?: () => void;
 }) {
+  const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
   const { format } = useCurrency();
   const { colors } = useAppTheme();
   const { add, plan, readonly } = useStore();
+  const spot = useGauteSpot(
+    venue.name,
+    () => appNavigation.open({ pathname: '/venue/[id]', params: { id: venue.id } }),
+    'list',
+  );
   const count = plan.filter((p) => p.venueId === venue.id).length;
   const AddIcon = count ? Check : Plus;
   const condition = conditionLabel(offer.condition);
   const city = cityForVenue(venue);
+  const priceText = format(perHalf(offer), offer.currency || city.currency);
+  const showDetails = () =>
+    appNavigation.open({ pathname: '/venue/[id]', params: { id: venue.id, offer: offer.id } });
+  const priceSpot = useGauteSpot(priceText + ' · ' + t('per 0.5 L'), showDetails, 'list');
+  const pillSpot = useGauteSpot(
+    `${format(offer.price, offer.currency || city.currency)} · ${money(offer.ml / 1000)} L`,
+    showDetails,
+    'list',
+  );
+  const addSpot = useGauteSpot(
+    count
+      ? t('%{bar} is in Tonight', { bar: venue.name })
+      : t('Add %{bar} to Tonight', { bar: venue.name }),
+    !count && !readonly ? () => add(venue, offer) : undefined,
+    'list',
+  );
   if (compact)
     return (
       <Card testID={'venue-card-' + venue.id} className="gap-0 p-3">
@@ -47,7 +70,7 @@ export function VenueCard({
             accessibilityLabel={t('Details for ') + venue.name}
             className="min-h-11 min-w-0 flex-1 justify-center"
             onPress={() =>
-              router.push({
+              appNavigation.open({
                 pathname: '/venue/[id]',
                 params: { id: venue.id, offer: offer.id },
               })
@@ -107,13 +130,13 @@ export function VenueCard({
       </Card>
     );
   return (
-    <Card testID={'venue-card-' + venue.id} className="gap-0 py-0">
+    <Card ref={spot} collapsable={false} testID={'venue-card-' + venue.id} className="gap-0 py-0">
       <CardContent className="p-4">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Details for ') + venue.name}
           onPress={() =>
-            router.push({
+            appNavigation.open({
               pathname: '/venue/[id]',
               params: { id: venue.id, offer: offer.id },
             })
@@ -129,7 +152,7 @@ export function VenueCard({
               </Text>
             )}
           </View>
-          <View className="shrink-0 items-end">
+          <View ref={priceSpot} collapsable={false} className="shrink-0 items-end">
             <Text className="text-3xl font-bold tracking-tight text-primary">
               {format(perHalf(offer), offer.currency || city.currency)}
             </Text>
@@ -139,7 +162,7 @@ export function VenueCard({
         </Pressable>
         <>
           <View className="mt-3 flex-row flex-wrap items-center gap-2">
-            <Badge variant="secondary">
+            <Badge ref={pillSpot} collapsable={false} variant="secondary">
               <Text>
                 {offer.ml === 500
                   ? t('0.5 L glass')
@@ -158,21 +181,22 @@ export function VenueCard({
             <Text className="mt-2 text-xs leading-5 text-muted-foreground">{t(condition)}</Text>
           )}
           {!readonly && (
-            <Button
-              variant={count ? 'secondary' : 'default'}
-              className="mt-3"
-              size="sm"
-              accessibilityLabel={
-                count
-                  ? t('%{bar} is in Tonight', { bar: venue.name })
-                  : t('Add %{bar} to Tonight', { bar: venue.name })
-              }
-              disabled={count > 0}
-              onPress={() => add(venue, offer)}
-            >
-              <AddIcon size={17} color={count ? colors.primary : colors.primaryForeground} />
-              <Text>{count ? t('Bar added') : t('Add a bar')}</Text>
-            </Button>
+            <View ref={addSpot} collapsable={false} className="mt-3">
+              <Button
+                variant={count ? 'secondary' : 'default'}
+                size="sm"
+                accessibilityLabel={
+                  count
+                    ? t('%{bar} is in Tonight', { bar: venue.name })
+                    : t('Add %{bar} to Tonight', { bar: venue.name })
+                }
+                disabled={count > 0}
+                onPress={() => add(venue, offer)}
+              >
+                <AddIcon size={17} color={count ? colors.primary : colors.primaryForeground} />
+                <Text>{count ? t('Bar added') : t('Add a bar')}</Text>
+              </Button>
+            </View>
           )}
         </>
       </CardContent>

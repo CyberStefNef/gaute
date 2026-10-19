@@ -1,9 +1,10 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useProfile } from '@/lib/profile';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState, useEffect } from 'react';
 import { View, Platform, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/ui/text';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { Card } from '@/components/ui/card';
@@ -17,6 +18,7 @@ import { queueJoinTarget } from '@/lib/app-links';
 import { openQueueInApp } from '@/lib/link-actions';
 import { parseInvite } from '@/lib/shared-protocol';
 export default function JoinQueue() {
+  const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { profile } = useProfile();
@@ -63,9 +65,9 @@ export default function JoinQueue() {
   } catch {}
   useEffect(() => {
     if (!restored || busy) return;
-    if (route) router.replace({ pathname: '/route', params: { saved: route } });
-    else router.replace({ pathname: '/', params: { view: 'tonight' } });
-  }, [restored, busy, route]);
+    if (route) appNavigation.open({ pathname: '/route', params: { saved: route } }, 'replace');
+    else appNavigation.open('/tonight', 'replace');
+  }, [restored, busy, route, appNavigation]);
   if (restored && !busy)
     return (
       <Screen>
@@ -134,14 +136,19 @@ export default function JoinQueue() {
                     .joinShared(invite, viewer ? undefined : name.trim() || undefined)
                     .then(() =>
                       route
-                        ? router.replace({
-                            pathname: '/route',
-                            params: { saved: route },
-                          })
-                        : router.replace({
-                            pathname: '/',
-                            params: { view: 'tonight' },
-                          }),
+                        ? appNavigation.open(
+                            {
+                              pathname: '/route',
+                              params: { saved: route },
+                            },
+                            'replace',
+                          )
+                        : appNavigation.open(
+                            {
+                              pathname: '/tonight',
+                            },
+                            'replace',
+                          ),
                     )
                     .catch((e) =>
                       setError(e instanceof Error ? e.message : 'Could not join this group.'),
@@ -181,10 +188,7 @@ export default function JoinQueue() {
               {t('Sync pending changes before joining another group.')}
             </Text>
           )}
-          <Button
-            variant="ghost"
-            onPress={() => router.replace({ pathname: '/', params: { view: 'tonight' } })}
-          >
+          <Button variant="ghost" onPress={() => appNavigation.open('/tonight', 'replace')}>
             <Text>{t('Go to my Tonight')}</Text>
           </Button>
         </Card>

@@ -1,0 +1,21 @@
+services:
+  maps:
+    image: caddy@sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9c9666c92c88a7f30b9cba5da182adb
+    command: ['caddy', 'file-server', '--root', '/srv', '--listen', ':80']
+    restart: unless-stopped
+    networks:
+      web:
+        aliases: [gaute-maps]
+    volumes:
+      - /var/lib/gaute/maps:/srv:ro
+    mem_limit: 96m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
+networks:
+  web:
+    external: true
+    name: backmatter_default

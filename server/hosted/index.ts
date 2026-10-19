@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { conditionLabel } from '../../src/lib/copy';
+import { isAppPath } from '../../src/lib/navigation';
 import { apkDownload, containedFile, expoUpdate, staticFile } from './files';
 
 const project = fileURLToPath(new URL('../../', import.meta.url));
@@ -64,7 +65,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   const app = new Hono();
   app.use('*', async (c, next) => {
     c.header('X-Content-Type-Options', 'nosniff');
-    c.header('Referrer-Policy', 'no-referrer');
+    c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
     await next();
   });
   app.onError((error) => {
@@ -129,17 +130,11 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     const pathname = new URL(c.req.url).pathname;
     const file = containedFile(config.webDir, pathname);
     if (file) return staticFile(c.req.raw, file, /\/(?:_expo\/static|assets)\//.test(pathname));
-    if (
-      ['/account', '/notifications', '/directory', '/join', '/queue-map'].includes(pathname) ||
-      /^\/venue\/[^/]+\/?$/.test(pathname)
-    ) {
+    if (isAppPath(pathname)) {
       const page = containedFile(config.webDir, pathname.replace(/\/$/, '') + '.html');
       if (page) return staticFile(c.req.raw, page);
     }
-    if (
-      /^\/(?:account|notifications|join|route|queue-map|about|directory)?\/?$/.test(pathname) ||
-      /^\/venue\/[^/]+\/?$/.test(pathname)
-    ) {
+    if (isAppPath(pathname)) {
       const index = containedFile(config.webDir, '/index.html');
       if (index) return staticFile(c.req.raw, index);
     }

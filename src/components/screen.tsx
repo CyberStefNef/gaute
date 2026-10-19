@@ -1,19 +1,23 @@
 import { useAppTheme } from '@/lib/appearance';
 import React from 'react';
+import { KeyboardAvoidingView, Platform, View, type ScrollViewProps } from 'react-native';
+import { SafeAreaView } from '@/components/ui/safe-area';
+import { usePathname, type Href } from 'expo-router';
+import { useAppNavigation } from '@/lib/use-app-navigation';
+import Animated from 'react-native-reanimated';
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  View,
-  type ScrollViewProps,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, type Href } from 'expo-router';
+  CompanionSurfaceScope,
+  CompanionScrollProvider,
+  useCompanionScroll,
+} from '@gaute/companion-engine/react-native';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/language';
+import { useGauteSpot } from './gaute-spot';
+import { useGaute } from '@/lib/gaute-context';
+import { webAttributes } from '@/lib/web-attributes';
 
 export const contentStyle = {
   width: '100%' as const,
@@ -23,22 +27,32 @@ export const contentStyle = {
   paddingBottom: 40,
 };
 
-export function Screen({ children }: { children: React.ReactNode }) {
+export function Screen({
+  children,
+  scope: requestedScope,
+}: {
+  children: React.ReactNode;
+  scope?: string;
+}) {
+  const path = usePathname();
+  const [scope] = React.useState(requestedScope ?? path);
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {children}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <CompanionSurfaceScope scope={scope}>
+      <SafeAreaView className="flex-1 bg-background" {...webAttributes({ companionScope: scope })}>
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          {children}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </CompanionSurfaceScope>
   );
 }
 
 export function ScreenHeader({
   title,
-  fallback = '/',
+  fallback = '/explore',
   backLabel = 'Back',
   action,
 }: {
@@ -47,16 +61,22 @@ export function ScreenHeader({
   backLabel?: string;
   action?: React.ReactNode;
 }) {
+  const navigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  const spot = useGauteSpot(title);
   return (
     <View className="border-b border-border bg-card">
-      <View className="w-full max-w-3xl flex-row items-center gap-3 self-center px-4 py-3">
+      <View
+        ref={spot}
+        collapsable={false}
+        className="w-full max-w-3xl flex-row items-center gap-3 self-center px-4 py-3"
+      >
         <Button
           variant="ghost"
           size="icon"
           accessibilityLabel={t(backLabel)}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
+          onPress={() => navigation.back(fallback)}
         >
           <ArrowLeft size={22} color={colors.primary} />
         </Button>
@@ -73,17 +93,59 @@ export function ScreenHeader({
   );
 }
 
-export function ScreenScroll({ contentContainerStyle, ...props }: ScrollViewProps) {
+export function ScreenScroll({
+  contentContainerStyle,
+  children,
+  onScroll,
+  onScrollEndDrag,
+  onScrollBeginDrag,
+  onMomentumScrollBegin,
+  onMomentumScrollEnd,
+  companionScope,
+  ...props
+}: ScrollViewProps & { companionScope?: string }) {
+  const gaute = useGaute();
+  const path = usePathname();
+  const scroll = useCompanionScroll(companionScope ?? path);
   return (
-    <ScrollView
+    <Animated.ScrollView
       className="flex-1"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={[contentStyle, contentContainerStyle]}
+      onScroll={
+        onScroll
+          ? (event) => {
+              scroll.recordOffset(event.nativeEvent.contentOffset.y);
+              onScroll(event);
+            }
+          : scroll.onScroll
+      }
+      scrollEventThrottle={16}
+      onScrollBeginDrag={(event) => {
+        scroll.begin();
+        onScrollBeginDrag?.(event);
+      }}
+      onMomentumScrollBegin={(event) => {
+        scroll.begin();
+        onMomentumScrollBegin?.(event);
+      }}
+      onScrollEndDrag={(event) => {
+        onScrollEndDrag?.(event);
+        gaute.pageChanged();
+      }}
+      onMomentumScrollEnd={(event) => {
+        onMomentumScrollEnd?.(event);
+        gaute.pageChanged();
+      }}
       {...props}
-    />
+    >
+      <CompanionScrollProvider offset={scroll.offset} activity={scroll.activity}>
+        {children}
+      </CompanionScrollProvider>
+    </Animated.ScrollView>
   );
 }
 

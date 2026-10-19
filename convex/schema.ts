@@ -4,9 +4,10 @@ import { v } from 'convex/values';
 // Payloads are validated by the shared Valibot domain schemas before insertion.
 // Separate records bound document sizes and keep private fields server-side.
 const record = () =>
-  defineTable({ groupId: v.id('groups'), key: v.string(), value: v.any() })
-    .index('groupId', ['groupId'])
-    .index('groupKey', ['groupId', 'key']);
+  defineTable({ groupId: v.id('groups'), key: v.string(), value: v.any() }).index('groupKey', [
+    'groupId',
+    'key',
+  ]);
 export default defineSchema({
   groups: defineTable({
     key: v.string(),
@@ -31,9 +32,7 @@ export default defineSchema({
     token: v.string(),
     language: v.string(),
     updatedAt: v.number(),
-  })
-    .index('groupId', ['groupId'])
-    .index('member', ['groupId', 'memberId']),
+  }).index('member', ['groupId', 'memberId']),
   pushDeliveries: defineTable({
     groupId: v.id('groups'),
     groupKey: v.string(),
@@ -46,5 +45,5 @@ export default defineSchema({
     ticketId: v.optional(v.string()),
     nextAttemptAt: v.number(),
     scheduledJob: v.optional(v.id('_scheduled_functions')),
-  }).index('groupId', ['groupId']),
+  }),
 });

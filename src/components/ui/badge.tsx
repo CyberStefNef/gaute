@@ -1,3 +1,4 @@
+import type { ViewInstance } from 'react-native';
 import { TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { Slot } from '@rn-primitives/slot';
@@ -52,7 +53,7 @@ const badgeTextVariants = cva('text-xs font-medium', {
 });
 
 type BadgeProps = React.ComponentProps<typeof View> &
-  React.RefAttributes<View> & {
+  React.RefAttributes<ViewInstance> & {
     asChild?: boolean;
   } & VariantProps<typeof badgeVariants>;
 

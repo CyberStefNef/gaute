@@ -70,7 +70,10 @@ export function createGroupBackend(
                     ...args,
                     input: JSON.parse(JSON.stringify(input)),
                   });
-        return await task;
+        const result = await task;
+        if (!['snapshot', 'create', 'member', 'viewShare'].includes(method))
+          return await current.query(api.groups.snapshot, args);
+        return result;
       } catch (error) {
         throw publicError(error);
       } finally {

@@ -1,7 +1,7 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { type ReactNode, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Sortable from 'react-native-sortables';
-import { router } from 'expo-router';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
@@ -17,6 +17,7 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Checkbox } from './ui/checkbox';
 import { Text } from './ui/text';
+import { useGauteSpot } from './gaute-spot';
 
 export function TonightBar({
   entry,
@@ -33,10 +34,16 @@ export function TonightBar({
   stage?: string;
   children?: ReactNode;
 }) {
+  const appNavigation = useAppNavigation();
   const { bar, entries, done } = entry;
   const { t, number } = useTranslation();
   const { colors } = useAppTheme();
   const s = useStore();
+  const spot = useGauteSpot(
+    bar.venue,
+    () => appNavigation.open({ pathname: '/venue/[id]', params: { id: bar.venueId } }),
+    'tonight',
+  );
   const [editing, setEditing] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const memberId = s.shared ? s.currentMemberId : PERSONAL_COUNTER;
@@ -49,7 +56,7 @@ export function TonightBar({
     if (item) s.countBeer(item.id, -1);
   }
   return (
-    <Card className="mb-2 gap-0 p-3">
+    <Card ref={spot} collapsable={false} className="mb-2 gap-0 p-3">
       <View className="flex-row items-center gap-2">
         {!stage && (
           <Checkbox
@@ -66,7 +73,7 @@ export function TonightBar({
           label={t('Details for ') + bar.venue}
           hint={t('Hold and drag to reorder')}
           onPress={() =>
-            router.push({
+            appNavigation.open({
               pathname: '/venue/[id]',
               params: { id: bar.venueId },
             })
@@ -245,8 +252,8 @@ function BarTitle({
         {...(Platform.OS === 'web'
           ? {
               tabIndex: 0,
-              onKeyDown: (event: { key: string; preventDefault: () => void }) => {
-                if (event.key === 'Enter' || event.key === ' ') {
+              onKeyDown: (event) => {
+                if ('key' in event && (event.key === 'Enter' || event.key === ' ')) {
                   event.preventDefault();
                   onPress();
                 }

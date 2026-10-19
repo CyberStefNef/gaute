@@ -5,7 +5,7 @@ import { publicPages, serviceWorkerSource, escapeHtml } from './web-public';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 
 async function main() {
-  const root = path.resolve('web-build');
+  const root = path.resolve(process.env.GAUTE_WEB_OUTPUT || 'web-build');
   const template = await readFile(path.join(root, 'index.html'), 'utf8');
   const catalogue = clientCatalogue(JSON.parse(await readFile('src/data/catalogue.json', 'utf8')));
   const pages = publicPages(template, catalogue);
@@ -29,6 +29,7 @@ async function main() {
     '/favicon.ico',
     '/pwa.js',
     '/appearance.js',
+    '/maplibre-worker.mjs',
   ];
   async function assets(dir: string) {
     for (const entry of await readdir(path.join(root, dir), { withFileTypes: true })) {

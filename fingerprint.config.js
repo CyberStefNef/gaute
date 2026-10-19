@@ -1,6 +1,7 @@
 /** @type {import('expo/fingerprint').Config} */
 module.exports = {
-  // Expo's default external-file list omits these native inputs in SDK 57.
+  preset: 'balanced',
+  // Explicit inputs keep signing and localized native permissions in the runtime.
   extraSources: [
     'certificates/update-certificate.pem',
     'assets/android-icon-monochrome.png',

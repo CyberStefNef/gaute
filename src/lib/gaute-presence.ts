@@ -1,0 +1,315 @@
+import { tabForPath, sheetForPath } from './navigation';
+import type { CompanionFrame, CompanionPixel, CompanionRect } from './map-companion';
+import { SurfaceRegistry, CompanionBehavior } from '@gaute/companion-engine';
+import { GAUTE_ACCOUNT_DURATION, GAUTE_SHEET_DURATION } from './gaute-interactions';
+
+export type GauteTab = 'map' | 'list' | 'tonight';
+export type GauteMapPose = { point: CompanionPixel; frame: CompanionFrame };
+type Capture = () => GauteMapPose | undefined | Promise<GauteMapPose | undefined>;
+export type GauteFlight = {
+  id: number;
+  from: GauteTab;
+  to: GauteTab;
+  origin?: GauteMapPose;
+};
+export type GauteReaction = 'wave' | 'flip' | 'balance' | 'slide';
+export type GauteInteraction = {
+  id: number;
+  kind: 'account' | 'filters' | 'route' | 'invite';
+  origin?: CompanionPixel;
+  anchor?: CompanionPixel;
+};
+export type GautePresenceState = {
+  tab: GauteTab;
+  route: string;
+  mapAttached: boolean;
+  flight?: GauteFlight;
+  interaction?: GauteInteraction;
+  overlay?: 'filters' | 'route' | 'invite';
+  profileIcon?: CompanionRect;
+  arrival?: GauteMapPose;
+  reaction?: { id: number; mode: GauteReaction };
+  paused: boolean;
+  pageRevision: number;
+};
+
+/** Small external store: animation frames never update the app or its screens. */
+export class GautePresence {
+  private state: GautePresenceState = {
+    tab: 'map',
+    route: '/explore',
+    mapAttached: false,
+    paused: false,
+    pageRevision: 0,
+  };
+  private listeners = new Set<() => void>();
+  private sequence = 0;
+  private map?: { capture: Capture; react?: (mode: GauteReaction) => void };
+  private arrivalRequest?: object;
+  private prepared?: GauteMapPose;
+  private prepareId = 0;
+  private page?: () => CompanionPixel;
+  accountIcon?: CompanionPixel;
+  readonly tabs = new Map<GauteTab, CompanionRect>();
+  readonly world = new SurfaceRegistry();
+  readonly behavior: CompanionBehavior;
+  constructor(behavior = new CompanionBehavior({ owner: 'map', autoStart: false })) {
+    this.behavior = behavior;
+    let previous = behavior.getSnapshot();
+    behavior.subscribe(() => {
+      const next = behavior.getSnapshot();
+      if (
+        previous.phase === 'navigating' &&
+        next.phase !== 'navigating' &&
+        this.state.flight?.id === previous.navigation
+      )
+        this.update({ flight: undefined, arrival: undefined });
+      if (previous.phase === 'reacting' && next.phase !== 'reacting' && this.state.reaction)
+        this.update({ reaction: undefined });
+      if (
+        previous.phase === 'navigating' &&
+        next.phase !== 'navigating' &&
+        this.state.interaction?.id === previous.navigation
+      )
+        this.update({ interaction: undefined });
+      previous = next;
+    });
+  }
+  getSnapshot = () => this.state;
+  mapActive = () =>
+    !!tabForPath(this.state.route) && this.state.tab === 'map' && !this.state.overlay;
+  mapVisible = () => this.mapActive() && !this.state.flight && !this.state.interaction;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  private update(next: Partial<GautePresenceState>) {
+    this.state = { ...this.state, ...next };
+    for (const listener of this.listeners) listener();
+  }
+  setRoute(route: string) {
+    if (route === this.state.route) return;
+    const tab = tabForPath(route),
+      sheet = sheetForPath(route);
+    const enteringInteraction =
+      (route === '/account' && this.state.interaction?.kind === 'account') ||
+      (sheet && this.state.interaction?.kind === sheet);
+    const flight = tab && this.state.flight?.to === tab ? this.state.flight : undefined;
+    this.arrivalRequest = undefined;
+    this.update({
+      route,
+      tab: tab ?? this.state.tab,
+      flight,
+      arrival: flight ? this.state.arrival : undefined,
+      overlay: sheet,
+      profileIcon: route === '/account' ? this.state.profileIcon : undefined,
+      interaction: enteringInteraction ? this.state.interaction : undefined,
+    });
+    if (!enteringInteraction && !flight) this.behavior.enter(tab ?? route);
+  }
+  attachPage(capture: () => CompanionPixel) {
+    this.page = capture;
+    return () => {
+      if (this.page === capture) this.page = undefined;
+    };
+  }
+  setProfileIcon(profileIcon: CompanionRect) {
+    if (this.state.route !== '/account' && this.state.interaction?.kind !== 'account') return;
+    const previous = this.state.profileIcon;
+    if (
+      previous &&
+      Object.keys(profileIcon).every(
+        (key) => previous[key as keyof CompanionRect] === profileIcon[key as keyof CompanionRect],
+      )
+    )
+      return;
+    this.update({ profileIcon });
+  }
+  interactWith(kind: GauteInteraction['kind']) {
+    this.prepare();
+    const origin = this.mapVisible() ? this.prepared?.point : this.page?.();
+    const interaction: GauteInteraction = {
+      id: ++this.sequence,
+      kind,
+      origin,
+      anchor: kind === 'account' ? this.accountIcon : undefined,
+    };
+    this.prepared = undefined;
+    this.prepareId++;
+    this.arrivalRequest = undefined;
+    this.update({
+      interaction,
+      overlay: kind === 'account' ? undefined : kind,
+      flight: undefined,
+      arrival: undefined,
+      reaction: undefined,
+    });
+    this.behavior.navigate(
+      '/' + kind,
+      interaction.id,
+      kind === 'account' ? GAUTE_ACCOUNT_DURATION : GAUTE_SHEET_DURATION,
+    );
+  }
+  finishInteraction(id: number) {
+    if (this.state.interaction?.id !== id) return;
+    this.update({ interaction: undefined });
+    this.behavior.finishNavigation(id);
+  }
+  attachMap(capture: Capture, react?: (mode: GauteReaction) => void) {
+    const owner = { capture, react };
+    this.map = owner;
+    this.arrivalRequest = undefined;
+    this.update({ mapAttached: true });
+    return () => {
+      if (this.map !== owner) return;
+      this.map = undefined;
+      this.arrivalRequest = undefined;
+      this.update({ mapAttached: false });
+    };
+  }
+  prepare() {
+    const owner = this.map,
+      id = ++this.prepareId;
+    if (!owner || !this.mapVisible()) return;
+    // Native measurement happens on press-in; navigation never awaits it.
+    try {
+      const value = owner.capture();
+      if (value instanceof Promise) {
+        void value
+          .then((pose) => {
+            if (id === this.prepareId && owner === this.map) this.prepared = pose;
+          })
+          .catch(() => {});
+      } else this.prepared = value;
+    } catch {
+      /* A map still mounting simply uses the dock as its starting point. */
+    }
+  }
+  switchTab(to: GauteTab) {
+    if (to === this.state.tab) return;
+    this.prepare();
+    const flight: GauteFlight = {
+      id: ++this.sequence,
+      from: this.state.tab,
+      to,
+      origin: this.mapVisible() ? this.prepared : undefined,
+    };
+    this.prepared = undefined;
+    this.prepareId++;
+    this.arrivalRequest = undefined;
+    this.update({
+      tab: to,
+      flight,
+      arrival: undefined,
+      reaction: undefined,
+      interaction: undefined,
+      overlay: undefined,
+    });
+    this.behavior.navigate(to, flight.id);
+  }
+  captureArrival() {
+    const flight = this.state.flight,
+      owner = this.map;
+    if (!flight || flight.to !== 'map' || this.state.arrival || !owner || this.arrivalRequest)
+      return;
+    const request = {};
+    this.arrivalRequest = request;
+    const apply = (arrival: GauteMapPose | undefined) => {
+      if (arrival && this.state.flight?.id === flight.id && this.map === owner)
+        this.update({ arrival });
+      if (this.arrivalRequest === request) this.arrivalRequest = undefined;
+    };
+    try {
+      const value = owner.capture();
+      if (value instanceof Promise)
+        void value.then(apply).catch(() => {
+          if (this.arrivalRequest === request) this.arrivalRequest = undefined;
+        });
+      else apply(value);
+    } catch {
+      if (this.arrivalRequest === request) this.arrivalRequest = undefined;
+    }
+  }
+  finishFlight(id: number) {
+    if (this.state.flight?.id === id) {
+      this.update({ flight: undefined, arrival: undefined });
+      this.behavior.finishNavigation(id);
+    }
+  }
+  react(mode: GauteReaction) {
+    if (
+      this.state.paused ||
+      !this.behavior.react(tabForPath(this.state.route) ? this.state.tab : this.state.route, mode)
+    )
+      return;
+    if (this.mapVisible()) this.map?.react?.(mode);
+    this.update({ reaction: { id: ++this.sequence, mode } });
+  }
+  togglePause() {
+    this.setPaused(!this.state.paused);
+  }
+  setPaused(paused: boolean) {
+    if (paused !== this.state.paused) {
+      this.behavior.configure({ paused });
+      this.update({ paused, reaction: undefined });
+    }
+  }
+  pageChanged() {
+    this.update({ pageRevision: this.state.pageRevision + 1 });
+  }
+}
+
+export function gauteTabPoint(
+  tab: GauteTab,
+  width: number,
+  height: number,
+  bottom: number,
+  rect?: CompanionRect,
+): CompanionPixel {
+  if (rect) return { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 + 4 };
+  const barWidth = Math.min(width - 16, 560),
+    index = ['map', 'list', 'tonight'].indexOf(tab);
+  return { x: (width - barWidth) / 2 + (barWidth * (index + 0.5)) / 3, y: height - bottom - 26 };
+}
+
+/** Runs in Reanimated's UI runtime as well as deterministic transition tests. */
+export function gauteFlightPose(
+  progress: number,
+  origin: CompanionPixel,
+  entrance: CompanionPixel,
+  exit: CompanionPixel,
+  destination: CompanionPixel,
+) {
+  'worklet';
+  const p = Math.max(0, Math.min(1, progress));
+  if (p < 0.42) {
+    const t = p / 0.42;
+    return {
+      x: origin.x + (entrance.x - origin.x) * t,
+      y: origin.y + (entrance.y - origin.y) * t - Math.sin(Math.PI * t) * 64,
+      scale: 1 - t * 0.45,
+      rotation: t * 24,
+      opacity: 1,
+    };
+  }
+  if (p < 0.5) {
+    const t = (p - 0.42) / 0.08;
+    return {
+      x: entrance.x + (exit.x - entrance.x) * t,
+      y: entrance.y + (exit.y - entrance.y) * t,
+      scale: 0.55,
+      rotation: 24,
+      opacity: 0.65,
+    };
+  }
+  const t = (p - 0.5) / 0.5;
+  return {
+    x: exit.x + (destination.x - exit.x) * t,
+    y: exit.y + (destination.y - exit.y) * t - Math.sin(Math.PI * t) * 44,
+    scale: 0.55 + t * 0.45,
+    rotation: 24 * (1 - t),
+    opacity: 1,
+  };
+}

@@ -1,7 +1,8 @@
 const { getDefaultConfig } = require('expo/metro-config');
-const { withNativeWind } = require('nativewind/metro');
+const { withUniwindConfig } = require('uniwind/metro');
 
-module.exports = withNativeWind(getDefaultConfig(__dirname), {
-  input: './global.css',
-  inlineRem: 16,
+module.exports = withUniwindConfig(getDefaultConfig(__dirname), {
+  cssEntryFile: './global.css',
+  dtsFile: './src/uniwind-types.d.ts',
+  polyfills: { rem: 16 },
 });

@@ -1,3 +1,4 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useNow } from '@/lib/use-now';
 import { useCurrency } from '@/lib/currency-context';
 import { useTranslation } from '@/lib/language';
@@ -20,6 +21,7 @@ import { cityForVenue } from '@/lib/cities';
 import { VenueOffers } from '@/components/venue-offers';
 import { VenueDirections } from '@/components/venue-directions';
 export default function VenueDetail() {
+  const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
   const { format } = useCurrency();
   const { colors } = useAppTheme();
@@ -61,7 +63,7 @@ export default function VenueDetail() {
                 <Text>{t('Retry')}</Text>
               </Button>
             )}
-            <Button onPress={() => router.replace('/')}>
+            <Button onPress={() => appNavigation.open('/explore', 'replace')}>
               <Text>{t('Back')}</Text>
             </Button>
           </EmptyState>
@@ -100,9 +102,9 @@ export default function VenueDetail() {
               variant="outline"
               accessibilityLabel={t('Show ') + venue.name + t(' on map')}
               onPress={() =>
-                router.push({
-                  pathname: '/',
-                  params: { venue: venue.id, view: 'map' },
+                appNavigation.open({
+                  pathname: '/explore',
+                  params: { venue: venue.id },
                 })
               }
             >

@@ -1,6 +1,6 @@
 # Android development and validation
 
-The app uses Expo SDK 57 and React Native 0.86 with native MapLibre, SQLite, and signed Expo updates. Expo Go cannot load the required native modules. Build a development client, install it on the device, then connect to Metro:
+The app uses Expo SDK 58 and React Native 0.88 with native MapLibre, SQLite, and signed Expo updates. Expo Go cannot load the required native modules. Build a development client, install it on the device, then connect to Metro:
 
 ```bash
 npm run dev:build
@@ -11,7 +11,7 @@ The development app is **Gaute Dev** (`dev.stef.gautesbeercorner.dev`, scheme `g
 
 ## Release validation
 
-Heavy release builds run on GitHub Actions. See [deployment](deployment.md) for automatic native-change detection, manual binary releases, signing, artifacts, and rollback. The current standalone arm64 APK is available at [gaute.beer/apk](https://gaute.beer/apk); the Play bundle supports all four configured Android architectures.
+Heavy release builds run on GitHub Actions. See [deployment](deployment.md) for automatic native-change detection, manual binary releases, signing, artifacts, and rollback. The current standalone arm64 APK is available at [gaute.beer/apk](https://gaute.beer/apk). Both production APK and Play bundle target ARM64; development builds retain emulator support.
 
 A browser preview checks web behavior. Native release validation also needs:
 

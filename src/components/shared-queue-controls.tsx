@@ -3,7 +3,7 @@ import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
 import { View, Platform } from 'react-native';
-import { router } from 'expo-router';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import ScanLine from 'lucide-react-native/icons/scan-line';
 import Users from 'lucide-react-native/icons/users';
 import Smartphone from 'lucide-react-native/icons/smartphone';
@@ -17,6 +17,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { openQueueInApp } from '@/lib/link-actions';
 
 export function SharedQueueControls() {
+  const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const s = useStore();
@@ -146,7 +147,7 @@ export function SharedQueueControls() {
                         <Button
                           variant="outline"
                           disabled={busy || !s.ready || !!s.pendingChanges}
-                          onPress={() => router.push('/scan')}
+                          onPress={() => appNavigation.open('/scan')}
                         >
                           <ScanLine size={18} color={colors.primary} />
                           <Text>{t('Scan to join')}</Text>

@@ -1,6 +1,6 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import React from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import Bell from 'lucide-react-native/icons/bell';
 import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
@@ -8,6 +8,7 @@ import { useAppTheme } from '@/lib/appearance';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 export function NotificationButton() {
+  const appNavigation = useAppNavigation();
   const s = useStore(),
     { t } = useTranslation(),
     { colors } = useAppTheme();
@@ -22,7 +23,7 @@ export function NotificationButton() {
       accessibilityLabel={
         unread ? t('Notifications · %{count} unread', { count: unread }) : t('Notifications')
       }
-      onPress={() => router.push('/notifications')}
+      onPress={() => appNavigation.open('/notifications')}
     >
       <View>
         <Bell size={21} color={colors.primary} />

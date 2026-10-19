@@ -5,13 +5,29 @@ import { createRequire } from 'node:module';
 import { transformSync } from 'esbuild';
 import { queueMarkers } from '../src/lib/queue-route';
 import type { QueueVisit } from '../src/lib/queue-route';
+import * as mapStartup from '../src/lib/map-startup';
+import * as mapMarkers from '../src/lib/map-markers';
+import * as mapPoints from '../src/lib/map-points';
+import * as cities from '../src/lib/cities';
+import { createMapPriceFormatter } from '../src/lib/currency';
+import { perHalf } from '../src/lib/domain';
+import { THEME } from '../src/lib/theme';
 
 type Element = { type: unknown; key?: string; props: Record<string, any>; children: any[] };
 const react = {
   createElement(type: unknown, props: Record<string, any> | null, ...children: any[]): Element {
     return { type, key: props?.key, props: props || {}, children };
   },
-  useState: <T>(value: T) => [value, () => {}],
+  useState: <T>(value: T | (() => T)) => {
+    const resolved = typeof value === 'function' ? (value as () => T)() : value;
+    return [
+      resolved && typeof resolved === 'object' && 'zoom' in resolved && !('latitude' in resolved)
+        ? { ...resolved, bounds: [10.7, 59.8, 10.8, 60] }
+        : resolved,
+      () => {},
+    ];
+  },
+  useMemo: <T>(read: () => T) => read(),
   useRef: () => ({ current: null }),
   useCallback: <T>(fn: T) => fn,
   useEffect: () => {},
@@ -36,9 +52,21 @@ function load(name: string) {
       Marker: 'Marker',
       TransformRequestManager: { addHeader: () => {} },
     },
-    '@/lib/language': { useTranslation: () => ({ t: (s: string) => s }) },
-    '@/lib/appearance': { useAppTheme: () => ({ isDark: false }) },
-    '@/lib/map-theme': { MAP_STYLES: { light: {}, dark: {} } },
+    '@/lib/language': {
+      useTranslation: () => ({ t: (s: string) => s, number: String, locale: 'en' }),
+    },
+    '@/lib/appearance': { useAppTheme: () => ({ isDark: false, colors: THEME.light }) },
+    '@/lib/map-startup': mapStartup,
+    '@/lib/map-markers': mapMarkers,
+    '@/lib/map-points': mapPoints,
+    '@/lib/cities': cities,
+    '@/lib/domain': { perHalf },
+    '@/lib/currency': { createMapPriceFormatter },
+    '@/lib/currency-context': {
+      useCurrency: () => ({ price: (amount: number, currency: string) => ({ amount, currency }) }),
+    },
+    './gaute-map-companion': { GauteMapCompanion: 'Companion' },
+    '@/lib/map-theme': { useOfflineMapStyle: () => ({}) },
     '@/lib/queue-route': { queueMarkers },
     '@/lib/routes': { venuePlace: (v: any) => ({ ...v, name: v.name }) },
     '@/components/map-zoom-controls': { MapZoomControls: 'Zoom' },
@@ -114,4 +142,29 @@ test('native queue marker retains its MapLibre ID when the first entry at a shar
     render({ ...props, visits: [visit('old'), visit('other')] }),
     render({ ...props, visits: [visit('other'), visit('old')] }),
   );
+});
+
+test('native venue markers retain their identity when a catalogue refresh adds or removes a price', () => {
+  const render = load('beer-map');
+  const venue = {
+    id: 'oslo-refresh',
+    name: 'Bar',
+    address: 'Oslo',
+    latitude: 59.91,
+    longitude: 10.75,
+    offers: [],
+  };
+  const props = {
+    initialView: { latitude: 59.91, longitude: 10.75, zoom: 17 },
+    onSelect: () => {},
+  };
+  const unpriced = render({ ...props, points: [], unpricedVenues: [venue] });
+  const priced = render({
+    ...props,
+    points: [{ venue, offer: { price: 75, ml: 500, currency: 'NOK' } }],
+  });
+  assert.ok(markers(unpriced).some((marker) => marker.key === venue.id));
+  assert.ok(markers(priced).some((marker) => marker.key === venue.id));
+  reconcile(unpriced, priced);
+  reconcile(priced, unpriced);
 });
