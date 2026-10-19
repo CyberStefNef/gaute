@@ -11,7 +11,7 @@ npm ci
 npm run web
 ```
 
-`npx convex dev` starts a local shared backend after selecting local development. `npm run preview` builds the app with a local catalogue API and points shared plans at that local Convex deployment at `http://localhost:4791`. Its database and files live under ignored `output/preview/`. No deployment or signing credentials are required.
+`npx convex dev` starts a local shared backend after selecting local development. `npm run preview` serves the web preview and local catalogue API at `http://localhost:4791`, with shared plans using Convex at `http://127.0.0.1:3210`. Preview web/catalogue files live under ignored `output/preview/`; Convex manages its own local database and files. No production deployment or signing credentials are required.
 
 ```bash
 npm run lint
@@ -36,7 +36,7 @@ Android uses MapLibre, and browser maps use Leaflet. Native modules require a de
 - `src/lib/group-client.ts`: the Convex client; `shared-queue.ts` persists optimistic offline edits and device credentials.
 - `src/data/`: reviewed city catalogues, beer aliases, and exchange rates.
 - `public/`: web shell and install metadata; `scripts/prepare-web.ts` produces public venue pages.
-- `tests/`: unit tests and an integration tests against the compiled server and an isolated Convex deployment.
+- `tests/`: unit tests and integration tests against the compiled server and an isolated Convex deployment.
 
 ## Deployment
 
