@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   CompanionEngine,
   SurfaceRegistry,
+  rebaseScrollSurfaces,
   sampleLeg,
   isOnTop,
   launchThrow,
@@ -20,6 +21,43 @@ import { attachPointerDrag } from '@gaute/companion-engine/web';
 import { gauteRoamBounds } from '../src/lib/gaute-roaming';
 
 const bounds = { left: 28, right: 362, top: 120, bottom: 748 };
+
+test('delayed scroll measurements share one live baseline without applying movement twice', () => {
+  let reads = 0;
+  const offset = {
+    get: () => {
+      reads++;
+      return 180;
+    },
+  };
+  const activity = { get: () => ({ owner: 'list', until: 1000 }) };
+  const measured = [
+    {
+      id: 'early',
+      rect: { left: 30, right: 350, top: 300, bottom: 400 },
+      scroll: { offset, baseline: 100, activity },
+    },
+    {
+      id: 'late',
+      rect: { left: 30, right: 350, top: 250, bottom: 350 },
+      scroll: { offset, baseline: 150, activity },
+    },
+    { id: 'fixed', rect: { left: 30, right: 350, top: 100, bottom: 150 } },
+  ];
+  const surfaces = rebaseScrollSurfaces(measured);
+  assert.equal(reads, 1);
+  assert.equal(surfaces[0].rect.top, 220);
+  assert.deepEqual(surfaces[0].rect, surfaces[1].rect);
+  assert.equal(surfaces[0].scroll?.baseline, 180);
+  assert.equal(surfaces[0].scroll?.activity, activity);
+  assert.equal(surfaces[2], measured[2]);
+  assert.equal(measured[0].rect.top, 300);
+  const engine = new CompanionEngine();
+  const plan = engine.plan({ x: 100, y: 220 }, bounds, surfaces, { intent: 'rest' });
+  assert.equal(plan?.surface?.id, 'early');
+  assert.equal(plan?.leg.mode, 'idle');
+  assert.deepEqual(rebaseScrollSurfaces(surfaces), surfaces);
+});
 
 test('page bounds follow the centered content column on wide screens', () => {
   const mobile = gauteRoamBounds(390, 844, 60, 60);

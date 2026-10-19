@@ -138,6 +138,45 @@ test('roaming visits real visible bars without opening them until Gaute is tappe
   f.actor.dispose();
 });
 
+test('late marker layout changes release an interrupted journey and resume roaming', async () => {
+  const f = fixture();
+  await f.actor.refresh();
+  const venue = { id: 'pub', name: 'Pub', ...f.unproject({ x: 270, y: 170 }) };
+  f.actor.configure({ venues: [venue] });
+  f.advance(1000);
+  await flush();
+  assert.equal(f.behavior.getSnapshot().phase, 'moving');
+  f.advance(200);
+  const before = f.last().coordinate;
+  f.actor.configure({
+    venues: [{ ...venue, marker: { left: -35, right: 35, top: -12, bottom: 12 } }],
+  });
+  assert.deepEqual(f.last().coordinate, before);
+  assert.equal(f.behavior.getSnapshot().phase, 'ready');
+  f.advance(50);
+  await flush();
+  assert.equal(f.behavior.getSnapshot().phase, 'moving');
+  f.advance(200);
+  assert.notDeepEqual(f.last().coordinate, before);
+});
+
+test('removing a venue during a journey cannot strand the map actor in moving', async () => {
+  const f = fixture();
+  await f.actor.refresh();
+  f.actor.configure({ venues: [{ id: 'pub', name: 'Pub', ...f.unproject({ x: 270, y: 170 }) }] });
+  f.advance(1000);
+  await flush();
+  assert.equal(f.behavior.getSnapshot().phase, 'moving');
+  f.actor.configure({ venues: [] });
+  assert.equal(f.behavior.getSnapshot().phase, 'ready');
+  f.advance(50);
+  await flush();
+  assert.equal(f.behavior.getSnapshot().phase, 'moving');
+  const before = f.last().coordinate;
+  f.advance(200);
+  assert.notDeepEqual(f.last().coordinate, before);
+});
+
 test('map readiness retries an initial projection failure without a camera gesture', async () => {
   const f = fixture();
   const unproject = f.adapter.unproject;

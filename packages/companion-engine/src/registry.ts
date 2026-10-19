@@ -1,6 +1,30 @@
 import { validRect } from './geometry';
 import type { MeasuredSurface, SurfaceSource } from './types';
 
+/** Measurements may arrive after their content has scrolled on the UI thread. */
+export function rebaseScrollSurfaces(surfaces: readonly MeasuredSurface[]): MeasuredSurface[] {
+  const offsets = new Map<object, number>();
+  return surfaces.map((surface) => {
+    const binding = surface.scroll;
+    if (!binding) return surface;
+    let offset = offsets.get(binding.offset);
+    if (offset === undefined) {
+      offset = binding.offset.get();
+      offsets.set(binding.offset, offset);
+    }
+    const shift = offset - binding.baseline;
+    return {
+      ...surface,
+      rect: {
+        ...surface.rect,
+        top: surface.rect.top - shift,
+        bottom: surface.rect.bottom - shift,
+      },
+      scroll: { ...binding, baseline: offset },
+    };
+  });
+}
+
 /** Native measurement can fail or never call back. Bound it, and discard unmounted sources. */
 export class SurfaceRegistry {
   private sources = new Set<SurfaceSource>();
