@@ -109,7 +109,8 @@
     "name": "Carlsberg",
     "aliases": [
       "Carlsberg Pilsner",
-      "Carlsberg 5% — The Social Ålesund"
+      "Carlsberg 5% — The Social Ålesund",
+      "Calsberg — Scandic Parken"
     ]
   },
   {
@@ -158,7 +159,8 @@
       "Guinness stout",
       "Guinness (stout)",
       "Guinness — Draught Stout 4,2% - 0,44 l",
-      "Guinness box — The Social Waterfront"
+      "Guinness box — The Social Waterfront",
+      "Guinnes — Green Garden"
     ]
   },
   {
@@ -228,7 +230,8 @@
       "Brooklyn Brewery Lager",
       "0.45 Brooklyn lager",
       "0.6 Brooklyn lager",
-      "0.75 Brooklyn lager"
+      "0.75 Brooklyn lager",
+      "BROKLYN LAGER — Real American Steakhouse"
     ]
   },
   {
@@ -238,7 +241,8 @@
       "Brooklyn EIPA",
       "Brooklyn East India Pale Ale",
       "East IPA — Brooklyn Brewery",
-      "Brooklyn East India Pale Ale — 6,9% - 0,33l"
+      "Brooklyn East India Pale Ale — 6,9% - 0,33l",
+      "BROKLYN EAST INDIA PALE ALE — Real American Steakhouse"
     ]
   },
   {
@@ -738,5 +742,205 @@
       "Peroni Glutenfree — The Social Waterfront",
       "Peroni (glutenfri) — ODEON Ålesund"
     ]
+  },
+  {
+    "id": "beer-peroni",
+    "name": "Peroni",
+    "aliases": []
+  },
+  {
+    "id": "beer-sor-glutenfri",
+    "name": "Sør Glutenfri",
+    "aliases": []
+  },
+  {
+    "id": "beer-geiranger-pilsner",
+    "name": "Geiranger Pilsner",
+    "aliases": []
+  },
+  {
+    "id": "beer-geiranger-pale-ale",
+    "name": "Geiranger Pale Ale",
+    "aliases": []
+  },
+  {
+    "id": "beer-geiranger-brown-ale",
+    "name": "Geiranger Brown Ale",
+    "aliases": []
+  },
+  {
+    "id": "beer-geiranger-ipa",
+    "name": "Geiranger IPA",
+    "aliases": []
+  },
+  {
+    "id": "beer-gasholmen-pilsner",
+    "name": "Gåsholmen Pilsner",
+    "aliases": []
+  },
+  {
+    "id": "beer-sukkertoppen-wit",
+    "name": "Sukkertoppen Wit",
+    "aliases": []
+  },
+  {
+    "id": "beer-erdinger-dunkel",
+    "name": "Erdinger Dunkel",
+    "aliases": []
+  },
+  {
+    "id": "beer-dahls",
+    "name": "Dahls",
+    "aliases": []
+  },
+  {
+    "id": "beer-sol",
+    "name": "Sol",
+    "aliases": []
+  },
+  {
+    "id": "beer-corona",
+    "name": "Corona",
+    "aliases": []
+  },
+  {
+    "id": "beer-tuborg",
+    "name": "Tuborg",
+    "aliases": []
+  },
+  {
+    "id": "beer-peroni-azzurro",
+    "name": "Peroni Azzurro",
+    "aliases": []
+  },
+  {
+    "id": "beer-brooklyn-pilsner",
+    "name": "Brooklyn Pilsner",
+    "aliases": []
+  },
+  {
+    "id": "beer-e-c-dahls-brown-ale",
+    "name": "E.C. Dahls Brown Ale",
+    "aliases": []
+  },
+  {
+    "id": "beer-nogne-o-blanc",
+    "name": "Nøgne Ø Blanc",
+    "aliases": []
+  },
+  {
+    "id": "beer-nogne-o-ipa",
+    "name": "Nøgne Ø IPA",
+    "aliases": []
+  },
+  {
+    "id": "beer-corona-extra",
+    "name": "Corona Extra",
+    "aliases": []
+  },
+  {
+    "id": "beer-kaab-rampestreken",
+    "name": "KaaB Rampestreken",
+    "aliases": []
+  },
+  {
+    "id": "beer-kaab-sylfiden-ipa",
+    "name": "KaaB Sylfiden IPA",
+    "aliases": []
+  },
+  {
+    "id": "beer-baladin-isaac",
+    "name": "Baladin Isaac",
+    "aliases": []
+  },
+  {
+    "id": "beer-nogne-o-fatol-canned",
+    "name": "Nøgne Ø Fatøl (can)",
+    "aliases": []
+  },
+  {
+    "id": "beer-hansa-fatol-canned",
+    "name": "Hansa Fatøl (can)",
+    "aliases": []
+  },
+  {
+    "id": "beer-nogne-o-robust-porter",
+    "name": "Nøgne Ø Robust Porter",
+    "aliases": []
+  },
+  {
+    "id": "beer-mack-isbjorn",
+    "name": "Mack Isbjørn",
+    "aliases": []
+  },
+  {
+    "id": "beer-mack-tropical-ipa",
+    "name": "Mack Tropical IPA",
+    "aliases": []
+  },
+  {
+    "id": "beer-mack-haakon",
+    "name": "Mack Haakon",
+    "aliases": []
+  },
+  {
+    "id": "beer-gullmack",
+    "name": "Gullmack",
+    "aliases": []
+  },
+  {
+    "id": "beer-mack-isbjorn-lite",
+    "name": "Mack Isbjørn Lite",
+    "aliases": []
+  },
+  {
+    "id": "beer-mack-isbjorn-lite-mango",
+    "name": "Mack Isbjørn Lite Mango",
+    "aliases": []
+  },
+  {
+    "id": "beer-mack-isbjorn-lite-red-lager",
+    "name": "Mack Isbjørn Lite Red Lager",
+    "aliases": []
+  },
+  {
+    "id": "beer-singha-lager",
+    "name": "Singha Lager",
+    "aliases": []
+  },
+  {
+    "id": "beer-chang-classic-beer",
+    "name": "Chang Classic Beer",
+    "aliases": []
+  },
+  {
+    "id": "beer-sapporo-japanese-premium-beer",
+    "name": "Sapporo Japanese Premium Beer",
+    "aliases": []
+  },
+  {
+    "id": "beer-kirin-ichiban-japans-prime-beer",
+    "name": "Kirin Ichiban Japan's Prime Beer",
+    "aliases": []
+  },
+  {
+    "id": "beer-saigon-export-beer",
+    "name": "Saigon Export Beer",
+    "aliases": []
+  },
+  {
+    "id": "beer-bintang-pilsner-beer",
+    "name": "Bintang Pilsner Beer",
+    "aliases": []
+  },
+  {
+    "id": "beer-cass-beer",
+    "name": "Cass Beer",
+    "aliases": []
+  },
+  {
+    "id": "beer-chakra",
+    "name": "Chakra",
+    "aliases": []
   }
 ]
