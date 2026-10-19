@@ -57,4 +57,14 @@ mv "/var/lib/gaute/updates/runtimes/$runtime.tmp" "/var/lib/gaute/updates/runtim
 install -m 644 updates/current.json /var/lib/gaute/updates/current.tmp
 mv /var/lib/gaute/updates/current.tmp /var/lib/gaute/updates/current.json
 trap - ERR INT TERM
+touch "$release_dir/.activated"
+if [[ "$previous" != "$release_dir" ]]; then
+  sudo -n ln -sfn "$previous" /opt/gaute/.web-previous-next
+  sudo -n mv -Tf /opt/gaute/.web-previous-next /opt/gaute/web-previous
+fi
+sudo -n install -D -m 644 scripts/deploy/prune-releases.mjs /opt/gaute/maintenance/prune-releases.mjs
+sudo -n install -m 644 scripts/deploy/gaute-release-cleanup.service scripts/deploy/gaute-release-cleanup.timer /etc/systemd/system/
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable --now gaute-release-cleanup.timer
+sudo -n systemctl start --no-block gaute-release-cleanup.service
 printf '\nActivated %s\n' "$(basename "$release_dir")"

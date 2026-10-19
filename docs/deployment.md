@@ -69,6 +69,22 @@ The signed AAB and R8 mapping are submitted to the existing `internal` and close
 
 Signed updates are selected by native fingerprint. Older `gaute-native-*` installs keep their existing compatible manifests until users install a current APK or Play update. Native changes produce a new runtime and binary automatically. Never send incompatible JavaScript to an older native runtime.
 
+## Release retention
+
+Successful activations mark the release with `.activated` and record the preceding web/APK target in `/opt/gaute/web-previous` or `/opt/gaute/native-previous`. Cleanup retains the three most recent successful releases of each kind, plus the active and explicitly recorded previous targets even when an older release has been selected manually. Unmarked uploads have a 24-hour grace period. Old GitHub deployment rollback copies are removed only when their web release is discarded and the copy is at least 24 hours old.
+
+The activation hook installs `gaute-release-cleanup.service` and its hourly timer. The service shares `deploy.lock` with activation, uses low CPU/I/O priority, and runs after successful activation as well as hourly. Its script is installed at `/opt/gaute/maintenance/prune-releases.mjs`, so rolling back to an older application does not remove the maintenance command. Cleanup validates the live pointers before deleting anything, ignores unknown directory names and symlinked release entries, and only removes obsolete GitHub release directories and their deployment rollback copies.
+
+Shared OTA manifests/assets, Convex storage/exports, and curated catalogues are preserved. Published OTA assets remain available for installed clients; discarding an old release removes its duplicate artifact files without removing shared assets. Convex export retention continues to use the separate 14-day tmpfiles policy.
+
+Preview the cleanup plan while holding the deployment lock:
+
+```sh
+sudo flock --wait 60 /var/lib/gaute/deploy.lock /usr/local/bin/node /opt/gaute/maintenance/prune-releases.mjs --dry-run
+```
+
+Run cleanup with `sudo systemctl start gaute-release-cleanup.service`; inspect results with `journalctl -u gaute-release-cleanup.service`. Never delete release directories solely by age without protecting the active and rollback pointers.
+
 ## Existing server prerequisites
 
 The server already provides Node 24 at `/usr/local/bin/node`, `gaute.service`, the Caddy route, `/etc/gaute/gaute.env`, and persistent state under `/var/lib/gaute/`. The release account needs writable `/opt/gaute/releases`, `/opt/gaute/native-releases`, `/var/lib/gaute/backups`, `/var/lib/gaute/updates`, and `/var/lib/gaute/deploy.lock`, plus permission to switch `/opt/gaute/current` and `/opt/gaute/native-current`, preserve the environment file, and restart `gaute.service`.

@@ -1,0 +1,17 @@
+[Unit]
+Description=Remove obsolete Gaute deployment releases
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock --wait 60 /var/lib/gaute/deploy.lock /usr/local/bin/node /opt/gaute/maintenance/prune-releases.mjs --apply
+TimeoutStartSec=10min
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=20%
+MemoryMax=128M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/gaute/releases /opt/gaute/native-releases /var/lib/gaute/backups /var/lib/gaute/deploy.lock
+UMask=0077
