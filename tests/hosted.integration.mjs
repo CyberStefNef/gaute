@@ -182,9 +182,16 @@ try {
     for (let group = 0; group < 4; group++) {
       const owner = await request('/api/queues', { name: 'Load host' }, {}, 201);
       const guests = await Promise.all(
-        Array.from({ length: 5 }, (_, i) => request('/api/members', { name: 'Guest ' + i }, owner)),
+        Array.from({ length: 5 }, (_, i) =>
+          request('/api/members', { name: 'Guest ' + i }, { token: owner.token }),
+        ),
       );
       const members = [owner, ...guests.map((guest) => ({ ...guest, token: owner.token }))];
+      assert.equal(
+        new Set(members.map((member) => member.memberId)).size,
+        6,
+        'Load clients need distinct member identities',
+      );
       await request(
         '/api/queue',
         { operations: [{ id: 'load-add', type: 'add', itemId: item.id, item }] },
