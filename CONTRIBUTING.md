@@ -20,4 +20,6 @@ Pull requests run validation and a credential-free web/server build. Merging to 
 
 `check:unused` uses Knip with Expo Router and both platform implementations. Keep its runtime entry points accurate; remove unused code instead of adding broad ignores. Catalogue requests use TanStack Query, browser catalogue storage uses `idb-keyval`, and the server uses Expo’s SDK for push tickets and receipts. Group edits still use the durable outbox.
 
-The hosted API uses Hono and its Node adapter for routing, CORS, upload limits, and streaming. Define request schemas in `server/queue/schemas.ts`; validate at queue-service boundaries so direct calls receive the same checks. Membership, permission, idempotency, and transaction rules stay in the domain service.
+The hosted Hono service serves the catalogue and releases. Shared group functions live in `convex/`, with Valibot domain validation and Convex argument envelopes. Keep membership, private rating projections, operation deduplication and round-payment versions enforced on the server. Convex owns transactions and subscriptions; device storage owns durable offline operations.
+
+Run `npx convex dev` and choose local development before `npm run preview`. Unit tests use `convex-test`; integration tests require an isolated Convex backend at `CONVEX_INTEGRATION_URL` (default `http://127.0.0.1:3210`). CI provisions and discards its own backend. Never point integration tests at production.

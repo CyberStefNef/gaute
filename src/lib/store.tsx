@@ -184,8 +184,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       if (local.plan) setPlan(local.plan.map(publicPlannedBeer));
       try {
-        const personal = await shared.hydrate();
-        if (live && personal) setPlan(personal.map(publicPlannedBeer));
+        await shared.hydrate();
       } catch {
         if (live)
           setStorageMessage(

@@ -10,7 +10,6 @@ export type CredentialStorageDependencies = {
   writeSecret: (key: string, value: string) => Promise<void>;
   deleteSecret: (key: string) => Promise<void>;
   unique: () => string;
-  afterMigration?: () => Promise<void>;
 };
 const credentialFields = ['token', 'memberToken', 'adminToken', 'viewToken', 'pushToken'];
 const object = (value: unknown): value is RecordValue =>
@@ -18,7 +17,7 @@ const object = (value: unknown): value is RecordValue =>
 const envelope = (value: unknown): value is Envelope =>
   object(value) && value.__gauteCredentials === 1 && Array.isArray(value.rows);
 export const isCredentialState = (key: string) =>
-  key === 'sharedSession' || key === 'sharedGroupIdentities';
+  key === 'convexSession' || key === 'convexGroupIdentities';
 
 export function createCredentialStorage(deps: CredentialStorageDependencies) {
   const knownSecrets = new Map<string, string>();
@@ -34,7 +33,7 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
     try {
       if (object(value)) {
         const rows: VaultRow[] = [];
-        const entries = key === 'sharedSession' ? [['', value] as const] : Object.entries(value);
+        const entries = key === 'convexSession' ? [['', value] as const] : Object.entries(value);
         for (const [identityKey, entry] of entries) {
           if (!object(entry)) throw new Error('Invalid saved group identity.');
           const publicValue = { ...entry },
@@ -46,7 +45,7 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
             }
           }
           // Remembered-group keys contain the invite token too.
-          if (key === 'sharedGroupIdentities') secrets.identityKey = identityKey;
+          if (key === 'convexGroupIdentities') secrets.identityKey = identityKey;
           const encoded = JSON.stringify(secrets);
           const previousRow = envelope(previous) ? previous.rows[rows.length] : undefined;
           const oldSecret = previousRow
@@ -64,7 +63,7 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
         }
         next = {
           __gauteCredentials: 1,
-          kind: key === 'sharedSession' ? 'session' : 'groups',
+          kind: key === 'convexSession' ? 'session' : 'groups',
           rows,
         } satisfies Envelope;
       }
@@ -90,18 +89,14 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
             return deps.deleteSecret(row.ref).catch(() => {});
           }),
       );
-    } else if (previous != null) {
-      await deps.afterMigration?.().catch(() => {});
     }
   }
   return {
     read: <T>(key: string): Promise<T | null> =>
       serial(key, async () => {
         const value = await deps.readRaw(key);
-        if (!envelope(value)) {
-          if (value != null) await save(key, value, value);
-          return value as T | null;
-        }
+        if (value == null) return null;
+        if (!envelope(value)) throw new Error('Invalid saved group credentials.');
         const restored: RecordValue = {};
         for (const row of value.rows) {
           const saved = await deps.readSecret(row.ref);

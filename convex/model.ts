@@ -1,5 +1,7 @@
-import type { SQLDatabase, SQLPreparedStatement } from './database';
-import { pushMessage } from './push';
+import type { MutationCtx, QueryCtx } from './_generated/server';
+import { internal } from './_generated/api';
+import type { RoutePlan } from '../src/lib/routes';
+import type { Doc } from './_generated/dataModel';
 import * as v from 'valibot';
 import { QueueError } from './error';
 import {
@@ -13,7 +15,7 @@ import {
   notificationSchema,
   presenceSchema,
   paymentSchema,
-} from './schemas';
+} from './validation';
 import {
   type GroupNotification,
   type TravelStatus,
@@ -21,16 +23,16 @@ import {
   type QueueOperation,
   type QueueSnapshot,
   type SharedItem,
-} from '../../src/lib/shared-protocol';
+} from '../src/lib/shared-protocol';
 import {
   startRoundPayments,
   includeRoundMembers,
   updateRoundPayments,
   RoundPaymentError,
   type RoundPayments,
-} from '../../src/lib/round-payments';
-import { conditionLabel } from '../../src/lib/copy';
-import { publicPlannedBeer, publicSavedPlan } from '../../src/lib/public-prices';
+} from '../src/lib/round-payments';
+import { conditionLabel } from '../src/lib/copy';
+import { publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
 export type QueueHeaders = { memberToken?: string; adminToken?: string };
 type Member = {
   id: string;
@@ -51,13 +53,11 @@ type RatingRound = {
   eligibleMemberIds: string[];
   scores: Record<string, number>;
 };
-type SavedRoute = { id: string; name: string; plan: Record<string, unknown>; createdAt: string };
+type SavedRoute = { id: string; name: string; plan: RoutePlan; createdAt: string };
 type StoredNotification = GroupNotification & { recipientIds: string[] };
 export type Metadata = {
   travel?: TravelStatus;
   notifications?: StoredNotification[];
-  inactiveMembers?: Member[];
-  memberAliases?: { id: string; tokenHash: string; memberId: string }[];
   paymentRounds?: RoundPayments;
   members: Member[];
   adminMemberId: string;
@@ -68,30 +68,11 @@ export type Metadata = {
   rounds: RatingRound[];
   routes: SavedRoute[];
 };
-type QueueRow = {
-  id: string;
-  revision: number;
-  mutation_id: string;
-  admin_hash: string;
-  metadata: string;
-};
-type InternalState = { row: QueueRow; metadata: Metadata; items: SharedItem[] };
-export function identities(request: Request): QueueHeaders {
-  return {
-    memberToken: request.headers.get('X-Queue-Member') || undefined,
-    adminToken: request.headers.get('X-Queue-Admin') || undefined,
-  };
-}
+type InternalState = { metadata: Metadata; items: SharedItem[]; group: Doc<'groups'> };
 const EDIT_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const VIEW_TOKEN = /^view\.([a-f0-9]{64})\.[A-Za-z0-9_-]{43}$/;
 function assertEditable(token: string) {
   if (VIEW_TOKEN.test(token)) throw new QueueError(403, 'This invite is view-only');
-}
-export function bearer(request: Request) {
-  const token = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
-  if (!EDIT_TOKEN.test(token) && !VIEW_TOKEN.test(token))
-    throw new QueueError(401, 'Invite required');
-  return token;
 }
 const randomToken = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -111,29 +92,21 @@ function cleanName(value: unknown, fallback?: string) {
 export const validOperation = (value: unknown): value is QueueOperation =>
   v.is(operationSchema, value);
 function memberForHash(state: InternalState, hash: string) {
-  return (
-    [...state.metadata.members, ...(state.metadata.inactiveMembers || [])].find(
-      (x) => x.tokenHash === hash,
-    ) ||
-    state.metadata.members.find(
-      (x) =>
-        x.id === state.metadata.memberAliases?.find((alias) => alias.tokenHash === hash)?.memberId,
-    )
-  );
+  return state.metadata.members.find((member) => member.tokenHash === hash);
 }
 function project(state: InternalState, memberHash: string, access: 'view' | 'edit' = 'edit') {
   const me = memberForHash(state, memberHash);
   return {
     access,
     ...(me ? { memberId: me.id } : {}),
-    revision: state.row.revision,
+    revision: state.group.revision,
     items: state.items.map((x) => ({
       ...publicPlannedBeer(x),
       displayCondition: conditionLabel(x.condition),
     })),
     metadata: {
       travel: state.metadata.travel,
-      notificationGroupId: state.row.id,
+      notificationGroupId: state.group.key,
       notifications:
         access === 'edit' && me
           ? (state.metadata.notifications || [])
@@ -188,16 +161,14 @@ function requireMember(state: InternalState, memberHash: string) {
   return member;
 }
 function requireAdmin(state: InternalState, adminHash: string) {
-  if (!adminHash || adminHash !== state.row.admin_hash)
+  if (!adminHash || adminHash !== state.group.adminHash)
     throw new QueueError(403, 'Only the queue creator can do this');
 }
 export class SharedQueue {
-  db: SQLDatabase;
-  constructor(
-    db: SQLDatabase,
-    private findVenue?: (id: string) => { id: string; name: string } | undefined,
-  ) {
-    this.db = db;
+  constructor(private ctx: QueryCtx | MutationCtx) {}
+  private get writer(): MutationCtx {
+    if (!('scheduler' in this.ctx)) throw new Error('A mutation is required');
+    return this.ctx;
   }
   async create(name?: unknown) {
     const creatorName = cleanName(name, 'Group member');
@@ -213,46 +184,77 @@ export class SharedQueue {
         rounds: [],
         routes: [],
       };
-    await this.db
-      .prepare(
-        'INSERT INTO shared_queues(id,revision,mutation_id,admin_hash,metadata,created_at,updated_at) VALUES(?,0,?,?,?,?,?)',
-      )
-      .bind(id, crypto.randomUUID(), await digest(adminToken), JSON.stringify(metadata), now, now)
-      .run();
-    const state: InternalState = {
-      row: { id, revision: 0, mutation_id: '', admin_hash: '', metadata: JSON.stringify(metadata) },
-      metadata,
-      items: [],
-    };
+    const groupId = await this.writer.db.insert('groups', {
+      key: id,
+      revision: 0,
+      adminHash: await digest(adminToken),
+      metadata: clean({ adminMemberId: memberId }),
+      createdAt: now,
+      updatedAt: now,
+    });
+    await this.writer.db.insert('members', {
+      groupId,
+      key: memberId,
+      value: clean(metadata.members[0]),
+    });
+    const state = await this.load(id);
     return {
       token,
       adminToken,
       memberToken,
       memberId,
       adminMemberId: memberId,
-      snapshot: project(state, await digest(memberToken)),
+      snapshot: await this.snapshot(state, await digest(memberToken)),
     };
   }
-  private async load(id: string) {
-    const results = await this.db.batch([
-      this.db.prepare('SELECT * FROM shared_queues WHERE id=?').bind(id),
-      this.db.prepare('SELECT value FROM shared_items WHERE queue_id=?').bind(id),
+  private async load(id: string): Promise<InternalState> {
+    const group = await this.ctx.db
+      .query('groups')
+      .withIndex('key', (q) => q.eq('key', id))
+      .unique();
+    if (!group) throw new QueueError(404, 'Queue not found');
+    const records = async (table: 'members' | 'items' | 'rounds' | 'routes' | 'notifications') =>
+      (
+        await this.ctx.db
+          .query(table)
+          .withIndex('groupId', (q) => q.eq('groupId', group._id))
+          .collect()
+      ).map((r) => r.value);
+    const [members, items, rounds, routes, notifications] = await Promise.all([
+      records('members'),
+      records('items'),
+      records('rounds'),
+      records('routes'),
+      records('notifications'),
     ]);
-    const row = results[0].results[0] as unknown as QueueRow | undefined;
-    if (!row) throw new QueueError(404, 'Queue not found');
     return {
-      row,
-      metadata: JSON.parse(row.metadata) as Metadata,
-      items: (results[1].results as { value: unknown }[]).map(
-        (r) => JSON.parse(String(r.value)) as SharedItem,
-      ),
+      group,
+      metadata: { ...group.metadata, members, rounds, routes, notifications } as Metadata,
+      items: items as SharedItem[],
     };
   }
   async resolveId(token: string) {
-    const view = VIEW_TOKEN.exec(token);
-    if (view) return view[1];
+    if (VIEW_TOKEN.test(token)) return token.split('.')[1];
     if (!EDIT_TOKEN.test(token)) throw new QueueError(401, 'Invite required');
     return digest(token);
+  }
+  private async snapshot(
+    state: InternalState,
+    memberHash: string,
+    access: 'edit' | 'view' = 'edit',
+  ) {
+    const me = access === 'edit' ? memberForHash(state, memberHash) : undefined;
+    const accepted = me
+      ? await this.ctx.db
+          .query('operations')
+          .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', me.id))
+          .order('desc')
+          .take(100)
+      : [];
+    return clean({
+      ...project(state, memberHash, access),
+      acceptedOperationIds: accepted.map((op) => op.key),
+    });
   }
   async get(token: string, auth: QueueHeaders = {}) {
     const state = await this.load(await this.resolveId(token)),
@@ -262,7 +264,7 @@ export class SharedQueue {
       (!state.metadata.viewTokenHash || state.metadata.viewTokenHash !== (await digest(token)))
     )
       throw new QueueError(403, 'This view invite is no longer valid');
-    return project(state, view ? '' : await digest(auth.memberToken), view ? 'view' : 'edit');
+    return this.snapshot(state, view ? '' : await digest(auth.memberToken), view ? 'view' : 'edit');
   }
   private async mutate(
     token: string,
@@ -275,101 +277,95 @@ export class SharedQueue {
       operations?: QueueOperation[];
       count?: number;
       notification?: StoredNotification;
-      statements?: ((claim: string) => SQLPreparedStatement)[];
     } | void>,
   ) {
     assertEditable(token);
-    const id = await this.resolveId(token),
-      memberHash = await digest(auth.memberToken),
+    const memberHash = await digest(auth.memberToken),
       adminHash = await digest(auth.adminToken);
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const state = await this.load(id),
-        before = state.row.revision;
-      const result = (await change(state, memberHash, adminHash)) || {},
-        operations = result.operations || [],
-        count = result.count ?? 1;
-      if (!count) return this.get(token, auth);
-      const claim = crypto.randomUUID(),
-        metadata = JSON.stringify(state.metadata);
-      if (new TextEncoder().encode(metadata).length > 1500000)
-        throw new QueueError(
-          400,
-          'This group has reached its saved-data limit; remove an old route first',
-        );
-      const changedIds = new Set(operations.map((o) => o.itemId)),
-        changedItems = state.items.filter((i) => changedIds.has(i.id));
-      const revision = before + count;
-      const batch = await this.db.batch([
-        this.db
-          .prepare(
-            'UPDATE shared_queues SET revision=?,mutation_id=?,metadata=?,updated_at=? WHERE id=? AND revision=?',
-          )
-          .bind(revision, claim, metadata, new Date().toISOString(), id, before),
-        this.db
-          .prepare(
-            "INSERT INTO shared_items(queue_id,id,value) SELECT ?,json_extract(value,'$.id'),value FROM json_each(?) WHERE EXISTS(SELECT 1 FROM shared_queues WHERE id=? AND mutation_id=?) ON CONFLICT(queue_id,id) DO UPDATE SET value=excluded.value",
-          )
-          .bind(id, JSON.stringify(changedItems), id, claim),
-        this.db
-          .prepare(
-            'INSERT OR IGNORE INTO shared_operations(queue_id,id) SELECT ?,value FROM json_each(?) WHERE EXISTS(SELECT 1 FROM shared_queues WHERE id=? AND mutation_id=?)',
-          )
-          .bind(id, JSON.stringify(operations.map((o) => o.id)), id, claim),
-        ...(result.statements || []).map((make) => make(claim)),
-        ...(result.notification
-          ? [
-              this.db
-                .prepare(
-                  "INSERT OR IGNORE INTO push_deliveries(id,queue_id,member_id,token,payload,next_attempt_at,expires_at) SELECT ?||':'||member_id||':'||token,queue_id,member_id,token,CASE language WHEN 'nb' THEN ? ELSE ? END,?,? FROM push_subscriptions WHERE queue_id=? AND member_id IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM shared_queues WHERE id=? AND mutation_id=?)",
-                )
-                .bind(
-                  result.notification.id,
-                  JSON.stringify(pushMessage(result.notification, id, 'nb')),
-                  JSON.stringify(pushMessage(result.notification, id, 'en')),
-                  Date.now(),
-                  Date.now() + 3600000,
-                  id,
-                  JSON.stringify(result.notification.recipientIds),
-                  id,
-                  claim,
-                ),
-            ]
-          : []),
-      ]);
-      if (batch[0].meta.changes === 1) {
-        state.row.revision = revision;
-        return project(state, memberHash);
+    const state = await this.load(await this.resolveId(token));
+    const result = (await change(state, memberHash, adminHash)) || {};
+    const count = result.count ?? 1;
+    if (!count) return this.snapshot(state, memberHash);
+    const { members, rounds, routes, notifications = [], ...metadata } = state.metadata;
+    // Convex retries the complete mutation on conflicts. Every record and any
+    // scheduled delivery commits atomically with the group revision.
+    await this.writer.db.patch(state.group._id, {
+      revision: state.group.revision + count,
+      metadata: clean(metadata),
+      updatedAt: new Date().toISOString(),
+    });
+    for (const [table, values] of Object.entries({
+      members,
+      rounds,
+      routes,
+      notifications,
+      items: state.items,
+    })) {
+      const name = table as 'members' | 'items' | 'rounds' | 'routes' | 'notifications';
+      const existing = await this.writer.db
+        .query(name)
+        .withIndex('groupId', (q) => q.eq('groupId', state.group._id))
+        .collect();
+      const wanted = new Set(values.map((value) => value.id));
+      for (const row of existing) if (!wanted.has(row.key)) await this.writer.db.delete(row._id);
+      for (const value of values) {
+        const previous = existing.find((row) => row.key === value.id),
+          next = clean(value);
+        if (previous) {
+          if (JSON.stringify(previous.value) !== JSON.stringify(next))
+            await this.writer.db.patch(previous._id, { value: next });
+        } else
+          await this.writer.db.insert(name, {
+            groupId: state.group._id,
+            key: value.id,
+            value: next,
+          });
       }
     }
-    throw new QueueError(409, 'Several friends changed the queue at once. Please retry.');
+    for (const operation of result.operations || [])
+      await this.writer.db.insert('operations', {
+        groupId: state.group._id,
+        key: operation.id,
+        memberId: memberForHash(state, memberHash)?.id || '',
+      });
+    if (result.notification) await this.enqueuePush(state, result.notification);
+    state.group.revision += count;
+    return this.snapshot(state, memberHash);
+  }
+  private async enqueuePush(state: InternalState, event: StoredNotification) {
+    const subscriptions = await this.writer.db
+      .query('pushSubscriptions')
+      .withIndex('groupId', (q) => q.eq('groupId', state.group._id))
+      .collect();
+    for (const subscription of subscriptions) {
+      if (!event.recipientIds.includes(subscription.memberId)) continue;
+      const id = await this.writer.db.insert('pushDeliveries', {
+        groupId: state.group._id,
+        memberId: subscription.memberId,
+        token: subscription.token,
+        language: subscription.language,
+        event: clean(event),
+        groupKey: state.group.key,
+        attempts: 0,
+        expiresAt: Date.now() + 3600000,
+      });
+      await this.writer.scheduler.runAfter(0, internal.pushDelivery.deliver, { id });
+    }
   }
   async apply(token: string, operations: unknown, auth: QueueHeaders = {}) {
     assertEditable(token);
     const changes: QueueOperation[] = parseInput(operationsSchema, operations);
     return this.mutate(token, auth, async (state, memberHash) => {
-      const requested = changes.map((op) => {
-          const alias = state.metadata.memberAliases?.find(
-            (a) => a.id === op.memberId && a.tokenHash === memberHash,
-          );
-          if (op.type === 'drink' && alias) return { ...op, memberId: alias.memberId };
-          if (op.type === 'add' && op.item?.beerCounts) {
-            const counts = { ...op.item.beerCounts };
-            for (const a of state.metadata.memberAliases || [])
-              if (a.tokenHash === memberHash && a.id in counts) {
-                counts[a.memberId] = (counts[a.memberId] || 0) + counts[a.id];
-                delete counts[a.id];
-              }
-            return { ...op, item: { ...op.item, beerCounts: counts } };
-          }
-          return op;
-        }),
-        already = await this.db
-          .prepare(
-            'SELECT id FROM shared_operations WHERE queue_id=? AND id IN(SELECT value FROM json_each(?))',
-          )
-          .bind(state.row.id, JSON.stringify(requested.map((o) => o.id)))
-          .all<{ id: string }>(),
-        seen = new Set(already.results.map((x) => x.id)),
+      const requested = changes,
+        already = await Promise.all(
+          requested.map((op) =>
+            this.ctx.db
+              .query('operations')
+              .withIndex('groupKey', (q) => q.eq('groupId', state.group._id).eq('key', op.id))
+              .unique(),
+          ),
+        ),
+        seen = new Set(already.filter((row) => row !== null).map((row) => row.key)),
         fresh = requested.filter((o) => {
           if (seen.has(o.id)) return false;
           seen.add(o.id);
@@ -388,7 +384,7 @@ export class SharedQueue {
           throw new QueueError(403, 'You can only add your own beer counts.');
       }
       const merged = applyOperations(
-        { revision: state.row.revision, items: state.items } as QueueSnapshot,
+        { revision: state.group.revision, items: state.items } as QueueSnapshot,
         fresh,
       );
       if (merged.items.length > 300)
@@ -413,17 +409,6 @@ export class SharedQueue {
       if (existing) {
         existing.name = name;
         memberId = existing.id;
-        if (state.metadata.inactiveMembers?.some((x) => x.id === existing.id)) {
-          state.metadata.inactiveMembers = state.metadata.inactiveMembers.filter(
-            (x) => x.id !== existing.id,
-          );
-          state.metadata.members.push(existing);
-          if (state.metadata.paymentRounds)
-            state.metadata.paymentRounds = includeRoundMembers(
-              state.metadata.paymentRounds,
-              state.metadata.members.map((x) => x.id),
-            );
-        }
       } else {
         if (auth.memberToken) throw new QueueError(403, 'Member identity not recognized');
         if (state.metadata.members.length >= 50)
@@ -516,7 +501,7 @@ export class SharedQueue {
       const route: SavedRoute = {
         id: input.id,
         name: input.name,
-        plan: input.plan,
+        plan: input.plan as unknown as RoutePlan,
         createdAt: existing?.createdAt || new Date().toISOString(),
       };
       state.metadata.routes = [...state.metadata.routes.filter((x) => x.id !== input.id), route];
@@ -528,7 +513,7 @@ export class SharedQueue {
       secretBytes = new Uint8Array(
         await crypto.subtle.digest(
           'SHA-256',
-          new TextEncoder().encode('gautesbeercorner:view-invite:v1:' + token),
+          new TextEncoder().encode('gaute:view-invite:v1:' + token),
         ),
       ),
       secret = btoa(String.fromCharCode(...secretBytes))
@@ -559,7 +544,7 @@ export class SharedQueue {
   ): StoredNotification {
     const notification: StoredNotification = {
       id: crypto.randomUUID(),
-      revision: state.row.revision + 1,
+      revision: state.group.revision + 1,
       kind,
       memberId: member.id,
       memberName: member.name,
@@ -600,52 +585,39 @@ export class SharedQueue {
       const member = this.activeMember(state, hash);
       const input = parseInput(notificationSchema, data);
       if (input.action === 'read') {
-        if (input.revision > state.row.revision)
+        if (input.revision > state.group.revision)
           throw new QueueError(400, 'Invalid notification revision');
         const revision = Math.max(member.notificationsReadRevision || 0, input.revision);
         if (revision === member.notificationsReadRevision) return { count: 0 };
         member.notificationsReadRevision = revision;
         return;
       }
-      const id = state.row.id;
-      // The mutation guard ties subscription changes to the successful CAS winner.
-      const statement = (claim: string) =>
-        input.action === 'subscribe'
-          ? this.db
-              .prepare(
-                'INSERT INTO push_subscriptions(queue_id,member_id,token,language,updated_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM shared_queues WHERE id=? AND mutation_id=?) ON CONFLICT(queue_id,member_id,token) DO UPDATE SET language=excluded.language,updated_at=excluded.updated_at',
-              )
-              .bind(
-                id,
-                member.id,
-                input.pushToken,
-                input.language === 'nb' ? 'nb' : 'en',
-                Date.now(),
-                id,
-                claim,
-              )
-          : this.db
-              .prepare(
-                'DELETE FROM push_subscriptions WHERE queue_id=? AND member_id=? AND token=? AND EXISTS(SELECT 1 FROM shared_queues WHERE id=? AND mutation_id=?)',
-              )
-              .bind(id, member.id, input.pushToken, id, claim);
-      return {
-        statements: [
-          statement,
-          ...(input.action === 'subscribe'
-            ? [
-                (claim: string) =>
-                  this.db
-                    .prepare(
-                      'DELETE FROM push_subscriptions WHERE queue_id=? AND member_id=? AND token NOT IN (SELECT token FROM push_subscriptions WHERE queue_id=? AND member_id=? ORDER BY updated_at DESC,token LIMIT 5) AND EXISTS(SELECT 1 FROM shared_queues WHERE id=? AND mutation_id=?)',
-                    )
-                    .bind(id, member.id, id, member.id, id, claim),
-              ]
-            : []),
-        ],
-      };
+      const subscriptions = await this.writer.db
+        .query('pushSubscriptions')
+        .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', member.id))
+        .collect();
+      const existing = subscriptions.find((s) => s.token === input.pushToken);
+      if (input.action === 'unsubscribe') {
+        if (existing) await this.writer.db.delete(existing._id);
+      } else {
+        const value = { language: input.language === 'nb' ? 'nb' : 'en', updatedAt: Date.now() };
+        if (existing) await this.writer.db.patch(existing._id, value);
+        else
+          await this.writer.db.insert('pushSubscriptions', {
+            groupId: state.group._id,
+            memberId: member.id,
+            token: input.pushToken,
+            ...value,
+          });
+        for (const older of subscriptions
+          .filter((s) => s.token !== input.pushToken)
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+          .slice(4))
+          await this.writer.db.delete(older._id);
+      }
     });
   }
+
   async presence(token: string, data: unknown, auth: QueueHeaders = {}) {
     return this.mutate(token, auth, async (state, memberHash) => {
       const member = this.activeMember(state, memberHash);
@@ -662,7 +634,7 @@ export class SharedQueue {
         const venueId = input.venueId;
         const entries = state.items.filter((x) => !x.deleted && x.venueId === venueId);
         if (!entries.length) throw new QueueError(400, 'Choose a pub in tonight’s plan');
-        const name = this.findVenue?.(venueId)?.name || entries[0].venue,
+        const name = entries[0].venue,
           now = Date.now();
         if (action === 'travel') {
           const minutes = input.etaMinutes;
@@ -735,9 +707,12 @@ export class SharedQueue {
         }
         return;
       }
-      const known = this.findVenue?.(venueId);
+      const known = await this.ctx.db
+        .query('venues')
+        .withIndex('key', (q) => q.eq('key', venueId))
+        .unique();
       const item = known
-        ? { venueId: known.id, venue: known.name }
+        ? { venueId: known.key, venue: known.name }
         : state.items.find((x) => !x.deleted && x.venueId === venueId);
       if (!item) throw new QueueError(400, 'Choose a venue from the directory or plan');
       if (travel) {
@@ -775,4 +750,8 @@ export class SharedQueue {
         };
     });
   }
+}
+
+function clean<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
 }

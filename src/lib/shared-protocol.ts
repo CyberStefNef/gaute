@@ -62,6 +62,7 @@ export type GroupMetadata = {
   routes: SavedGroupRoute[];
 };
 export type QueueSnapshot = {
+  acceptedOperationIds?: string[];
   memberId?: string;
   access?: 'view' | 'edit';
   revision: number;

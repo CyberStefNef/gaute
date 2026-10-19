@@ -19,7 +19,6 @@ if (( run < previous_run || (run == previous_run && attempt < previous_attempt) 
   echo 'A newer web release is active; retaining it and its OTA manifests.'
   exit 0
 fi
-/usr/local/bin/node scripts/deploy/backup-queues.mjs
 backup=/var/lib/gaute/backups/$(basename "$release_dir")
 mkdir -m 700 "$backup"
 sudo -n cp -p /etc/gaute/gaute.env "$backup/service.env"
@@ -45,7 +44,7 @@ rollback() {
   exit 1
 }
 trap rollback ERR INT TERM
-# Preserve secrets, the queue database, and the independently curated catalogue.
+# Preserve service secrets and the independently curated catalogue. Convex data lives outside releases.
 sudo -n sed -i -e 's|^GAUTE_WEB_DIR=.*|GAUTE_WEB_DIR=/opt/gaute/current/web|' -e 's|^GAUTE_APK_FILE=.*|GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk|' /etc/gaute/gaute.env
 sudo -n ln -sfn "$release_dir" /opt/gaute/.current-next
 sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current

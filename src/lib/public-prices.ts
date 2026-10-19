@@ -79,7 +79,7 @@ export function publicPlannedBeer<T extends PlannedBeer>(item: T): T {
   } as T;
 }
 /** Saved routes keep their observations; stale source metadata is never re-published. */
-export function publicSavedPlan(value: Record<string, unknown>): Record<string, unknown> {
+export function publicSavedPlan<T extends object>(value: T): T {
   const plan = value as unknown as RoutePlan;
   return {
     ...value,

@@ -1,5 +1,5 @@
 import { reorderPlannedBar } from './tonight';
-import { createLiveStream } from './live-stream';
+import { groupBackend, type GroupBackend, type GroupMethod } from './group-client';
 import {
   SHARED_BASE_URL,
   applyOperations,
@@ -23,42 +23,17 @@ type RememberedGroup = GroupIdentity & { label?: string };
 export type SavedGroup = { invite: string; label: string; memberName: string; current: boolean };
 type MemberResponse = { memberToken: string; memberId: string; snapshot: QueueSnapshot };
 const unique = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
-class QueueRequestError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-type Timer = ReturnType<typeof setTimeout>;
-export type LiveSocket = {
-  onopen: (() => void) | null;
-  onclose: (() => void) | null;
-  onerror: (() => void) | null;
-  onmessage: ((event: { data: unknown }) => void) | null;
-  send: (data: string) => void;
-  close: () => void;
-};
-export type SharedQueueDependencies = {
+export type SharedQueueDependencies = Pick<GroupBackend, 'request' | 'subscribe' | 'close'> & {
   readState: <T>(key: string) => Promise<T | null>;
   writeState: (key: string, value: unknown) => Promise<void>;
-  fetch: typeof fetch;
-  socket: (url: string) => LiveSocket;
-  later: (callback: () => void, delay: number) => Timer;
-  cancel: (timer: Timer) => void;
-  random: () => number;
 };
 const defaults: SharedQueueDependencies = {
   readState: async <T>(key: string) => (await import('./storage')).readState<T>(key),
   writeState: async (key, value) => (await import('./storage')).writeState(key, value),
-  fetch: (...args) => fetch(...args),
-  socket: (url) => createLiveStream(url),
-  later: (callback, delay) => setTimeout(callback, delay),
-  cancel: (timer) => clearTimeout(timer),
-  random: Math.random,
+  request: (...args) => groupBackend.request(...args),
+  subscribe: (...args) => groupBackend.subscribe(...args),
+  close: () => groupBackend.close(),
 };
-export { joinParameters } from './app-links';
 export class SharedQueueSync {
   session: SharedSession | null = null;
   status: SharedStatus = 'personal';
@@ -70,14 +45,9 @@ export class SharedQueueSync {
   private network = Promise.resolve();
   private identities: Record<string, RememberedGroup> = {};
   private active = false;
-  private socket?: LiveSocket;
-  private socketIdentity = '';
+  private unsubscribe?: () => void;
+  private subscriptionIdentity = '';
   private generation = 0;
-  private retry?: Timer;
-  private heartbeat?: Timer;
-  private deadline?: Timer;
-  private attempt = 0;
-  private requests = new Set<AbortController>();
   private activityVersion = 0;
   private snapshotStamp = 0;
   private replyStamp = new WeakMap<QueueSnapshot, number>();
@@ -192,17 +162,17 @@ export class SharedQueueSync {
       .then(async () => {
         // Another browser tab may have saved a different group since this controller hydrated.
         const stored =
-            await this.deps.readState<Record<string, RememberedGroup>>('sharedGroupIdentities'),
+            await this.deps.readState<Record<string, RememberedGroup>>('convexGroupIdentities'),
           merged = { ...this.currentIdentities(stored), ...this.currentIdentities(identities) };
-        await this.deps.writeState('sharedGroupIdentities', merged);
+        await this.deps.writeState('convexGroupIdentities', merged);
         this.identities = { ...merged, ...this.identities };
-        await this.deps.writeState('sharedSession', state);
+        await this.deps.writeState('convexSession', state);
       });
     return this.writes;
   }
   private async request(
     base: string,
-    path: string,
+    method: GroupMethod,
     token?: string,
     body?: unknown,
     identity?: GroupIdentity,
@@ -210,31 +180,20 @@ export class SharedQueueSync {
     if (base !== SHARED_BASE_URL) throw new Error('Use a gaute.beer group.');
     if (token?.startsWith('view.') && body !== undefined)
       throw new Error('This group is view-only.');
-    if (token?.startsWith('view.')) identity = undefined;
-    const controller = new AbortController(),
-      timer = this.deps.later(() => controller.abort(), 12000);
-    this.requests.add(controller);
-    try {
-      const r = await this.deps.fetch(base + path, {
-        method: body !== undefined ? 'POST' : 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: 'Bearer ' + token } : {}),
-          ...(identity?.memberToken ? { 'X-Queue-Member': identity.memberToken } : {}),
-          ...(identity?.adminToken ? { 'X-Queue-Admin': identity.adminToken } : {}),
-        },
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-        signal: controller.signal,
-      });
-      const result = await r.json();
-      if (!r.ok) throw new QueueRequestError(result.error || 'Shared queue unavailable', r.status);
-      return result;
-    } finally {
-      this.requests.delete(controller);
-      this.deps.cancel(timer);
-    }
+    const credentials = token
+      ? {
+          token,
+          ...(!isViewToken(token) && identity?.memberToken
+            ? { memberToken: identity.memberToken }
+            : {}),
+          ...(!isViewToken(token) && identity?.adminToken
+            ? { adminToken: identity.adminToken }
+            : {}),
+        }
+      : undefined;
+    return this.deps.request(method, credentials, body);
   }
-  private api(s: SharedSession, path: string, body?: unknown) {
+  private api(s: SharedSession, path: GroupMethod, body?: unknown) {
     const version = this.activityVersion;
     const task = this.network.then(async () => {
       if (version !== this.activityVersion) throw new Error('Connection paused');
@@ -259,52 +218,29 @@ export class SharedQueueSync {
     )
       return;
     if (snapshot.revision < s.snapshot.revision) return;
-    // An equal-revision HTTP response can have an older member projection than a live message.
+    // An equal-revision mutation response can have an older member projection than a live message.
     if (
       !live &&
       snapshot.revision === s.snapshot.revision &&
       this.replyStamp.get(snapshot) !== this.snapshotStamp
     )
       return;
-    if (snapshot.memberId && s.memberId !== snapshot.memberId) {
-      const old = s.memberId;
-      s.memberId = snapshot.memberId;
-      s.outbox = s.outbox.map((op) => {
-        if (op.type === 'drink' && op.memberId === old)
-          return { ...op, memberId: snapshot.memberId };
-        if (op.type === 'add' && old && op.item?.beerCounts && old in op.item.beerCounts) {
-          const counts = { ...op.item.beerCounts };
-          counts[snapshot.memberId!] = (counts[snapshot.memberId!] || 0) + counts[old];
-          delete counts[old];
-          return { ...op, item: { ...op.item, beerCounts: counts } };
-        }
-        return op;
-      });
+    if (snapshot.acceptedOperationIds?.length) {
+      const accepted = new Set(snapshot.acceptedOperationIds);
+      s.outbox = s.outbox.filter((op) => !accepted.has(op.id));
     }
-    if (
-      snapshot.memberId &&
-      !snapshot.metadata?.members.some((member) => member.id === snapshot.memberId)
-    )
-      s.memberName = '';
+    if (snapshot.memberId) s.memberId = snapshot.memberId;
     s.snapshot = snapshot;
     this.sanitizeViewer(s);
     this.snapshotStamp++;
     this.emit();
   }
-  async hydrate(): Promise<PlannedBeer[] | undefined> {
+  async hydrate(): Promise<void> {
     const [session, identities] = await Promise.all([
-      this.deps.readState<SharedSession>('sharedSession'),
-      this.deps.readState<Record<string, RememberedGroup>>('sharedGroupIdentities'),
+      this.deps.readState<SharedSession>('convexSession'),
+      this.deps.readState<Record<string, RememberedGroup>>('convexGroupIdentities'),
     ]);
     this.identities = this.currentIdentities(identities);
-    // Gaute starts new groups. Remove retired server credentials and pending operations locally.
-    if (session && session.baseUrl !== SHARED_BASE_URL) {
-      this.session = null;
-      this.status = 'personal';
-      await this.save();
-      this.emit();
-      return (await this.deps.readState<PlannedBeer[]>('personalPlan')) || [];
-    }
     this.session = session;
     if (session) {
       Object.assign(
@@ -330,139 +266,75 @@ export class SharedQueueSync {
     }
     return id;
   }
-  /** A backgrounded app owns no socket, heartbeat, retry timer or in-flight request. */
+  /** Foreground subscriptions use Convex's reconnect and connection-state handling. */
   setActive(active: boolean) {
     if (this.active === active) return;
     this.active = active;
-    if (active) {
-      this.attempt = 0;
-      this.connect();
-    } else {
+    if (active) this.connect();
+    else {
       this.stopLive();
       this.abortRequests();
     }
   }
   private abortRequests() {
     this.activityVersion++;
-    for (const controller of this.requests) controller.abort();
+    this.deps.close();
   }
   recover() {
     if (this.active) {
       this.stopLive();
-      this.attempt = 0;
       this.connect();
     }
   }
   private stopLive() {
     this.generation++;
-    for (const timer of [this.retry, this.heartbeat, this.deadline])
-      if (timer !== undefined) this.deps.cancel(timer);
-    this.retry = this.heartbeat = this.deadline = undefined;
-    this.socketIdentity = '';
-    const socket = this.socket;
-    this.socket = undefined;
-    if (socket) {
-      socket.onopen = socket.onclose = socket.onerror = socket.onmessage = null;
-      try {
-        socket.close();
-      } catch {}
-    }
-  }
-  private disconnected(): void {
-    this.stopLive();
-    if (!this.active || !this.session) return;
-    this.status = 'offline';
-    this.error = 'Connection unavailable · saved changes will retry';
-    this.emit();
-    const delay =
-      Math.min(30000, 1000 * 2 ** Math.min(this.attempt++, 5)) * (0.8 + this.deps.random() * 0.2);
-    this.retry = this.deps.later(() => {
-      this.retry = undefined;
-      this.connect();
-    }, delay);
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+    this.subscriptionIdentity = '';
   }
   private connect(): void {
     const s = this.session;
     if (!this.active || !s || s.baseUrl !== SHARED_BASE_URL) return;
     const identity = this.identityKey(s) + '#' + (s.memberToken || '');
-    if (this.socket && this.socketIdentity === identity) return;
+    if (this.unsubscribe && this.subscriptionIdentity === identity) return;
     this.stopLive();
-    this.socketIdentity = identity;
+    this.subscriptionIdentity = identity;
     const generation = this.generation;
     const current = () => this.active && this.session === s && this.generation === generation;
-    // A single recovery read (or outbox flush) accompanies each connection attempt, never an idle polling loop.
-    void this.sync();
-    try {
-      const url = new URL('/api/live', s.baseUrl);
-      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-      const socket = this.deps.socket(url.toString());
-      this.socket = socket;
-      const failed = () => {
-        if (current()) this.disconnected();
-      };
-      const heartbeat = () => {
-        if (this.heartbeat !== undefined) this.deps.cancel(this.heartbeat);
-        if (this.deadline !== undefined) this.deps.cancel(this.deadline);
-        this.deadline = undefined;
-        this.heartbeat = this.deps.later(() => {
-          if (!current()) return;
-          try {
-            socket.send(JSON.stringify({ type: 'ping' }));
-            this.deadline = this.deps.later(failed, 10000);
-          } catch {
-            failed();
-          }
-        }, 25000);
-      };
-      this.deadline = this.deps.later(failed, 12000);
-      socket.onopen = () => {
-        if (current())
-          try {
-            socket.send(
-              JSON.stringify({
-                type: 'subscribe',
-                token: s.token,
-                ...(!this.viewSession(s) && s.memberToken ? { memberToken: s.memberToken } : {}),
-              }),
-            );
-          } catch {
-            failed();
-          }
-      };
-      socket.onclose = socket.onerror = failed;
-      socket.onmessage = (event) => {
+    this.unsubscribe = this.deps.subscribe(
+      {
+        token: s.token,
+        ...(!this.viewSession(s) && s.memberToken ? { memberToken: s.memberToken } : {}),
+      },
+      (snapshot) => {
         if (!current()) return;
-        try {
-          const message = JSON.parse(String(event.data));
-          if (message.type === 'pong') {
-            heartbeat();
-            return;
+        this.apply(s, snapshot, true);
+        this.status = s.outbox.length ? 'syncing' : 'synced';
+        this.error = '';
+        this.emit();
+        void this.save().catch(() => {
+          if (current()) {
+            this.error = 'Could not save this group on this device';
+            this.emit();
           }
-          if (
-            message.type !== 'snapshot' ||
-            !Number.isSafeInteger(message.snapshot?.revision) ||
-            !Array.isArray(message.snapshot?.items)
-          )
-            return;
-          this.attempt = 0;
-          heartbeat();
-          this.apply(s, message.snapshot, true);
-          this.status = s.outbox.length ? 'syncing' : 'synced';
-          this.error = '';
+        });
+      },
+      (connected) => {
+        if (!current()) return;
+        if (connected) void this.sync();
+        else {
+          this.status = 'offline';
           this.emit();
-          void this.save().catch(() => {
-            if (current()) {
-              this.error = 'Could not save this group on this device';
-              this.emit();
-            }
-          });
-        } catch {
-          /* Ignore malformed frames without leaking their contents or credentials. */
         }
-      };
-    } catch {
-      if (current()) this.disconnected();
-    }
+      },
+      (error) => {
+        if (!current()) return;
+        this.status = 'offline';
+        this.error = error.message;
+        this.emit();
+      },
+    );
+    void this.sync();
   }
   async create(plan: PlannedBeer[], name = '') {
     this.assertEditable();
@@ -473,7 +345,7 @@ export class SharedQueueSync {
     if (!name.trim()) throw new Error('Enter your name.');
     if (plan.length > 300) throw new Error('A shared queue can contain up to 300 beers.');
     const installationId = await this.identity(),
-      result = await this.request(SHARED_BASE_URL, '/api/queues', undefined, {
+      result = await this.request(SHARED_BASE_URL, 'create', undefined, {
         name: name.trim(),
         installationId,
       });
@@ -528,12 +400,12 @@ export class SharedQueueSync {
       };
     const memberName = name?.trim() || s.memberName || '';
     if (viewer) {
-      s.snapshot = (await this.api(s, '/api/queue')) as QueueSnapshot;
+      s.snapshot = (await this.api(s, 'snapshot')) as QueueSnapshot;
       this.sanitizeViewer(s);
     } else if (s.memberToken && (!name?.trim() || name.trim() === s.memberName)) {
-      s.snapshot = (await this.api(s, '/api/queue')) as QueueSnapshot;
+      s.snapshot = (await this.api(s, 'snapshot')) as QueueSnapshot;
     } else {
-      const member = (await this.api(s, '/api/members', {
+      const member = (await this.api(s, 'member', {
         name: memberName,
         installationId: s.installationId,
       })) as MemberResponse;
@@ -580,7 +452,7 @@ export class SharedQueueSync {
     const existing = this.viewLinks.get(s);
     if (existing) return existing;
     const task = (async () => {
-      const result = (await this.api(s, '/api/share', {})) as { viewToken?: string };
+      const result = (await this.api(s, 'viewShare', {})) as { viewToken?: string };
       if (!isViewToken(result.viewToken)) throw new Error('The view link could not be created.');
       if (this.session !== s) throw new Error('The active group changed. Open it again to share.');
       s.viewToken = result.viewToken;
@@ -596,23 +468,23 @@ export class SharedQueueSync {
     }
   }
   async setCurrentBar(venueId: string | null) {
-    await this.groupAction('/api/presence', { venueId });
+    await this.groupAction('presence', { venueId });
   }
   async journey(action: 'travel' | 'arrive' | 'cancel', venueId?: string, etaMinutes = 15) {
-    await this.groupAction('/api/presence', { scope: 'journey', action, venueId, etaMinutes });
+    await this.groupAction('presence', { scope: 'journey', action, venueId, etaMinutes });
   }
   async comeHere() {
-    await this.groupAction('/api/come-here', {});
+    await this.groupAction('comeHere', {});
   }
   async readNotifications(revision: number) {
-    await this.groupAction('/api/notifications', { action: 'read', revision });
+    await this.groupAction('notifications', { action: 'read', revision });
   }
   async enablePush(pushToken: string, language: string) {
     const s = this.editableSession();
-    await this.groupAction('/api/notifications', { action: 'subscribe', pushToken, language });
+    await this.groupAction('notifications', { action: 'subscribe', pushToken, language });
     if (this.session !== s) return;
     if (s.pushToken && s.pushToken !== pushToken)
-      await this.groupAction('/api/notifications', {
+      await this.groupAction('notifications', {
         action: 'unsubscribe',
         pushToken: s.pushToken,
       });
@@ -623,7 +495,7 @@ export class SharedQueueSync {
   async disablePush() {
     const s = this.editableSession();
     if (!s.pushToken) return;
-    await this.groupAction('/api/notifications', { action: 'unsubscribe', pushToken: s.pushToken });
+    await this.groupAction('notifications', { action: 'unsubscribe', pushToken: s.pushToken });
     delete s.pushToken;
     await this.save();
     this.emit();
@@ -641,10 +513,10 @@ export class SharedQueueSync {
     await this.join(inviteUrl(key.slice(0, separator), key.slice(separator + 1)));
   }
   async onMyWay(venueId: string | null, etaMinutes = 15) {
-    await this.groupAction('/api/presence', { venueId, etaMinutes, scope: 'travel' });
+    await this.groupAction('presence', { venueId, etaMinutes, scope: 'travel' });
   }
   async checkIn(venueId: string | null) {
-    await this.groupAction('/api/presence', { venueId, scope: 'member' });
+    await this.groupAction('presence', { venueId, scope: 'member' });
   }
   get remainingSlots() {
     return this.session
@@ -658,7 +530,7 @@ export class SharedQueueSync {
     const s = this.editableSession();
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 40) throw new Error('Use a name between 1 and 40 characters.');
-    const r = (await this.api(s, '/api/members', {
+    const r = (await this.api(s, 'member', {
       name: trimmed,
       installationId: s.installationId,
     })) as MemberResponse;
@@ -668,7 +540,7 @@ export class SharedQueueSync {
     await this.save();
     this.connect();
   }
-  private async groupAction(path: string, body: unknown) {
+  private async groupAction(path: GroupMethod, body: unknown) {
     const s = this.editableSession();
     if (!s.memberToken) await this.renameMember(s.memberName || 'Friend');
     const snapshot = (await this.api(s, path, body)) as QueueSnapshot;
@@ -678,33 +550,33 @@ export class SharedQueueSync {
   }
   async paymentRound(action: 'start' | 'paid' | 'undo') {
     const state = this.session?.snapshot.metadata?.paymentRounds;
-    await this.groupAction('/api/payment-rounds', {
+    await this.groupAction('paymentRounds', {
       action,
       id: action === 'undo' ? state?.lastPayment?.id : 'payment-' + unique(),
       expectedVersion: state?.version,
     });
   }
   async startRatingRound(venueId: string, venueName: string) {
-    await this.groupAction('/api/ratings', { action: 'start', venueId, venueName });
+    await this.groupAction('ratings', { action: 'start', venueId, venueName });
   }
   async voteRating(roundId: string, score: number) {
-    await this.groupAction('/api/ratings', { action: 'vote', roundId, score });
+    await this.groupAction('ratings', { action: 'vote', roundId, score });
   }
   async revealRatingRound(roundId: string) {
-    await this.groupAction('/api/ratings', { action: 'reveal', roundId });
+    await this.groupAction('ratings', { action: 'reveal', roundId });
   }
   async saveRoute(
     name: string,
     plan: RoutePlan,
   ): Promise<{ route: SavedGroupRoute; invite: string }> {
     const id = 'route-' + unique(),
-      snapshot = await this.groupAction('/api/routes', { action: 'save', id, name, plan }),
+      snapshot = await this.groupAction('routes', { action: 'save', id, name, plan }),
       route = snapshot.metadata?.routes.find((r) => r.id === id);
     if (!route) throw new Error('The route was not saved. Try again.');
     return { route, invite: this.shareUrl + '&route=' + encodeURIComponent(id) };
   }
   async removeRoute(id: string) {
-    await this.groupAction('/api/routes', { action: 'remove', id });
+    await this.groupAction('routes', { action: 'remove', id });
   }
   operation(op: Omit<QueueOperation, 'id'>) {
     this.assertEditable();
@@ -796,7 +668,6 @@ export class SharedQueueSync {
     if (!this.active || !this.session || this.session.baseUrl !== SHARED_BASE_URL) return;
     if (this.running) {
       await this.waitForSync;
-      if (this.active && this.pending && this.retry === undefined) await this.sync();
       return;
     }
     this.running = true;
@@ -815,8 +686,8 @@ export class SharedQueueSync {
         const batch = this.viewSession(s) ? [] : s.outbox.slice(0, 10),
           snapshot = (await this.api(
             s,
-            '/api/queue',
-            batch.length ? { operations: batch } : undefined,
+            batch.length ? 'apply' : 'snapshot',
+            batch.length ? batch : undefined,
           )) as QueueSnapshot;
         if (this.session !== s) return;
         const accepted = new Set(batch.map((x) => x.id));
@@ -834,7 +705,7 @@ export class SharedQueueSync {
       }
     } catch (e) {
       if (this.active && this.session === s && version === this.activityVersion) {
-        this.disconnected();
+        this.status = 'offline';
         this.error =
           e instanceof TypeError
             ? 'Connection unavailable · saved changes will retry'

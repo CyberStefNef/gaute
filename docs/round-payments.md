@@ -6,4 +6,4 @@ The compact Tonight card shows the next payer. Expand Rounds paid for the fixed 
 
 Recording requires a connection. Cached order/counts remain visible offline. The server checks membership, request identity and the expected round version, so double taps/retries and simultaneous payments do not advance two turns. Undo advances the version too, preventing old requests from becoming valid again. An interrupted request may have reached the server: the client refreshes the snapshot after an error before offering the next action.
 
-State is stored in group metadata. `POST /api/payment-rounds` is served by the hosted Node service. Keep client and server behavior compatible across deployments. Tests cover the first shuffle, repeated cycles, undo, new members, concurrent requests and authorization.
+State is stored in group metadata and updated by the transactional `groups.paymentRounds` Convex mutation. Keep client and server behavior compatible across deployments. Tests cover the first shuffle, repeated cycles, undo, new members, concurrent requests and authorization.

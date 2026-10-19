@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily Gaute queue backup
+Description=Daily Gaute Convex export
 
 [Timer]
 OnCalendar=daily

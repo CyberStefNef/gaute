@@ -1,6 +1,6 @@
 # Shared groups and synchronization
 
-The Expo app shares the same queue, map, route, rating, and payment features between Android and web. The production Node service stores groups in SQLite WAL. Public catalogue data is maintained separately from live groups.
+The Expo app shares the same queue, map, route, rating, and payment features between Android and web. Self-hosted Convex stores shared groups and publishes reactive query results to Android and web. Public catalogue data is maintained separately from live groups.
 
 ## Permissions and privacy
 
@@ -12,7 +12,7 @@ Beer counters use authenticated per-member increments and decrements. Counts are
 
 ## Offline edits and live updates
 
-The app stores edits in a durable local outbox and retries after reconnection. The server deduplicates operation IDs and applies mutations in SQLite revision transactions. Concurrent edits must preserve unrelated fields, counters, additions, and tombstones. Live event streams deliver group changes to editors and viewers according to their permissions.
+The app stores edits in a durable local outbox and retries after reconnection. Convex mutations deduplicate durable operation IDs and apply changes transactionally. Concurrent edits must preserve unrelated fields, counters, additions, and tombstones. Convex subscriptions deliver group changes to editors and viewers according to their permissions.
 
 Queue dragging reorders pending and visited bars within their own sections. Move-earlier/later controls remain available for keyboard and screen-reader access. View-only groups cannot reorder. Drops resolve against the latest plan so concurrent edits are preserved.
 
@@ -20,8 +20,8 @@ Routes require real coordinates. Empty, single-stop, and offline queues do not i
 
 ## Operations
 
-`server/queue/` implements group authorization and mutations; `server/hosted/` serves the HTTP API, SQLite adapter, APK, and signed updates. `drizzle/` contains the queue schema migrations. The current deployment and rollback procedure is in [deployment](deployment.md).
+`convex/` implements authorization, validation, transactions and push scheduling. Group records, members, items, rating rounds, routes and notifications are stored separately. Private scores and credential hashes never enter public projections. `server/hosted/` serves the catalogue, website, APK and signed updates.
 
-The `gaute-backup.timer` service takes private daily SQLite snapshots, retaining the latest 14 under `/var/lib/gaute/backups`. `scripts/deploy/backup-queues.mjs` uses SQLite's online backup API so committed WAL data is included. Inspect the timer with `sudo systemctl list-timers gaute-backup.timer` and request a snapshot with `sudo systemctl start gaute-backup.service`.
+The `gaute-backup.timer` service exports Convex data and file storage daily through the official Convex CLI, with 14-day retention through systemd-tmpfiles, into `/var/lib/gaute/backups/convex`. Exports do not include deployed code, environment variables or pending scheduled-function state. Source code is in Git; instance credentials and environment configuration are kept separately under `/etc/gaute/`. Restoring requires redeploying the recorded source version and reconciling pending push deliveries before re-enabling notification sending. Verify restores in an isolated deployment.
 
-Keep backups outside immutable application releases. Verify restoration against an isolated database before destructive maintenance. A Git checkout and application release artifact do not back up live groups.
+Production uses the version-pinned image in `scripts/deploy/convex.compose.yml`, with persistent storage outside application releases. The dashboard can be run on an administrator's machine against the self-hosted URL; it is not exposed publicly on the server. Follow [Convex's self-hosting guide](https://github.com/convex/convex-backend/tree/main/self-hosted) for backend upgrades.

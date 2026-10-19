@@ -52,7 +52,7 @@ The `production` GitHub environment records web/API deployment; `play-testing` r
 3. Reads `/opt/gaute/native-current/native-release.json` through the standard SSH action. A missing record or different runtime schedules a native release. The record exists only after successful Play submission and APK activation; a failed release therefore remains eligible for retry.
 4. Exports Android JavaScript/assets, resolves and verifies the same runtime, and signs the OTA manifest with the existing trusted update key.
 5. Builds the standalone Node server and website, includes the signed update, and writes `SHA256SUMS`. The APK is independent and is not copied into every web artifact.
-6. Tests the compiled server against an isolated temporary SQLite database, uploads the web artifact, and transfers it using the standard SCP action.
+6. Tests the compiled server against an isolated Convex service, uploads the web artifact, and transfers it using the standard SCP action.
 7. Verifies checksums and backs up the live queue database, preserves the application/environment/update pointers, switches `/opt/gaute/current`, restarts `gaute.service`, and checks local health. Activation failure restores the previous application and manifests.
 8. Copies content-addressed OTA assets before atomically replacing that runtime's manifest. Older runtime manifests remain available. Public health and APK download are checked; a JavaScript-only release leaves the current APK and Play tracks unchanged.
 
@@ -80,7 +80,7 @@ gh workflow run ci.yml --repo CyberStefNef/gaute --ref main -f build_native=true
 
 With `build_native=false`, a manual run follows the normal fingerprint decision: it still builds a binary if native compatibility has changed. It always deploys web/API and signed OTA.
 
-Inspect the Actions run and the server service logs after a failed deployment. Activation failures roll back automatically. To select a previous successful release, use its recorded immutable directory and corresponding environment/update backups under `/var/lib/gaute/backups/`, then restart the service. Do not restore a SQLite backup over live groups as part of ordinary application rollback.
+Inspect the Actions run and the server service logs after a failed deployment. Activation failures roll back automatically. To select a previous successful release, use its recorded immutable directory and corresponding environment/update backups under `/var/lib/gaute/backups/`, then restart the service. Application rollback does not roll back Convex functions or data. Deploy compatible Convex functions through the CLI separately; keep schema changes compatible with supported clients.
 
 Release binaries build on GitHub Actions. Use the manual workflow when a new binary is needed without native changes. Development and manual Play builds can use EAS in the cloud.
 
@@ -91,3 +91,13 @@ For local signed-update preparation, set `GAUTE_UPDATE_KEY` to the external PEM 
 Before a manual Play build, use `npx eas-cli@latest build:version:set --platform android` to advance the EAS remote Android counter above the latest GitHub APK version code.
 
 EAS remains available for development builds and manual Google Play build/submission through the `dev:build` and `play:*` commands. Automatic main-push testing submissions use the GitHub-built AAB and the standard Play upload action, requiring no EAS build token or cloud build queue.
+
+## Shared Convex backend
+
+The pinned backend container uses `/var/lib/gaute/convex` and the Docker network shared with Caddy. Caddy sends `/api/*` to Convex, except `/api/catalogue`, which remains on Hono. HTTP actions use `/convex-http/*`. The application uses `https://gaute.beer` as its Convex deployment URL.
+
+The serialized production job runs `npx convex deploy --yes` using the `CONVEX_SELF_HOSTED_ADMIN_KEY` GitHub secret before activating web/OTA. It mirrors published venue IDs/names into the Convex venue index with the standard import command. Republish that index when independently publishing a catalogue. Native build selection and Play testing submission retain the existing fingerprint policy.
+
+The server's protected `/etc/gaute/convex.env` contains the instance identity and root secret; `/etc/gaute/convex-deploy.env` contains local administrative CLI configuration. Neither belongs in Git or client environment variables. Install the pinned Compose definition at `/opt/gaute/convex/compose.yml` and start it with `docker compose -p gaute-convex -f /opt/gaute/convex/compose.yml up -d`. The backup service uses Convex CLI 1.47.0 installed under `/opt/gaute/convex-cli`.
+
+The backend currently uses the Functional Source License with an Apache 2.0 future grant. The JavaScript SDK uses Apache 2.0. See upstream licenses when redistributing infrastructure.

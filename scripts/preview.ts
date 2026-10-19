@@ -13,7 +13,12 @@ async function main() {
   rmSync(web, { recursive: true, force: true });
   const result = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', web], {
     stdio: 'inherit',
-    env: { ...process.env, CI: '1', EXPO_PUBLIC_PREVIEW: '1' },
+    env: {
+      ...process.env,
+      CI: '1',
+      EXPO_PUBLIC_PREVIEW: '1',
+      EXPO_PUBLIC_CONVEX_URL: process.env.EXPO_PUBLIC_CONVEX_URL || 'http://127.0.0.1:3210',
+    },
   });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);

@@ -1,0 +1,38 @@
+services:
+  backend:
+    image: ghcr.io/convex/convex-backend@sha256:d715e9ec088784407ca4ba2d3db592702cd328d02c76cdca3852c0018f2a76b4
+    networks: [web]
+    restart: unless-stopped
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+    ports:
+      - '172.19.0.1:3210:3210'
+      - '172.19.0.1:3211:3211'
+    volumes:
+      - /var/lib/gaute/convex:/convex/data
+    env_file: /etc/gaute/convex.env
+    environment:
+      CONVEX_CLOUD_ORIGIN: https://gaute.beer
+      CONVEX_SITE_ORIGIN: https://gaute.beer/convex-http
+      DISABLE_BEACON: 'true'
+      REDACT_LOGS_TO_CLIENT: 'true'
+      APPLICATION_MAX_CONCURRENT_MUTATIONS: '8'
+      APPLICATION_MAX_CONCURRENT_QUERIES: '8'
+      APPLICATION_MAX_CONCURRENT_NODE_ACTIONS: '4'
+    mem_limit: 1536m
+    cpus: 1.5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3210/version']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  web:
+    external: true
+    name: backmatter_default
