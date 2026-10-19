@@ -298,7 +298,7 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         if: steps.native.outputs.required == 'true'
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
       - name: Cache Gradle dependencies and task outputs
         if: steps.native.outputs.required == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -369,14 +369,14 @@ jobs:
           keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
           keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          buildToolsVersion: 36.0.0
+          buildToolsVersion: 37.0.0
       - name: Verify APK identity
         if: steps.native.outputs.required == 'true'
         env:
           SIGNED_APK: ${{ steps.sign.outputs.signedFile }}
           EXPECTED_CERTIFICATE: ${{ vars.ANDROID_CERT_SHA256 }}
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$SIGNED_APK" > "$RUNNER_TEMP/apk-certificate.txt"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$SIGNED_APK" > "$RUNNER_TEMP/apk-certificate.txt"
           test -n "$EXPECTED_CERTIFICATE"
           grep -Fqi "$EXPECTED_CERTIFICATE" "$RUNNER_TEMP/apk-certificate.txt"
           test "$(unzip -p "$SIGNED_APK" assets/fingerprint)" = "$GAUTE_RUNTIME_VERSION"
@@ -390,7 +390,7 @@ jobs:
           keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
           keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          buildToolsVersion: 36.0.0
+          buildToolsVersion: 37.0.0
       - name: Verify and preserve Play bundle
         if: steps.native.outputs.required == 'true'
         env:
