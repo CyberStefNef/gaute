@@ -33,7 +33,7 @@ Android uses MapLibre, and browser maps use Leaflet. Native modules require a de
 - `server/hosted/`: production Node HTTP service, SQLite implementation, APK downloads, and signed Expo updates.
 - `server/queue/`: group queues, ratings, notifications, live events, and payments.
 - `server/db/schema.ts`, `drizzle/`: canonical queue schema and immutable migrations. Generate new migrations with `npm run db:generate`.
-- `server/index.ts`: separate research service for data imports and evidence.
+- `src/data/`: reviewed city catalogues, beer aliases, exchange rates, and retired venue IDs.
 - `public/`: web shell and install metadata; `scripts/prepare-web.ts` produces public venue pages.
 - `tests/`: unit tests and an integration test against the compiled server using an isolated temporary database.
 
@@ -41,23 +41,21 @@ Android uses MapLibre, and browser maps use Leaflet. Native modules require a de
 
 Pushes to `main` validate and deploy the website/API and a signed Android OTA update. APK and Google Play testing binaries are rebuilt only for native compatibility changes or manual releases, using Expo fingerprints. The native job publishes the signed APK and submits the AAB to the existing internal and closed Alpha testing tracks. Google Play production releases remain manual. See [deployment setup and rollback](docs/deployment.md).
 
-The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, Appleboy's SCP/SSH actions, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, SQLite WAL, systemd, and Caddy. No Cloudflare, Sites, Next.js, or Vite deployment is required.
+The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, Appleboy's SCP/SSH actions, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, SQLite WAL, systemd, and Caddy.
 
 Local `npm run build` creates a credential-free web/server release in `artifacts/gaute-release/`. CI includes signed update assets and publishes signed APKs separately when a native release is needed. Deployment preserves live groups, server secrets, the separately curated production catalogue, and older runtime manifests.
 
-## Research and provenance
+## Catalogue maintenance
 
 Published prices retain their source, serving size, observation date, and qualifications. A discovered venue does not imply a verified price. See [data sources](DATA_SOURCES.md) for provenance rules and catalogue maintenance.
 
 ```bash
-npm run data:sync
-npm run data:snapshot
 npm run data:assemble
 npm run preview
 ```
 
-Research imports are separate from deploying application code. The production catalogue remains selected by `GAUTE_CATALOGUE_FILE`; application deployments do not replace it. Optional OSM research scripts require Python with `osmium` and `shapely`.
+Edit the reviewed city JSON files and beer aliases under `src/data/`, then run `npm run data:assemble`. This generates the ignored API export `src/data/catalogue.json`; tests and web builds generate it automatically. The original city files remain the source of truth.
 
-Menu evidence and source-audit ledgers are retained for provenance. Identical screenshot copies use relative symlinks to a single file; enable symlink support when checking out the research archive on Windows.
+`npm run server` starts the supported Node API with local data. Catalogue publication is separate from application deployment: the production catalogue remains selected by `GAUTE_CATALOGUE_FILE` and is preserved by application deployments.
 
 Cloud PostHog analytics and on-device statistics have separate opt-ins. Cloud analytics defaults off; see [analytics](docs/analytics.md). Release credentials and private keys stay outside the repository and in GitHub Actions secrets.

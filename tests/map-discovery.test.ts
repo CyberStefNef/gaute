@@ -15,7 +15,6 @@ import { mapClusterSize } from '../src/lib/map-markers';
 import { searchVenues } from '../src/lib/venue-search';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import { withNewerVenueLocation } from '../src/lib/venue-location';
-import { writeCatalogueFiles } from '../server/catalogue-files';
 import { createHostedApp } from '../server/hosted';
 import type { Catalogue, Offer, Venue } from '../src/lib/domain';
 
@@ -240,45 +239,36 @@ test('downloaded and offline-restored catalogues retain the independently dated 
 });
 
 test('a price refresh preserves service proof, while a new closure still prevents discovery', () => {
-  const directory = mkdtempSync(path.join(tmpdir(), 'gaute-service-'));
-  try {
-    const confirmed = pub('independent-oslo-service', {
-      city: 'oslo',
-      address: 'Oslo',
-      latitude: 59.91,
-      longitude: 10.75,
-      beerService: { ...service, checkedAt: '2026-10-20' },
-    });
-    const seed = { ...catalogue([confirmed]), fetchedAt: '2026-10-18' };
-    writeCatalogueFiles(seed, directory);
-    const refreshed = writeCatalogueFiles(
-      catalogue([{ ...confirmed, beerService: undefined, menuCheckedAt: '2026-10-19' }]),
-      directory,
-    );
-    const result = refreshed.venues.find((venue) => venue.id === confirmed.id)!;
-    assert.deepEqual(result.beerService, confirmed.beerService);
-    assert.ok(Date.parse(refreshed.fetchedAt) >= Date.parse(confirmed.beerService!.checkedAt));
-    const closed = withNewerVenueLocation(result, {
-      ...confirmed,
-      availability: {
-        status: 'temporarily-closed',
-        checkedAt: '2026-10-21',
-        source: 'https://pub.example/closure',
-      },
-    });
-    assert.equal(unpricedMapVenue(closed), false);
-    const reopened = withNewerVenueLocation(closed, {
-      ...closed,
-      availability: {
-        status: 'open',
-        checkedAt: '2026-10-22',
-        source: 'https://pub.example/reopening',
-      },
-    });
-    assert.equal(unpricedMapVenue(reopened), true);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  const confirmed = pub('independent-oslo-service', {
+    city: 'oslo',
+    address: 'Oslo',
+    latitude: 59.91,
+    longitude: 10.75,
+    beerService: { ...service, checkedAt: '2026-10-20' },
+  });
+  const refreshed = withNewerVenueLocation(
+    { ...confirmed, beerService: undefined, menuCheckedAt: '2026-10-19' },
+    confirmed,
+  );
+  assert.deepEqual(refreshed.beerService, confirmed.beerService);
+  const closed = withNewerVenueLocation(refreshed, {
+    ...confirmed,
+    availability: {
+      status: 'temporarily-closed',
+      checkedAt: '2026-10-21',
+      source: 'https://bar.example/closure',
+    },
+  });
+  assert.equal(unpricedMapVenue(closed), false);
+  const reopened = withNewerVenueLocation(closed, {
+    ...closed,
+    availability: {
+      status: 'open',
+      checkedAt: '2026-10-22',
+      source: 'https://pub.example/reopening',
+    },
+  });
+  assert.equal(unpricedMapVenue(reopened), true);
 });
 
 test('both hosted catalogue projections expose a confirmed venue without inventing a price', async () => {

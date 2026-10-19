@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import {
   beerOptions,
   canonicalBeerCatalogue,
@@ -10,7 +9,6 @@ import {
 } from '../src/lib/beers';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import { searchVenues } from '../src/lib/venue-search';
-import { databaseBeerTypes, migrateBeerTypes, registerBeer } from '../server/beer-types';
 import type { Catalogue, Offer, Venue } from '../src/lib/domain';
 
 const offer = (beer: string, extra: Partial<Offer> = {}): Offer => ({
@@ -140,52 +138,6 @@ test('beer selection finds that beer instead of the cheapest other product and r
     0,
     'A matching bar name cannot override the chosen beer',
   );
-});
-
-test('SQLite migration backfills existing offers, keeps raw facts, and registers future aliases atomically', () => {
-  const db = new DatabaseSync(':memory:');
-  try {
-    db.exec(`PRAGMA foreign_keys=ON;
-      CREATE TABLE offers(id TEXT PRIMARY KEY,beer TEXT NOT NULL,price REAL NOT NULL,ml INTEGER NOT NULL);
-      INSERT INTO offers VALUES('one','LITOVEL (draught)',99,400),('two','Litovel Pilsner',120,500),('lite','Ringnes Lite',85,500),('unknown','Ukjent',50,500);`);
-    const before = db.prepare('SELECT id,beer,price,ml FROM offers ORDER BY id').all();
-    migrateBeerTypes(db);
-    assert.deepEqual(db.prepare('SELECT id,beer,price,ml FROM offers ORDER BY id').all(), before);
-    assert.equal(
-      db.prepare('SELECT beer_type_id FROM offers WHERE id=?').get('one')?.beer_type_id,
-      'litovel',
-    );
-    assert.equal(
-      db.prepare('SELECT beer_type_id FROM offers WHERE id=?').get('two')?.beer_type_id,
-      'litovel',
-    );
-    assert.equal(
-      db.prepare('SELECT beer_type_id FROM offers WHERE id=?').get('unknown')?.beer_type_id,
-      null,
-    );
-    const first = databaseBeerTypes(db);
-    migrateBeerTypes(db);
-    assert.deepEqual(databaseBeerTypes(db), first, 'Re-running the migration is safe');
-    assert.equal(registerBeer(db, 'Lítovel draft'), 'litovel');
-    const id = registerBeer(db, 'Local Pilot IPA (draught)');
-    assert.equal(registerBeer(db, 'LOCAL PILOT IPA'), id);
-    assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
-    assert.throws(() =>
-      db.prepare('UPDATE offers SET beer_type_id=? WHERE id=?').run('not-a-beer', 'one'),
-    );
-    assert.throws(() =>
-      db.prepare('INSERT INTO beer_aliases VALUES(?,?,?)').run('litovel', 'Other', id!),
-    );
-    db.exec('BEGIN');
-    registerBeer(db, 'Rolled Back Ale');
-    db.exec('ROLLBACK');
-    assert.equal(
-      db.prepare('SELECT id FROM beer_types WHERE id=?').get(resolveBeer('Rolled Back Ale')!.id),
-      undefined,
-    );
-  } finally {
-    db.close();
-  }
 });
 
 test('client rejects malformed canonical beer metadata', () => {

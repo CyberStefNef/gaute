@@ -46,38 +46,26 @@ yarn-error.*
 
 # Local runtime, build products and private keys
 artifacts/
-data/*.sqlite*
+/data/
 updates/
 dist-update/
 output/
 /var/
 !certificates/update-certificate.pem
-!data/catalogue.sqlite
 
-# Intermediate captures stay local; audit records and visual evidence are versioned.
-evidence/**/*.txt
-evidence/**/*.html
-evidence/**/*.cjs
-evidence/**/*.py
-evidence/*/*.json
-evidence/**/*.pdf
-!evidence/archive/**
+# Retired research snapshots and captures stay outside the source tree.
+/evidence/
 
-# EAS builds need the app and config plugins, not research archives or servers.
+# EAS builds need the app and config plugins, not the server or local output.
 /.git
 /.env*
 !/.env.example
-/evidence/
-/data/
 /server/
 /tests/
 /docs/
 /store/
-/src/data/*
-!/src/data/oslo.json
-!/src/data/gothenburg.json
-!/src/data/copenhagen.json
-!/src/data/retired-venue-ids.json
+/src/data/catalogue.json
+/src/data/catalogue.json.tmp
 /scripts/*
 !/scripts/with-release-signing.cjs
 !/scripts/with-gaute-cutover.cjs
