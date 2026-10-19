@@ -132,6 +132,36 @@ export class CompanionEngine {
       this.facing = legs[legs.length - 1].facing;
       cursor = end;
     };
+    if (options.intent === 'descend') {
+      const wall =
+        surfaces
+          .filter(
+            ({ rect }) =>
+              validRect(rect) &&
+              rect.top <= point.y + 5 &&
+              rect.bottom > point.y + 12 &&
+              point.x >= rect.left &&
+              point.x <= rect.right &&
+              (!grounded ||
+                [rect.left + 18, rect.right - 18].some(
+                  (edge) => edge >= grounded.rect.left && edge <= grounded.rect.right,
+                )),
+          )
+          .sort((a, b) => b.rect.bottom - b.rect.top - (a.rect.bottom - a.rect.top))[0] ?? grounded;
+      if (wall && wall.rect.bottom > point.y + 5 && point.y < bounds.bottom - 5) {
+        const left = clamp(wall.rect.left + 18, bounds.left, bounds.right);
+        const right = clamp(wall.rect.right - 18, left, bounds.right);
+        const edge = Math.abs(point.x - left) < Math.abs(point.x - right) ? left : right;
+        const landing = available
+          .filter(({ rect }) => rect.top > point.y + 14 && edge >= rect.left && edge <= rect.right)
+          .sort((a, b) => a.rect.top - b.rect.top)[0];
+        const floor = landing?.rect.top ?? bounds.bottom;
+        add(grounded ? 'walk' : 'jump', { x: edge, y: point.y }, wall.id);
+        add('climb', { x: edge, y: Math.min(wall.rect.bottom, floor) }, wall.id);
+        add('fall', { x: edge, y: floor }, landing?.id);
+        return this.start({ legs, surface: landing });
+      }
+    }
     if (!grounded && point.y < bounds.bottom - 5) {
       // Release from a drag or a removed surface: land on the first top below the feet.
       const landing = available
@@ -140,7 +170,12 @@ export class CompanionEngine {
       add('fall', { x: point.x, y: landing?.rect.top ?? bounds.bottom }, landing?.id);
       return this.start({ legs, surface: landing });
     }
-    if (options.intent === 'rest' || options.intent === 'stroll' || options.intent === 'recover') {
+    if (
+      options.intent === 'rest' ||
+      options.intent === 'stroll' ||
+      options.intent === 'recover' ||
+      options.intent === 'descend'
+    ) {
       if (options.intent === 'stroll') {
         const left = Math.max(bounds.left, (grounded?.rect.left ?? bounds.left) + 18);
         const right = Math.max(
