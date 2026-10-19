@@ -15,14 +15,9 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node24',
-  // The Expo SDK transport includes CommonJS modules in this ESM server bundle.
-  banner: {
-    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
-  },
   outfile: path.join(out, 'server/hosted/index.mjs'),
 });
 await cp('scripts/deploy', path.join(out, 'scripts/deploy'), { recursive: true });
-await cp('drizzle', path.join(out, 'drizzle'), { recursive: true });
 await cp('web-build', path.join(out, 'web'), { recursive: true });
 await mkdir(path.join(out, 'src/data'), { recursive: true });
 await cp('src/data/catalogue.json', path.join(out, 'src/data/catalogue.json'));

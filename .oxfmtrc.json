@@ -17,7 +17,7 @@
     "public/**",
     "store/**",
     "src/data/**",
-    "drizzle/meta/**",
-    "assets/**"
+    "assets/**",
+    "convex/_generated/**"
   ]
 }

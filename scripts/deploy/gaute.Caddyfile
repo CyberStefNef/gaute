@@ -21,8 +21,21 @@ gaute.beer {
   }
  }
  encode zstd gzip
- reverse_proxy 172.19.0.1:4790 {
-  flush_interval -1
+ @catalogue path /api/catalogue
+ handle @catalogue {
+  reverse_proxy 172.19.0.1:4790
+ }
+ @convex path /api/* /version /instance_name
+ handle @convex {
+  reverse_proxy gaute-convex-backend-1:3210
+ }
+ handle_path /convex-http/* {
+  reverse_proxy gaute-convex-backend-1:3211
+ }
+ handle {
+  reverse_proxy 172.19.0.1:4790 {
+   flush_interval -1
+  }
  }
 }
 # END GAUTE MANAGED

@@ -1,5 +1,5 @@
 [Unit]
-Description=Gaute website, live queues and SQLite
+Description=Gaute catalogue, website and signed releases
 After=network-online.target docker.service
 Wants=network-online.target
 

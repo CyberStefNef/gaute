@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { publicOffer, publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
-import { validOperation, SharedQueue } from '../server/queue/queue';
-import { SQLiteDatabase } from '../server/hosted/sqlite';
+import { validOperation } from '../convex/model';
+import { database } from './convex-fixture';
 import type { Offer, PlannedBeer } from '../src/lib/domain';
 
 const offer: Offer = {
@@ -94,8 +94,7 @@ test('dated local-guide reports retain their classification and date through pla
     }),
     true,
   );
-  const db = new SQLiteDatabase(':memory:'),
-    queue = new SharedQueue(db);
+  const { queue, close } = database();
   try {
     const group = await queue.create();
     const snapshot = await queue.apply(group.token, [
@@ -104,11 +103,11 @@ test('dated local-guide reports retain their classification and date through pla
     assert.equal(
       snapshot?.items[0].sourcePublishedAt,
       '2026-08-17',
-      'SQLite queue snapshots retain the reported date',
+      'Shared group snapshots retain the reported date',
     );
     assert.equal(publicPlannedBeer(snapshot!.items[0]).sourceKind, 'guide');
   } finally {
-    db.close();
+    close();
   }
   for (const sourcePublishedAt of ['2026-02-30', 'yesterday', '2026-08-17<script>']) {
     const invalid = publicOffer({ ...guide, sourcePublishedAt });

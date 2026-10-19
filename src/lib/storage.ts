@@ -29,11 +29,6 @@ async function writeRaw(key: string, value: unknown) {
 const credentials = createCredentialStorage({
   readRaw,
   writeRaw,
-  // Remove overwritten legacy credentials from SQLite's write-ahead log too.
-  afterMigration: async () => {
-    const db = await database();
-    await db.execAsync('PRAGMA wal_checkpoint(TRUNCATE);');
-  },
   readSecret: (key) => SecureStore.getItemAsync(key),
   writeSecret: (key, value) =>
     SecureStore.setItemAsync(key, value, {

@@ -1,21 +1,12 @@
-import { deliverPush } from '../queue/push';
-import { Expo } from 'expo-server-sdk';
-import { Agent } from 'undici';
 import { createServer } from 'node:http';
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { getRequestListener } from '@hono/node-server';
 import { cors } from 'hono/cors';
-import { bodyLimit } from 'hono/body-limit';
-import { mkdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SharedQueue, bearer, identities, type QueueHeaders } from '../queue/queue';
-import { QueueError } from '../queue/error';
-import { parseInput, changesSchema, memberSchema } from '../queue/schemas';
-import { queueStream } from '../queue/queue-stream';
 import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { conditionLabel } from '../../src/lib/copy';
-import { SQLiteDatabase } from './sqlite';
 import { apkDownload, containedFile, expoUpdate, staticFile } from './files';
 
 const project = fileURLToPath(new URL('../../', import.meta.url));
@@ -57,9 +48,6 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
   };
 }
 export function createHostedApp(config: HostedConfig = hostedConfig()) {
-  mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
-  const db = new SQLiteDatabase(path.join(config.dataDir, 'queues.sqlite')),
-    queue = new SharedQueue(db, (id) => loadCatalogue().data.venues.find((v) => v.id === id));
   let catalogue: { stamp: string; text: string; data: Catalogue } | undefined;
   function loadCatalogue() {
     const stat = statSync(config.catalogueFile),
@@ -72,12 +60,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     }
     return catalogue!;
   }
-  try {
-    loadCatalogue();
-  } catch (error) {
-    db.close();
-    throw error;
-  }
+  loadCatalogue();
   const app = new Hono();
   app.use('*', async (c, next) => {
     c.header('X-Content-Type-Options', 'nosniff');
@@ -85,25 +68,22 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     await next();
   });
   app.onError((error) => {
-    if (error instanceof QueueError)
-      return Response.json({ error: error.message }, { status: error.status });
-    console.error('Queue request failed', error instanceof Error ? error.message : 'Unknown error');
-    return Response.json({ error: 'Queue service unavailable. Please retry.' }, { status: 503 });
+    console.error(
+      'Hosted request failed',
+      error instanceof Error ? error.message : 'Unknown error',
+    );
+    return Response.json({ error: 'Service unavailable. Please retry.' }, { status: 503 });
   });
   const corsOptions = {
     origin: '*',
-    allowMethods: ['GET', 'POST', 'OPTIONS'],
-    allowHeaders: ['Authorization', 'Content-Type', 'X-Queue-Member', 'X-Queue-Admin'],
+    allowMethods: ['GET', 'OPTIONS'],
+    allowHeaders: ['Content-Type'],
   };
-  const api = new Hono<{ Variables: { token: string; auth: QueueHeaders } }>();
+  const api = new Hono();
   api.use('*', cors(corsOptions), async (c, next) => {
     c.header('Cache-Control', 'no-store');
     await next();
   });
-  const limited = (maxSize: number) =>
-    bodyLimit({ maxSize, onError: (c) => c.json({ error: 'Request too large' }, 413) });
-  const normalLimit = limited(65536),
-    routeLimit = limited(262144);
   api.get('/catalogue', (c) => {
     const seed = loadCatalogue();
     if (c.req.query('full') === '1')
@@ -122,54 +102,6 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     });
   });
   api.all('/catalogue', (c) => c.json({ error: 'GET required' }, 405));
-  api.post('/queues', normalLimit, async (c) => {
-    const input = parseInput(memberSchema, c.req.raw.body ? await readJson(c) : {});
-    return c.json(await queue.create(input.name), 201);
-  });
-  api.get('/live-sse', (c) =>
-    c.req.method === 'HEAD' ? c.json({ error: 'GET required' }, 405) : queueStream(c.req.raw, db),
-  );
-  api.all('/live-sse', (c) => c.json({ error: 'GET required' }, 405));
-  api.use('*', async (c, next) => {
-    if (c.req.method !== 'POST' && !(c.req.path === '/api/queue' && c.req.method === 'GET'))
-      return c.json({ error: 'Method not allowed' }, 405);
-    c.set('token', bearer(c.req.raw));
-    c.set('auth', identities(c.req.raw));
-    await next();
-  });
-  api.use('*', (c, next) =>
-    c.req.method === 'POST'
-      ? (c.req.path === '/api/routes' ? routeLimit : normalLimit)(c, next)
-      : next(),
-  );
-  api.get('/queue', async (c) => c.json(await queue.get(c.get('token'), c.get('auth'))));
-  api.post('/queue', async (c) => {
-    const input = parseInput(changesSchema, await readJson(c));
-    return c.json(await queue.apply(c.get('token'), input.operations, c.get('auth')));
-  });
-  api.post('/members', async (c) =>
-    c.json(await queue.member(c.get('token'), await readJson(c), c.get('auth'))),
-  );
-  api.post('/payment-rounds', async (c) =>
-    c.json(await queue.paymentRounds(c.get('token'), await readJson(c), c.get('auth'))),
-  );
-  api.post('/ratings', async (c) =>
-    c.json(await queue.ratings(c.get('token'), await readJson(c), c.get('auth'))),
-  );
-  api.post('/routes', async (c) =>
-    c.json(await queue.routes(c.get('token'), await readJson(c), c.get('auth'))),
-  );
-  api.post('/notifications', async (c) =>
-    c.json(await queue.notifications(c.get('token'), await readJson(c), c.get('auth'))),
-  );
-  api.post('/come-here', async (c) => c.json(await queue.comeHere(c.get('token'), c.get('auth'))));
-  api.post('/presence', async (c) =>
-    c.json(await queue.presence(c.get('token'), await readJson(c), c.get('auth'))),
-  );
-  api.post('/share', async (c) => {
-    if (c.req.raw.body) await readJson(c);
-    return c.json(await queue.viewShare(c.get('token'), c.get('auth')));
-  });
   api.all('*', (c) => c.json({ error: 'Not found' }, 404));
   app.route('/api', api);
   app.get('/health', (c) => {
@@ -213,15 +145,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     }
     return c.text('Not found', 404);
   });
-  return { config, db, fetch: app.fetch, close: () => db.close() };
-}
-async function readJson(c: Context): Promise<unknown> {
-  if (!c.req.raw.body) throw new QueueError(400, 'Request body required');
-  try {
-    return await c.req.json<unknown>();
-  } catch {
-    throw new QueueError(400, 'Invalid JSON');
-  }
+  return { config, fetch: app.fetch, close: () => {} };
 }
 export async function startServer(config: HostedConfig = hostedConfig()) {
   const app = createHostedApp(config),
@@ -241,28 +165,7 @@ export async function startServer(config: HostedConfig = hostedConfig()) {
     app.close();
     throw error;
   }
-  const pushAgent = new Agent({ connectTimeout: 10000, headersTimeout: 10000, bodyTimeout: 10000 });
-  const expo = new Expo({
-    httpAgent: pushAgent,
-    accessToken: process.env.EXPO_ACCESS_TOKEN,
-    maxConcurrentRequests: 1,
-  });
-  let pushRunning: Promise<void> | undefined;
-  const deliver = () => {
-    if (pushRunning) return;
-    pushRunning = deliverPush(app.db, expo)
-      .catch(() => console.error('Push worker unavailable'))
-      .finally(() => {
-        pushRunning = undefined;
-      });
-  };
-  const pushTimer = setInterval(deliver, 5000);
-  pushTimer.unref();
-  deliver();
   const close = async () => {
-    clearInterval(pushTimer);
-    await pushRunning;
-    await pushAgent.close();
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),

@@ -20,6 +20,15 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      convex:
+        image: ghcr.io/convex/convex-backend@sha256:d715e9ec088784407ca4ba2d3db592702cd328d02c76cdca3852c0018f2a76b4
+        ports: ['3210:3210', '3211:3211']
+        env:
+          INSTANCE_NAME: gaute-ci
+          INSTANCE_SECRET: '0000000000000000000000000000000000000000000000000000000000000001'
+          DISABLE_BEACON: 'true'
+        options: --health-cmd "curl -f http://localhost:3210/version" --health-interval 5s --health-timeout 5s --health-retries 20
     outputs:
       runtime: ${{ steps.runtime.outputs.runtime }}
       native_required: ${{ steps.native.outputs.required }}
@@ -38,6 +47,13 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - name: Deploy functions to the isolated integration backend
+        run: |
+          admin=$(docker exec '${{ job.services.convex.id }}' ./generate_admin_key.sh)
+          echo "::add-mask::$admin"
+          echo "CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210" >> "$GITHUB_ENV"
+          echo "CONVEX_SELF_HOSTED_ADMIN_KEY=$admin" >> "$GITHUB_ENV"
+          CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$admin" npx convex deploy --yes --typecheck disable
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
@@ -134,6 +150,25 @@ jobs:
       contents: read
       actions: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Deploy shared backend with the Convex CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONVEX_SELF_HOSTED_URL: https://gaute.beer
+          CONVEX_SELF_HOSTED_ADMIN_KEY: ${{ secrets.CONVEX_SELF_HOSTED_ADMIN_KEY }}
+        run: |
+          current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)
+          test "$current" = "$GITHUB_SHA" || { echo 'Superseded by a newer main commit'; exit 1; }
+          npx convex deploy --yes --typecheck disable
+          node --input-type=module -e "const data=await(await fetch('https://gaute.beer/api/catalogue?full=1')).json();const fs=await import('node:fs');fs.writeFileSync(process.env.RUNNER_TEMP+'/venues.json',JSON.stringify(data.venues.map(v=>({key:v.id,name:v.name}))));"
+          npx convex import --yes --replace --table venues "$RUNNER_TEMP/venues.json"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: gaute-${{ github.sha }}

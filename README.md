@@ -11,7 +11,7 @@ npm ci
 npm run web
 ```
 
-`npm run preview` builds the app with a local API and isolated plans at `http://localhost:4791`. Its database and files live under ignored `output/preview/`. No deployment or signing credentials are required.
+`npx convex dev` starts a local shared backend after selecting local development. `npm run preview` builds the app with a local catalogue API and points shared plans at that local Convex deployment at `http://localhost:4791`. Its database and files live under ignored `output/preview/`. No deployment or signing credentials are required.
 
 ```bash
 npm run lint
@@ -31,20 +31,20 @@ Android uses MapLibre, and browser maps use Leaflet. Native modules require a de
 
 - `src/app/`: Expo Router screens shared between Android and web.
 - `src/components/`, `src/lib/`: UI, offline storage, localization, maps, and shared domain logic.
-- `server/hosted/`: Hono API on Node, SQLite implementation, APK downloads, and signed Expo updates.
-- `server/queue/`: group queues, ratings, notifications, live events, payments, and Valibot request schemas.
-- `server/db/schema.ts`, `drizzle/`: canonical queue schema and immutable migrations. Generate new migrations with `npm run db:generate`.
+- `server/hosted/`: Hono on Node for the catalogue, website, APK downloads, and signed Expo updates.
+- `convex/`: shared groups, transactional mutations, live subscriptions, private ratings, routes, payments, push deliveries, and Valibot domain validation.
+- `src/lib/group-client.ts`: the Convex client; `shared-queue.ts` persists optimistic offline edits and device credentials.
 - `src/data/`: reviewed city catalogues, beer aliases, and exchange rates.
 - `public/`: web shell and install metadata; `scripts/prepare-web.ts` produces public venue pages.
-- `tests/`: unit tests and an integration test against the compiled server using an isolated temporary database.
+- `tests/`: unit tests and an integration tests against the compiled server and an isolated Convex deployment.
 
 ## Deployment
 
 Pushes to `main` validate and deploy the website/API and a signed Android OTA update. APK and Google Play testing binaries are rebuilt only for native compatibility changes or manual releases, using Expo fingerprints. The native job publishes the signed APK and submits the AAB to the existing internal and closed Alpha testing tracks. Google Play production releases remain manual. See [deployment setup and rollback](docs/deployment.md).
 
-The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, Appleboy's SCP/SSH actions, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, SQLite WAL, systemd, and Caddy.
+The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, Appleboy's SCP/SSH actions, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, systemd, Caddy, and a version-pinned self-hosted Convex container.
 
-Local `npm run build` creates a credential-free web/server release in `artifacts/gaute-release/`. CI includes signed update assets and publishes signed APKs separately when a native release is needed. Deployment preserves live groups, server secrets, the separately curated production catalogue, and older runtime manifests.
+Local `npm run build` creates a credential-free web/server release in `artifacts/gaute-release/`. CI includes signed update assets and publishes signed APKs separately when a native release is needed. Convex deploys through its official CLI before application activation. Deployment preserves group data, server secrets, the separately curated production catalogue, and older runtime manifests.
 
 ## Catalogue maintenance
 

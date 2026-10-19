@@ -1,13 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SharedQueue, bearer } from '../server/queue/queue';
-import { queueStream } from '../server/queue/queue-stream';
-import { setImmediate as flush } from 'node:timers/promises';
-import { SQLiteDatabase } from '../server/hosted/sqlite';
-function database() {
-  const db = new SQLiteDatabase(':memory:');
-  return { queue: new SharedQueue(db), sqlite: db.sqlite, db };
-}
+import { database } from './convex-fixture';
 const item = {
   id: 'beer',
   venueId: 'bar',
@@ -22,8 +15,8 @@ const item = {
   addedAt: '2026-10-16',
   rank: 0,
 };
-test('SQLite CAS merges racing fields, retries idempotently and never resurrects a tombstone', async () => {
-  const { queue, sqlite } = database();
+test('Convex transactions merges racing fields, retries idempotently and never resurrects a tombstone', async () => {
+  const { queue, close, stored } = database();
   try {
     const c = await queue.create('Gaute');
     await queue.apply(c.token, [{ id: 'add', itemId: item.id, type: 'add', item }]);
@@ -46,16 +39,13 @@ test('SQLite CAS merges racing fields, retries idempotently and never resurrects
       { id: 'retry-add', itemId: item.id, type: 'add', item },
     ]);
     assert.equal(stale.items[0].deleted, true);
-    assert.equal(
-      JSON.stringify(sqlite.prepare('SELECT * FROM shared_queues').all()).includes(c.token),
-      false,
-    );
+    assert.equal(JSON.stringify(await stored()).includes(c.token), false);
   } finally {
-    sqlite.close();
+    close();
   }
 });
 test('private ratings remain redacted until everyone votes, including from the creator', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const c = await queue.create('Gaute'),
       host = { memberToken: c.memberToken, adminToken: c.adminToken };
@@ -97,11 +87,11 @@ test('private ratings remain redacted until everyone votes, including from the c
     assert.deepEqual(revealed.metadata.rounds[0].ratings?.map((x) => x.score).sort(), [2, 4]);
     assert.equal(JSON.stringify(revealed).includes('tokenHash'), false);
   } finally {
-    sqlite.close();
+    close();
   }
 });
 test('only creator can force reveal; public member IDs cannot authenticate; malformed saved routes reject', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const c = await queue.create(),
       member = await queue.member(c.token, { name: 'Friend' }),
@@ -140,36 +130,12 @@ test('only creator can force reveal; public member IDs cannot authenticate; malf
     );
     assert.equal((await queue.get(c.token)).metadata.routes.length, 0);
   } finally {
-    sqlite.close();
+    close();
   }
 });
 
-test('bearer accepts only exact editor and view capability formats', () => {
-  const edit = 'a'.repeat(43),
-    view = 'view.' + 'a'.repeat(64) + '.' + 'b'.repeat(43);
-  for (const token of [edit, view])
-    assert.equal(
-      bearer(new Request('https://example.org', { headers: { Authorization: 'Bearer ' + token } })),
-      token,
-    );
-  for (const token of [
-    '',
-    edit + '.',
-    'view.' + 'A'.repeat(64) + '.' + 'b'.repeat(43),
-    view + '.',
-    'view.' + 'a'.repeat(63) + '.' + 'b'.repeat(43),
-  ])
-    assert.throws(
-      () =>
-        bearer(
-          new Request('https://example.org', { headers: { Authorization: 'Bearer ' + token } }),
-        ),
-      { status: 401 },
-    );
-});
-
 test('view invites expose no editor credentials or private score and reject every mutation before payload or role checks', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close, stored } = database();
   try {
     const c = await queue.create('Host'),
       auth = { memberToken: c.memberToken, adminToken: c.adminToken };
@@ -207,9 +173,9 @@ test('view invites expose no editor credentials or private score and reject ever
       'admin_hash',
     ])
       assert.equal(serialized.includes(secret), false);
-    const stored = JSON.stringify(sqlite.prepare('SELECT * FROM shared_queues').all());
-    assert.equal(stored.includes(shared.viewToken), false);
-    assert.equal(stored.includes(c.token), false);
+    const serializedStored = JSON.stringify(await stored());
+    assert.equal(serializedStored.includes(shared.viewToken), false);
+    assert.equal(serializedStored.includes(c.token), false);
     const other = await queue.create();
     const forged = shared.viewToken.replace(
       await queue.resolveId(c.token),
@@ -225,12 +191,12 @@ test('view invites expose no editor credentials or private score and reject ever
     assert.equal(repeated.viewToken, shared.viewToken);
     assert.equal((await queue.get(c.token)).revision, revision);
   } finally {
-    sqlite.close();
+    close();
   }
 });
 
 test('current bar requires membership and a live queue venue, derives its name, clears and does not start ratings', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const c = await queue.create(),
       auth = { memberToken: c.memberToken, adminToken: c.adminToken };
@@ -261,69 +227,16 @@ test('current bar requires membership and a live queue venue, derives its name, 
     assert.equal(rating.metadata.currentVenueId, 'bar');
     assert.equal(rating.metadata.currentVenueName, 'Bar');
     assert.equal(rating.metadata.rounds[0].venueId, 'other-bar');
-    sqlite
-      .prepare(
-        "UPDATE shared_queues SET metadata=json_remove(metadata,'$.currentVenueName') WHERE id=?",
-      )
-      .run(await queue.resolveId(c.token));
-    assert.equal((await queue.get(c.token)).metadata.currentVenueName, 'Bar');
     await queue.apply(c.token, [{ id: 'remove-current', itemId: item.id, type: 'remove' }]);
     await assert.rejects(() => queue.presence(c.token, { venueId: 'bar' }, auth), { status: 400 });
   } finally {
-    sqlite.close();
-  }
-});
-
-test('view SSE follows current-bar changes and remains valid after repeated sharing', async (t) => {
-  const { queue, sqlite, db } = database();
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-  try {
-    const c = await queue.create(),
-      auth = { memberToken: c.memberToken };
-    await queue.apply(c.token, [{ id: 'sse-add', itemId: item.id, type: 'add', item }]);
-    const { viewToken } = await queue.viewShare(c.token, auth);
-    const response = await queueStream(
-      new Request('https://example.org/api/live', {
-        headers: { Authorization: 'Bearer ' + viewToken },
-      }),
-      db,
-    );
-    assert.equal(response.status, 200);
-    reader = response.body!.getReader();
-    const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes),
-      snapshot = (bytes: Uint8Array) => JSON.parse(decode(bytes).split('data: ')[1].trim());
-    assert.match(decode((await reader.read()).value!), /: connected/);
-    assert.equal(snapshot((await reader.read()).value!).access, 'view');
-    await queue.presence(c.token, { venueId: 'bar' }, auth);
-    t.mock.timers.tick(1000);
-    await flush();
-    const current = snapshot((await reader.read()).value!);
-    assert.equal(current.metadata.currentVenueName, 'Bar');
-    assert.equal(current.metadata.rounds.length, 0);
-    await queue.presence(c.token, { venueId: null }, auth);
-    t.mock.timers.tick(1000);
-    await flush();
-    assert.equal(snapshot((await reader.read()).value!).metadata.currentVenueName, undefined);
-    const revision = (await queue.get(c.token)).revision;
-    assert.equal((await queue.viewShare(c.token, auth)).viewToken, viewToken);
-    assert.equal((await queue.get(c.token)).revision, revision);
-    await queue.presence(c.token, { venueId: 'bar' }, auth);
-    t.mock.timers.tick(1000);
-    await flush();
-    assert.equal(snapshot((await reader.read()).value!).metadata.currentVenueName, 'Bar');
-  } finally {
-    await reader?.cancel().catch(() => {});
-    t.mock.timers.reset();
-    sqlite.close();
+    close();
   }
 });
 
 test('empty groups can meet and check in at a catalogue venue without adding a beer', async () => {
-  const { sqlite, db } = database();
-  const queue = new SharedQueue(db, (id) =>
-    id === 'catalogue-only' ? { id, name: 'Canonical venue name' } : undefined,
-  );
+  const { queue, close, seedVenue } = database();
+  await seedVenue('catalogue-only', 'Canonical venue name');
   try {
     const c = await queue.create('Host'),
       auth = { memberToken: c.memberToken };
@@ -353,12 +266,12 @@ test('empty groups can meet and check in at a catalogue venue without adding a b
       { status: 403 },
     );
   } finally {
-    sqlite.close();
+    close();
   }
 });
 
 test('beer counters authenticate each person, merge concurrently and deduplicate retries', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const host = await queue.create('Host'),
       friend = await queue.member(host.token, { name: 'Friend' });
@@ -423,12 +336,12 @@ test('beer counters authenticate each person, merge concurrently and deduplicate
       /own beer counts/,
     );
   } finally {
-    sqlite.close();
+    close();
   }
 });
 
 test('counter corrections stay bounded and deleted bars ignore late offline increments', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const host = await queue.create(),
       auth = { memberToken: host.memberToken };
@@ -468,12 +381,12 @@ test('counter corrections stay bounded and deleted bars ignore late offline incr
     assert.equal(late.items[0].deleted, true);
     assert.equal(late.items[0].beerCounts?.[host.memberId], 998);
   } finally {
-    sqlite.close();
+    close();
   }
 });
 
 test('round payments share one repeating order, enforce membership and deduplicate concurrent payments', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const host = await queue.create('Host'),
       auth = { memberToken: host.memberToken };
@@ -547,15 +460,14 @@ test('round payments share one repeating order, enforce membership and deduplica
       { status: 403 },
     );
   } finally {
-    sqlite.close();
+    close();
   }
 });
 
 test('on-my-way status shares a destination and server-based ETA, then check-in confirms arrival', async () => {
-  const { sqlite, db } = database();
-  const queue = new SharedQueue(db, (id) =>
-    ['old', 'next'].includes(id) ? { id, name: id === 'next' ? 'Next pub' : 'Old pub' } : undefined,
-  );
+  const { queue, close, seedVenue } = database();
+  await seedVenue('old', 'Old pub');
+  await seedVenue('next', 'Next pub');
   try {
     const host = await queue.create('Host'),
       friend = await queue.member(host.token, { name: 'Friend' }),
@@ -616,13 +528,13 @@ test('on-my-way status shares a destination and server-based ETA, then check-in 
       undefined,
     );
   } finally {
-    sqlite.close();
+    close();
   }
 });
 
 test('on-my-way status requires membership, a real pub, and a bounded whole-minute ETA', async () => {
-  const { sqlite, db } = database(),
-    queue = new SharedQueue(db, (id) => (id === 'pub' ? { id, name: 'Pub' } : undefined));
+  const { queue, close, seedVenue } = database();
+  await seedVenue('pub', 'Pub');
   try {
     const host = await queue.create('Host'),
       auth = { memberToken: host.memberToken };
@@ -648,31 +560,33 @@ test('on-my-way status requires membership, a real pub, and a bounded whole-minu
     );
     assert.equal((await queue.get(host.token, auth)).metadata.members[0].travel, undefined);
   } finally {
-    sqlite.close();
+    close();
   }
 });
 
-test('passing an ETA never marks someone as checked in automatically', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-18T18:00:00Z') });
-  const { sqlite, db } = database(),
-    queue = new SharedQueue(db, (id) => (id === 'pub' ? { id, name: 'Pub' } : undefined));
-  try {
-    const host = await queue.create('Host'),
-      auth = { memberToken: host.memberToken };
-    await queue.presence(host.token, { scope: 'travel', venueId: 'pub', etaMinutes: 1 }, auth);
-    t.mock.timers.tick(120000);
-    const member = (await queue.get(host.token, auth)).metadata.members[0];
-    assert.ok(Date.parse(member.travel!.arrivesAt) < Date.now());
-    assert.equal(member.checkedInVenueId, undefined);
-    assert.equal(member.travel?.venueId, 'pub');
-  } finally {
-    sqlite.close();
-    t.mock.timers.reset();
-  }
+test('passing an ETA never marks someone as checked in automatically', async () => {
+  const { queue, t, seedVenue } = database();
+  await seedVenue('pub', 'Pub');
+  const host = await queue.create('Host'),
+    auth = { memberToken: host.memberToken };
+  await queue.presence(host.token, { scope: 'travel', venueId: 'pub', etaMinutes: 1 }, auth);
+  await t.run(async (ctx) => {
+    const [member] = await ctx.db.query('members').collect();
+    await ctx.db.patch(member._id, {
+      value: {
+        ...member.value,
+        travel: { ...member.value.travel, arrivesAt: new Date(Date.now() - 120000).toISOString() },
+      },
+    });
+  });
+  const member = (await queue.get(host.token, auth)).metadata.members[0];
+  assert.ok(Date.parse(member.travel!.arrivesAt) < Date.now());
+  assert.equal(member.checkedInVenueId, undefined);
+  assert.equal(member.travel?.venueId, 'pub');
 });
 
 test('one group journey moves from pub to pub and archives the previous stop atomically', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const host = await queue.create('Journey host'),
       auth = { memberToken: host.memberToken };
@@ -741,11 +655,11 @@ test('one group journey moves from pub to pub and archives the previous stop ato
     assert.equal(persisted.items.find((i) => i.id === 'b')?.done, false);
     assert.equal(persisted.items.find((i) => i.id === 'c')?.done, false);
   } finally {
-    sqlite.close();
+    close();
   }
 });
 test('cancel and ETA edits keep the current pub and all beer counts intact', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const host = await queue.create('Host'),
       auth = { memberToken: host.memberToken };
@@ -778,11 +692,11 @@ test('cancel and ETA edits keep the current pub and all beer counts intact', asy
     assert.equal(cancelled.metadata.currentVenueId, item.venueId);
     assert.equal(cancelled.items[0].done, false);
   } finally {
-    sqlite.close();
+    close();
   }
 });
 test('journey rejects viewers, invalid destinations and estimates, and stale arrivals', async () => {
-  const { queue, sqlite } = database();
+  const { queue, close } = database();
   try {
     const host = await queue.create('Host'),
       auth = { memberToken: host.memberToken };
@@ -849,6 +763,6 @@ test('journey rejects viewers, invalid destinations and estimates, and stale arr
     assert.equal(unchanged.metadata.travel?.venueId, 'next');
     assert.equal(unchanged.metadata.currentVenueId, undefined);
   } finally {
-    sqlite.close();
+    close();
   }
 });

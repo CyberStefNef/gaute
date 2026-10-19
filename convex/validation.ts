@@ -1,10 +1,12 @@
 import * as v from 'valibot';
 import { QueueError } from './error';
-import { validPushToken } from './push';
-import { publicationDate } from '../../src/lib/public-prices';
-import { validBeerCounts } from '../../src/lib/tonight';
-import type { SharedItem } from '../../src/lib/shared-protocol';
-import { CITY_IDS, isCurrency, type Currency } from '../../src/lib/cities';
+import { publicationDate } from '../src/lib/public-prices';
+import { validBeerCounts } from '../src/lib/tonight';
+import type { SharedItem } from '../src/lib/shared-protocol';
+import { CITY_IDS, isCurrency, type Currency } from '../src/lib/cities';
+
+const validPushToken = (value: unknown) =>
+  typeof value === 'string' && /^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]+\]$/.test(value);
 
 export function parseInput<T extends v.GenericSchema>(schema: T, value: unknown): v.InferOutput<T> {
   const result = v.safeParse(schema, value, { abortEarly: true });

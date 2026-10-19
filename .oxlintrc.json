@@ -24,7 +24,8 @@
     "evidence/**",
     "data/**",
     "public/**",
-    "store/**"
+    "store/**",
+    "convex/_generated/**"
   ],
   "rules": {
     "import/namespace": "error",

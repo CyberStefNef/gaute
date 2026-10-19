@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SharedQueue, validOperation } from '../server/queue/queue';
-import { SQLiteDatabase } from '../server/hosted/sqlite';
+import { validOperation } from '../convex/model';
+import { database } from './convex-fixture';
 import {
   applyOperations,
   parseInvite,
@@ -26,8 +26,7 @@ const item: SharedItem = {
 };
 const add: QueueOperation = { id: 'device-a-1', type: 'add', itemId: item.id, item };
 test('capability queues merge independent field edits, deduplicate retries and preserve removals', async () => {
-  const db = new SQLiteDatabase(':memory:'),
-    q = new SharedQueue(db);
+  const { queue: q, close, stored } = database();
   try {
     const created = await q.create();
     assert.match(created.token, /^[\w-]{43}$/);
@@ -57,18 +56,13 @@ test('capability queues merge independent field edits, deduplicate retries and p
     ])!;
     assert.equal(visibleItems({ revision: stale.revision, items: stale.items }).length, 0);
     assert.equal(stale.items[0].deleted, true);
-    assert.ok(
-      !JSON.stringify(db.sqlite.prepare('SELECT * FROM shared_queues').all()).includes(
-        created.token,
-      ),
-    );
+    assert.ok(!JSON.stringify(await stored()).includes(created.token));
   } finally {
-    db.close();
+    close();
   }
 });
 test('invalid fields and oversized notes are rejected atomically', async () => {
-  const db = new SQLiteDatabase(':memory:'),
-    q = new SharedQueue(db);
+  const { queue: q, close } = database();
   try {
     const { token } = await q.create();
     await q.apply(token, [add]);
@@ -93,7 +87,7 @@ test('invalid fields and oversized notes are rejected atomically', async () => {
     );
     assert.equal((await q.get(token)).items[0].done, false);
   } finally {
-    db.close();
+    close();
   }
 });
 test('offline operations are applied over remote fields without replacing the full queue', () => {
