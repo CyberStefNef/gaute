@@ -43,11 +43,11 @@ Pushes to `main` validate and deploy the website/API and a signed Android OTA up
 
 The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, Appleboy's SCP/SSH actions, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, SQLite WAL, systemd, and Caddy. No Cloudflare, Sites, Next.js, or Vite deployment is required.
 
-Local `npm run build` creates a credential-free web/server release in `artifacts/gaute-release/`. CI adds the signed APK and update assets. Deployment preserves live groups, server secrets, the separately curated production catalogue, and older runtime manifests.
+Local `npm run build` creates a credential-free web/server release in `artifacts/gaute-release/`. CI includes signed update assets and publishes signed APKs separately when a native release is needed. Deployment preserves live groups, server secrets, the separately curated production catalogue, and older runtime manifests.
 
 ## Research and provenance
 
-Published prices retain their source, serving size, observation date, and qualifications. A discovered venue does not imply a verified price. See [data sources](DATA_SOURCES.md) and the city research documents in `docs/`.
+Published prices retain their source, serving size, observation date, and qualifications. A discovered venue does not imply a verified price. See [data sources](DATA_SOURCES.md) for provenance rules and catalogue maintenance.
 
 ```bash
 npm run data:sync
@@ -58,6 +58,6 @@ npm run preview
 
 Research imports are separate from deploying application code. The production catalogue remains selected by `GAUTE_CATALOGUE_FILE`; application deployments do not replace it. Optional OSM research scripts require Python with `osmium` and `shapely`.
 
-Evidence and release ledgers are retained for provenance. Identical screenshot copies use relative symlinks to a single file; enable symlink support when checking out the research archive on Windows. Historical documentation describes past releases and is not the current deployment procedure.
+Menu evidence and source-audit ledgers are retained for provenance. Identical screenshot copies use relative symlinks to a single file; enable symlink support when checking out the research archive on Windows.
 
 Cloud PostHog analytics and on-device statistics have separate opt-ins. Cloud analytics defaults off; see [analytics](docs/analytics.md). Release credentials and private keys stay outside the repository and in GitHub Actions secrets.

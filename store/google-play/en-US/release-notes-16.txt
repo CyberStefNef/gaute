@@ -1,3 +1,0 @@
-Phone notifications for group check-ins and Come here invites.
-Choose whether to enable notifications after updating or joining a group.
-Notification taps open the right group, and Not now is remembered.

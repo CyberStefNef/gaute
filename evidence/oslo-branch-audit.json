@@ -1898,10 +1898,5 @@
     "oldIdsRedirected": false,
     "savedPlansMigrated": false,
     "notes": "Merged original offers into the seven surviving consumer venues and removed duplicate rows from the source. No runtime identity projection, old-ID lookup or saved-plan migration. Retired IDs are excluded from old cache/API/research input to prevent resurrection."
-  },
-  "applicationDeployed": true,
-  "dataRelease": "evidence/oslo-data-release.json",
-  "dataPublished": true,
-  "applicationRelease": "evidence/oslo-app-release.json",
-  "applicationScope": "Oslo-only website and signed runtime-2 Android update; backend/APK/API data/queue identity unchanged."
+  }
 }
