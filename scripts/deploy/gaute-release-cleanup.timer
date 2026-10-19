@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly Gaute deployment retention
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5min
+Unit=gaute-release-cleanup.service
+
+[Install]
+WantedBy=timers.target

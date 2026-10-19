@@ -34,4 +34,10 @@ sudo -n ln -sfn "$release_dir" /opt/gaute/.native-next
 sudo -n mv -Tf /opt/gaute/.native-next /opt/gaute/native-current
 curl --fail --silent --show-error --head http://172.19.0.1:4790/apk
 trap - ERR INT TERM
+touch "$release_dir/.activated"
+if [[ "$previous" != "$release_dir" ]]; then
+  sudo -n ln -sfn "$previous" /opt/gaute/.native-previous-next
+  sudo -n mv -Tf /opt/gaute/.native-previous-next /opt/gaute/native-previous
+fi
+sudo -n systemctl start --no-block gaute-release-cleanup.service
 printf 'Activated native version %s for runtime %s\n' "$version" "$runtime"
