@@ -15,8 +15,9 @@ import { useTranslation } from './language';
 import { useAppTheme } from './appearance';
 import { getPosition } from './location';
 import { useStore } from './store';
-import { perHalf, type Offer, type Venue } from './domain';
-import { searchVenues, type VenueResult, matchesSearch, venueSearchText } from './venue-search';
+import { perHalf, type Venue } from './domain';
+import { searchVenues, matchesSearch, venueSearchText } from './venue-search';
+import { mapPointsForResults } from './map-points';
 import { cityAtPosition, cityForVenue, CITIES } from './cities';
 import { TAB_PATHS, type AppTab } from './navigation';
 import { useAppNavigation } from './use-app-navigation';
@@ -102,8 +103,13 @@ function useBrowseModel() {
   );
   const beers = useMemo(() => beerOptions(catalogue.venues, catalogue.beerTypes), [catalogue]);
   const points = useMemo(
-    () => results.filter((p): p is VenueResult & { offer: Offer } => !!p.offer),
-    [results],
+    () =>
+      mapPointsForResults(
+        results,
+        date,
+        !filters.budget && !filters.beerId && !filters.regular && filters.time === 'now',
+      ),
+    [results, date, filters.budget, filters.beerId, filters.regular, filters.time],
   );
   const unpricedVenues = useMemo(
     () => results.filter((result) => !result.offer).map((result) => result.venue),

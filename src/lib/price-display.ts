@@ -1,0 +1,39 @@
+import { authoritativeOffers, cheapest, eligible, type Offer, type Venue } from './domain';
+
+const outdated = /historical|current price unverified|photo date unknown|applicability unverified/i;
+const membership = /student|medlem|members?|loyalty|nightpay|vennepris/i;
+
+/** Context for a venue card, never a substitute for an eligible comparison. */
+export function offerForDisplay(venue: Venue, date: Date | null): Offer | undefined {
+  const comparable = date ? cheapest(venue, date) : undefined;
+  if (comparable) return comparable;
+  const offers = authoritativeOffers(venue).filter((offer) => offer.price > 0 && offer.ml > 0);
+  const current = offers.filter(
+    (offer) =>
+      !offer.priceEstimate && !outdated.test(offer.condition) && !/sold out/i.test(offer.condition),
+  );
+  // Prefer an ordinary published observation over a cheaper membership quote.
+  // Keep original menu order within the same class: this is not a cheapest list.
+  return (
+    current.find((offer) => !membership.test(offer.condition)) ??
+    current[0] ??
+    offers.find((offer) => offer.priceEstimate) ??
+    offers[0]
+  );
+}
+
+export function priceAvailabilityLabel(offer: Offer, date: Date | null): string | undefined {
+  if (date && eligible(offer, date)) return undefined;
+  if (outdated.test(offer.condition)) return 'Price needs confirmation';
+  if (/sold out/i.test(offer.condition)) return 'Currently sold out';
+  const access =
+    /student|members?|medlem|admission|ticket|entry|private|booking|reserv|season|access|unconfirmed|unverified/i;
+  if (offer.priceEstimate || access.test(offer.condition)) return 'Check access and availability';
+  if (
+    /monday|tuesday|wednesday|thursday|friday|saturday|sunday|mandag|tirsdag|onsdag|torsdag|fredag|lordag|lørdag|sondag|søndag|happy.?hour|before|after|until|\b\d{1,2}[:.]\d{2}\b/i.test(
+      offer.condition,
+    )
+  )
+    return 'Not available now';
+  return 'Check access and availability';
+}

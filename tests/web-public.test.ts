@@ -208,6 +208,22 @@ test('static observed and inferred prices have distinct labels while preserving 
               sources: ['https://comparison.example/menu'],
             },
           },
+          {
+            id: 'inferred-amount-published-size',
+            beer: 'Published-size Pils',
+            price: 125,
+            ml: 400,
+            checkedAt: '2026-10-19',
+            condition: 'Estimated price; published serving size; ordinary service',
+            sourceKind: 'imported',
+            priceEstimate: {
+              low: 110,
+              high: 150,
+              basis: 'Venue publishes quantity; amount uses comparable menus',
+              confidence: 'medium',
+              sources: ['https://comparison.example/menu'],
+            },
+          },
         ],
       },
     ],
@@ -224,6 +240,10 @@ test('static observed and inferred prices have distinct labels while preserving 
   assert.match(estimated, /Range: ≈ 100–145 NOK for assumed 330 ml/);
   assert.match(estimated, /Not a verified venue price/);
   assert.match(estimated, /student membership and admission required/);
+  const publishedSize = html.match(/<tr><td>Published-size Pils[\s\S]*?<\/tr>/)![0];
+  assert.match(publishedSize, /Estimated price; published serving size/);
+  assert.match(publishedSize, /Range: ≈ 110–150 NOK for 400 ml/);
+  assert.doesNotMatch(publishedSize, /estimated serving size|for assumed/);
   assert.doesNotMatch(
     html,
     /https:\/\/(?:venue|comparison)\.example|Checked 2026-10-19|<th>Observation<\/th>/,

@@ -15,7 +15,8 @@ import Check from 'lucide-react-native/icons/check';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/lib/store';
-import { perHalf, cheapest, authoritativeOffers, eligible } from '@/lib/domain';
+import { perHalf, authoritativeOffers } from '@/lib/domain';
+import { offerForDisplay, priceAvailabilityLabel } from '@/lib/price-display';
 import { conditionLabel } from '@/lib/copy';
 import { cityForVenue } from '@/lib/cities';
 import { VenueOffers } from '@/components/venue-offers';
@@ -75,10 +76,8 @@ export default function VenueDetail() {
 
   const city = cityForVenue(venue);
   const offer =
-    authoritativeOffers(venue).find((o) => o.id === offerId) ??
-    cheapest(venue, now) ??
-    [...authoritativeOffers(venue)].sort((a, b) => perHalf(a) - perHalf(b) || a.price - b.price)[0];
-  const appliesNow = !!offer && eligible(offer, now);
+    authoritativeOffers(venue).find((o) => o.id === offerId) ?? offerForDisplay(venue, now);
+  const priceStatus = offer ? priceAvailabilityLabel(offer, now) : undefined;
   const condition = offer ? conditionLabel(offer.condition) : '';
   const hasLocation = venue.latitude !== null && venue.longitude !== null;
   const website = venue.website || venue.discoveryWebsite;
@@ -136,8 +135,8 @@ export default function VenueDetail() {
             {!!condition && (
               <Text className="mt-2 text-sm text-muted-foreground">{t(condition)}</Text>
             )}
-            {!appliesNow && (
-              <Text className="mt-2 text-sm text-muted-foreground">{t('Not available now')}</Text>
+            {!!priceStatus && (
+              <Text className="mt-2 text-sm text-muted-foreground">{t(priceStatus)}</Text>
             )}
             {!readonly && (
               <Button

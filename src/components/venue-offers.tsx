@@ -9,7 +9,8 @@ import { Button } from './ui/button';
 import { Text } from './ui/text';
 import { Card } from './ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { authoritativeOffers, eligible, perHalf, type Venue } from '@/lib/domain';
+import { authoritativeOffers, perHalf, type Venue } from '@/lib/domain';
+import { priceAvailabilityLabel } from '@/lib/price-display';
 import { cityForVenue } from '@/lib/cities';
 import { conditionLabel } from '@/lib/copy';
 import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
@@ -90,9 +91,9 @@ export function VenueOffers({
                         {t(conditionLabel(offer.condition))}
                       </Text>
                     )}
-                    {!eligible(offer, now) && (
+                    {!!priceAvailabilityLabel(offer, now) && (
                       <Text className="text-xs text-muted-foreground">
-                        {t('Not available now')}
+                        {t(priceAvailabilityLabel(offer, now)!)}
                       </Text>
                     )}
                   </View>

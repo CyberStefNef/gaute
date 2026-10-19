@@ -1,9 +1,20 @@
-import { perHalf, type Venue, type Offer } from './domain';
+import { eligible, perHalf, type Venue, type Offer } from './domain';
 import { cityForVenue } from './cities';
 import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP } from './map-markers';
-export type MapPoint = { venue: Venue; offer: Offer };
-export type MapVenuePoint = { venue: Venue; offer?: Offer };
+export type MapPoint = { venue: Venue; offer: Offer; comparisonEligible?: boolean };
+export type MapVenuePoint = { venue: Venue; offer?: Offer; comparisonEligible?: boolean };
 export type Bounds = [number, number, number, number];
+export function mapPointsForResults<
+  T extends { venue: Venue; offer?: Offer; displayOffer?: Offer },
+>(results: T[], date: Date | null, showConditional = true): (T & MapPoint)[] {
+  return results.flatMap((result) => {
+    const fallback = result.displayOffer;
+    const offer =
+      result.offer ||
+      (showConditional && date && fallback && !eligible(fallback, date) ? fallback : undefined);
+    return offer ? [{ ...result, offer, comparisonEligible: !!result.offer }] : [];
+  });
+}
 export type MapGroup<Point extends MapVenuePoint = MapPoint> = {
   point: Point;
   count: number;
@@ -99,7 +110,7 @@ export function groupMapPoints<Point extends MapVenuePoint>(
         lat > bounds[3] + marginY)
     )
       continue;
-    if (!point.offer) {
+    if (!point.offer || point.comparisonEligible === false) {
       // Even identical coordinates represent distinct selectable catalogue
       // places. They do not inflate or participate in price bubble counts.
       unpricedGroups.push({ point, count: 1, members: [point] });
