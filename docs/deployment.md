@@ -24,19 +24,20 @@ All actions are pinned to full commit hashes. Dependabot proposes updates. There
 
 Actions requires these repository secrets:
 
-| Secret                      | Value                                                          |
-| --------------------------- | -------------------------------------------------------------- |
-| `ANDROID_SIGNING_KEY`       | Base64 of the existing Android keystore                        |
-| `ANDROID_KEY_ALIAS`         | Existing keystore alias                                        |
-| `ANDROID_KEYSTORE_PASSWORD` | Keystore password                                              |
-| `ANDROID_KEY_PASSWORD`      | Key password                                                   |
-| `UPDATE_SIGNING_KEY`        | PEM private key matching `certificates/update-certificate.pem` |
-| `GOOGLE_SERVICES_JSON`      | Firebase Android SDK configuration JSON                        |
-| `PLAY_SERVICE_ACCOUNT_JSON` | Existing Gaute testing publisher service-account JSON key      |
-| `DEPLOY_HOST`               | Existing server hostname/IP                                    |
-| `DEPLOY_USER`               | Server release account                                         |
-| `DEPLOY_SSH_KEY`            | Dedicated GitHub Actions SSH private key                       |
-| `DEPLOY_HOST_FINGERPRINT`   | Verified SSH host SHA-256 fingerprint                          |
+| Secret                         | Value                                                          |
+| ------------------------------ | -------------------------------------------------------------- |
+| `ANDROID_SIGNING_KEY`          | Base64 of the existing Android keystore                        |
+| `ANDROID_KEY_ALIAS`            | Existing keystore alias                                        |
+| `ANDROID_KEYSTORE_PASSWORD`    | Keystore password                                              |
+| `ANDROID_KEY_PASSWORD`         | Key password                                                   |
+| `UPDATE_SIGNING_KEY`           | PEM private key matching `certificates/update-certificate.pem` |
+| `GOOGLE_SERVICES_JSON`         | Firebase Android SDK configuration JSON                        |
+| `PLAY_SERVICE_ACCOUNT_JSON`    | Existing Gaute testing publisher service-account JSON key      |
+| `DEPLOY_HOST`                  | Existing server hostname/IP                                    |
+| `DEPLOY_USER`                  | Server release account                                         |
+| `DEPLOY_SSH_KEY`               | Dedicated GitHub Actions SSH private key                       |
+| `DEPLOY_HOST_FINGERPRINT`      | Verified SSH host SHA-256 fingerprint                          |
+| `CONVEX_SELF_HOSTED_ADMIN_KEY` | Administrative key for the self-hosted Convex deployment       |
 
 Repository variables:
 
@@ -53,14 +54,14 @@ The `production` GitHub environment records web/API deployment; `play-testing` r
 4. Exports Android JavaScript/assets, resolves and verifies the same runtime, and signs the OTA manifest with the existing trusted update key.
 5. Builds the standalone Node server and website, includes the signed update, and writes `SHA256SUMS`. The APK is independent and is not copied into every web artifact.
 6. Tests the compiled server against an isolated Convex service, uploads the web artifact, and transfers it using the standard SCP action.
-7. Verifies checksums and backs up the live queue database, preserves the application/environment/update pointers, switches `/opt/gaute/current`, restarts `gaute.service`, and checks local health. Activation failure restores the previous application and manifests.
+7. Deploys Convex functions through the official CLI and refreshes the published venue index. Verifies release checksums, preserves the application/environment/update pointers, switches `/opt/gaute/current`, restarts `gaute.service`, and checks local health. Activation failure restores the previous application and manifests. Convex data is backed up separately by the daily export timer.
 8. Copies content-addressed OTA assets before atomically replacing that runtime's manifest. Older runtime manifests remain available. Public health and APK download are checked; a JavaScript-only release leaves the current APK and Play tracks unchanged.
 
 When a native release is required, a separate job then generates Android from Expo configuration and builds using Java 17 and Gradle with the standard build cache, 4 GiB heap, and 1 GiB metaspace. The standalone APK targets arm64; the Play AAB retains arm64, ARMv7, x86, and x86_64. The native job verifies its freshly resolved input fingerprint against the web job, then passes it to Expo's build resource generator using `EXPO_UPDATES_FINGERPRINT_OVERRIDE` and `EXPO_UPDATES_WORKFLOW_OVERRIDE`, matching [EAS Build's own Android builder](https://github.com/expo/eas-cli/blob/main/packages/build-tools/src/builders/android.ts). This preserves the verified input identity when Gradle rewrites a dependency's manifest during compilation. Both signed archives are checked for that embedded runtime and the existing Android certificate. The version code is `1000 + github.run_number`; reruns keep the same version.
 
 The signed AAB and R8 mapping are submitted to the existing `internal` and closed `alpha` tracks through `r0adkll/upload-google-play`. After successful submission, the signed APK and native publication metadata are staged under `/opt/gaute/native-releases/github-RUN-ATTEMPT-COMMIT/`, checksummed, and activated by atomically switching `/opt/gaute/native-current`. A compatible signed OTA must already be available. Native activation never switches the website or rewinds its newer OTA manifest. Google's review can remain pending after a successful submission. Production Play publication remains manual.
 
-`GAUTE_WEB_DIR=/opt/gaute/current/web` and `GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk` select independent releases. Database and independently curated catalogue paths remain unchanged. SQL migrations must remain backward-compatible for application rollback; restoring a database backup is a separate recovery operation.
+`GAUTE_WEB_DIR=/opt/gaute/current/web` and `GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk` select independent releases. Convex storage and the independently curated catalogue remain outside release directories. Application rollback does not restore Convex functions or data; restore a Convex export only as a separate recovery operation.
 
 Signed updates are selected by native fingerprint. Older `gaute-native-*` installs keep their existing compatible manifests until users install a current APK or Play update. Native changes produce a new runtime and binary automatically. Never send incompatible JavaScript to an older native runtime.
 
