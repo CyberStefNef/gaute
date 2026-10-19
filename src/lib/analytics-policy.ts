@@ -24,11 +24,12 @@ export function currentConsent(value: unknown, now = Date.now()): Consent | null
   return c as Consent;
 }
 
-const screens = new Set(['home', 'about', 'route', 'queue-map', 'venue', 'join']);
+const screens = new Set(['home', 'route', 'queue-map', 'venue', 'join']);
 export function analyticsScreen(path: string): string | null {
   // Never send concrete venue IDs, query parameters, fragments or invite capabilities.
   const pathname = path.split(/[?#]/, 1)[0];
   if (pathname === '/') return 'home';
+  if (['/explore', '/prices', '/tonight'].includes(pathname)) return 'home';
   if (/^\/venue\/[^/]+$/.test(pathname)) return 'venue';
   const screen = pathname.slice(1);
   return screens.has(screen) ? screen : null;

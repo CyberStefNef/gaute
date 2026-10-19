@@ -12,7 +12,10 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
-export async function pushToken(requestPermission: boolean): Promise<string | null> {
+export async function pushToken(
+  requestPermission: boolean,
+  devicePushToken?: Notifications.DevicePushToken,
+): Promise<string | null> {
   if (Platform.OS === 'android')
     await Notifications.setNotificationChannelAsync('group-activity', {
       name: 'Group activity',
@@ -28,18 +31,23 @@ export async function pushToken(requestPermission: boolean): Promise<string | nu
   }
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   if (!projectId) throw new Error('Notifications are not configured in this build.');
-  return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  return (await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken })).data;
 }
 export function observeNotifications(open: (groupId: string) => void) {
   const handle = (response: Notifications.NotificationResponse) => {
     const groupId = response.notification.request.content.data?.groupId;
     if (typeof groupId === 'string' && /^[a-f0-9]{64}$/.test(groupId)) {
       open(groupId);
-      void Notifications.clearLastNotificationResponseAsync();
+      Notifications.clearLastNotificationResponse();
     }
   };
   const subscription = Notifications.addNotificationResponseReceivedListener(handle);
   const last = Notifications.getLastNotificationResponse();
   if (last) handle(last);
+  return () => subscription.remove();
+}
+
+export function observePushTokenChanges(changed: (token: Notifications.DevicePushToken) => void) {
+  const subscription = Notifications.addPushTokenListener(changed);
   return () => subscription.remove();
 }

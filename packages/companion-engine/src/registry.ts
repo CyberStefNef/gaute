@@ -1,0 +1,71 @@
+import { validRect } from './geometry';
+import type { MeasuredSurface, SurfaceSource } from './types';
+
+/** Native measurement can fail or never call back. Bound it, and discard unmounted sources. */
+export class SurfaceRegistry {
+  private sources = new Set<SurfaceSource>();
+  private version = 0;
+  private listeners = new Set<() => void>();
+  getVersion = () => this.version;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  invalidate = () => {
+    this.version++;
+    for (const listener of this.listeners) listener();
+  };
+  register(source: SurfaceSource) {
+    this.sources.add(source);
+    this.invalidate();
+    return () => {
+      this.sources.delete(source);
+      this.invalidate();
+    };
+  }
+  async read(scope: string, timeoutMs = 180): Promise<MeasuredSurface[]> {
+    // Virtualized lists already bound mounted views. Insertion-order truncation
+    // starves the visible controls near the bottom of a long list.
+    const sources = [...this.sources].filter((source) => source.scope() === scope);
+    const result = await Promise.allSettled(
+      sources.map(async (source) => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const value = await Promise.race([
+            Promise.resolve().then(() => source.measure()),
+            new Promise<undefined>((resolve) => {
+              timer = setTimeout(() => resolve(undefined), timeoutMs);
+            }),
+          ]);
+          return this.sources.has(source) &&
+            source.scope() === scope &&
+            value &&
+            validRect(value.rect)
+            ? value
+            : undefined;
+        } finally {
+          clearTimeout(timer);
+        }
+      }),
+    );
+    const measured = result.flatMap((item) =>
+      item.status === 'fulfilled' && item.value ? [item.value] : [],
+    );
+    // Explicit semantics win over the generic Card registered at the same edge.
+    const unique: MeasuredSurface[] = [];
+    for (const surface of measured.sort((a, b) => Number(!!b.label) - Number(!!a.label))) {
+      if (
+        !unique.some(
+          ({ rect }) =>
+            Math.abs(rect.left - surface.rect.left) < 2 &&
+            Math.abs(rect.right - surface.rect.right) < 2 &&
+            Math.abs(rect.top - surface.rect.top) < 2,
+        )
+      )
+        unique.push(surface);
+    }
+    return unique;
+  }
+}

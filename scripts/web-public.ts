@@ -2,6 +2,7 @@ import type { Catalogue, Venue } from '../src/lib/domain';
 import { authoritativeOffers, money, perHalf } from '../src/lib/domain';
 import { cityForVenue } from '../src/lib/cities';
 import { conditionLabel } from '../src/lib/copy';
+import { APP_PATH_PATTERN } from '../src/lib/navigation';
 
 const origin = 'https://gaute.beer';
 export const escapeHtml = (value: unknown) =>
@@ -178,6 +179,7 @@ export function serviceWorkerSource(version: string, files: string[]) {
   return `const CACHE = ${JSON.stringify('gaute-shell-' + version)};
 const FILES = ${JSON.stringify(files)};
 const ASSETS = new Set(FILES.filter(p => p !== '/index.html'));
+const APP_PATH = new RegExp(${JSON.stringify(APP_PATH_PATTERN.source)});
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -194,9 +196,13 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  // APIs, credentials, APK/OTA downloads and map tiles are never cached.
-  if (request.mode === 'navigate' && /^\\/(?:|account|about|route|join|queue-map|notifications|venue\\/[^/]+)\\/?$/.test(url.pathname)) {
+  if (request.method !== 'GET') return;
+  // Only explicitly downloaded map labels/icons use this separate cache.
+  // PMTiles archives live in IndexedDB; private APIs are never intercepted.
+  if ((url.origin === self.location.origin || url.origin === 'https://gaute.beer') && url.pathname.startsWith('/maps/releases/') && /\\.(pbf|png|json)$/.test(url.pathname)) {
+    event.respondWith((async () => (await (await caches.open('gaute-map-resources')).match(request)) || fetch(request))());
+  } else if (url.origin !== self.location.origin) return;
+  else if (request.mode === 'navigate' && APP_PATH.test(url.pathname)) {
     event.respondWith((async () => {
       try { return await fetch(request); }
       catch {

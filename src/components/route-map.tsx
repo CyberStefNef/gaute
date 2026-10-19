@@ -1,6 +1,6 @@
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import { MAP_STYLES } from '@/lib/map-theme';
+import { useOfflineMapStyle } from '@/lib/map-theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import {
@@ -9,7 +9,6 @@ import {
   GeoJSONSource,
   Layer,
   Marker,
-  TransformRequestManager,
   type CameraRef,
 } from '@maplibre/maplibre-react-native';
 import type { RoutePlace, RoutePlan } from '@/lib/routes';
@@ -23,16 +22,11 @@ export type RouteMapProps = {
   onPick?: (position: { latitude: number; longitude: number }) => void;
   expanded?: boolean;
 };
-TransformRequestManager.addHeader({
-  id: 'route-osm-identity',
-  match: '^https://tile\\.openstreetmap\\.org/',
-  name: 'User-Agent',
-  value: 'Gaute/0.1.0 (personal city walking map)',
-});
+
 export default function RouteMap({ start, end, plan, onStop, onPick }: RouteMapProps) {
   const { t } = useTranslation();
   const { isDark } = useAppTheme();
-  const style = MAP_STYLES[isDark ? 'dark' : 'light'];
+  const style = useOfflineMapStyle(isDark);
   const camera = useRef<CameraRef>(null);
   const [zoom, setZoom] = useState(13);
   const fit = useCallback(() => {

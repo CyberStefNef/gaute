@@ -27,7 +27,10 @@ const mime: Record<string, string> = {
   '.pdf': 'application/pdf',
   '.apk': 'application/vnd.android.package-archive',
 };
-const security = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
+const security = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
 export function containedFile(root: string, pathname: string): string | undefined {
   try {
     const name = decodeURIComponent(pathname),

@@ -9,7 +9,7 @@ The production deployment is complete when the `deploy` job passes; the overall 
 ## Actions used
 
 - `actions/checkout`, `actions/setup-node`, `actions/setup-java`: checkout and toolchains.
-- `android-actions/setup-android`: Android SDK 36 and build tools.
+- `android-actions/setup-android`: Android SDK 37 and build tools.
 - `jlumbroso/free-disk-space`: removes unused .NET/Haskell installations from the temporary build runner; Android, preinstalled runtimes, and swap are retained.
 - `gradle/actions/setup-gradle`: wrapper validation and Gradle setup.
 - `actions/cache`: rolling Gradle dependency and task-output snapshots, with a new key per source commit.
@@ -51,7 +51,7 @@ The `production` GitHub environment records web/API deployment; `play-testing` r
 ## What a main push does
 
 1. Installs from the npm lockfile, then runs Oxlint, Oxfmt check, TypeScript, and all unit tests.
-2. Resolves the Android native runtime using the installed Expo SDK's fingerprint policy, with the production configuration. A stable relative Firebase configuration path avoids runner-specific fingerprint changes. Store version counters, npm command definitions, and `.gitignore` text are excluded; native dependencies, config/plugins, signing certificate, and native assets remain inputs. Native setup belongs in config plugins, whose contents are fingerprinted. Generated Android/iOS projects are excluded because this project uses CNG. SDK 57 omits the contents of the update signing certificate, monochrome icon, and native locale files from its default external-file list; `fingerprint.config.js` includes them through Expo's supported `extraSources` option.
+2. Resolves the Android native runtime using the installed Expo SDK's fingerprint policy, with the production configuration. A stable relative Firebase configuration path avoids runner-specific fingerprint changes. Store version counters, npm command definitions, and `.gitignore` text are excluded; native dependencies, config/plugins, signing certificate, and native assets remain inputs. Native setup belongs in config plugins, whose contents are fingerprinted. Generated Android/iOS projects are excluded because this project uses CNG. The balanced fingerprint preset is used; explicit native inputs remain protected: `fingerprint.config.js` includes them through Expo's supported `extraSources` option.
 3. Reads `/opt/gaute/native-current/native-release.json` through the standard SSH action. A missing record or different runtime schedules a native release. The record exists only after successful Play submission and APK activation; a failed release therefore remains eligible for retry.
 4. Exports Android and web together through Expo's multi-platform export, starting Metro once with two workers and one clean transform cache. Android files listed in Expo's metadata move to `dist-update` before the web service worker is prepared, keeping native bundles out of the web/PWA payload. Signing resolves and verifies the same runtime and retains the native theme-style guard before signing the OTA manifest with the existing trusted update key.
 5. Builds the standalone Node server and website, includes the signed update, and writes `SHA256SUMS`. The APK is independent and is not copied into every web artifact.
@@ -68,6 +68,16 @@ The signed AAB and R8 mapping are submitted to the existing `internal` and close
 `GAUTE_WEB_DIR=/opt/gaute/current/web` and `GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk` select independent releases. Convex storage and the independently curated catalogue remain outside release directories. Application rollback does not restore Convex functions or data; restore a Convex export only as a separate recovery operation.
 
 Signed updates are selected by native fingerprint. Older `gaute-native-*` installs keep their existing compatible manifests until users install a current APK or Play update. Native changes produce a new runtime and binary automatically. Never send incompatible JavaScript to an older native runtime.
+
+## Dependency maintenance
+
+The application uses Expo 58, React Native 0.88, React 19.3, Tailwind 4 with Uniwind, and TypeScript 7. Run `npm ci` after dependency changes: its postinstall bundles MapLibre's official web worker into an ignored public asset, which Expo exports and the service worker caches. Browser and native maps share MapLibre styles. The Expo package check runs in CI; TypeScript and React DOM types are explicitly excluded because Expo's recommendations still target TypeScript 6 and React 19.2 types. Our typecheck uses TypeScript 7 and types matching React 19.3. The companion engine is an npm workspace with its own declared dependencies.
+
+Expo 58's experimental Rust transformer remains disabled: its documented support excludes custom transform workers, and Uniwind installs one. Keep Expo's supported transformer until this combination is supported. SDK 58's prebuilt Android Expo core and balanced fingerprint preset apply without that experiment.
+
+Dependabot groups Expo, React, and React Native updates to keep SDK upgrades together. GitHub vulnerability alerts and automatic security updates are enabled. The scoped `xcode` UUID override uses the patched 11.1.1 implementation; Expo prebuild and Xcode project ID generation are checked with it.
+
+Two upstream advisories currently have no patched release: [braces nested-pattern exhaustion](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) in build globbing and [node-forge RSA verification](https://github.com/advisories/GHSA-86w9-cpqp-85rv) in Expo certificate tooling. Neither is used by the compiled Hono server; OTA signing uses Node's crypto API and the trusted certificate. Do not apply npm's suggested Expo 44 or expo-updates 0.11 downgrade. Keep reviewing upstream fixes through Dependabot.
 
 ## Release retention
 
@@ -122,3 +132,11 @@ The serialized production job runs `npx convex deploy --yes` using the `CONVEX_S
 The server's protected `/etc/gaute/convex.env` contains the instance identity and root secret; `/etc/gaute/convex-deploy.env` contains local administrative CLI configuration. Neither belongs in Git or client environment variables. Install the pinned Compose definition at `/opt/gaute/convex/compose.yml` and start it with `docker compose -p gaute-convex -f /opt/gaute/convex/compose.yml up -d`. The backup service uses Convex CLI 1.47.0 installed under `/opt/gaute/convex-cli`.
 
 The backend currently uses the Functional Source License with an Apache 2.0 future grant. The JavaScript SDK uses Apache 2.0. See upstream licenses when redistributing infrastructure.
+
+## Downloadable map data
+
+Map data is independent of application releases and remains outside Git, APKs, OTA assets, and web shell caches. The static `gaute-maps` service serves `/var/lib/gaute/maps` read-only through the managed Caddy `/maps/*` route. Install `scripts/deploy/maps.compose.yml` at `/opt/gaute/maps/compose.yml` and run `sudo docker compose -p gaute-maps -f /opt/gaute/maps/compose.yml up -d`. The service uses the existing Docker network and has bounded CPU/memory.
+
+The manual **Publish downloadable maps** workflow uses the official Protomaps extraction binary, verifies its GitHub release digest, extracts configured city bounds, and publishes immutable versioned files before atomically replacing `manifest.json`. It reuses the existing deployment secrets and SCP/SSH actions. Run it on `main`; normal main pushes do not regenerate maps. Regional extraction avoids downloading or processing a full planet on the server or developer PC.
+
+For local preparation, set `GAUTE_MAP_SOURCE` to a dated Protomaps v4 build URL, `GAUTE_MAP_VERSION` to a new immutable identifier, and optionally `PMTILES_BIN` to the official CLI path, then run `npm run maps:prepare`. Output defaults to ignored `data/maps`. Fonts, sprites, and their license notices are published and downloaded separately from application bundles. Do not replace the bytes behind an already-published versioned URL. Older installed maps remain usable while a replacement downloads.

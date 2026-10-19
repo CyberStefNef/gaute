@@ -1,0 +1,701 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  AccessibilityInfo,
+  AppState,
+  Keyboard,
+  Platform,
+  Pressable,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { usePathname } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import CircleUserRound from 'lucide-react-native/icons/circle-user-round';
+import {
+  GAUTE_ACCOUNT_DURATION,
+  GAUTE_SHEET_DURATION,
+  gauteInteractionPose,
+} from '@/lib/gaute-interactions';
+import { useGaute } from '@/lib/gaute-context';
+import { gauteFlightPose, gauteTabPoint } from '@/lib/gaute-presence';
+import { useStore } from '@/lib/store';
+import { useTranslation } from '@/lib/language';
+import { useAppTheme } from '@/lib/appearance';
+import type { CompanionMode } from '@/lib/map-companion';
+import { GauteSprite } from './gaute-map-avatar';
+import { Text } from './ui/text';
+import { GestureDetector } from 'react-native-gesture-handler';
+import { useGauteRoaming } from './use-gaute-roaming';
+import { webAttributes } from '@/lib/web-attributes';
+import { tabForPath, sheetForPath } from '@/lib/navigation';
+import { readGauteSurfaces } from '@/lib/gaute-world';
+
+function Host({ children }: { children: ReactNode }) {
+  return Platform.OS === 'ios' ? <FullWindowOverlay>{children}</FullWindowOverlay> : children;
+}
+
+/** Transparent sibling of navigation; only Gaute's 48px button receives touches. */
+export function GauteCompanion({
+  layer = 'app',
+  transitionProgress,
+}: {
+  layer?: 'app' | 'filters' | 'route' | 'invite';
+  transitionProgress?: SharedValue<number>;
+}) {
+  const presence = useGaute();
+  const state = useSyncExternalStore(
+    presence.subscribe,
+    presence.getSnapshot,
+    presence.getSnapshot,
+  );
+  const behavior = useSyncExternalStore(
+    presence.behavior.subscribe,
+    presence.behavior.getSnapshot,
+    presence.behavior.getSnapshot,
+  );
+  const path = usePathname();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+  const { t } = useTranslation();
+  const { plan, ready } = useStore();
+  const [active, setActive] = useState(
+    AppState.currentState !== 'background' && AppState.currentState !== 'inactive',
+  );
+  const [reduced, setReduced] = useState(false);
+  const [keyboard, setKeyboard] = useState(0);
+  const [tick, setTick] = useState({ sequence: 0, frame: 0 });
+  const greetings = useRef(0);
+  const previousPlan = useRef<typeof plan | undefined>(undefined);
+  const home = (path === '/' || !!tabForPath(path)) && layer === 'app';
+  const flight = state.flight;
+  const interaction = state.interaction;
+  const layerVisible = (state.overlay ?? sheetForPath(path) ?? 'app') === layer;
+  const visible = layerVisible && (!home || !presence.mapVisible() || !state.mapAttached);
+  const tabPoint = gauteTabPoint(
+    state.tab,
+    width,
+    height,
+    insets.bottom,
+    presence.tabs.get(state.tab),
+  );
+  const dockX = home ? tabPoint.x : Math.min(width - 36, (width + 680) / 2);
+  const dockY = Math.max(
+    insets.top + 100,
+    keyboard
+      ? height - keyboard - 8
+      : home
+        ? (presence.tabs.get(state.tab)?.top ?? height - insets.bottom - 52) - 4
+        : height - insets.bottom - 8,
+  );
+  const inFlight = !!flight || !!interaction;
+  const pose: CompanionMode =
+    behavior.phase === 'reacting' ? (behavior.mode as CompanionMode) : 'idle';
+  const x = useSharedValue(dockX),
+    y = useSharedValue(dockY);
+  const startX = useSharedValue(dockX),
+    startY = useSharedValue(dockY);
+  const entranceX = useSharedValue(tabPoint.x),
+    entranceY = useSharedValue(tabPoint.y);
+  const exitX = useSharedValue(tabPoint.x),
+    exitY = useSharedValue(tabPoint.y);
+  const progress = useSharedValue(1),
+    flying = useSharedValue(false);
+  const localProgress = useSharedValue(0);
+  const sceneProgress = transitionProgress ?? localProgress;
+  const sceneOrigin = useSharedValue({ x: dockX, y: dockY });
+  const sceneAnchor = useSharedValue({ x: dockX, y: dockY });
+  const sceneDestination = useSharedValue({ x: dockX, y: dockY });
+  const sceneExit = useSharedValue({ x: dockX, y: dockY });
+  const surface = layer !== 'app' ? '/' + layer : home ? state.tab : path;
+  const {
+    actorRef,
+    isManipulating,
+    gesture,
+    motion: roamMotion,
+    facing: roamFacing,
+    dragging,
+    throwing,
+    rescue,
+    flightTilt,
+    lift: roamLift,
+    scrollShift: roamScrollShift,
+  } = useGauteRoaming({
+    presence,
+    x,
+    y,
+    surface,
+    enabled:
+      visible &&
+      active &&
+      !reduced &&
+      !state.paused &&
+      !inFlight &&
+      pose === 'idle' &&
+      (!home || state.tab !== 'map'),
+    interactive: visible && active && !inFlight && !state.paused && !reduced,
+    width,
+    height,
+    top: insets.top,
+    bottom: keyboard || insets.bottom + (home ? 52 : 0),
+    revision: state.pageRevision,
+  });
+  const animationId =
+    interaction?.id ??
+    flight?.id ??
+    (pose !== 'idle' ? behavior.token : undefined) ??
+    -(roamMotion?.id ?? 0);
+  const moving = throwing || !!rescue || ['walk', 'climb', 'jump'].includes(roamMotion?.mode ?? '');
+  const animated = useAnimatedStyle(() => {
+    const p = interaction
+      ? gauteInteractionPose(
+          interaction.kind,
+          sceneProgress.value,
+          sceneOrigin.value,
+          sceneAnchor.value,
+          sceneDestination.value,
+          insets.top + 8,
+          height,
+          sceneExit.value,
+        )
+      : flying.value
+        ? gauteFlightPose(
+            progress.value,
+            { x: startX.value, y: startY.value },
+            { x: entranceX.value, y: entranceY.value },
+            { x: exitX.value, y: exitY.value },
+            { x: x.value, y: y.value },
+          )
+        : {
+            x: x.value,
+            y: Math.max(
+              insets.top + 48,
+              Math.min(
+                height - keyboard - insets.bottom - (home ? 52 : 8),
+                y.value + roamLift.value - roamScrollShift.value,
+              ),
+            ),
+            scale: 1,
+            rotation: 0,
+            opacity: 1,
+          };
+    const bakedSquash =
+      interaction &&
+      interaction.kind !== 'account' &&
+      sceneProgress.value >= 0.33 &&
+      sceneProgress.value < 0.5;
+    return {
+      opacity: p.opacity,
+      transform: [
+        { translateX: bakedSquash ? Math.round(p.x - 24) : p.x - 24 },
+        { translateY: bakedSquash ? Math.round(p.y - 48) : p.y - 48 },
+        { translateY: 24 },
+        { rotate: `${p.rotation + (interaction || flying.value ? 0 : flightTilt.value)}deg` },
+        { scaleX: bakedSquash ? 1 : 'scaleX' in p ? p.scaleX : p.scale },
+        { scaleY: bakedSquash ? 1 : 'scaleY' in p ? p.scaleY : p.scale },
+        { translateY: -24 },
+      ],
+    };
+  });
+  const normalSprite = useAnimatedStyle(() => ({
+    opacity:
+      interaction &&
+      interaction.kind !== 'account' &&
+      sceneProgress.value >= 0.33 &&
+      sceneProgress.value < 0.5
+        ? 0
+        : 1,
+  }));
+  const squashSprite = useAnimatedStyle(() => ({
+    opacity:
+      interaction &&
+      interaction.kind !== 'account' &&
+      sceneProgress.value >= 0.33 &&
+      sceneProgress.value < 0.5
+        ? 1
+        : 0,
+  }));
+  const accountEcho = useAnimatedStyle(() => ({
+    opacity:
+      interaction?.kind === 'account'
+        ? Math.max(0, 1 - Math.max(0, sceneProgress.value - 0.4) * 10)
+        : 0,
+  }));
+  useEffect(() => {
+    if (layer === 'app') presence.setRoute(path);
+  }, [presence, path, layer]);
+  useEffect(() => {
+    if (layer === 'app') presence.behavior.configure({ active, reduced });
+  }, [presence, active, reduced, layer]);
+  useEffect(() => {
+    if (!visible) return;
+    return presence.attachPage(() => {
+      if (interaction)
+        return gauteInteractionPose(
+          interaction.kind,
+          sceneProgress.get(),
+          sceneOrigin.get(),
+          sceneAnchor.get(),
+          sceneDestination.get(),
+          insets.top + 8,
+          height,
+          sceneExit.get(),
+        );
+      return { x: x.get(), y: y.get() + roamLift.get() - roamScrollShift.get() };
+    });
+  }, [
+    visible,
+    presence,
+    interaction,
+    sceneProgress,
+    sceneOrigin,
+    sceneAnchor,
+    sceneDestination,
+    sceneExit,
+    insets.top,
+    height,
+    x,
+    y,
+    roamLift,
+    roamScrollShift,
+  ]);
+  useEffect(() => {
+    if (!layerVisible) return;
+    if (!interaction || !active || reduced || state.paused) {
+      sceneProgress.set(1);
+      if (interaction) presence.finishInteraction(interaction.id);
+      return;
+    }
+    cancelAnimation(x);
+    cancelAnimation(y);
+    const origin = interaction.origin ?? {
+      x: x.get(),
+      y: y.get() + roamLift.get() - roamScrollShift.get(),
+    };
+    sceneOrigin.set({
+      x: Math.max(32, Math.min(width - 32, origin.x)),
+      y: Math.max(insets.top + 50, Math.min(height - insets.bottom - 12, origin.y)),
+    });
+    sceneAnchor.set(interaction.anchor ?? { x: width - 44, y: insets.top + 31 });
+    const destination =
+      interaction.kind === 'account'
+        ? { x: Math.max(48, (width - Math.min(width, 760)) / 2 + 48), y: insets.top + 150 }
+        : {
+            x: Math.max(48, Math.min(width - 48, origin.x + (origin.x < width / 2 ? 95 : -95))),
+            y: insets.top + 140,
+          };
+    sceneDestination.set(destination);
+    sceneExit.set(destination);
+    x.set(destination.x);
+    y.set(destination.y);
+    sceneProgress.set(0);
+    sceneProgress.set(
+      withTiming(1, {
+        duration: interaction.kind === 'account' ? GAUTE_ACCOUNT_DURATION : GAUTE_SHEET_DURATION,
+        easing: Easing.linear,
+      }),
+    );
+    return () => cancelAnimation(sceneProgress);
+  }, [
+    interaction,
+    layerVisible,
+    active,
+    reduced,
+    state.paused,
+    width,
+    height,
+    insets.top,
+    insets.bottom,
+    presence,
+    sceneOrigin,
+    sceneAnchor,
+    sceneDestination,
+    sceneExit,
+    sceneProgress,
+    x,
+    y,
+    roamLift,
+    roamScrollShift,
+  ]);
+  useEffect(() => {
+    if (interaction?.kind !== 'account' || !state.profileIcon) return;
+    const rect = state.profileIcon;
+    const point = { x: (rect.left + rect.right) / 2, y: rect.top };
+    sceneExit.set({ x: point.x, y: (rect.top + rect.bottom) / 2 });
+    sceneDestination.set(point);
+    x.set(point.x);
+    y.set(point.y);
+  }, [interaction, state.profileIcon, sceneExit, sceneDestination, x, y]);
+  useEffect(() => {
+    let alive = true,
+      changed = false;
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => {
+      changed = true;
+      setReduced(value);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then((value) => {
+        if (alive && !changed) setReduced(value);
+      })
+      .catch(() => {});
+    const lifecycle = AppState.addEventListener('change', (value) => setActive(value === 'active'));
+    const show = Keyboard.addListener('keyboardDidShow', (event) =>
+      setKeyboard(event.endCoordinates.height),
+    );
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    return () => {
+      alive = false;
+      motion.remove();
+      lifecycle.remove();
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  useEffect(() => {
+    if (!interaction || !visible || reduced || state.paused) return;
+    let alive = true;
+    // Measure after the sheet has risen or the account page has mounted. Land
+    // on a real control so normal roaming doesn't immediately fall away again.
+    const timer = setTimeout(
+      () => {
+        void readGauteSurfaces(presence.world, surface)
+          .then((surfaces) => {
+            if (!alive || presence.getSnapshot().interaction?.id !== interaction.id) return;
+            if (interaction.kind === 'account' && presence.getSnapshot().profileIcon) return;
+            const landing = surfaces
+              .filter(
+                ({ rect }) =>
+                  rect.top >= insets.top + 60 &&
+                  rect.top < height - 100 &&
+                  rect.right - rect.left >= 60,
+              )
+              .sort((a, b) => a.rect.top - b.rect.top)[0];
+            if (!landing) return;
+            const point = {
+              x: Math.max(
+                landing.rect.left + 20,
+                Math.min(landing.rect.right - 20, sceneDestination.get().x),
+              ),
+              y: landing.rect.top,
+            };
+            sceneDestination.set(point);
+            x.set(point.x);
+            y.set(point.y);
+          })
+          .catch(() => {});
+      },
+      interaction.kind === 'account' ? 180 : 620,
+    );
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [
+    interaction,
+    visible,
+    reduced,
+    state.paused,
+    presence,
+    surface,
+    insets.top,
+    height,
+    sceneDestination,
+    x,
+    y,
+  ]);
+  useEffect(() => {
+    if (!active || reduced || state.paused || !visible || (!inFlight && pose === 'idle' && !moving))
+      return;
+    const timer = setInterval(
+      () =>
+        setTick((value) => ({
+          sequence: animationId,
+          frame: value.sequence === animationId ? value.frame + 1 : 0,
+        })),
+      110,
+    );
+    return () => clearInterval(timer);
+  }, [active, reduced, state.paused, visible, inFlight, animationId, pose, moving]);
+  useEffect(() => {
+    if (layer !== 'app' || !ready) return;
+    const previous = previousPlan.current;
+    previousPlan.current = plan;
+    if (!previous) return;
+    const before = new Set(previous.map((row) => row.venueId)),
+      after = new Set(plan.map((row) => row.venueId));
+    if (after.size > before.size) presence.react('flip');
+    else if (after.size < before.size) presence.react('slide');
+    else if (
+      plan.some((row) => {
+        const old = previous.find((item) => item.id === row.id);
+        return (
+          old &&
+          (row.done !== old.done ||
+            JSON.stringify(row.beerCounts) !== JSON.stringify(old.beerCounts))
+        );
+      })
+    )
+      presence.react('balance');
+  }, [plan, ready, presence, layer]);
+  // A destination may arrive from the map after navigation already committed.
+  useEffect(() => {
+    if (!flight) return;
+    const destination = state.arrival?.point ?? { x: dockX, y: dockY };
+    x.set(withTiming(destination.x, { duration: reduced ? 0 : 140 }));
+    y.set(withTiming(destination.y, { duration: reduced ? 0 : 140 }));
+  }, [flight, state.arrival, dockX, dockY, reduced, x, y]);
+  useEffect(() => {
+    if (flight || interaction) return;
+    x.set(Math.max(24, Math.min(width - 24, x.get())));
+    y.set(Math.max(insets.top + 48, Math.min(height - keyboard - insets.bottom - 24, y.get())));
+  }, [width, height, keyboard, insets.top, insets.bottom, flight, interaction, x, y]);
+  useEffect(() => {
+    if (layer !== 'app') return;
+    if (!flight || !home || !active || reduced || state.paused) {
+      flying.set(false);
+      if (flight) presence.finishFlight(flight.id);
+      return;
+    }
+    const entrance = gauteTabPoint(
+      flight.from,
+      width,
+      height,
+      insets.bottom,
+      presence.tabs.get(flight.from),
+    );
+    const exit = gauteTabPoint(
+      flight.to,
+      width,
+      height,
+      insets.bottom,
+      presence.tabs.get(flight.to),
+    );
+    const current = flying.value
+      ? gauteFlightPose(
+          progress.value,
+          { x: startX.value, y: startY.value },
+          { x: entranceX.value, y: entranceY.value },
+          { x: exitX.value, y: exitY.value },
+          { x: x.value, y: y.value },
+        )
+      : { x: x.value, y: y.value };
+    startX.set(Math.max(24, Math.min(width - 24, flight.origin?.point.x ?? current.x)));
+    startY.set(
+      Math.max(
+        insets.top + 48,
+        Math.min(height - insets.bottom - 24, flight.origin?.point.y ?? current.y),
+      ),
+    );
+    entranceX.set(entrance.x);
+    entranceY.set(entrance.y);
+    exitX.set(exit.x);
+    exitY.set(exit.y);
+    flying.set(true);
+    progress.set(0);
+    progress.set(withTiming(1, { duration: 780, easing: Easing.linear }));
+    return () => {
+      cancelAnimation(progress);
+    };
+    // Arrival measurements retarget the flight, rather than restarting it.
+  }, [
+    flight,
+    layer,
+    home,
+    active,
+    reduced,
+    state.paused,
+    width,
+    height,
+    insets.bottom,
+    insets.top,
+    presence,
+    startX,
+    startY,
+    entranceX,
+    entranceY,
+    exitX,
+    exitY,
+    flying,
+    progress,
+    x,
+    y,
+  ]);
+  if (!visible || !active) return null;
+  const mode =
+    reduced || state.paused
+      ? 'idle'
+      : inFlight
+        ? 'jump'
+        : dragging
+          ? 'wave'
+          : throwing
+            ? 'jump'
+            : rescue
+              ? rescue
+              : pose !== 'idle'
+                ? pose
+                : (roamMotion?.mode ?? 'idle');
+  return (
+    <Host>
+      <View
+        {...webAttributes({ companionIgnore: 'true' })}
+        pointerEvents={inFlight ? 'none' : 'box-none'}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 10000,
+          overflow: 'hidden',
+        }}
+      >
+        {interaction?.kind === 'account' && !reduced && !state.paused && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                left: (interaction.anchor?.x ?? width - 44) - 11,
+                top: (interaction.anchor?.y ?? insets.top + 31) - 11,
+              },
+              accountEcho,
+            ]}
+          >
+            <CircleUserRound size={22} color={colors.primary} />
+          </Animated.View>
+        )}
+        <GestureDetector gesture={gesture}>
+          <Animated.View
+            pointerEvents="box-none"
+            style={[{ position: 'absolute', top: 0, left: 0, width: 48, height: 48 }, animated]}
+          >
+            <Pressable
+              ref={actorRef}
+              testID="gaute-app-companion"
+              {...webAttributes({
+                gauteBehavior: behavior.phase,
+                gauteOwner: behavior.owner,
+                gauteToken: String(behavior.token),
+                gauteInteraction: interaction?.kind ?? '',
+              })}
+              disabled={inFlight}
+              pointerEvents={inFlight ? 'none' : 'auto'}
+              accessibilityRole="button"
+              accessibilityLabel={
+                state.paused ? t('Gaute is resting. Resume exploring.') : t('Gaute, your companion')
+              }
+              accessibilityHint={t('Tap for a greeting or glass trick. Hold to pause or resume.')}
+              onPress={(event) => {
+                event.stopPropagation();
+                if (isManipulating()) return;
+                if (state.paused) presence.togglePause();
+                else if (mode === 'inspect' && roamMotion?.spot?.action) roamMotion.spot.action();
+                else
+                  presence.react((['wave', 'flip', 'balance'] as const)[greetings.current++ % 3]);
+              }}
+              onLongPress={(event) => {
+                event.stopPropagation();
+                if (isManipulating()) return;
+                presence.togglePause();
+              }}
+              style={{ width: 48, height: 48, justifyContent: 'flex-end', alignItems: 'center' }}
+            >
+              <Animated.View style={[{ flexShrink: 0 }, normalSprite]}>
+                <GauteSprite
+                  mode={mode}
+                  frame={
+                    reduced || state.paused || mode === 'idle'
+                      ? 0
+                      : tick.sequence === animationId
+                        ? mode === 'walk' || mode === 'climb' || throwing || !!rescue
+                          ? tick.frame % 8
+                          : Math.min(tick.frame, 7)
+                        : 0
+                  }
+                  facing={roamFacing}
+                  spriteSize={42}
+                />
+              </Animated.View>
+              {interaction && interaction.kind !== 'account' && (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[{ position: 'absolute', left: -8, bottom: 0 }, squashSprite]}
+                >
+                  <GauteSprite mode="squash" frame={0} facing={roamFacing} spriteSize={64} />
+                </Animated.View>
+              )}
+            </Pressable>
+            {state.paused && (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  bottom: 50,
+                  right: 0,
+                  width: 112,
+                  borderRadius: 12,
+                  padding: 7,
+                  backgroundColor: colors.card,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <Text style={{ fontSize: 11, lineHeight: 14, color: colors.foreground }}>
+                  {t('Resume exploring')}
+                </Text>
+              </View>
+            )}
+            {!state.paused && !inFlight && mode === 'inspect' && roamMotion?.spot && (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  bottom: 48,
+                  ...(roamMotion.facing === 1 ? { left: 0 } : { right: 0 }),
+                  width: 124,
+                  borderRadius: 12,
+                  padding: 7,
+                  backgroundColor: colors.card,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    bottom: -4,
+                    left: roamMotion.facing === 1 ? 16 : 100,
+                    width: 7,
+                    height: 7,
+                    backgroundColor: colors.card,
+                    borderBottomWidth: 1,
+                    borderRightWidth: 1,
+                    borderColor: colors.border,
+                    transform: [{ rotate: '45deg' }],
+                  }}
+                />
+                <Text
+                  numberOfLines={2}
+                  style={{ fontSize: 11, lineHeight: 14, color: colors.foreground }}
+                >
+                  {roamMotion.spot.label}
+                </Text>
+              </View>
+            )}
+          </Animated.View>
+        </GestureDetector>
+      </View>
+    </Host>
+  );
+}

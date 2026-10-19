@@ -1,11 +1,13 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { Card } from '@/components/ui/card';
 import { useLocalUsage } from '@/lib/local-usage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, View } from 'react-native';
-import { Screen, ScreenHeader, ScreenScroll, EmptyState } from '@/components/screen';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Screen, ScreenScroll, EmptyState } from '@/components/screen';
+import { RisingSheet, RisingSheetHeader } from '@/components/rising-sheet';
+import { useLocalSearchParams } from 'expo-router';
 import ArrowUpDown from 'lucide-react-native/icons/arrow-up-down';
 import Check from 'lucide-react-native/icons/check';
 import Footprints from 'lucide-react-native/icons/footprints';
@@ -43,6 +45,14 @@ import {
 } from '@/lib/routes';
 
 export default function RoutePlannerScreen() {
+  return (
+    <RisingSheet layer="route">
+      <RoutePlannerContent />
+    </RisingSheet>
+  );
+}
+function RoutePlannerContent() {
+  const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { saved } = useLocalSearchParams<{ saved?: string }>(),
     store = useStore();
@@ -51,7 +61,11 @@ export default function RoutePlannerScreen() {
   if (savedId && (!route || !isRoutePlan(route.plan)))
     return (
       <Screen>
-        <ScreenHeader title={t('Saved route')} />
+        <RisingSheetHeader
+          title={t('Saved route')}
+          closeLabel={t('Close')}
+          onClose={() => appNavigation.back()}
+        />
         <ScreenScroll>
           <EmptyState
             title={t('Route unavailable')}
@@ -64,7 +78,7 @@ export default function RoutePlannerScreen() {
           <Button variant="outline" onPress={() => void store.syncShared()}>
             <Text>{t('Refresh queue')}</Text>
           </Button>
-          <Button variant="ghost" onPress={() => router.replace('/route')}>
+          <Button variant="ghost" onPress={() => appNavigation.open('/route', 'replace')}>
             <Text>{t('New route')}</Text>
           </Button>
         </ScreenScroll>
@@ -80,6 +94,7 @@ function RoutePlanner({
   initialSaved?: SavedGroupRoute;
   city: CityId;
 }) {
+  const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const usage = useLocalUsage();
@@ -287,7 +302,11 @@ function RoutePlanner({
   } catch {}
   return (
     <Screen>
-      <ScreenHeader title={t('Route planner')} />
+      <RisingSheetHeader
+        title={t('Route planner')}
+        closeLabel={t('Close')}
+        onClose={() => appNavigation.back()}
+      />
       <ScreenScroll contentContainerStyle={{ padding: 16, paddingTop: 12, paddingBottom: 24 }}>
         <Card className="gap-0 px-3 py-2">
           <View className="flex-row items-center gap-2">
@@ -464,7 +483,7 @@ function RoutePlanner({
                     ? (position) => {
                         const pickedCity = cityAtPosition(position);
                         if (!pickedCity) {
-                          setError('Choose a point in Oslo, Gothenburg or Copenhagen.');
+                          setError('Choose a point in a supported city.');
                           return;
                         }
                         chooseEndpoint(picking, {
@@ -479,7 +498,7 @@ function RoutePlanner({
                 onStop={(id) => {
                   close();
                   const stop = plan?.stops.find((s) => s.venue.id === id);
-                  router.push({
+                  appNavigation.open({
                     pathname: '/venue/[id]',
                     params: { id, ...(stop ? { offer: stop.offer.id } : {}) },
                   });
@@ -499,7 +518,7 @@ function RoutePlanner({
                   void findRoute([...new Set([...excludedVenueIdsRef.current, id])])
                 }
                 onStop={(id, offer) =>
-                  router.push({ pathname: '/venue/[id]', params: { id, offer } })
+                  appNavigation.open({ pathname: '/venue/[id]', params: { id, offer } })
                 }
               />
             </View>

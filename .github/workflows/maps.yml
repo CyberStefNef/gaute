@@ -1,0 +1,87 @@
+name: Publish downloadable maps
+on:
+  workflow_dispatch:
+    inputs:
+      source_date:
+        description: Protomaps build date (YYYYMMDD); leave empty for the latest build
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: publish-maps
+  cancel-in-progress: false
+jobs:
+  maps:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Install the official extraction tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pmtiles"
+          cd "$RUNNER_TEMP/pmtiles"
+          gh release download v1.31.2 --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz'
+          digest=$(gh api repos/protomaps/go-pmtiles/releases/tags/v1.31.2 --jq '.assets[] | select(.name == "go-pmtiles_1.31.2_Linux_x86_64.tar.gz") | .digest')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "${digest#sha256:}" go-pmtiles_1.31.2_Linux_x86_64.tar.gz | sha256sum --check
+          tar -xzf go-pmtiles_1.31.2_Linux_x86_64.tar.gz
+          echo "$RUNNER_TEMP/pmtiles" >> "$GITHUB_PATH"
+      - name: Select a versioned dataset
+        env:
+          SOURCE_DATE: ${{ inputs.source_date }}
+        run: |
+          node --input-type=module - <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          let date = process.env.SOURCE_DATE;
+          if (!date) {
+            const response = await fetch('https://build-metadata.protomaps.dev/builds.json');
+            if (!response.ok) throw Error('Could not read published map builds');
+            const builds = await response.json();
+            builds.sort((a,b) => b.key.localeCompare(a.key));
+            date = builds[0].key.replace('.pmtiles', '');
+          }
+          if (!/^\d{8}$/.test(date)) throw Error('Invalid build date');
+          appendFileSync(process.env.GITHUB_ENV, `GAUTE_MAP_SOURCE=https://build.protomaps.com/${date}.pmtiles\nGAUTE_MAP_VERSION=${date}-${process.env.GITHUB_RUN_NUMBER}-${process.env.GITHUB_RUN_ATTEMPT}\n`);
+          NODE
+      - run: npm run maps:prepare
+      - name: Upload maps
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          source: data/maps/*
+          target: /opt/gaute/maps/upload-${{ github.run_id }}
+          strip_components: 2
+      - name: Publish manifest after uploading immutable files
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          UPLOAD: /opt/gaute/maps/upload-${{ github.run_id }}
+          VERSION: ${{ env.GAUTE_MAP_VERSION }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          envs: UPLOAD,VERSION
+          script: |
+            set -eu
+            mkdir -p /var/lib/gaute/maps/releases
+            test ! -e "/var/lib/gaute/maps/releases/$VERSION"
+            mv "$UPLOAD/releases/$VERSION" /var/lib/gaute/maps/releases/
+            cp "$UPLOAD/manifest.json" /var/lib/gaute/maps/manifest.tmp
+            mv /var/lib/gaute/maps/manifest.tmp /var/lib/gaute/maps/manifest.json
+            rm -rf "$UPLOAD"
+            curl --fail --silent --show-error https://gaute.beer/maps/manifest.json > /dev/null

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { publicPages, serviceWorkerSource } from '../scripts/web-public';
+import { APP_PATHS } from '../src/lib/navigation';
 
 test('browser startup shows the app launch screen while static content stays in noscript', () => {
   const pages = publicPages(readFileSync('public/index.html', 'utf8'), {
@@ -97,21 +98,16 @@ test('offline worker falls back for navigation and never intercepts private APIs
   };
   vm.runInNewContext(serviceWorkerSource('new', ['/index.html', '/pwa.js']), context);
   let result: Promise<Response> | undefined;
-  handlers.fetch({
-    request: { url: 'https://gaute.beer/venue/bar', method: 'GET', mode: 'navigate' },
-    respondWith: (p: Promise<Response>) => {
-      result = p;
-    },
-  });
-  assert.equal(await (await result!).text(), 'cached app shell');
-  result = undefined;
-  handlers.fetch({
-    request: { url: 'https://gaute.beer/account', method: 'GET', mode: 'navigate' },
-    respondWith: (p: Promise<Response>) => {
-      result = p;
-    },
-  });
-  assert.equal(await (await result!).text(), 'cached app shell');
+  for (const route of ['/', '/venue/bar', ...APP_PATHS]) {
+    result = undefined;
+    handlers.fetch({
+      request: { url: 'https://gaute.beer' + route, method: 'GET', mode: 'navigate' },
+      respondWith: (p: Promise<Response>) => {
+        result = p;
+      },
+    });
+    assert.equal(await (await result!).text(), 'cached app shell', route);
+  }
   for (const url of [
     '/api/queue?token=private',
     '/api/catalogue',
@@ -255,5 +251,8 @@ test('homepage and install metadata describe one expanding map without an Oslo-o
   }
   assert.doesNotMatch(JSON.stringify(manifest), /Oslo/);
   assert.equal(manifest.start_url, '/');
-  assert.equal(manifest.shortcuts[0].url, '/');
+  assert.deepEqual(
+    manifest.shortcuts.map((shortcut: { url: string }) => shortcut.url),
+    ['/explore', '/tonight', '/route'],
+  );
 });

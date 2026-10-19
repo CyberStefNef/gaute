@@ -64,6 +64,21 @@ test('search tolerates accents, punctuation, extra spaces and word order', () =>
   assert.equal(matchesSearch('Ölhallen 7:an', '7an'), true);
   assert.equal(matchesSearch('Ölkompaniet Järntorget', 'oelkompaniet jaerntorget'), true);
   assert.equal(matchesSearch('King’s Head', 'kingshead'), true);
+  assert.equal(matchesSearch('Vinos Los Andes', 'oslo'), false);
+});
+
+test('an exact city query focuses its destination instead of matching foreign street names', () => {
+  const oslo = venue('Local bar', [], { id: 'oslo-local', city: 'oslo' });
+  const copenhagen = venue('Foreign bar', [], {
+    id: 'copenhagen-foreign',
+    city: 'copenhagen',
+    address: 'Oslo Plads 1, København',
+  });
+  assert.deepEqual(
+    searchVenues([copenhagen, oslo], { query: 'Oslo', date }).map((r) => r.venue.id),
+    ['oslo-local'],
+  );
+  assert.equal(searchVenues([copenhagen], { query: 'Oslo Plads', date }).length, 1);
 });
 test('aliases find a venue without duplicating it or inventing a price', () => {
   const pub = venue('Paddington Pub', [], { aliases: ['Paddingtons', 'Paddington’s'] });

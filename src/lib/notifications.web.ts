@@ -1,3 +1,4 @@
+import type { DevicePushToken } from 'expo-notifications';
 export const supportsPush = false;
 export const pushUnavailableMessage =
   'Push alerts are available in the mobile app. Group activity appears here on the web.';
@@ -5,5 +6,8 @@ export async function pushToken(_requestPermission: boolean): Promise<string | n
   return null;
 }
 export function observeNotifications(_open: (groupId: string) => void) {
+  return () => {};
+}
+export function observePushTokenChanges(_changed: (token: DevicePushToken) => void) {
   return () => {};
 }

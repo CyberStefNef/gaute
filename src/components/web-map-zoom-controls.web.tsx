@@ -1,8 +1,14 @@
 import { MapZoomControls } from '@/components/map-zoom-controls';
-import type { Map } from 'leaflet';
+import type { Map } from 'maplibre-gl';
 import { useEffect, useState, type RefObject } from 'react';
 
-export function useLeafletZoomControls({ map }: { map: RefObject<Map | null> }) {
+export function useWebMapZoomControls({
+  map,
+  bottomInset,
+}: {
+  map: RefObject<Map | null>;
+  bottomInset?: number;
+}) {
   const [limits, setLimits] = useState({ canZoomIn: true, canZoomOut: true });
 
   useEffect(() => {
@@ -14,16 +20,17 @@ export function useLeafletZoomControls({ map }: { map: RefObject<Map | null> }) 
         canZoomOut: instance.getZoom() > instance.getMinZoom(),
       });
     // Route maps set their initial view after mounting.
-    instance.whenReady(update);
-    instance.on('zoomend zoomlevelschange', update);
+    update();
+    instance.on('zoomend', update);
     return () => {
-      instance.off('load zoomend zoomlevelschange', update);
+      instance.off('zoomend', update);
     };
   }, [map]);
 
   return (
     <MapZoomControls
       {...limits}
+      bottomInset={bottomInset}
       onZoomIn={() => map.current?.zoomIn()}
       onZoomOut={() => map.current?.zoomOut()}
     />

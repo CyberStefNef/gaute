@@ -21,6 +21,15 @@ gaute.beer {
   }
  }
  encode zstd gzip
+ handle_path /maps/* {
+  header Access-Control-Allow-Origin "*"
+  header Access-Control-Allow-Methods "GET, HEAD, OPTIONS"
+  header Access-Control-Allow-Headers "Range, If-Match"
+  header Access-Control-Expose-Headers "ETag, Content-Range, Accept-Ranges, Content-Length"
+  @preflight method OPTIONS
+  respond @preflight 204
+  reverse_proxy gaute-maps:80
+ }
  @catalogue path /api/catalogue
  handle @catalogue {
   reverse_proxy 172.19.0.1:4790

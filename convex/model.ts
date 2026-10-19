@@ -68,7 +68,15 @@ export type Metadata = {
   rounds: RatingRound[];
   routes: SavedRoute[];
 };
-type InternalState = { metadata: Metadata; items: SharedItem[]; group: Doc<'groups'> };
+const RECORD_TABLES = ['members', 'items', 'rounds', 'routes', 'notifications'] as const;
+type RecordTable = (typeof RECORD_TABLES)[number];
+type RecordRow = Doc<RecordTable>;
+type InternalState = {
+  metadata: Metadata;
+  items: SharedItem[];
+  group: Doc<'groups'>;
+  records: Partial<Record<RecordTable, RecordRow[]>>;
+};
 const EDIT_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const VIEW_TOKEN = /^view\.([a-f0-9]{64})\.[A-Za-z0-9_-]{43}$/;
 function assertEditable(token: string) {
@@ -207,30 +215,45 @@ export class SharedQueue {
       snapshot: await this.snapshot(state, await digest(memberToken)),
     };
   }
-  private async load(id: string): Promise<InternalState> {
+  private async load(
+    id: string,
+    tables: readonly RecordTable[] = RECORD_TABLES,
+  ): Promise<InternalState> {
     const group = await this.ctx.db
       .query('groups')
       .withIndex('key', (q) => q.eq('key', id))
       .unique();
     if (!group) throw new QueueError(404, 'Queue not found');
-    const records = async (table: 'members' | 'items' | 'rounds' | 'routes' | 'notifications') =>
-      (
-        await this.ctx.db
+    const records: InternalState['records'] = {};
+    const values: Record<RecordTable, any[]> = {
+      members: [],
+      items: [],
+      rounds: [],
+      routes: [],
+      notifications: [],
+    };
+    await Promise.all(
+      tables.map(async (table) => {
+        const rows = await this.ctx.db
           .query(table)
-          .withIndex('groupId', (q) => q.eq('groupId', group._id))
-          .collect()
-      ).map((r) => r.value);
-    const [members, items, rounds, routes, notifications] = await Promise.all([
-      records('members'),
-      records('items'),
-      records('rounds'),
-      records('routes'),
-      records('notifications'),
-    ]);
+          .withIndex('groupKey', (q) => q.eq('groupId', group._id))
+          .collect();
+        rows.sort((a, b) => a._creationTime - b._creationTime || a._id.localeCompare(b._id));
+        records[table] = rows;
+        values[table] = rows.map((row) => clean(row.value));
+      }),
+    );
     return {
       group,
-      metadata: { ...group.metadata, members, rounds, routes, notifications } as Metadata,
-      items: items as SharedItem[],
+      records,
+      metadata: {
+        ...clean(group.metadata),
+        members: values.members,
+        rounds: values.rounds,
+        routes: values.routes,
+        notifications: values.notifications,
+      } as Metadata,
+      items: values.items as SharedItem[],
     };
   }
   async resolveId(token: string) {
@@ -269,6 +292,7 @@ export class SharedQueue {
   private async mutate(
     token: string,
     auth: QueueHeaders,
+    tables: readonly RecordTable[],
     change: (
       state: InternalState,
       memberHash: string,
@@ -282,10 +306,10 @@ export class SharedQueue {
     assertEditable(token);
     const memberHash = await digest(auth.memberToken),
       adminHash = await digest(auth.adminToken);
-    const state = await this.load(await this.resolveId(token));
+    const state = await this.load(await this.resolveId(token), tables);
     const result = (await change(state, memberHash, adminHash)) || {};
     const count = result.count ?? 1;
-    if (!count) return this.snapshot(state, memberHash);
+    if (!count) return { revision: state.group.revision };
     const { members, rounds, routes, notifications = [], ...metadata } = state.metadata;
     // Convex retries the complete mutation on conflicts. Every record and any
     // scheduled delivery commits atomically with the group revision.
@@ -294,28 +318,21 @@ export class SharedQueue {
       metadata: clean(metadata),
       updatedAt: new Date().toISOString(),
     });
-    for (const [table, values] of Object.entries({
-      members,
-      rounds,
-      routes,
-      notifications,
-      items: state.items,
-    })) {
-      const name = table as 'members' | 'items' | 'rounds' | 'routes' | 'notifications';
-      const existing = await this.writer.db
-        .query(name)
-        .withIndex('groupId', (q) => q.eq('groupId', state.group._id))
-        .collect();
+    const valuesByTable = { members, rounds, routes, notifications, items: state.items };
+    for (const table of tables) {
+      const values = valuesByTable[table];
+      const existing = state.records[table] ?? [];
+      const byKey = new Map(existing.map((row) => [row.key, row]));
       const wanted = new Set(values.map((value) => value.id));
       for (const row of existing) if (!wanted.has(row.key)) await this.writer.db.delete(row._id);
       for (const value of values) {
-        const previous = existing.find((row) => row.key === value.id),
+        const previous = byKey.get(value.id),
           next = clean(value);
         if (previous) {
           if (JSON.stringify(previous.value) !== JSON.stringify(next))
             await this.writer.db.patch(previous._id, { value: next });
         } else
-          await this.writer.db.insert(name, {
+          await this.writer.db.insert(table, {
             groupId: state.group._id,
             key: value.id,
             value: next,
@@ -330,12 +347,12 @@ export class SharedQueue {
       });
     if (result.notification) await this.enqueuePush(state, result.notification);
     state.group.revision += count;
-    return this.snapshot(state, memberHash);
+    return { revision: state.group.revision };
   }
   private async enqueuePush(state: InternalState, event: StoredNotification) {
     const subscriptions = await this.writer.db
       .query('pushSubscriptions')
-      .withIndex('groupId', (q) => q.eq('groupId', state.group._id))
+      .withIndex('member', (q) => q.eq('groupId', state.group._id))
       .collect();
     for (const subscription of subscriptions) {
       if (!event.recipientIds.includes(subscription.memberId)) continue;
@@ -359,7 +376,7 @@ export class SharedQueue {
   async apply(token: string, operations: unknown, auth: QueueHeaders = {}) {
     assertEditable(token);
     const changes: QueueOperation[] = parseInput(operationsSchema, operations);
-    return this.mutate(token, auth, async (state, memberHash) => {
+    return this.mutate(token, auth, ['members', 'items'], async (state, memberHash) => {
       const requested = changes,
         already = await Promise.all(
           requested.map((op) =>
@@ -408,7 +425,7 @@ export class SharedQueue {
       memberHash = await digest(newToken),
       newId = crypto.randomUUID();
     let memberId = '';
-    await this.mutate(token, auth, async (state) => {
+    await this.mutate(token, auth, ['members'], async (state) => {
       const existing = memberForHash(state, memberHash);
       if (existing) {
         existing.name = name;
@@ -433,7 +450,7 @@ export class SharedQueue {
     };
   }
   async paymentRounds(token: string, data: unknown, auth: QueueHeaders = {}) {
-    return this.mutate(token, auth, async (state, memberHash) => {
+    return this.mutate(token, auth, ['members'], async (state, memberHash) => {
       requireMember(state, memberHash);
       const input = parseInput(paymentSchema, data);
       try {
@@ -457,7 +474,7 @@ export class SharedQueue {
     });
   }
   async ratings(token: string, data: unknown, auth: QueueHeaders = {}) {
-    return this.mutate(token, auth, async (state, memberHash, adminHash) => {
+    return this.mutate(token, auth, ['members', 'rounds'], async (state, memberHash, adminHash) => {
       const input = parseInput(ratingSchema, data);
       if (input.action === 'start') {
         requireAdmin(state, adminHash);
@@ -492,7 +509,7 @@ export class SharedQueue {
     });
   }
   async routes(token: string, data: unknown, auth: QueueHeaders = {}) {
-    return this.mutate(token, auth, async (state, memberHash) => {
+    return this.mutate(token, auth, ['members', 'routes'], async (state, memberHash) => {
       requireMember(state, memberHash);
       const input = parseInput(routeSchema, data);
       if (input.action === 'remove') {
@@ -526,7 +543,7 @@ export class SharedQueue {
         .replace(/=+$/, '');
     const viewToken = 'view.' + id + '.' + secret,
       viewTokenHash = await digest(viewToken);
-    await this.mutate(token, auth, async (state, memberHash) => {
+    await this.mutate(token, auth, ['members'], async (state, memberHash) => {
       requireMember(state, memberHash);
       if (state.metadata.viewTokenHash === viewTokenHash) return { count: 0 };
       state.metadata.viewTokenHash = viewTokenHash;
@@ -563,7 +580,7 @@ export class SharedQueue {
     return notification;
   }
   async comeHere(token: string, auth: QueueHeaders = {}) {
-    return this.mutate(token, auth, async (state, hash) => {
+    return this.mutate(token, auth, ['members', 'notifications'], async (state, hash) => {
       const member = this.activeMember(state, hash),
         now = Date.now();
       if (!member.checkedInVenueId || !member.checkedInVenueName)
@@ -585,7 +602,7 @@ export class SharedQueue {
     });
   }
   async notifications(token: string, data: unknown, auth: QueueHeaders = {}) {
-    return this.mutate(token, auth, async (state, hash) => {
+    return this.mutate(token, auth, ['members'], async (state, hash) => {
       const member = this.activeMember(state, hash);
       const input = parseInput(notificationSchema, data);
       if (input.action === 'read') {
@@ -623,136 +640,141 @@ export class SharedQueue {
   }
 
   async presence(token: string, data: unknown, auth: QueueHeaders = {}) {
-    return this.mutate(token, auth, async (state, memberHash) => {
-      const member = this.activeMember(state, memberHash);
-      const input = parseInput(presenceSchema, data);
-      const personal = input.scope === 'member',
-        travel = input.scope === 'travel';
-      if (input.scope === 'journey') {
-        const action = input.action;
-        if (action === 'cancel') {
-          if (member.travel?.venueId === state.metadata.travel?.venueId) delete member.travel;
+    return this.mutate(
+      token,
+      auth,
+      ['members', 'items', 'notifications'],
+      async (state, memberHash) => {
+        const member = this.activeMember(state, memberHash);
+        const input = parseInput(presenceSchema, data);
+        const personal = input.scope === 'member',
+          travel = input.scope === 'travel';
+        if (input.scope === 'journey') {
+          const action = input.action;
+          if (action === 'cancel') {
+            if (member.travel?.venueId === state.metadata.travel?.venueId) delete member.travel;
+            delete state.metadata.travel;
+            return;
+          }
+          const venueId = input.venueId;
+          const entries = state.items.filter((x) => !x.deleted && x.venueId === venueId);
+          if (!entries.length) throw new QueueError(400, 'Choose a pub in tonight’s plan');
+          const name = entries[0].venue,
+            now = Date.now();
+          if (action === 'travel') {
+            const minutes = input.etaMinutes;
+            state.metadata.travel = {
+              venueId,
+              venueName: name,
+              startedAt:
+                state.metadata.travel?.venueId === venueId
+                  ? state.metadata.travel.startedAt
+                  : new Date(now).toISOString(),
+              arrivesAt: new Date(now + minutes * 60000).toISOString(),
+            };
+            member.travel = { ...state.metadata.travel };
+            delete member.checkedInVenueId;
+            delete member.checkedInVenueName;
+            delete member.checkedInAt;
+            return;
+          }
+          if (state.metadata.travel && state.metadata.travel.venueId !== venueId)
+            throw new QueueError(409, 'The group destination changed. Refresh and try again.');
+          const previous = state.metadata.currentVenueId;
+          const operations: QueueOperation[] = [];
+          for (const entry of state.items) {
+            if (entry.deleted) continue;
+            const done =
+              entry.venueId === venueId
+                ? false
+                : entry.venueId === previous && previous !== venueId
+                  ? true
+                  : entry.done;
+            if (done !== entry.done) {
+              entry.done = done;
+              operations.push({
+                id: crypto.randomUUID(),
+                itemId: entry.id,
+                type: 'patch',
+                patch: { done },
+              });
+            }
+          }
+          state.metadata.currentVenueId = venueId;
+          state.metadata.currentVenueName = name;
           delete state.metadata.travel;
+          const changed = member.checkedInVenueId !== venueId || !!member.travel;
+          delete member.travel;
+          member.checkedInVenueId = venueId;
+          member.checkedInVenueName = name;
+          member.checkedInAt = new Date(now).toISOString();
+          return {
+            operations,
+            ...(changed
+              ? { notification: this.addNotification(state, member, 'check-in', venueId, name) }
+              : {}),
+          };
+        }
+
+        const venueId = input.venueId;
+        if (venueId === null) {
+          if (travel) {
+            delete member.travel;
+          } else if (personal) {
+            delete member.checkedInVenueId;
+            delete member.checkedInVenueName;
+            delete member.checkedInAt;
+            delete member.travel;
+          } else {
+            delete state.metadata.currentVenueId;
+            delete state.metadata.currentVenueName;
+            delete state.metadata.travel;
+          }
           return;
         }
-        const venueId = input.venueId;
-        const entries = state.items.filter((x) => !x.deleted && x.venueId === venueId);
-        if (!entries.length) throw new QueueError(400, 'Choose a pub in tonight’s plan');
-        const name = entries[0].venue,
-          now = Date.now();
-        if (action === 'travel') {
+        const known = await this.ctx.db
+          .query('venues')
+          .withIndex('key', (q) => q.eq('key', venueId))
+          .unique();
+        const item = known
+          ? { venueId: known.key, venue: known.name }
+          : state.items.find((x) => !x.deleted && x.venueId === venueId);
+        if (!item) throw new QueueError(400, 'Choose a venue from the directory or plan');
+        if (travel) {
           const minutes = input.etaMinutes;
-          state.metadata.travel = {
-            venueId,
-            venueName: name,
+          const now = Date.now();
+          member.travel = {
+            venueId: item.venueId,
+            venueName: item.venue,
             startedAt:
-              state.metadata.travel?.venueId === venueId
-                ? state.metadata.travel.startedAt
+              member.travel?.venueId === item.venueId
+                ? member.travel.startedAt
                 : new Date(now).toISOString(),
             arrivesAt: new Date(now + minutes * 60000).toISOString(),
           };
-          member.travel = { ...state.metadata.travel };
           delete member.checkedInVenueId;
           delete member.checkedInVenueName;
           delete member.checkedInAt;
           return;
         }
-        if (state.metadata.travel && state.metadata.travel.venueId !== venueId)
-          throw new QueueError(409, 'The group destination changed. Refresh and try again.');
-        const previous = state.metadata.currentVenueId;
-        const operations: QueueOperation[] = [];
-        for (const entry of state.items) {
-          if (entry.deleted) continue;
-          const done =
-            entry.venueId === venueId
-              ? false
-              : entry.venueId === previous && previous !== venueId
-                ? true
-                : entry.done;
-          if (done !== entry.done) {
-            entry.done = done;
-            operations.push({
-              id: crypto.randomUUID(),
-              itemId: entry.id,
-              type: 'patch',
-              patch: { done },
-            });
-          }
-        }
-        state.metadata.currentVenueId = venueId;
-        state.metadata.currentVenueName = name;
-        delete state.metadata.travel;
-        const changed = member.checkedInVenueId !== venueId || !!member.travel;
-        delete member.travel;
-        member.checkedInVenueId = venueId;
-        member.checkedInVenueName = name;
-        member.checkedInAt = new Date(now).toISOString();
-        return {
-          operations,
-          ...(changed
-            ? { notification: this.addNotification(state, member, 'check-in', venueId, name) }
-            : {}),
-        };
-      }
-
-      const venueId = input.venueId;
-      if (venueId === null) {
-        if (travel) {
+        if (personal && member.checkedInVenueId === item.venueId && !member.travel)
+          return { count: 0 };
+        if (personal) {
           delete member.travel;
-        } else if (personal) {
-          delete member.checkedInVenueId;
-          delete member.checkedInVenueName;
-          delete member.checkedInAt;
-          delete member.travel;
+          member.checkedInVenueId = item.venueId;
+          member.checkedInVenueName = item.venue;
+          member.checkedInAt = new Date().toISOString();
         } else {
-          delete state.metadata.currentVenueId;
-          delete state.metadata.currentVenueName;
+          state.metadata.currentVenueId = item.venueId;
+          state.metadata.currentVenueName = item.venue;
           delete state.metadata.travel;
         }
-        return;
-      }
-      const known = await this.ctx.db
-        .query('venues')
-        .withIndex('key', (q) => q.eq('key', venueId))
-        .unique();
-      const item = known
-        ? { venueId: known.key, venue: known.name }
-        : state.items.find((x) => !x.deleted && x.venueId === venueId);
-      if (!item) throw new QueueError(400, 'Choose a venue from the directory or plan');
-      if (travel) {
-        const minutes = input.etaMinutes;
-        const now = Date.now();
-        member.travel = {
-          venueId: item.venueId,
-          venueName: item.venue,
-          startedAt:
-            member.travel?.venueId === item.venueId
-              ? member.travel.startedAt
-              : new Date(now).toISOString(),
-          arrivesAt: new Date(now + minutes * 60000).toISOString(),
-        };
-        delete member.checkedInVenueId;
-        delete member.checkedInVenueName;
-        delete member.checkedInAt;
-        return;
-      }
-      if (personal && member.checkedInVenueId === item.venueId && !member.travel)
-        return { count: 0 };
-      if (personal) {
-        delete member.travel;
-        member.checkedInVenueId = item.venueId;
-        member.checkedInVenueName = item.venue;
-        member.checkedInAt = new Date().toISOString();
-      } else {
-        state.metadata.currentVenueId = item.venueId;
-        state.metadata.currentVenueName = item.venue;
-        delete state.metadata.travel;
-      }
-      if (personal)
-        return {
-          notification: this.addNotification(state, member, 'check-in', item.venueId, item.venue),
-        };
-    });
+        if (personal)
+          return {
+            notification: this.addNotification(state, member, 'check-in', item.venueId, item.venue),
+          };
+      },
+    );
   }
 }
 

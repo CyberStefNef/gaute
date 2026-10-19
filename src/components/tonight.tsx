@@ -1,3 +1,4 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
@@ -22,6 +23,9 @@ import { plannedBars, beerCount, PERSONAL_COUNTER } from '@/lib/tonight';
 import { TonightBarList } from './tonight-bar-list';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { InviteButton } from './invite-button';
+import { useGauteSpot } from './gaute-spot';
+import { useGaute } from '@/lib/gaute-context';
+import { CompanionScrollProvider, useCompanionScroll } from '@gaute/companion-engine/react-native';
 
 type Panel = 'plan' | 'people' | 'ratings';
 export default function Tonight({
@@ -31,15 +35,19 @@ export default function Tonight({
   onExplore: () => void;
   initialPanel?: Panel;
 }) {
+  const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
   const { colors } = useAppTheme();
   const s = useStore();
+  const gaute = useGaute();
+  const scroll = useCompanionScroll('tonight');
+  const addSpot = useGauteSpot(t('Add a bar'), onExplore, 'tonight');
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
-  const [panel, setPanel] = useState<Panel>(initialPanel);
+  const setPanel = (section: Panel) => router.setParams({ section });
   const [showDone, setShowDone] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const currentPanel = s.shared ? panel : 'plan';
+  const currentPanel = s.shared ? initialPanel : 'plan';
   const bars = plannedBars(s.plan);
   const pending = bars.filter((p) => !p.done),
     completed = bars.filter((p) => p.done);
@@ -147,7 +155,11 @@ export default function Tonight({
         </View>
       </View>
       <Animated.ScrollView
+        onScroll={scroll.onScroll}
+        scrollEventThrottle={16}
         ref={scrollableRef}
+        onScrollEndDrag={() => gaute.pageChanged()}
+        onMomentumScrollEnd={() => gaute.pageChanged()}
         showsVerticalScrollIndicator={false}
         key={currentPanel}
         keyboardShouldPersistTaps="handled"
@@ -160,144 +172,146 @@ export default function Tonight({
           paddingBottom: 24,
         }}
       >
-        {currentPanel === 'plan' ? (
-          <>
-            {s.plan.length > 0 && (
-              <View className="mb-2 flex-row items-center justify-between gap-2">
-                <Text className="text-sm font-semibold">
-                  {t('barCount', { count: bars.length })}
-                  {myId ? ` · ${t('Your beers')}: ${money(beerCount(s.plan, myId))}` : ''}
-                </Text>
+        <CompanionScrollProvider offset={scroll.offset} activity={scroll.activity}>
+          {currentPanel === 'plan' ? (
+            <>
+              {s.plan.length > 0 && (
+                <View className="mb-2 flex-row items-center justify-between gap-2">
+                  <Text className="text-sm font-semibold">
+                    {t('barCount', { count: bars.length })}
+                    {myId ? ` · ${t('Your beers')}: ${money(beerCount(s.plan, myId))}` : ''}
+                  </Text>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    accessibilityLabel={t('View queue map')}
+                    onPress={() => appNavigation.open('/queue-map')}
+                  >
+                    <MapPin size={17} color={colors.primary} />
+                    <Text>{t('Map')}</Text>
+                  </Button>
+                </View>
+              )}
+              {voting.length > 0 && (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
-                  accessibilityLabel={t('View queue map')}
-                  onPress={() => router.push('/queue-map')}
+                  className="mb-3 justify-start"
+                  onPress={() => setPanel('ratings')}
                 >
-                  <MapPin size={17} color={colors.primary} />
-                  <Text>{t('Map')}</Text>
+                  <Star size={16} color={colors.primary} />
+                  <Text>{t('Your rating is needed')}</Text>
                 </Button>
-              </View>
-            )}
-            {voting.length > 0 && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mb-3 justify-start"
-                onPress={() => setPanel('ratings')}
-              >
-                <Star size={16} color={colors.primary} />
-                <Text>{t('Your rating is needed')}</Text>
-              </Button>
-            )}
-            {!s.plan.length && (
-              <View className="gap-3 py-5">
-                <Text className="font-semibold">{t('No bars planned')}</Text>
-                <Button className="self-start" onPress={onExplore}>
-                  <Plus size={18} color={colors.primaryForeground} />
+              )}
+              {!s.plan.length && (
+                <View ref={addSpot} collapsable={false} className="gap-3 py-5">
+                  <Text className="font-semibold">{t('No bars planned')}</Text>
+                  <Button className="self-start" onPress={onExplore}>
+                    <Plus size={18} color={colors.primaryForeground} />
+                    <Text>{s.readonly ? t('Explore') : t('Add a bar')}</Text>
+                  </Button>
+                </View>
+              )}
+              {s.shared ? (
+                <GroupJourney />
+              ) : (
+                <TonightBarList entries={pending} scrollableRef={scrollableRef} />
+              )}
+              {!s.shared && !!completed.length && (
+                <Accordion
+                  type="single"
+                  collapsible
+                  value={showDone ? 'finished' : ''}
+                  onValueChange={(value) => setShowDone(value === 'finished')}
+                  className="mt-2"
+                >
+                  <AccordionItem value="finished" className="border-0">
+                    <AccordionTrigger
+                      className="min-h-11 items-center py-2"
+                      accessibilityLabel={t('Visited ·') + ' ' + completed.length}
+                    >
+                      <Text>
+                        {t('Visited ·')} {completed.length}
+                      </Text>
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-0">
+                      <TonightBarList entries={completed} scrollableRef={scrollableRef} />
+                      {!s.readonly && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="self-start"
+                          onPress={() => {
+                            if (confirmClear) {
+                              completed
+                                .flatMap((entry) => entry.entries)
+                                .forEach((item) => s.remove(item.id));
+                              setConfirmClear(false);
+                            } else setConfirmClear(true);
+                          }}
+                        >
+                          <Text>
+                            {confirmClear
+                              ? t('Remove %{v0} visited bars and their counts? Tap to confirm', {
+                                  v0: completed.length,
+                                })
+                              : t('Clear visited bars')}
+                          </Text>
+                        </Button>
+                      )}
+                      {confirmClear && (
+                        <Button variant="ghost" size="sm" onPress={() => setConfirmClear(false)}>
+                          <Text>{t('Keep visited bars')}</Text>
+                        </Button>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              )}
+              {!!s.plan.length && (
+                <Button variant="ghost" size="sm" className="mt-2 self-start" onPress={onExplore}>
+                  <Plus size={17} color={colors.primary} />
                   <Text>{s.readonly ? t('Explore') : t('Add a bar')}</Text>
                 </Button>
-              </View>
-            )}
-            {s.shared ? (
-              <GroupJourney />
-            ) : (
-              <TonightBarList entries={pending} scrollableRef={scrollableRef} />
-            )}
-            {!s.shared && !!completed.length && (
-              <Accordion
-                type="single"
-                collapsible
-                value={showDone ? 'finished' : ''}
-                onValueChange={(value) => setShowDone(value === 'finished')}
-                className="mt-2"
-              >
-                <AccordionItem value="finished" className="border-0">
-                  <AccordionTrigger
-                    className="min-h-11 items-center py-2"
-                    accessibilityLabel={t('Visited ·') + ' ' + completed.length}
-                  >
-                    <Text>
-                      {t('Visited ·')} {completed.length}
+              )}
+              {!s.shared && (
+                <View className="mt-4">
+                  <SharedQueueControls />
+                  <SavedGroups />
+                </View>
+              )}
+              <RoundPayments />
+              <SavedRoutes />
+            </>
+          ) : currentPanel === 'people' ? (
+            <>
+              <View className="mt-4 gap-2 rounded-md border border-border bg-card p-3">
+                <Text className="text-sm font-semibold">{t('Beers tonight')}</Text>
+                {s.groupMembers.map((member) => (
+                  <View key={member.id} className="flex-row items-center justify-between gap-2">
+                    <View className="min-w-0 flex-1 gap-1">
+                      <Text className="text-sm font-semibold">{member.name}</Text>
+                      <Text className="text-xs text-muted-foreground">
+                        {member.travel
+                          ? t('On the way to %{venue}', { venue: member.travel.venueName })
+                          : member.checkedInVenueName || t('Not checked in')}
+                      </Text>
+                    </View>
+                    <Text className="text-sm tabular-nums">
+                      {t('beerCount', { count: beerCount(s.plan, member.id) })}
                     </Text>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-0">
-                    <TonightBarList entries={completed} scrollableRef={scrollableRef} />
-                    {!s.readonly && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="self-start"
-                        onPress={() => {
-                          if (confirmClear) {
-                            completed
-                              .flatMap((entry) => entry.entries)
-                              .forEach((item) => s.remove(item.id));
-                            setConfirmClear(false);
-                          } else setConfirmClear(true);
-                        }}
-                      >
-                        <Text>
-                          {confirmClear
-                            ? t('Remove %{v0} visited bars and their counts? Tap to confirm', {
-                                v0: completed.length,
-                              })
-                            : t('Clear visited bars')}
-                        </Text>
-                      </Button>
-                    )}
-                    {confirmClear && (
-                      <Button variant="ghost" size="sm" onPress={() => setConfirmClear(false)}>
-                        <Text>{t('Keep visited bars')}</Text>
-                      </Button>
-                    )}
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            )}
-            {!!s.plan.length && (
-              <Button variant="ghost" size="sm" className="mt-2 self-start" onPress={onExplore}>
-                <Plus size={17} color={colors.primary} />
-                <Text>{s.readonly ? t('Explore') : t('Add a bar')}</Text>
-              </Button>
-            )}
-            {!s.shared && (
+                  </View>
+                ))}
+              </View>
               <View className="mt-4">
                 <SharedQueueControls />
                 <SavedGroups />
               </View>
-            )}
-            <RoundPayments />
-            <SavedRoutes />
-          </>
-        ) : currentPanel === 'people' ? (
-          <>
-            <View className="mt-4 gap-2 rounded-md border border-border bg-card p-3">
-              <Text className="text-sm font-semibold">{t('Beers tonight')}</Text>
-              {s.groupMembers.map((member) => (
-                <View key={member.id} className="flex-row items-center justify-between gap-2">
-                  <View className="min-w-0 flex-1 gap-1">
-                    <Text className="text-sm font-semibold">{member.name}</Text>
-                    <Text className="text-xs text-muted-foreground">
-                      {member.travel
-                        ? t('On the way to %{venue}', { venue: member.travel.venueName })
-                        : member.checkedInVenueName || t('Not checked in')}
-                    </Text>
-                  </View>
-                  <Text className="text-sm tabular-nums">
-                    {t('beerCount', { count: beerCount(s.plan, member.id) })}
-                  </Text>
-                </View>
-              ))}
-            </View>
-            <View className="mt-4">
-              <SharedQueueControls />
-              <SavedGroups />
-            </View>
-          </>
-        ) : (
-          <GroupRatings />
-        )}
+            </>
+          ) : (
+            <GroupRatings />
+          )}
+        </CompanionScrollProvider>
       </Animated.ScrollView>
     </View>
   );

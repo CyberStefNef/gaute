@@ -1,0 +1,283 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { router, usePathname, useGlobalSearchParams } from 'expo-router';
+import { useMapStartup } from './use-map-startup';
+import type { MapFocus } from './map-startup';
+import { beerOptions } from './beers';
+import {
+  activeMapFilterCount,
+  DEFAULT_MAP_FILTERS,
+  filterOfferDate,
+  type MapFilterValues,
+} from './map-filters';
+import { displayPrice } from './currency';
+import { useCurrency } from './currency-context';
+import { useTranslation } from './language';
+import { useAppTheme } from './appearance';
+import { getPosition } from './location';
+import { useStore } from './store';
+import { perHalf, type Offer, type Venue } from './domain';
+import { searchVenues, type VenueResult, matchesSearch, venueSearchText } from './venue-search';
+import { cityAtPosition, cityForVenue, CITIES } from './cities';
+import { TAB_PATHS, type AppTab } from './navigation';
+import { useAppNavigation } from './use-app-navigation';
+function useBrowseModel() {
+  const { t, number: money } = useTranslation();
+  const { format, price, preference: currencyPreference, currency, rates } = useCurrency();
+  const { colors } = useAppTheme();
+  const {
+    catalogue,
+    city,
+    setCity,
+    plan,
+    ready,
+    refreshing,
+    refresh,
+    message,
+    sharedError,
+    readonly,
+  } = useStore();
+  const path = usePathname();
+  const navigation = useAppNavigation();
+  const params = useGlobalSearchParams<{
+    venue?: string;
+    section?: string;
+  }>();
+  const [initialMapView] = useState(() => !params.venue && (path === '/explore' || path === '/'));
+  const [locating, setLocating] = useState(false),
+    [focus, setFocus] = useState<MapFocus>(),
+    [mapTarget, setMapTarget] = useState<Venue>();
+  const [filters, setFilters] = useState<MapFilterValues>(DEFAULT_MAP_FILTERS);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [overview, setOverview] = useState(0);
+  const [clusterVenues, setClusterVenues] = useState<Venue[]>([]);
+  const [clusterQuery, setClusterQuery] = useState('');
+  const tonightPanel: 'plan' | 'people' | 'ratings' =
+    params.section === 'people' || params.section === 'ratings' ? params.section : 'plan';
+  const [query, setQuery] = useState(''),
+    [sort, setSort] = useState<'price' | 'nearby'>('price'),
+    [selected, setSelected] = useState<string>(),
+    [position, setPosition] = useState<{
+      latitude: number;
+      longitude: number;
+    }>(),
+    [locationMessage, setLocationMessage] = useState(''),
+    [clock, setClock] = useState(() => Date.now());
+  const startup = useMapStartup({
+    ready,
+    automatic: initialMapView,
+    setCity,
+    setFocus,
+    setPosition,
+  });
+  const { interact: interactWithMap } = startup;
+  useEffect(() => {
+    const t = setInterval(() => setClock(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, []);
+  const date = useMemo(
+    () => filterOfferDate(filters.time, new Date(clock), CITIES[city].timeZone),
+    [clock, filters.time, city],
+  );
+  const filterPrice = React.useCallback(
+    (amount: number, source: string) =>
+      filters.budget
+        ? displayPrice(amount, source, filters.budget.currency, rates).amount
+        : price(amount, source).amount,
+    [filters.budget, rates, price],
+  );
+  const results = useMemo(
+    () =>
+      searchVenues(catalogue.venues, {
+        query,
+        date,
+        regular: filters.regular,
+        beerId: filters.beerId,
+        max: filters.budget?.amount ?? Infinity,
+        position,
+        sort,
+        preferredCity: city,
+        priceAmount: filterPrice,
+      }),
+    [catalogue, date, filters, query, position, sort, city, filterPrice],
+  );
+  const beers = useMemo(() => beerOptions(catalogue.venues, catalogue.beerTypes), [catalogue]);
+  const points = useMemo(
+    () => results.filter((p): p is VenueResult & { offer: Offer } => !!p.offer),
+    [results],
+  );
+  const unpricedVenues = useMemo(
+    () => results.filter((result) => !result.offer).map((result) => result.venue),
+    [results],
+  );
+  const matchingOffers = useMemo(
+    () => new Map(points.map((point) => [point.venue.id, point.offer])),
+    [points],
+  );
+  const clusterMatches = useMemo(
+    () =>
+      clusterVenues
+        .filter((venue) => matchesSearch(venueSearchText(venue), clusterQuery))
+        .sort((a, b) => {
+          const aOffer = matchingOffers.get(a.id),
+            bOffer = matchingOffers.get(b.id);
+          return (
+            (aOffer ? perHalf(aOffer) : Infinity) - (bOffer ? perHalf(bOffer) : Infinity) ||
+            a.name.localeCompare(b.name)
+          );
+        }),
+    [clusterVenues, clusterQuery, matchingOffers],
+  );
+  const active = points.find((p) => p.venue.id === selected);
+  const unpricedTarget = mapTarget && mapTarget.id === selected && !active ? mapTarget : undefined;
+  const searchCity = useMemo(() => {
+    const cities = new Set(results.map((result) => cityForVenue(result.venue).id));
+    return cities.size === 1 ? [...cities][0] : undefined;
+  }, [results]);
+  useEffect(() => {
+    if (!query.trim() || !searchCity) return;
+    const timer = setTimeout(() => setOverview((value) => value + 1), 450);
+    return () => clearTimeout(timer);
+  }, [query, searchCity]);
+  useEffect(() => {
+    if (!params.venue || path !== '/explore' || !catalogue.fetchedAt) return;
+    const timer = setTimeout(() => {
+      interactWithMap();
+      const venue = catalogue.venues.find((row) => row.id === params.venue);
+      if (venue) setCity(cityForVenue(venue).id);
+      setSelected(venue?.id || params.venue);
+      setMapTarget(venue);
+      setQuery('');
+      setFilters(DEFAULT_MAP_FILTERS);
+      if (venue?.latitude != null && venue.longitude != null)
+        setFocus({ latitude: venue.latitude, longitude: venue.longitude });
+      router.setParams({ venue: undefined });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [params.venue, path, catalogue, setCity, interactWithMap]);
+  async function locate() {
+    interactWithMap();
+    setLocating(true);
+    setLocationMessage('');
+    try {
+      const p = await getPosition();
+      setPosition(p);
+      const nearbyCity = cityAtPosition(p);
+      if (nearbyCity) setCity(nearbyCity.id);
+      setSort('nearby');
+      setFocus({ latitude: p.latitude, longitude: p.longitude });
+      dismissSelection();
+    } catch (error) {
+      setLocationMessage(
+        error instanceof Error ? error.message : 'Could not locate you. Try again.',
+      );
+    } finally {
+      setLocating(false);
+    }
+  }
+  function openRoute() {
+    const matchingCities = new Set(results.map((result) => cityForVenue(result.venue).id));
+    if (query.trim() && matchingCities.size === 1) setCity([...matchingCities][0]);
+    navigation.open('/route');
+  }
+  function selectTab(next: AppTab) {
+    interactWithMap();
+    setOverview(0);
+    navigation.open(TAB_PATHS[next], 'navigate');
+  }
+  const filterCount = activeMapFilterCount(filters);
+  function dismissSelection() {
+    setSelected(undefined);
+    setMapTarget(undefined);
+    setClusterVenues([]);
+  }
+  function showOnMap(venue: Venue) {
+    interactWithMap();
+    setClusterVenues([]);
+    setSelected(venue.id);
+    setMapTarget(venue);
+    if (venue.latitude != null && venue.longitude != null) {
+      setFocus({ latitude: venue.latitude, longitude: venue.longitude });
+      selectTab('map');
+    } else navigation.open({ pathname: '/venue/[id]', params: { id: venue.id } });
+  }
+  function clearPriceFilters() {
+    setFilters(DEFAULT_MAP_FILTERS);
+  }
+  function resetFilters() {
+    setQuery('');
+    setFilters(DEFAULT_MAP_FILTERS);
+    dismissSelection();
+  }
+  return {
+    t,
+    money,
+    format,
+    price,
+    currencyPreference,
+    currency,
+    colors,
+    catalogue,
+    city,
+    setCity,
+    plan,
+    ready,
+    refreshing,
+    refresh,
+    message,
+    sharedError,
+    readonly,
+    locating,
+    focus,
+    setFocus,
+    mapTarget,
+    setMapTarget,
+    filters,
+    setFilters,
+    searchFocused,
+    setSearchFocused,
+    overview,
+    setOverview,
+    clusterVenues,
+    setClusterVenues,
+    clusterQuery,
+    setClusterQuery,
+    tonightPanel,
+    query,
+    setQuery,
+    sort,
+    setSort,
+    selected,
+    setSelected,
+    position,
+    locationMessage,
+    startup,
+    interactWithMap,
+    results,
+    beers,
+    date,
+    points,
+    unpricedVenues,
+    matchingOffers,
+    clusterMatches,
+    active,
+    unpricedTarget,
+    locate,
+    openRoute,
+    selectTab,
+    filterCount,
+    dismissSelection,
+    showOnMap,
+    clearPriceFilters,
+    resetFilters,
+  };
+}
+const Context = React.createContext<ReturnType<typeof useBrowseModel> | null>(null);
+export function BrowseProvider({ children }: { children: React.ReactNode }) {
+  const model = useBrowseModel();
+  return <Context.Provider value={model}>{children}</Context.Provider>;
+}
+export function useBrowse() {
+  const value = React.useContext(Context);
+  if (!value) throw new Error('BrowseProvider is missing');
+  return value;
+}

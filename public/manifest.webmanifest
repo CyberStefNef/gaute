@@ -41,13 +41,13 @@
     {
       "name": "Explore the map",
       "short_name": "Explore",
-      "url": "/",
+      "url": "/explore",
       "description": "Find nearby bars and beer prices."
     },
     {
       "name": "Tonight’s plan",
       "short_name": "Tonight",
-      "url": "/?view=tonight",
+      "url": "/tonight",
       "description": "Open your evening checklist."
     },
     {

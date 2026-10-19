@@ -1,9 +1,9 @@
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { Card } from '@/components/ui/card';
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import Footprints from 'lucide-react-native/icons/footprints';
 import Trash2 from 'lucide-react-native/icons/trash';
 import { useStore } from '@/lib/store';
@@ -14,6 +14,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import RouteShareButton from './route-share-button';
 
 export default function SavedRoutes() {
+  const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { sharedRoutes, shareUrl, removeRoute, readonly } = useStore();
@@ -52,7 +53,13 @@ export default function SavedRoutes() {
         </AccordionTrigger>
         <AccordionContent className="pb-0">
           <View className="gap-2">
-            <Button variant="outline" size="sm" onPress={() => router.push('/route')}>
+            <Button
+              variant="outline"
+              size="sm"
+              onPress={() => {
+                appNavigation.open('/route');
+              }}
+            >
               <Text>{t('New route')}</Text>
             </Button>
             {sharedRoutes.map((route) => {
@@ -80,12 +87,12 @@ export default function SavedRoutes() {
                       size="sm"
                       accessibilityLabel={t('Open saved route ') + route.name}
                       disabled={!valid}
-                      onPress={() =>
-                        router.push({
+                      onPress={() => {
+                        appNavigation.open({
                           pathname: '/route',
                           params: { saved: route.id },
-                        })
-                      }
+                        });
+                      }}
                     >
                       <Text>{t('Open')}</Text>
                     </Button>

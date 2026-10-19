@@ -23,12 +23,13 @@ const expoClient = JSON.parse(
 );
 const metadata = JSON.parse(readFileSync('dist-update/metadata.json', 'utf8'));
 const platform = metadata.fileMetadata.android;
-// NativeWind can emit an empty stylesheet when a shared dependency cache changes.
-// Reject the actual bundle before signing or deploying an unusable update.
+// Check the compiled Uniwind utilities and both palettes in the actual bundle
+// before signing; a successful Metro export alone does not prove styles exist.
 const bundleBytes = readFileSync(path.join('dist-update', platform.bundle));
 if (
-  !bundleBytes.includes(Buffer.from('class dark')) ||
-  !bundleBytes.includes(Buffer.from('--background'))
+  !['--color-background', 'bg-background', '#FAF8FC', '#151019'].every((value) =>
+    bundleBytes.includes(Buffer.from(value)),
+  )
 )
   throw new Error(
     'Native theme styles are missing from the Android bundle; update was not signed.',

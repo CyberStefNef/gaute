@@ -30,6 +30,36 @@ test('dense markers keep the lowest price and account for every nearby place', (
   );
   assert.equal(groups.find((g) => g.count === 2)?.point.venue.id, 'cheap');
 });
+
+test('MapLibre zoom levels use a 512-pixel world and only merge overlapping footprints', () => {
+  const zoom = 13;
+  const scale = 512 * 2 ** zoom;
+  const size = mapClusterSize(['55', '75']);
+  const left = p('left', 55);
+  const right = p('right', 75, 10.75 + ((size.width + 8) / scale) * 360);
+  assert.equal(groupMapPoints([left, right], zoom, undefined, undefined, size).length, 2);
+  assert.equal(groupMapPoints([left, right], zoom - 1, undefined, undefined, size).length, 1);
+});
+
+test('equal-price groups and their members remain stable when search results reorder', () => {
+  const points = [p('b', 75), p('a', 75), p('c', 75)];
+  assert.deepEqual(groupMapPoints(points, 14), groupMapPoints([...points].reverse(), 14));
+  assert.equal(groupMapPoints(points, 14)[0].point.venue.id, 'a');
+});
+
+test('a place that overlaps two bubbles joins the nearest anchor and preserves each lowest price', () => {
+  const zoom = 13;
+  const at = (pixels: number) => 10.75 + (pixels / (512 * 2 ** zoom)) * 360;
+  const groups = groupMapPoints(
+    [p('left', 55, at(0)), p('right', 65, at(70)), p('between', 85, at(44))],
+    zoom,
+  );
+  assert.equal(groups.length, 2);
+  assert.deepEqual(
+    groups.find((g) => g.point.venue.id === 'right')?.members.map((p) => p.venue.id),
+    ['right', 'between'],
+  );
+});
 test('map selection keeps the lowest cluster price and viewport omits offscreen markers', () => {
   const groups = groupMapPoints(
     [p('selected', 100), p('cheap', 55), p('far', 80, 10.9)],

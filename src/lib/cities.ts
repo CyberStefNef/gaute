@@ -1,10 +1,12 @@
-export type CityId = 'oslo' | 'gothenburg' | 'copenhagen';
+export type CityId = 'oslo' | 'gothenburg' | 'copenhagen' | 'alesund';
 export type Currency = 'NOK' | 'SEK' | 'DKK';
 export type City = {
   id: CityId;
   name: string;
   localName: string;
+  aliases?: string[];
   country: string;
+  countryCode: string;
   currency: Currency;
   timeZone: string;
   center: { latitude: number; longitude: number };
@@ -16,6 +18,7 @@ export const CITIES: Record<CityId, City> = {
     name: 'Oslo',
     localName: 'Oslo',
     country: 'Norway',
+    countryCode: 'NO',
     currency: 'NOK',
     timeZone: 'Europe/Oslo',
     center: { latitude: 59.908, longitude: 10.741 },
@@ -26,6 +29,7 @@ export const CITIES: Record<CityId, City> = {
     name: 'Gothenburg',
     localName: 'Göteborg',
     country: 'Sweden',
+    countryCode: 'SE',
     currency: 'SEK',
     timeZone: 'Europe/Stockholm',
     center: { latitude: 57.699, longitude: 11.963 },
@@ -35,11 +39,26 @@ export const CITIES: Record<CityId, City> = {
     id: 'copenhagen',
     name: 'Copenhagen',
     localName: 'København',
+    aliases: ['Kopenhagen'],
     country: 'Denmark',
+    countryCode: 'DK',
     currency: 'DKK',
     timeZone: 'Europe/Copenhagen',
     center: { latitude: 55.681, longitude: 12.56 },
     bounds: [12.4, 55.55, 12.73, 55.8],
+  },
+  alesund: {
+    id: 'alesund',
+    name: 'Ålesund',
+    localName: 'Ålesund',
+    aliases: ['Aalesund', 'Alesund'],
+    country: 'Norway',
+    countryCode: 'NO',
+    currency: 'NOK',
+    timeZone: 'Europe/Oslo',
+    center: { latitude: 62.472, longitude: 6.155 },
+    // Greater Ålesund: urban islands, Sula/Giske/Vigra, and east through Skodje/Sjøholt.
+    bounds: [5.94, 62.4, 6.92, 62.6],
   },
 };
 export const CITY_IDS = Object.keys(CITIES) as CityId[];
@@ -51,13 +70,7 @@ export function isCurrency(value: unknown): value is Currency {
 }
 export function cityForVenue(venue: { id: string; city?: CityId }): City {
   if (isCityId(venue.city)) return CITIES[venue.city];
-  return CITIES[
-    venue.id.startsWith('gothenburg-')
-      ? 'gothenburg'
-      : venue.id.startsWith('copenhagen-')
-        ? 'copenhagen'
-        : 'oslo'
-  ];
+  return CITIES[CITY_IDS.find((id) => venue.id.startsWith(`${id}-`)) || 'oslo'];
 }
 export function withinCity(point: { latitude: number; longitude: number }, city: CityId): boolean {
   const [west, south, east, north] = CITIES[city].bounds;

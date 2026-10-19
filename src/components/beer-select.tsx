@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import Check from 'lucide-react-native/icons/check';
 import { Screen } from './screen';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Text } from './ui/text';
+import { ModalSafeAreaProvider } from './ui/safe-area';
 import { matchesBeerQuery, type BeerOption } from '@/lib/beers';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
@@ -54,7 +54,7 @@ export function BeerSelect({
   }
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen">
-      <SafeAreaProvider>
+      <ModalSafeAreaProvider>
         <Screen>
           <View className="border-b border-border bg-card">
             <View className="w-full max-w-xl self-center gap-3 px-5 pb-4 pt-3">
@@ -106,7 +106,7 @@ export function BeerSelect({
             </View>
           </View>
         </Screen>
-      </SafeAreaProvider>
+      </ModalSafeAreaProvider>
     </Modal>
   );
 }

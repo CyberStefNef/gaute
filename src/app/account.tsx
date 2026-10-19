@@ -1,13 +1,12 @@
-import { useState } from 'react';
+import { useAppNavigation } from '@/lib/use-app-navigation';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import UserRound from 'lucide-react-native/icons/user-round';
 import Users from 'lucide-react-native/icons/users';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import Route from 'lucide-react-native/icons/route';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
-import { AccountSettings } from '@/components/account-settings';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { Input } from '@/components/ui/input';
@@ -18,9 +17,14 @@ import { useAppTheme } from '@/lib/appearance';
 import { useProfile } from '@/lib/profile';
 import { useStore } from '@/lib/store';
 import { PRICE_REFRESH_FAILED } from '@/lib/copy';
+import { useGaute } from '@/lib/gaute-context';
+import { useCompanionSurface } from '@gaute/companion-engine/react-native';
 
 export default function Account() {
+  const appNavigation = useAppNavigation();
   const { t } = useTranslation();
+  const gaute = useGaute();
+  const profileIcon = useCompanionSurface({ scope: '/account', label: t('Your profile') });
   const { colors } = useAppTheme();
   const { profile, saveName, error: profileError } = useProfile();
   const { refresh, refreshing, catalogue, message } = useStore();
@@ -30,6 +34,22 @@ export default function Account() {
   const [error, setError] = useState('');
   const name = draft ?? profile.displayName;
   const changed = name.trim() !== profile.displayName;
+  useEffect(() => {
+    let alive = true;
+    // The stack transition can still be moving during its first layout.
+    const timer = setTimeout(
+      () =>
+        profileIcon.current?.measureInWindow((x, y, width, height) => {
+          if (alive)
+            gaute.setProfileIcon({ left: x, right: x + width, top: y, bottom: y + height });
+        }),
+      380,
+    );
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [gaute, profileIcon]);
   async function save() {
     if (busy || !changed || !name.trim()) return;
     setBusy(true);
@@ -47,7 +67,7 @@ export default function Account() {
     }
   }
   function openTonight(section: 'plan' | 'people') {
-    router.navigate({ pathname: '/', params: { view: 'tonight', section } });
+    appNavigation.open({ pathname: '/tonight', params: { section } }, 'navigate');
   }
   return (
     <Screen>
@@ -55,7 +75,16 @@ export default function Account() {
       <ScreenScroll>
         <Card className="gap-4 p-5">
           <View className="flex-row items-center gap-3">
-            <View className="h-14 w-14 items-center justify-center rounded-full bg-secondary">
+            <View
+              ref={profileIcon}
+              collapsable={false}
+              onLayout={() =>
+                profileIcon.current?.measureInWindow((x, y, width, height) => {
+                  gaute.setProfileIcon({ left: x, right: x + width, top: y, bottom: y + height });
+                })
+              }
+              className="h-14 w-14 items-center justify-center rounded-full bg-secondary"
+            >
               <UserRound size={27} color={colors.primary} />
             </View>
             <View className="min-w-0 flex-1 gap-1">
@@ -112,7 +141,13 @@ export default function Account() {
             <Users size={19} color={colors.primary} />
             <Text>{t('Your groups')}</Text>
           </Button>
-          <Button variant="ghost" className="justify-start" onPress={() => router.push('/route')}>
+          <Button
+            variant="ghost"
+            className="justify-start"
+            onPress={() => {
+              appNavigation.open('/route');
+            }}
+          >
             <Route size={19} color={colors.primary} />
             <Text>{t('Plan a route')}</Text>
           </Button>
@@ -129,10 +164,9 @@ export default function Account() {
             <Text className="px-4 pb-2 text-xs text-muted-foreground">{t('Saved prices')}</Text>
           )}
         </Card>
-        <Text accessibilityRole="header" className="mt-6 text-xl font-bold">
-          {t('Settings')}
-        </Text>
-        <AccountSettings />
+        <Button variant="outline" className="mt-4" onPress={() => appNavigation.open('/settings')}>
+          <Text>{t('Settings')}</Text>
+        </Button>
       </ScreenScroll>
     </Screen>
   );

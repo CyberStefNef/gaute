@@ -22,7 +22,7 @@ function Checkbox({
       className={cn(
         'size-11 shrink-0 items-center justify-center rounded-md',
         Platform.select({
-          web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive peer cursor-default outline-none transition-shadow focus-visible:ring-[3px] disabled:cursor-not-allowed',
+          web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive peer cursor-default outline-hidden transition-shadow focus-visible:ring-[3px] disabled:cursor-not-allowed',
           native: 'overflow-hidden',
         }),
         props.disabled && 'opacity-50',
@@ -34,7 +34,7 @@ function Checkbox({
       <View
         pointerEvents="none"
         className={cn(
-          'size-6 overflow-hidden rounded-md border border-input bg-card shadow-sm shadow-black/5',
+          'size-6 overflow-hidden rounded-md border border-input bg-card shadow-xs shadow-black/5',
           props.checked && cn('border-primary', checkedClassName),
         )}
       >

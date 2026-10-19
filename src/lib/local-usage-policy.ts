@@ -6,7 +6,6 @@ export const USAGE_DAYS = 30;
 const DAY = 86400_000;
 export const usageLabels = {
   'screen.home': 'Home',
-  'screen.about': 'Settings',
   'screen.route': 'Route planner',
   'screen.queue-map': 'Queue map',
   'screen.venue': 'Venue details',

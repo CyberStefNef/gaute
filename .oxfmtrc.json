@@ -18,6 +18,8 @@
     "store/**",
     "src/data/**",
     "assets/**",
-    "convex/_generated/**"
+    "convex/_generated/**",
+    "src/uniwind-types.d.ts",
+    "src/lib/map-layers.json"
   ]
 }

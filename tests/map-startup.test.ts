@@ -34,7 +34,7 @@ test('network hints only accept supported cities, never the nearest city in the 
     const hint = {
       success: true,
       ...CITIES[city].center,
-      country_code: { oslo: 'NO', gothenburg: 'SE', copenhagen: 'DK' }[city],
+      country_code: CITIES[city].countryCode,
     };
     assert.equal(ipHintCity(hint), city);
     assert.equal(ipHintCity({ ...hint, success: false }), null);

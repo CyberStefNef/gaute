@@ -17,6 +17,12 @@ import { CurrencyProvider } from '@/lib/currency-context';
 import { LanguageProvider } from '@/lib/language';
 import { UpdateBanner } from '@/components/update-banner';
 import { OfflineSetup } from '@/components/offline-setup';
+import { GauteProvider } from '@/lib/gaute-context';
+import { GauteCompanion } from '@/components/gaute-companion';
+import { BrowseProvider } from '@/lib/browse-context';
+import { SHEET_ROUTES } from '@/lib/navigation';
+
+export const unstable_settings = { anchor: '(tabs)' };
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
 
@@ -43,24 +49,51 @@ function AppLayout() {
         <LocalUsageProvider>
           <QueryProvider>
             <StoreProvider>
-              <StatusBar style={isDark ? 'light' : 'dark'} />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                }}
-              >
-                <Stack.Screen name="index" />
-                <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="venue/[id]" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="account" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="about" options={{ presentation: 'modal' }} />
-              </Stack>
-              <NotificationObserver />
-              <NotificationPrompt />
-              <UpdateBanner />
-              <OfflineSetup />
-              <PortalHost />
+              <GauteProvider>
+                <BrowseProvider>
+                  <StatusBar style={isDark ? 'light' : 'dark'} />
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      contentStyle: { backgroundColor: colors.background },
+                    }}
+                  >
+                    <Stack.Screen name="index" options={{ animation: 'none' }} />
+                    <Stack.Screen name="(tabs)" />
+                    {SHEET_ROUTES.map((name) => (
+                      <Stack.Screen
+                        key={name}
+                        name={name}
+                        options={{
+                          presentation: 'transparentModal',
+                          animation: 'none',
+                          gestureEnabled: false,
+                          contentStyle: { backgroundColor: 'transparent' },
+                        }}
+                      />
+                    ))}
+                    {(
+                      [
+                        'account',
+                        'settings',
+                        'notifications',
+                        'queue-map',
+                        'scan',
+                        'join',
+                        'venue/[id]',
+                      ] as const
+                    ).map((name) => (
+                      <Stack.Screen key={name} name={name} />
+                    ))}
+                  </Stack>
+                  <NotificationObserver />
+                  <NotificationPrompt />
+                  <UpdateBanner />
+                  <OfflineSetup />
+                  <PortalHost />
+                  <GauteCompanion />
+                </BrowseProvider>
+              </GauteProvider>
             </StoreProvider>
           </QueryProvider>
         </LocalUsageProvider>
