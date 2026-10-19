@@ -50,7 +50,7 @@ const beer = (city: CityId): PlannedBeer => ({
   currency: CITIES[city].currency,
 });
 
-for (const city of ['gothenburg', 'copenhagen'] as const) {
+for (const city of ['gothenburg', 'copenhagen', 'alesund'] as const) {
   test(city + ' supports local route choices, priced stops, and saved routes', async () => {
     const start = CITY_PLACES[city][0],
       end = CITY_PLACES[city][1],
@@ -106,6 +106,8 @@ test('route places accept ASCII spellings of Scandinavian names', () => {
   assert.equal(localPlaces('Goteborg', [], 'gothenburg')[0]?.id, 'goteborg-central');
   assert.equal(localPlaces('Kobenhavn', [], 'copenhagen')[0]?.id, 'kobenhavn-h');
   assert.equal(localPlaces('Norreport', [], 'copenhagen')[0]?.id, 'norreport');
+  for (const query of ['Ålesund', 'Aalesund', 'Alesund'])
+    assert.equal(localPlaces(query, [], 'oslo')[0]?.id, 'alesund-radhusbrygga');
 });
 
 test('cross-city plans and queue walks are rejected before making routing requests', async () => {

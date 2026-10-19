@@ -32,7 +32,7 @@ export function matchesSearch(value: string, query: string) {
 }
 export function venueSearchText(venue: Venue): string {
   const city = cityForVenue(venue);
-  return `${venue.name} ${(venue.aliases || []).join(' ')} ${venue.address} ${city.name} ${city.localName} ${city.country} ${city.id === 'copenhagen' ? 'Kopenhagen' : ''}`;
+  return `${venue.name} ${(venue.aliases || []).join(' ')} ${venue.address} ${city.name} ${city.localName} ${city.country} ${(city.aliases || []).join(' ')}`;
 }
 
 export type VenueResult = { venue: Venue; offer?: Offer; distance?: number };

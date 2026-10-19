@@ -155,6 +155,32 @@ export const CITY_PLACES: Record<CityId, RoutePlace[]> = {
       longitude: 12.56242,
     },
   ],
+  alesund: [
+    {
+      id: 'alesund-radhusbrygga',
+      name: 'Rådhusbrygga',
+      detail: 'Keiser Wilhelms gate',
+      // https://www.visitgeiranger.com/upload/pdf/Rutebilstasjon%20map.pdf
+      latitude: 62.470228,
+      longitude: 6.155319,
+    },
+    {
+      id: 'alesund-jugendstilsenteret',
+      name: 'Jugendstilsenteret',
+      detail: 'Apotekergata 16',
+      // Entur geocoder: OSM:TopographicPlace:5635176213.
+      latitude: 62.471107,
+      longitude: 6.150875,
+    },
+    {
+      id: 'alesund-moa-trafikkterminal',
+      name: 'Moa trafikkterminal',
+      detail: 'Moa',
+      // Entur National Stop Register: NSR:StopPlace:40404.
+      latitude: 62.467137,
+      longitude: 6.351479,
+    },
+  ],
 };
 export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo'): RoutePlace[] {
   const q = searchText(query),
@@ -187,12 +213,7 @@ export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo
       return !q
         ? config.id === city
         : matchesSearch(
-            [
-              place.name,
-              place.detail,
-              config.localName,
-              config.id === 'copenhagen' ? 'Kopenhagen' : '',
-            ].join(' '),
+            [place.name, place.detail, config.localName, ...(config.aliases || [])].join(' '),
             q,
           );
     })

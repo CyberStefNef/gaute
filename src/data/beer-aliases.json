@@ -41,7 +41,9 @@
   {
     "id": "frydenlund-juicy-ipa",
     "name": "Frydenlund Juicy IPA",
-    "aliases": []
+    "aliases": [
+      "Juicy IPA — Frydenlund Bryggerier"
+    ]
   },
   {
     "id": "hansa",
@@ -149,7 +151,8 @@
       "Guinness Stout",
       "Guinness Guinness Draught",
       "Guinness stout",
-      "Guinness (stout)"
+      "Guinness (stout)",
+      "Guinness — Draught Stout 4,2% - 0,44 l"
     ]
   },
   {
@@ -223,7 +226,9 @@
     "name": "Brooklyn East IPA",
     "aliases": [
       "Brooklyn EIPA",
-      "Brooklyn East India Pale Ale"
+      "Brooklyn East India Pale Ale",
+      "East IPA — Brooklyn Brewery",
+      "Brooklyn East India Pale Ale — 6,9% - 0,33l"
     ]
   },
   {
@@ -475,6 +480,69 @@
       "Grimbergen Double Ambrée abbey ale",
       "Grimbergen Double Ambré abbey ale",
       "Grimbergen D.A. (Double Ambrée)"
+    ]
+  },
+  {
+    "id": "beer-e-c-dahls-el-coco-porter",
+    "name": "E.C. Dahls El Coco Porter",
+    "aliases": [
+      "El Coco Porter — E.C. Dahls Bryggeri"
+    ]
+  },
+  {
+    "id": "beer-brooklyn-sorachi-ace",
+    "name": "Brooklyn Sorachi Ace",
+    "aliases": [
+      "Sorachi Ace — Brooklyn Brewery"
+    ]
+  },
+  {
+    "id": "beer-whiplash-slide",
+    "name": "Whiplash Slide",
+    "aliases": [
+      "Slide — Whiplash"
+    ]
+  },
+  {
+    "id": "beer-e-c-dahls-ramp-pale-ale",
+    "name": "E.C. Dahls Ramp Pale Ale",
+    "aliases": [
+      "Ramp Pale Ale — E.C. Dahls Bryggeri"
+    ]
+  },
+  {
+    "id": "beer-e-c-dahls-bolt-ipa",
+    "name": "E.C. Dahls Bolt IPA",
+    "aliases": [
+      "Bolt IPA — E.C. Dahls Bryggeri"
+    ]
+  },
+  {
+    "id": "beer-e-c-dahls-weissbier",
+    "name": "E.C. Dahls Weissbier",
+    "aliases": [
+      "Weissbier — E.C. Dahls Bryggeri"
+    ]
+  },
+  {
+    "id": "beer-frydenlund-bayer",
+    "name": "Frydenlund Bayer",
+    "aliases": [
+      "Bayer — Frydenlund Bryggerier"
+    ]
+  },
+  {
+    "id": "beer-brewdog-gluten-free-punk-ipa",
+    "name": "BrewDog Gluten Free Punk IPA",
+    "aliases": [
+      "Gluten Free Punk IPA — BrewDog"
+    ]
+  },
+  {
+    "id": "beer-erdinger-weissbier",
+    "name": "Erdinger Weissbier",
+    "aliases": [
+      "Erdinger Weissbier — Tysk hveteøl 5,3% - 0,33l"
     ]
   }
 ]

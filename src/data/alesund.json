@@ -1,0 +1,1370 @@
+[
+  {
+    "id": "alesund-arkivet-bar",
+    "city": "alesund",
+    "name": "Arkivet Bar",
+    "address": "Apotekergata 5, Ålesund",
+    "latitude": 62.4720649,
+    "longitude": 6.1521511,
+    "offers": [
+      {
+        "id": "alesund-arkivet-bar-pilsguiden",
+        "beer": "Frydenlund",
+        "price": 150,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-04-29T22:17:23.22085+02:00",
+        "condition": "Regular price",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/arkivet-bar-alesund",
+        "sourceObservedAt": "2026-04-29",
+        "menuBeer": "Frydenlund"
+      }
+    ],
+    "website": "https://www.apotekergata5.no/baren",
+    "discoveryUrl": "https://www.apotekergata5.no/baren",
+    "discoveryReviewStatus": "reviewed",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "source": "https://www.apotekergata5.no/baren",
+      "notes": "Operator website reviewed; this is not a physical visit."
+    },
+    "locationSource": "https://www.pilsguiden.no/bar/arkivet-bar-alesund",
+    "locationCheckedAt": "2026-10-19T13:51:51Z",
+    "locationPrecision": "premises",
+    "locationNotes": "Guide venue pin at the matching Apotekergata 5 premises; not a surveyed entrance.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.apotekergata5.no/baren",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Operator explicitly lists beer alongside wine, champagne, spirits and cocktails at Arkivet Bar."
+    },
+    "openingHours": {
+      "text": "Monday–Saturday 18:00–late",
+      "source": "https://www.apotekergata5.no/baren",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Literal “18–sent”; no numeric closing time is invented. Sunday not specified. Restaurant dinner and shop schedules are separate."
+    },
+    "evidenceUrl": "https://www.pilsguiden.no/bar/arkivet-bar-alesund",
+    "menuStatus": "Current operator confirms beer service; comparative price is a dated Pilsguiden observation, not operator-confirmed.",
+    "reviewNotes": "Pilsguiden reports Frydenlund, 0.5 L, 150 NOK with its original price_checked timestamp; exact recipe/style and draught/bottle format are unspecified. Operator address omits postcode, so conflicting guide postcode was not copied. Apotekergata restaurant/shop are not duplicated as extra beer venues."
+  },
+  {
+    "id": "alesund-brooklyn-24-26",
+    "city": "alesund",
+    "name": "Brooklyn 24 / 26",
+    "address": "Keiser Wilhelms gate 24-26, 6003 Ålesund",
+    "latitude": 62.4713242,
+    "longitude": 6.1588092,
+    "offers": [],
+    "evidenceUrl": "https://www.sentrumsforening.no/spisesteder",
+    "discoveryUrl": "https://www.sentrumsforening.no/spisesteder",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Association establishes separate venue identity beside Keiseren; no duplicated predecessor Pianisten record. Directory hours were not adopted as official.",
+    "locationSource": "https://www.openstreetmap.org/node/5443897641",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "website": "https://www.facebook.com/Brooklynaalesund/",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://www.sentrumsforening.no/spisesteder",
+      "notes": "Public sports pub listed separately from Keiseren Pub in the same building."
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://norgeguide.com/alesund/barer-og-lounger/brooklyn-24-26/",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Public directory explicitly lists beer, wine and cocktails; not an operator menu."
+    },
+    "menuStatus": "No verifiable current beer price with a serving volume found."
+  },
+  {
+    "id": "alesund-bryt-tapas",
+    "city": "alesund",
+    "name": "Bryt Tapas",
+    "address": "Notenesgata 1, 6002 Ålesund",
+    "latitude": 62.471226,
+    "longitude": 6.15287,
+    "offers": [
+      {
+        "id": "alesund-bryt-tapas-pilsguiden",
+        "beer": "Hansa",
+        "price": 90,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2024-05-10T22:53:14.156+02:00",
+        "condition": "Regular price",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/bryt-tapasbar-og-restaurant",
+        "sourceObservedAt": "2024-05-10",
+        "menuBeer": "Hansa"
+      }
+    ],
+    "website": "https://www.bryttapas.no/",
+    "discoveryUrl": "https://www.bryttapas.no/",
+    "discoveryReviewStatus": "reviewed",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "source": "https://www.bryttapas.no/",
+      "notes": "Operator website reviewed; this is not a physical visit."
+    },
+    "locationSource": "https://www.pilsguiden.no/bar/bryt-tapasbar-og-restaurant",
+    "locationCheckedAt": "2026-10-19T13:51:51Z",
+    "locationPrecision": "premises",
+    "locationNotes": "Matching guide pin for Notenesgata 1. Bryt occupies the second floor; not a surveyed entrance.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.pilsguiden.no/bar/bryt-tapasbar-og-restaurant",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Dated guide beer observation; the current operator still publishes the restaurant and booking site, and brobro.no explicitly states Bryt Tapas remains open upstairs."
+    },
+    "evidenceUrl": "https://www.pilsguiden.no/bar/bryt-tapasbar-og-restaurant",
+    "menuUrl": "https://static1.squarespace.com/static/5f5a235aad3734358c7bd0dc/t/6ac7949b2b9eb4037e89d06b/1791464603917/BRYT+TAPAS+MENY+NEW+.docx+%2812%29.pdf",
+    "menuCheckedAt": "2026-10-19T13:51:51Z",
+    "menuStatus": "Current operator food menu reviewed; no beer prices found.",
+    "reviewNotes": "Price is a guide observation from 2024-05-10, not a fresh operator confirmation. Actual 400 ml / 90 NOK retained instead of the rounded 112 NOK half-litre comparison. Guide does not specify format or exact Hansa beer. Current brobro.no says Bro Kystgastronomi closed and Le Sund replaced it, but explicitly states Bryt Tapas upstairs continues. No ordinary opening schedule published on the operator site; third-party opening listings conflict and were omitted."
+  },
+  {
+    "id": "alesund-dampsentralen",
+    "city": "alesund",
+    "name": "Dampsentralen",
+    "address": "Keiser Wilhelms gate 22, 6002 Ålesund",
+    "latitude": 62.4712525,
+    "longitude": 6.1578843,
+    "offers": [
+      {
+        "id": "alesund-dampsentralen-pilsguiden",
+        "beer": "Heineken",
+        "price": 115,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2025-03-25T13:36:13.059+01:00",
+        "condition": "Regular price",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/dampsentralen-alesund",
+        "sourceObservedAt": "2025-03-25",
+        "menuBeer": "Heineken"
+      }
+    ],
+    "website": "https://www.dampsentralen.no/",
+    "discoveryUrl": "https://www.dampsentralen.no/",
+    "discoveryReviewStatus": "reviewed",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "source": "https://www.dampsentralen.no/",
+      "notes": "Operator website reviewed; this is not a physical visit."
+    },
+    "locationSource": "https://www.pilsguiden.no/bar/dampsentralen-alesund",
+    "locationCheckedAt": "2026-10-19T13:51:51Z",
+    "locationPrecision": "premises",
+    "locationNotes": "Guide pin for matching street premises; not a surveyed entrance.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.pilsguiden.no/bar/dampsentralen-alesund",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Guide documents beer serving; current operator advertises a public restaurant and evening drinks."
+    },
+    "menuUrl": "https://www.dampsentralen.no/meny",
+    "menuCheckedAt": "2026-10-19T13:51:51Z",
+    "menuStatus": "Operator food menu reviewed; no quantity-bearing beer price found.",
+    "evidenceUrl": "https://www.pilsguiden.no/bar/dampsentralen-alesund",
+    "reviewNotes": "Original guide observation: 400 ml Heineken for 115 NOK on 2025-03-25, not the rounded 144 NOK per half-litre shown in the city list. Format unspecified. Operator site states postcode 6002, while guide says 6003; street and premises match and the operator postcode is retained. Calendar events, ticket ages and event-specific closing times do not establish a weekly opening schedule."
+  },
+  {
+    "id": "alesund-dirty-nelly",
+    "city": "alesund",
+    "name": "Dirty Nelly’s",
+    "address": "Kirkegata 1, 6004 Ålesund",
+    "latitude": 62.4713002,
+    "longitude": 6.1508415,
+    "offers": [],
+    "evidenceUrl": "https://www.sentrumsforening.no/spisesteder",
+    "discoveryUrl": "https://www.sentrumsforening.no/spisesteder",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Reviewed association listing and dated recent beer-event/check-in evidence. No complete price/volume observation verified.",
+    "locationSource": "https://www.openstreetmap.org/node/280344274",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "aliases": [
+      "Dirty Nelly",
+      "Dirty Nelly Irish Pub"
+    ],
+    "website": "https://www.facebook.com/DirtyNellyAalesund/",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://www.sentrumsforening.no/spisesteder",
+      "notes": "Listed as a public Irish pub, open every day."
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://drikkeglede.no/puber-og-ol-restauranter/",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Industry association explicitly describes a large selection of classic beer styles."
+    },
+    "openingHours": {
+      "text": "Open every day; daily opening and closing times unresolved.",
+      "source": "https://www.sentrumsforening.no/spisesteder",
+      "sourceKind": "listing",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Directories conflict (15:00-02:00 vs 12:00-00:00/03:00); no complete official weekly schedule verified."
+    },
+    "menuStatus": "No verifiable current beer price with a serving volume found."
+  },
+  {
+    "id": "alesund-egon-alesund",
+    "city": "alesund",
+    "name": "Egon Ålesund",
+    "address": "Løvenvoldgata 8, 6002 Ålesund",
+    "latitude": 62.4728188,
+    "longitude": 6.1583341,
+    "offers": [
+      {
+        "id": "alesund-egon-alesund-menu-brooklyn-east-india",
+        "beer": "Brooklyn East India Pale Ale (bottle)",
+        "price": 154,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:51:51Z",
+        "condition": "Regular price; bottle",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen",
+        "menuBeer": "Brooklyn East India Pale Ale — 6,9% - 0,33l"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-erdinger-weissbier",
+        "beer": "Erdinger Weissbier (bottle)",
+        "price": 128,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:51:51Z",
+        "condition": "Regular price; bottle",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen",
+        "menuBeer": "Erdinger Weissbier — Tysk hveteøl 5,3% - 0,33l"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-guinness",
+        "beer": "Guinness Draught Stout (packaged)",
+        "price": 151,
+        "ml": 440,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:51:51Z",
+        "condition": "Regular price; packaged beer (bottle/can unspecified)",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen",
+        "menuBeer": "Guinness — Draught Stout 4,2% - 0,44 l"
+      }
+    ],
+    "website": "https://egon.no/restauranter/moere-og-romsdal/egon-aalesund",
+    "discoveryUrl": "https://egon.no/restauranter/moere-og-romsdal/egon-aalesund",
+    "discoveryReviewStatus": "reviewed",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "source": "https://egon.no/restauranter/moere-og-romsdal/egon-aalesund",
+      "notes": "Operator website reviewed; this is not a physical visit."
+    },
+    "locationSource": "https://www.openstreetmap.org/node/844505094",
+    "locationCheckedAt": "2026-10-19T13:51:51Z",
+    "locationPrecision": "venue",
+    "locationNotes": "Venue point from OpenStreetMap, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "menuUrl": "https://egon.no/menyen",
+    "menuCheckedAt": "2026-10-19T13:51:51Z",
+    "menuStatus": "Reviewed operator menu. Prices below are from the chain-wide dine-in menu linked by this branch; no branch-specific drink-price override was published.",
+    "evidenceUrl": "https://egon.no/menyen",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://egon.no/menyen",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Operator dine-in menu lists Fatøl and Flaskeøl. API backing the public menu: https://egon.no/umbraco/api/foodmenu/getfoodmenu?culture=nb-NO&currency=NOK . Browser render checked against the API."
+    },
+    "openingHours": {
+      "text": "Monday–Thursday 11:00–23:00; Friday–Saturday 11:00–00:00; Sunday 11:00–23:00",
+      "source": "https://egon.no/restauranter/moere-og-romsdal/egon-aalesund",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Official page obtains its schedule from https://egon.no/umbraco/api/pinmeto/getrestaurantopeninghours?restaurantId=331 . General weekly hours only; historical holiday overrides were not copied."
+    },
+    "reviewNotes": "Chain-wide published dine-in prices, not a branch visit. Guinness appears under Flaskeøl; exact package form is unspecified, so it is marked packaged rather than draught. Carlsberg, Corona and Ringnes Lite have no explicit quantity and are excluded. Draught labels such as “Ringnes 0.45” publish numeric sizes without an explicit unit; excluded pending clarification rather than assuming litres. No 500 ml draught offer is inferred."
+  },
+  {
+    "id": "alesund-egon-moa",
+    "city": "alesund",
+    "name": "Egon Moa",
+    "address": "Langelandsvegen 25, 6010 Ålesund",
+    "latitude": 62.465082,
+    "longitude": 6.35152,
+    "offers": [
+      {
+        "id": "alesund-egon-moa-menu-brooklyn-east-india",
+        "beer": "Brooklyn East India Pale Ale (bottle)",
+        "price": 154,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:51:51Z",
+        "condition": "Regular price; bottle",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen",
+        "menuBeer": "Brooklyn East India Pale Ale — 6,9% - 0,33l"
+      },
+      {
+        "id": "alesund-egon-moa-menu-erdinger-weissbier",
+        "beer": "Erdinger Weissbier (bottle)",
+        "price": 128,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:51:51Z",
+        "condition": "Regular price; bottle",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen",
+        "menuBeer": "Erdinger Weissbier — Tysk hveteøl 5,3% - 0,33l"
+      },
+      {
+        "id": "alesund-egon-moa-menu-guinness",
+        "beer": "Guinness Draught Stout (packaged)",
+        "price": 151,
+        "ml": 440,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:51:51Z",
+        "condition": "Regular price; packaged beer (bottle/can unspecified)",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen",
+        "menuBeer": "Guinness — Draught Stout 4,2% - 0,44 l"
+      }
+    ],
+    "website": "https://egon.no/restauranter/moere-og-romsdal/egon-moa",
+    "discoveryUrl": "https://egon.no/restauranter/moere-og-romsdal/egon-moa",
+    "discoveryReviewStatus": "reviewed",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "source": "https://egon.no/restauranter/moere-og-romsdal/egon-moa",
+      "notes": "Operator website reviewed; this is not a physical visit."
+    },
+    "locationSource": "https://www.pilsguiden.no/bar/egon-moa",
+    "locationCheckedAt": "2026-10-19T13:51:51Z",
+    "locationPrecision": "premises",
+    "locationNotes": "Pilsguiden venue pin for the matching branch/address; entrance not surveyed.",
+    "menuUrl": "https://egon.no/menyen",
+    "menuCheckedAt": "2026-10-19T13:51:51Z",
+    "menuStatus": "Reviewed operator menu. Prices below are from the chain-wide dine-in menu linked by this branch; no branch-specific drink-price override was published.",
+    "evidenceUrl": "https://egon.no/menyen",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://egon.no/menyen",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Operator dine-in menu lists Fatøl and Flaskeøl. API backing the public menu: https://egon.no/umbraco/api/foodmenu/getfoodmenu?culture=nb-NO&currency=NOK . Browser render checked against the API."
+    },
+    "openingHours": {
+      "text": "Monday–Thursday 10:00–23:00; Friday–Saturday 10:00–00:00; Sunday 12:00–23:00",
+      "source": "https://egon.no/restauranter/moere-og-romsdal/egon-moa",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Official page obtains its schedule from https://egon.no/umbraco/api/pinmeto/getrestaurantopeninghours?restaurantId=440 . General weekly hours only; historical holiday overrides were not copied."
+    },
+    "reviewNotes": "Chain-wide published dine-in prices, not a branch visit. Guinness appears under Flaskeøl; exact package form is unspecified, so it is marked packaged rather than draught. Carlsberg, Corona and Ringnes Lite have no explicit quantity and are excluded. Draught labels such as “Ringnes 0.45” publish numeric sizes without an explicit unit; excluded pending clarification rather than assuming litres. No 500 ml draught offer is inferred."
+  },
+  {
+    "id": "alesund-fabrikken-kulturscene",
+    "city": "alesund",
+    "name": "Fabrikken Kulturscene",
+    "address": "Molovegen 22, 6004 Ålesund",
+    "latitude": 62.473259,
+    "longitude": 6.1457627,
+    "offers": [
+      {
+        "id": "alesund-fabrikken-kulturscene-pilsguiden-1",
+        "beer": "Heineken",
+        "menuBeer": "Heineken",
+        "price": 106.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-04-06T19:01:38.399+02:00",
+        "condition": "Regular price; event venue, ticket/admission may apply",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/fabrikken-kulturscene-alesund",
+        "sourceObservedAt": "2026-04-06"
+      }
+    ],
+    "evidenceUrl": "https://www.fabrikkenkulturscene.no/",
+    "discoveryUrl": "https://www.fabrikkenkulturscene.no/",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Guide price and serving use the original report, not the normalized half-litre value. Exact report/visit timestamp comes from public server-rendered price_checked; publication date is unknown and is not inferred. Current operator explicitly succeeds the former Teaterfabrikken. No separate old Teaterfabrikken record or transferred predecessor prices. Ticket/admission qualification prevents treating an event bar as an unrestricted ordinary comparison.",
+    "locationSource": "https://www.pilsguiden.no/bar/fabrikken-kulturscene-alesund",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "Venue point published by Pilsguiden, reconciled to the operator address; not a surveyed entrance.",
+    "website": "https://www.fabrikkenkulturscene.no/",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://www.fabrikkenkulturscene.no/",
+      "notes": "Operator publishes future 2026 public events; opening/access follow the event program."
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.fabrikkenkulturscene.no/program/olsmaking-med-nogne-o",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Operator advertises beer tastings; dated Pilsguiden separately reports Heineken."
+    },
+    "menuStatus": "Dated Pilsguiden report; not operator-confirmed. No current operator menu price verified.",
+    "menuCheckedAt": "2026-10-19T13:54:00Z",
+    "openingHours": {
+      "text": "Opening times follow the published event program; no fixed weekly bar schedule verified.",
+      "source": "https://www.fabrikkenkulturscene.no/program",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Event door times are not general bar opening hours."
+    }
+  },
+  {
+    "id": "alesund-keiseren-pub",
+    "city": "alesund",
+    "name": "Keiseren Pub",
+    "address": "Keiser Wilhelms gate 24, 6003 Ålesund",
+    "latitude": 62.4713171,
+    "longitude": 6.1586983,
+    "offers": [],
+    "evidenceUrl": "https://www.sentrumsforening.no/spisesteder",
+    "discoveryUrl": "https://www.sentrumsforening.no/spisesteder",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Current venue identity and address supported by Sentrumsforening and https://www.nito.no/dette-er-nito/organisasjonsstruktur/nito-studentene/nito-ved-ditt-studiested/velkommen-til-alesund/. Historical customer price reports are undated and excluded. Directory schedules disagree, so no weekly opening hours asserted.",
+    "locationSource": "https://www.openstreetmap.org/node/278463199",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "aliases": [
+      "Keisern’n Pub",
+      "Keiser’n Pub"
+    ],
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://www.sentrumsforening.no/spisesteder",
+      "notes": "Association lists this as a live-music pub separately from Brooklyn next door."
+    },
+    "menuStatus": "No verifiable current beer price with a serving volume found."
+  },
+  {
+    "id": "alesund-liv-og-rore-moa",
+    "city": "alesund",
+    "name": "Liv & Røre Moa",
+    "address": "Langelandsvegen 35, 6010 Ålesund (3rd floor, new south building)",
+    "latitude": 62.46557,
+    "longitude": 6.352765,
+    "offers": [],
+    "website": "https://livrore.no/",
+    "discoveryUrl": "https://livrore.no/",
+    "discoveryReviewStatus": "reviewed",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "source": "https://livrore.no/",
+      "notes": "Operator website reviewed; this is not a physical visit."
+    },
+    "locationSource": "https://livrore.no/kontakt-oss/",
+    "locationCheckedAt": "2026-10-19T13:51:51Z",
+    "locationPrecision": "premises",
+    "locationNotes": "Exact lat/lng in operator page map data for “Liv og Røre Moa”; third-floor venue, not an entrance coordinate.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.resthon.no/lokaler/liv-rore-moa/",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Operator explicitly describes two bars and beer on tap, with public restaurant, games and evening nightlife."
+    },
+    "openingHours": {
+      "text": "Monday–Thursday 14:00–23:00; Friday 14:00–03:00; Saturday 13:00–03:00; Sunday 13:00–23:00",
+      "source": "https://livrore.no/kontakt-oss/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Kitchen closes 22:00. Friday/Saturday access is 20+ after 20:00; children allowed Monday–Thursday and Sunday when accompanied by a parent or guardian."
+    },
+    "menuUrl": "https://livrore.no/mat/",
+    "menuCheckedAt": "2026-10-19T13:51:51Z",
+    "menuStatus": "Operator confirms draught beer but publishes no beer prices on reviewed food/contact pages.",
+    "evidenceUrl": "https://www.resthon.no/lokaler/liv-rore-moa/",
+    "reviewNotes": "No beer price/volume guessed. Contact page redirects /moa/kontakt-oss/ to /kontakt-oss/ and explicitly identifies the Moa address. Indoor activities may have separate charges; no ticket/age-restricted price offer is inferred.",
+    "notices": [
+      {
+        "text": "Friday and Saturday: age 20+ after 20:00. Children may visit Monday–Thursday and Sunday with a parent or guardian.",
+        "source": "https://livrore.no/kontakt-oss/",
+        "checkedAt": "2026-10-19T13:51:51Z"
+      }
+    ]
+  },
+  {
+    "id": "alesund-milk",
+    "city": "alesund",
+    "name": "MILK Bar & Lounge",
+    "address": "Skateflua 1B, 6002 Ålesund",
+    "latitude": 62.4741846,
+    "longitude": 6.1553666,
+    "offers": [
+      {
+        "id": "alesund-milk-pilsguiden-1",
+        "beer": "Heineken",
+        "menuBeer": "Heineken",
+        "price": 118.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-04-06T19:02:24.246+02:00",
+        "condition": "Regular price",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/milk-bar-og-lounge",
+        "sourceObservedAt": "2026-04-06"
+      }
+    ],
+    "evidenceUrl": "https://www.milkbar.no/",
+    "discoveryUrl": "https://www.milkbar.no/",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Guide price and serving use the original report, not the normalized half-litre value. Exact report/visit timestamp comes from public server-rendered price_checked; publication date is unknown and is not inferred. Operator address Skateflua 1B supersedes guide Skaregata 1A. OSM point sits on the waterfront ferry-pier premises described by the operator. Pilsguiden coordinates point elsewhere and were not used.",
+    "locationSource": "https://www.openstreetmap.org/node/4327258443",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "website": "https://www.milkbar.no/",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://www.milkbar.no/"
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.pilsguiden.no/bar/milk-bar-og-lounge",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Dated Pilsguiden Heineken report supports beer service; not operator-confirmed price."
+    },
+    "openingHours": {
+      "text": "Mo-Th 17:00-01:00; Fr-Sa 17:00-02:00; Su off",
+      "source": "https://www.milkbar.no/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Operator states age 20+."
+    },
+    "menuStatus": "Dated Pilsguiden report; not operator-confirmed. No current operator menu price verified.",
+    "menuCheckedAt": "2026-10-19T13:54:00Z",
+    "notices": [
+      {
+        "text": "Age limit 20 years.",
+        "source": "https://www.milkbar.no/",
+        "checkedAt": "2026-10-19T13:54:00Z"
+      }
+    ]
+  },
+  {
+    "id": "alesund-molla",
+    "city": "alesund",
+    "name": "Mølla",
+    "address": "Kirkegata 1, 6004 Ålesund",
+    "latitude": 62.4712271,
+    "longitude": 6.1508799,
+    "offers": [],
+    "evidenceUrl": "https://restaurantguru.com/Molla-Public-Alesund",
+    "discoveryUrl": "https://restaurantguru.com/Molla-Public-Alesund",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Kirkegata 1 supported by current venue listings. OSM-derived street directories label Apotekergata 16; not treated as a separate pub or surveyed entrance.",
+    "locationSource": "https://www.openstreetmap.org/node/5843551080",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://restaurantguru.com/Molla-Public-Alesund/menu",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Directory identifies beer/lager service; no usable dated menu price."
+    },
+    "openingHours": {
+      "text": "Mo-Fr 13:00-02:00; Sa 10:00-02:00; Su 13:00-02:00",
+      "source": "https://restaurantguru.com/Molla-Public-Alesund",
+      "sourceKind": "listing",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Secondary listing conflicts with a Cylex all-week 10:00 start; schedule remains unconfirmed."
+    },
+    "menuStatus": "No verifiable current beer price with a serving volume found."
+  },
+  {
+    "id": "alesund-molo-brew",
+    "city": "alesund",
+    "name": "Molo Brew",
+    "address": "Keiser Wilhelms gate 2B, 6003 Ålesund",
+    "latitude": 62.469603,
+    "longitude": 6.153212,
+    "offers": [
+      {
+        "id": "alesund-molo-brew-pilsguiden-1",
+        "beer": "Molo Brew",
+        "menuBeer": "Molo Brew",
+        "price": 105.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-02-02T21:10:34.851+01:00",
+        "condition": "Regular price",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/molo-brew-mikrobryggeri-og-burger-restaurant",
+        "sourceObservedAt": "2026-02-02"
+      }
+    ],
+    "evidenceUrl": "https://www.molobrew.no/",
+    "discoveryUrl": "https://www.molobrew.no/",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Guide price and serving use the original report, not the normalized half-litre value. Exact report/visit timestamp comes from public server-rendered price_checked; publication date is unknown and is not inferred. Address 2B/6003 is supported by the operator group https://utialesund.no/godt-a-vite/ and Pilsguiden; venue footer shortens this to 2/6002. Guide labels the beer only Molo Brew; a specific Hellelujah identity is not inferred. Food-menu prices are not beer prices.",
+    "locationSource": "https://www.openstreetmap.org/node/5293246122",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "website": "https://www.molobrew.no/",
+    "aliases": [
+      "Molo Brew - Mikrobryggeri og burger-restaurant"
+    ],
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://www.molobrew.no/"
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.molobrew.no/",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "On-site brewery and gastropub explicitly serving its own beer."
+    },
+    "openingHours": {
+      "text": "Mo off; Tu-Th 15:00-23:00; Fr 15:00-01:00; Sa 13:00-01:00; Su 13:00-21:00",
+      "source": "https://www.molobrew.no/aapningstider",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Operator opening page used over conflicting directory, OSM and Untappd schedules; kitchen closes earlier."
+    },
+    "menuStatus": "Dated Pilsguiden report; not operator-confirmed. No current operator menu price verified.",
+    "menuCheckedAt": "2026-10-19T13:54:00Z",
+    "menuUrl": "https://www.molobrew.no/meny"
+  },
+  {
+    "id": "alesund-munchy",
+    "city": "alesund",
+    "name": "Munchy Ålesund",
+    "address": "Rasmus Rønnebergs gate 6, 6002 Ålesund",
+    "latitude": 62.47124620531134,
+    "longitude": 6.15385807939323,
+    "locationSource": "https://ws.geonorge.no/adresser/v1/sok?sok=Rasmus+R%C3%B8nnebergs+gate+6+%C3%85lesund&treffPerSide=5",
+    "locationCheckedAt": "2026-10-19T13:53:03Z",
+    "locationPrecision": "address",
+    "locationNotes": "Kartverket address representation point for Rasmus Rønnebergs gate 6; not a surveyed restaurant entrance. Official address register marks the point as not location-verified.",
+    "offers": [
+      {
+        "id": "alesund-munchy-guide-mack-500",
+        "beer": "Mack",
+        "price": 99,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-09-26T14:17:00.556Z",
+        "condition": "Regular price",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/munchy-alesund",
+        "sourceObservedAt": "2026-09-26"
+      }
+    ],
+    "website": "https://munchy.no/",
+    "discoveryUrl": "https://wolt.com/en/nor/alesund/restaurant/munchy-aalesund",
+    "discoveryReviewStatus": "reviewed",
+    "evidenceUrl": "https://www.pilsguiden.no/bar/munchy-alesund",
+    "menuCheckedAt": "2026-10-19T13:53:03Z",
+    "menuStatus": "Dated guide beer observation; no current operator beer menu reviewed",
+    "reviewNotes": "Current MUNCHY branding is confirmed by the operator website, Wolt address and Bypatrioten opening report of 2026-07-10 (https://bypatrioten.com/nyheter/munchy-har-apnet-pa-kremmergaarden/). Do not carry predecessor Evergreens facts into this record. Pilsguiden supplies literal Mack 99 NOK/0.5 l with embedded price_checked 2026-09-26T16:17:00.556451+02:00. The price retains that guide observation date and has not been independently confirmed by the operator. Wolt delivery times are omitted because they do not establish dine-in/bar hours."
+  },
+  {
+    "id": "alesund-nonna-lina",
+    "city": "alesund",
+    "name": "Nonna Lina Ristorante Pizzeria",
+    "address": "Tollbugata 2, 6002 Ålesund",
+    "latitude": 62.4749693,
+    "longitude": 6.1538829,
+    "offers": [
+      {
+        "id": "alesund-nonna-lina-pilsguiden",
+        "beer": "E.C. Dahls",
+        "price": 139,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-05-18T18:16:17.717048+02:00",
+        "condition": "Regular price",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/nonna-lina-ristorante-pizzeria-alesund",
+        "sourceObservedAt": "2026-05-18",
+        "menuBeer": "E.C. Dahls"
+      }
+    ],
+    "website": "https://nonnalina.no/",
+    "discoveryUrl": "https://nonnalina.no/",
+    "discoveryReviewStatus": "reviewed",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "source": "https://nonnalina.no/",
+      "notes": "Operator website reviewed; this is not a physical visit."
+    },
+    "locationSource": "https://www.openstreetmap.org/node/278464750",
+    "locationCheckedAt": "2026-10-19T13:51:51Z",
+    "locationPrecision": "venue",
+    "locationNotes": "Venue point from OpenStreetMap, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.pilsguiden.no/bar/nonna-lina-ristorante-pizzeria-alesund",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Guide documents alcoholic beer service at the same venue/address. Current operator restaurant and menu confirm continued public dining."
+    },
+    "menuUrl": "https://nonnalina.no/wp-content/uploads/2026/09/Nonna_Lina_Mat_Meny.pdf",
+    "menuCheckedAt": "2026-10-19T13:51:51Z",
+    "menuStatus": "Current operator food/soft-drink menu reviewed; no alcoholic beer prices. Dated guide observation retained.",
+    "evidenceUrl": "https://www.pilsguiden.no/bar/nonna-lina-ristorante-pizzeria-alesund",
+    "reviewNotes": "Official site reconciles current Nonna Lina name and Tollbugata 2 address; predecessor Toldboden/T2 prices are not transferred. Guide observation is E.C. Dahls 500 ml / 139 NOK, originally checked 2026-05-18; exact beer recipe/style and format unspecified. Operator food PDF only lists alcohol-free beers, not an alcoholic beer price. Alcohol-free beers are omitted from ordinary alcoholic beer comparisons.",
+    "openingHours": {
+      "text": "Monday–Wednesday 11:00–22:00; Thursday–Friday 11:00–23:00; Saturday 13:00–23:00; Sunday 13:00–22:00",
+      "source": "https://nonnalina.no/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Literal displayed operator schedule; kitchen closes one hour before the restaurant."
+    }
+  },
+  {
+    "id": "alesund-nor-nightclub",
+    "city": "alesund",
+    "name": "Nor Nightclub",
+    "address": "Keiser Wilhelms gate 23, 6003 Ålesund",
+    "latitude": 62.4713613,
+    "longitude": 6.1567994,
+    "offers": [
+      {
+        "id": "alesund-nor-nightclub-pilsguiden-1",
+        "beer": "Hansa",
+        "menuBeer": "Hansa",
+        "price": 95.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-03-23T20:44:55.968+01:00",
+        "condition": "Regular price; nightclub, entry/admission conditions unverified",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/nor-nightclub-alesund",
+        "sourceObservedAt": "2026-03-23"
+      }
+    ],
+    "evidenceUrl": "https://www.pilsguiden.no/bar/nor-nightclub-alesund",
+    "discoveryUrl": "https://www.pilsguiden.no/bar/nor-nightclub-alesund",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Guide price and serving use the original report, not the normalized half-litre value. Exact report/visit timestamp comes from public server-rendered price_checked; publication date is unknown and is not inferred. No current operator weekly schedule or entry conditions verified. No ordinary opening schedule inferred from event doors. ÅSS beer price 49 NOK is membership restricted and volume unknown, so not included.",
+    "locationSource": "https://www.pilsguiden.no/bar/nor-nightclub-alesund",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "Venue point published by Pilsguiden, reconciled to the operator address; not a surveyed entrance.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.astudent.no/fordeler/",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Ålesund Studentsamfunn lists beer service at this nightclub, but its member price lacks a serving volume and is excluded."
+    },
+    "menuStatus": "Dated Pilsguiden report; not operator-confirmed. No current operator menu price verified.",
+    "menuCheckedAt": "2026-10-19T13:54:00Z"
+  },
+  {
+    "id": "alesund-oconnors",
+    "city": "alesund",
+    "name": "O’Connor’s Irish Pub Ålesund",
+    "address": "Brunholmgata 10, 6004 Ålesund",
+    "latitude": 62.472866,
+    "longitude": 6.151791,
+    "offers": [
+      {
+        "id": "alesund-oconnors-menu-1",
+        "beer": "E.C. Dahls El Coco Porter",
+        "menuBeer": "El Coco Porter — E.C. Dahls Bryggeri",
+        "price": 142.0,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-2",
+        "beer": "Brooklyn Sorachi Ace",
+        "menuBeer": "Sorachi Ace — Brooklyn Brewery",
+        "price": 139.0,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-3",
+        "beer": "Whiplash Slide",
+        "menuBeer": "Slide — Whiplash",
+        "price": 126.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-4",
+        "beer": "Schous Lite",
+        "menuBeer": "Schous Lite",
+        "price": 135.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-5",
+        "beer": "Schous Lite",
+        "menuBeer": "Schous Lite",
+        "price": 155.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-6",
+        "beer": "Dahls Pils",
+        "menuBeer": "Dahls Pils",
+        "price": 101.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-7",
+        "beer": "Dahls Pils",
+        "menuBeer": "Dahls Pils",
+        "price": 134.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-8",
+        "beer": "Carlsberg",
+        "menuBeer": "Carlsberg",
+        "price": 104.82,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-9",
+        "beer": "Carlsberg",
+        "menuBeer": "Carlsberg",
+        "price": 136.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-10",
+        "beer": "1664 Blanc",
+        "menuBeer": "1664 Blanc",
+        "price": 99.0,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-11",
+        "beer": "1664 Blanc",
+        "menuBeer": "1664 Blanc",
+        "price": 146.0,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-12",
+        "beer": "Guinness Draught",
+        "menuBeer": "Guinness Draught",
+        "price": 149.0,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-13",
+        "beer": "E.C. Dahls Ramp Pale Ale",
+        "menuBeer": "Ramp Pale Ale — E.C. Dahls Bryggeri",
+        "price": 129.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-14",
+        "beer": "E.C. Dahls Bolt IPA",
+        "menuBeer": "Bolt IPA — E.C. Dahls Bryggeri",
+        "price": 139.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-15",
+        "beer": "E.C. Dahls Weissbier",
+        "menuBeer": "Weissbier — E.C. Dahls Bryggeri",
+        "price": 134.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-16",
+        "beer": "Frydenlund Bayer",
+        "menuBeer": "Bayer — Frydenlund Bryggerier",
+        "price": 137.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-17",
+        "beer": "Frydenlund Bayer",
+        "menuBeer": "Bayer — Frydenlund Bryggerier",
+        "price": 142.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-18",
+        "beer": "Frydenlund Juicy IPA",
+        "menuBeer": "Juicy IPA — Frydenlund Bryggerier",
+        "price": 116.0,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-19",
+        "beer": "Frydenlund Juicy IPA",
+        "menuBeer": "Juicy IPA — Frydenlund Bryggerier",
+        "price": 134.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-20",
+        "beer": "Brooklyn Lager",
+        "menuBeer": "Brooklyn Lager",
+        "price": 110.0,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-21",
+        "beer": "Brooklyn Lager",
+        "menuBeer": "Brooklyn Lager",
+        "price": 146.0,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-22",
+        "beer": "Brooklyn East IPA",
+        "menuBeer": "East IPA — Brooklyn Brewery",
+        "price": 114.0,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-23",
+        "beer": "Brooklyn East IPA",
+        "menuBeer": "East IPA — Brooklyn Brewery",
+        "price": 131.0,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-24",
+        "beer": "BrewDog Punk IPA",
+        "menuBeer": "Punk IPA",
+        "price": 108.0,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-25",
+        "beer": "BrewDog Punk IPA",
+        "menuBeer": "Punk IPA",
+        "price": 132.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      },
+      {
+        "id": "alesund-oconnors-menu-26",
+        "beer": "BrewDog Gluten Free Punk IPA",
+        "menuBeer": "Gluten Free Punk IPA — BrewDog",
+        "price": 121.0,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T13:54:00Z",
+        "condition": "Regular price; can",
+        "sourceKind": "menu",
+        "source": "https://oconnors.no/alesund/drikke/"
+      }
+    ],
+    "evidenceUrl": "https://oconnors.no/alesund/",
+    "discoveryUrl": "https://oconnors.no/alesund/",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Prices read directly from the operator-linked live embed https://business.untappd.com/locations/44854/themes/170524/js, which updates independently of stale search snippets. Beer on tap retained as draught; Gluten Free Punk IPA is explicitly 0.33L Can in Bottled beer. Literal unusual Carlsberg 40cl price 104.82 NOK retained without rounding. No year inferred from the embed’s Oct 15 update label. Ciders, RTDs, ginger beer and alcohol-free beer excluded. ÅSS membership prices not substituted for regular prices. For abbreviated product names, menuBeer joins the operator embed’s literal item-name and brewery fields with an em dash (for example, Juicy IPA — Frydenlund Bryggerier). These are contextual transcriptions of two displayed fields, not verbatim single-field labels; reviewed aliases use the full item-and-brewery text so generic styles do not identify a named product elsewhere.",
+    "locationSource": "https://www.pilsguiden.no/bar/oconnors-irish-pub-alesund",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "Venue point published by Pilsguiden, reconciled to the operator address; not a surveyed entrance.",
+    "website": "https://oconnors.no/alesund/",
+    "menuUrl": "https://oconnors.no/alesund/drikke/",
+    "menuCheckedAt": "2026-10-19T13:54:00Z",
+    "menuStatus": "Official live beer menu reviewed; includes exact serving sizes and NOK prices.",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://oconnors.no/alesund/"
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://oconnors.no/alesund/drikke/",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Operator embeds its live Untappd Business list (location 44854, theme 170524) under Beer on tap and Bottled beer."
+    },
+    "openingHours": {
+      "text": "Mo-Th 15:00-00:00; Fr 15:00-02:00; Sa 13:00-02:00; Su 13:00-00:00",
+      "source": "https://oconnors.no/alesund/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Operator states age 20+ after 20:00 on Friday and Saturday; kitchen times are separate."
+    },
+    "notices": [
+      {
+        "text": "20-year age limit after 20:00 on Fridays and Saturdays.",
+        "source": "https://oconnors.no/alesund/",
+        "checkedAt": "2026-10-19T13:54:00Z"
+      }
+    ]
+  },
+  {
+    "id": "alesund-piano-bar",
+    "city": "alesund",
+    "name": "Piano Bar & Bakgård",
+    "address": "Kipervikgata 1B, 6003 Ålesund",
+    "latitude": 62.4717525,
+    "longitude": 6.1589121,
+    "offers": [],
+    "evidenceUrl": "https://www.sentrumsforening.no/spisesteder",
+    "discoveryUrl": "https://www.sentrumsforening.no/spisesteder",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Multiple directory opening schedules conflict (18:00 vs 19:00 starts, 01:00/02:00/03:00 closes, Sunday open vs closed); no reliable weekly schedule asserted. Association confirms current public bar identity.",
+    "locationSource": "https://www.openstreetmap.org/node/844501517",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "aliases": [
+      "Ta Det Piano",
+      "Piano Bar, Cafe & Gallery"
+    ],
+    "website": "https://www.facebook.com/pianobarogbakgaard/",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://www.sentrumsforening.no/spisesteder"
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.norgebiz.com/piano-bar-cafe-gallery-907-97-991",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Directory explicitly describes a beer selection; not a current operator menu."
+    },
+    "menuStatus": "No verifiable current beer price with a serving volume found."
+  },
+  {
+    "id": "alesund-samfunnet",
+    "city": "alesund",
+    "name": "Samfunnet – Konten",
+    "aliases": [
+      "Samfunnet Ålesund",
+      "Samfunnet Aalesund",
+      "Konten",
+      "Scensuren"
+    ],
+    "address": "Sundebygget, Fogd Greves veg 7, 6009 Ålesund",
+    "latitude": 62.471866222283055,
+    "longitude": 6.233944576719653,
+    "locationSource": "https://ws.geonorge.no/adresser/v1/sok?sok=Fogd+Greves+veg+7+%C3%85lesund&treffPerSide=5",
+    "locationCheckedAt": "2026-10-19T13:53:03Z",
+    "locationPrecision": "address",
+    "locationNotes": "Sundebygget address established by the building owner at https://www.sit.no/bolig/sundebygget-studentboliger. Kartverket address representation point; not a surveyed basement bar entrance. Official address register marks the point as not location-verified.",
+    "offers": [],
+    "website": "https://www.astudent.no/samfunnet/",
+    "discoveryUrl": "https://www.sit.no/en/samfunnet-alesund",
+    "discoveryReviewStatus": "reviewed",
+    "menuCheckedAt": "2026-10-19T13:53:03Z",
+    "menuStatus": "Student bar confirmed; no published priced beer serving reviewed",
+    "openingHours": {
+      "text": "Tirsdag 16:00–21:00; onsdag 18:00–23:00; torsdag 18:00–21:00.",
+      "source": "https://www.astudent.no/samfunnet/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:53:03Z",
+      "notes": "These are the three bar sessions listed by Ålesund Studentsamfunn. Other days are unspecified; event schedules and admission rules must be checked separately."
+    },
+    "notices": [
+      {
+        "text": "Student venue with both open and closed events. Check the event and admission requirements before visiting.",
+        "source": "https://www.sit.no/en/samfunnet-alesund",
+        "checkedAt": "2026-10-19T13:53:03Z"
+      }
+    ],
+    "reviewNotes": "Operator Ålesund Studentsamfunn and owner Sit identify Samfunnet in the lower floor of Sundebygget, with Konten pub area and Scensuren stage/bar. A single venue represents this shared student house rather than duplicating its rooms. Sit confirms that events may be open or closed. No general public-access assumption, beer prices, unspecified opening days, or predecessor Banken Studenthus facts are imported."
+  },
+  {
+    "id": "alesund-smutthullet",
+    "city": "alesund",
+    "name": "Smutthullet Pub",
+    "address": "Einarvikgata 1, 6002 Ålesund",
+    "latitude": 62.474267,
+    "longitude": 6.158164,
+    "offers": [
+      {
+        "id": "alesund-smutthullet-pilsguiden-1",
+        "beer": "E.C. Dahls",
+        "menuBeer": "E.C. Dahls",
+        "price": 102.0,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-09-01T18:08:43.343498+02:00",
+        "condition": "Regular price",
+        "sourceKind": "guide",
+        "source": "https://www.pilsguiden.no/bar/smutthullet-pub",
+        "sourceObservedAt": "2026-09-01"
+      }
+    ],
+    "evidenceUrl": "https://www.pilsguiden.no/bar/smutthullet-pub",
+    "discoveryUrl": "https://www.pilsguiden.no/bar/smutthullet-pub",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Guide price and serving use the original report, not the normalized half-litre value. Exact report/visit timestamp comes from public server-rendered price_checked; publication date is unknown and is not inferred. Beer is reported only as E.C. Dahls; no specific product identity or draught format inferred.",
+    "locationSource": "https://www.openstreetmap.org/node/5811000984",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.pilsguiden.no/bar/smutthullet-pub",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Dated Pilsguiden beer report supports beer service; not operator-confirmed price."
+    },
+    "menuStatus": "Dated Pilsguiden report; not operator-confirmed. No current operator menu price verified.",
+    "menuCheckedAt": "2026-10-19T13:54:00Z",
+    "openingHours": {
+      "text": "Mo-Th 10:00-02:00; Fr-Sa 10:00-03:00; Su 10:00-02:00",
+      "source": "https://norgeguide.com/alesund/puber-og-olhager/smutthullet-pub/",
+      "sourceKind": "listing",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Secondary listing, not operator-confirmed; an unrelated listing misrenders overnight closing as afternoon."
+    }
+  },
+  {
+    "id": "alesund-steinovnen",
+    "city": "alesund",
+    "name": "Steinovnen Bar & Pizzeria",
+    "address": "Gjerdegata 4, 6003 Ålesund",
+    "latitude": 62.47198,
+    "longitude": 6.165876,
+    "offers": [],
+    "evidenceUrl": "https://www.steinovnen.no/",
+    "discoveryUrl": "https://www.steinovnen.no/",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Identity/address corroborated by Sentrumsforening and operator. Operator pages disagree on opening times, preserved in openingHours notes. Untappd has a confusing Moa duplicate; those observations were not used.",
+    "website": "https://www.steinovnen.no/",
+    "menuUrl": "https://www.steinovnen.no/",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://www.steinovnen.no/"
+    },
+    "locationSource": "https://www.openstreetmap.org/node/8923132618",
+    "locationPrecision": "venue",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationNotes": "OpenStreetMap restaurant point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://klubb.norskesteder.eu/steinovnen-bar-pizzeria/",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Secondary venue listing at Gjerdegata 4 explicitly lists beer and alcohol service; not operator-confirmed pricing."
+    },
+    "openingHours": {
+      "text": "Tu-Th 14:00-23:00; Fr-Sa 14:00-02:00; Su 14:00-23:30",
+      "source": "https://www.steinovnen.no/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Homepage schedule omits Monday. Conflicting operator subpage https://www.steinovnen.no/steinovnen-bar-pizzeria says Mo-Th 15:00-23:00, Fr-Sa 14:00-02:00, Su 14:00-23:00; Monday and affected times unresolved. Kitchen hours excluded."
+    },
+    "menuStatus": "No verifiable current beer price with a serving volume found."
+  },
+  {
+    "id": "alesund-vino-bar",
+    "city": "alesund",
+    "name": "Vino Bar",
+    "address": "Apotekergata 10, 6004 Ålesund",
+    "latitude": 62.4717316,
+    "longitude": 6.1509483,
+    "offers": [],
+    "evidenceUrl": "https://vinobar.no/",
+    "discoveryUrl": "https://vinobar.no/",
+    "discoveryReviewStatus": "reviewed",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Current linked two-page menu visually reviewed using Poppler rendering, and only contains food. Historical https://vinobar.no/wp-content/uploads/2021/09/FOOD-MENU.pdf lists beer prices but no serving volumes; undated Barpris 99 NOK/330ml not imported.",
+    "locationSource": "https://www.openstreetmap.org/node/6406149773",
+    "locationCheckedAt": "2026-10-19T13:54:00Z",
+    "locationPrecision": "venue",
+    "locationNotes": "OpenStreetMap venue point, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "website": "https://vinobar.no/",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "source": "https://vinobar.no/"
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://vinobar.no/",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Operator explicitly says beer is available alongside its wine selection."
+    },
+    "openingHours": {
+      "text": "Mo-Tu 18:00-00:00; We-Fr 16:00-00:00; Sa 12:00-00:00; Su 18:00-00:00",
+      "source": "https://vinobar.no/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:54:00Z",
+      "notes": "Operator Saturday opening 12:00 supersedes OSM 14:00."
+    },
+    "menuUrl": "https://vinobar.no/wp-content/uploads/2025/09/Matmeny-mai-2025.pdf",
+    "menuCheckedAt": "2026-10-19T13:54:00Z",
+    "menuStatus": "Current linked food PDF visually reviewed; no beer price/volume pair. Older drinks PDF lacks beer volumes."
+  },
+  {
+    "id": "alesund-xl-diner",
+    "city": "alesund",
+    "name": "XL Diner",
+    "address": "Skaregata 1B, 6002 Ålesund",
+    "latitude": 62.4743152,
+    "longitude": 6.1549971,
+    "offers": [],
+    "website": "https://www.xldiner.no/",
+    "discoveryUrl": "https://www.xldiner.no/",
+    "discoveryReviewStatus": "reviewed",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "source": "https://www.xldiner.no/",
+      "notes": "Operator website reviewed; this is not a physical visit."
+    },
+    "locationSource": "https://www.openstreetmap.org/node/6407646019",
+    "locationCheckedAt": "2026-10-19T13:51:51Z",
+    "locationPrecision": "venue",
+    "locationNotes": "Venue point from OpenStreetMap, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
+    "menuUrl": "https://www.xldiner.no/wp-content/uploads/2025/09/XLdiner_Hovedmeny_16juni2026-004.pdf",
+    "menuCheckedAt": "2026-10-19T13:51:51Z",
+    "menuStatus": "Beer menu reviewed visually; published prices have no serving quantity and are excluded from comparison.",
+    "evidenceUrl": "https://www.xldiner.no/wp-content/uploads/2025/09/XLdiner_Hovedmeny_16juni2026-004.pdf",
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.xldiner.no/wp-content/uploads/2025/09/XLdiner_Hovedmeny_16juni2026-004.pdf",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "PDF page 2 lists Fatøl / Draft beer, 1904 Bacalao IPA, Weihenstephaner and Sol. Visually verified; none has a serving volume."
+    },
+    "openingHours": {
+      "text": "Monday–Saturday 17:00–00:00; Sunday closed",
+      "source": "https://www.xldiner.no/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T13:51:51Z",
+      "notes": "Homepage prints “17-00-00.00”, interpreted as 17:00–00:00. Kitchen closing 22:00 is separate."
+    },
+    "reviewNotes": "Visual menu page 2: Fatøl 99/121 NOK and 1904 Bacalao IPA 118/149 NOK have no size labels; Weihenstephaner 162 NOK and Sol 118 NOK also omit quantity. No offers added. File path includes 2025/09 and filename includes 16juni2026; neither is asserted to be a verified publication date."
+  }
+]

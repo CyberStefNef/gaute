@@ -1,7 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bundledCatalogue, expansionVenues } from '../src/lib/catalogue';
-import { CITIES, cityForVenue, currencyTotals, withinCity, type CityId } from '../src/lib/cities';
+import {
+  CITIES,
+  CITY_IDS,
+  cityForVenue,
+  currencyTotals,
+  withinCity,
+  type CityId,
+} from '../src/lib/cities';
 import { publicOffer, publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
 import { searchVenues } from '../src/lib/venue-search';
 import { eligible, type Offer, type PlannedBeer, type Venue } from '../src/lib/domain';
@@ -34,7 +41,7 @@ test('bundled research contains discoverable venues and comparable local-currenc
     ids.length,
     'Expansion must not duplicate existing published IDs',
   );
-  for (const city of ['oslo', 'gothenburg', 'copenhagen'] as const) {
+  for (const city of CITY_IDS) {
     const venues = bundledCatalogue.venues.filter((venue) => cityForVenue(venue).id === city);
     assert.ok(venues.length > 0, `Missing ${city} catalogue`);
     assert.ok(
@@ -145,6 +152,7 @@ test('city discovery accepts English, local and user-requested spellings while r
   for (const [city, aliases] of [
     ['gothenburg', ['Gothenburg', 'Göteborg', 'Goteborg']],
     ['copenhagen', ['Copenhagen', 'Kopenhagen', 'København', 'Kobenhavn']],
+    ['alesund', ['Ålesund', 'Aalesund', 'Alesund']],
   ] as const) {
     const venues = expansionVenues.filter((venue) => cityForVenue(venue).id === city);
     for (const query of aliases) {
@@ -158,12 +166,20 @@ test('city discovery accepts English, local and user-requested spellings while r
 });
 
 test('city and beer terms compose in a single search across English and local city aliases', () => {
-  const venues = [sample('copenhagen', 65), sample('gothenburg', 59), sample('oslo', 99)];
+  const venues = [
+    sample('copenhagen', 65),
+    sample('gothenburg', 59),
+    sample('oslo', 99),
+    sample('alesund', 99),
+  ];
   for (const [query, city] of [
     ['Copenhagen pilsner', 'copenhagen'],
     ['Kopenhagen pilsner', 'copenhagen'],
     ['Gothenburg pilsner', 'gothenburg'],
     ['Goteborg pilsner', 'gothenburg'],
+    ['Ålesund pilsner', 'alesund'],
+    ['Aalesund pilsner', 'alesund'],
+    ['Alesund pilsner', 'alesund'],
   ] as const) {
     assert.deepEqual(
       searchVenues(venues, { query, date: observed }).map((result) => result.venue.id),

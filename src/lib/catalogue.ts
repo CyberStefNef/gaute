@@ -2,10 +2,11 @@ import { canonicalBeerCatalogue } from './beers';
 import oslo from '../data/oslo.json';
 import gothenburg from '../data/gothenburg.json';
 import copenhagen from '../data/copenhagen.json';
+import alesund from '../data/alesund.json';
 import type { Catalogue, Venue } from './domain';
 import { cityForVenue } from './cities';
 
-export const expansionVenues = [...gothenburg, ...copenhagen] as unknown as Venue[];
+export const expansionVenues = [...gothenburg, ...copenhagen, ...alesund] as unknown as Venue[];
 const catalogue = oslo as unknown as Catalogue;
 
 // Assemble the current reviewed sources directly. Downloads replace client
