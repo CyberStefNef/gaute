@@ -57,7 +57,7 @@
     "expo-localization": "~57.0.2",
     "expo-location": "~57.0.21",
     "expo-notifications": "~57.0.23",
-    "expo-router": "~57.0.28",
+    "expo-router": "~58.0.23",
     "expo-secure-store": "~57.0.4",
     "expo-server-sdk": "^7.2.0",
     "expo-splash-screen": "~57.0.10",
