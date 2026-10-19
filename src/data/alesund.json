@@ -58,11 +58,25 @@
     "address": "Keiser Wilhelms gate 24-26, 6003 Ålesund",
     "latitude": 62.4713242,
     "longitude": 6.1588092,
-    "offers": [],
+    "offers": [
+      {
+        "id": "alesund-brooklyn-24-26-guinnessmap-guinness-estimated-500",
+        "beer": "Guinness",
+        "menuBeer": "Guinness",
+        "price": 156,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-01-25T16:43:17.617Z",
+        "sourcePublishedAt": "2026-01-25",
+        "condition": "Regular price; draught; estimated serving size 500 ml from venue photo and Nordic glass evidence; not menu-confirmed",
+        "sourceKind": "guide",
+        "source": "https://www.theguinnessmap.com/guinness-reviews/brooklyn-24-26-24-26-keiser-wilhelms-gate-lesund"
+      }
+    ],
     "evidenceUrl": "https://www.sentrumsforening.no/spisesteder",
     "discoveryUrl": "https://www.sentrumsforening.no/spisesteder",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Association establishes separate venue identity beside Keiseren; no duplicated predecessor Pianisten record. Directory hours were not adopted as official.",
+    "reviewNotes": "Price156NOK is the dated public Guinness Map review created2026-01-25T16:43:17.617Z; Norway index renders kr156.00. User explicitly authorized photo-based serving-size estimates on2026-10-19. Estimated500ml, medium confidence: the drink photo attached to that exact price review shows a full-size Guinness branded relief/tulip-style glass, with curved relief-like lower features. Nordic licensed relief glass listings publish a50cl serving mark with head space. A Norwegian operator menu also explicitly serves Guinness at0.5L. No capacity stamp is readable in the actual Brooklyn photo, so this is not identification of an exact glass SKU or a measured liquid volume.568ml is a plausible alternative: Guinness Storehouse publishes568ml tulip glasses, and a Norwegian supplier stocks568ml Bespoke glasses. The site-wide word pint alone is not used as proof of UK/Irish capacity. The estimate is an intentional inference and is retained in the offer condition. Price source: https://www.theguinnessmap.com/guinness-reviews/brooklyn-24-26-24-26-keiser-wilhelms-gate-lesund ; exact-review photo: https://images.theguinnessmap.com/cdn-cgi/image/width=1920,quality=82,fit=scale-down,format=auto/ce4b14d6-e276-44cf-87ee-c772befaa99c/2964b3ef-b44b-4879-bc0f-584ae6e15503.webp ;50cl product specification: https://barshopen.no/no/olglass/irland/guinness-relief-olglass-50-cl/ ;568ml alternative: https://shop.guinness-storehouse.com/collections/guinness-home-bar/products/2pk-guinness-0-0-pint-glasses",
     "locationSource": "https://www.openstreetmap.org/node/5443897641",
     "locationCheckedAt": "2026-10-19T13:54:00Z",
     "locationPrecision": "venue",
@@ -80,7 +94,8 @@
       "checkedAt": "2026-10-19T13:54:00Z",
       "notes": "Public directory explicitly lists beer, wine and cocktails; not an operator menu."
     },
-    "menuStatus": "No verifiable current beer price with a serving volume found."
+    "menuStatus": "Dated Guinness customer report; serving size estimated from actual drink photo and Nordic glass evidence, not operator-confirmed.",
+    "menuCheckedAt": "2026-10-19T14:33:41Z"
   },
   {
     "id": "alesund-bryt-tapas",
@@ -149,6 +164,32 @@
         "source": "https://www.pilsguiden.no/bar/dampsentralen-alesund",
         "sourceObservedAt": "2025-03-25",
         "menuBeer": "Heineken"
+      },
+      {
+        "id": "alesund-dampsentralen-ass-heineken-estimated-400",
+        "beer": "Heineken (draught)",
+        "menuBeer": "Heineken",
+        "price": 79,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:37:48Z",
+        "sourceKind": "guide",
+        "source": "https://www.astudent.no/fordeler/",
+        "sourcePublishedAt": "2026-08-14",
+        "condition": "Estimated 400 ml; ÅSS membership price for study year 2026/27; student association membership required; draught; the additional 15% discount explicitly excludes alcohol"
+      },
+      {
+        "id": "alesund-dampsentralen-ass-molo-helleluja-estimated-400",
+        "beer": "Molo Helleluja (draught)",
+        "menuBeer": "Molo Helleluja",
+        "price": 79,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:37:48Z",
+        "sourceKind": "guide",
+        "source": "https://www.astudent.no/fordeler/",
+        "sourcePublishedAt": "2026-08-14",
+        "condition": "Estimated 400 ml; ÅSS membership price for study year 2026/27; student association membership required; draught; the additional 15% discount explicitly excludes alcohol"
       }
     ],
     "website": "https://www.dampsentralen.no/",
@@ -174,7 +215,7 @@
     "menuCheckedAt": "2026-10-19T13:51:51Z",
     "menuStatus": "Operator food menu reviewed; no quantity-bearing beer price found.",
     "evidenceUrl": "https://www.pilsguiden.no/bar/dampsentralen-alesund",
-    "reviewNotes": "Original guide observation: 400 ml Heineken for 115 NOK on 2025-03-25, not the rounded 144 NOK per half-litre shown in the city list. Format unspecified. Operator site states postcode 6002, while guide says 6003; street and premises match and the operator postcode is retained. Calendar events, ticket ages and event-specific closing times do not establish a weekly opening schedule."
+    "reviewNotes": "Original guide observation: 400 ml Heineken for 115 NOK on 2025-03-25, not the rounded 144 NOK per half-litre shown in the city list. Format unspecified. Operator site states postcode 6002, while guide says 6003; street and premises match and the operator postcode is retained. Calendar events, ticket ages and event-specific closing times do not establish a weekly opening schedule. Current ÅSS 2026/27 member guide publishes draught Heineken and Molo Helleluja at 79 NOK each without quantities. Both quantities explicitly estimated 400 ml. Heineken estimate uses same-product 0.4 L Pilsguiden observation from 2025-03-25; Molo estimate is weaker and uses the same-venue draught-glass context. Operator table photo has no readable capacity, so it does not verify size. Additional 15% discount explicitly excludes alcohol and is not applied to beer. SourcePublishedAt is guide page last modified 2026-08-14, not individual observation/visit. Preserve original regular-price guide offer and its original timestamp. alesund-dampsentralen-ass-heineken-estimated-400: Same-venue and same-product Pilsguiden observation explicitly records 0.4 L Heineken, observed 2025-03-25T13:36:13.059+01:00. That older regular-price serving supports a 400 ml ordinary draught glass estimate; it does not prove the membership serving has stayed unchanged. Operator photo IMG_8319.JPG shows a normal beer glass on the same venue food table, but no readable capacity marking, so the photo is only corroborating serving context and cannot establish a measured capacity. Confidence: medium. Evidence: https://www.pilsguiden.no/bar/dampsentralen-alesund, https://www.dampsentralen.no/, https://images.squarespace-cdn.com/content/v1/612e37311f79d05e7633af39/fbb78da2-abbe-4d31-ba42-38aa7f4768c9/IMG_8319.JPG. alesund-dampsentralen-ass-molo-helleluja-estimated-400: Same venue lists both draught Heineken and Molo Helleluja at the same member price in the same benefit block. A dated same-venue regular Heineken serving is 0.4 L. 400 ml for Molo is a weaker inference from the ordinary draught-glass context, not a same-product quantity match. Molo Brew serving sizes at its own brewpub do not independently establish a Dampsentralen serving. The operator food-table photo has a beer glass but no readable capacity or reliable beer identity. Confidence: low. Evidence: https://www.pilsguiden.no/bar/dampsentralen-alesund, https://www.dampsentralen.no/."
   },
   {
     "id": "alesund-dirty-nelly",
@@ -187,7 +228,7 @@
     "evidenceUrl": "https://www.sentrumsforening.no/spisesteder",
     "discoveryUrl": "https://www.sentrumsforening.no/spisesteder",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Reviewed association listing and dated recent beer-event/check-in evidence. No complete price/volume observation verified.",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Reviewed association listing and dated recent beer-event/check-in evidence. No complete price/volume observation verified. Deep price review: No usable NOK price and literal serving size. All11 menu-gallery photographs visually fail to be a beer menu; former domain parked. Recent customer EUR reports cannot become NOK offers.",
     "locationSource": "https://www.openstreetmap.org/node/280344274",
     "locationCheckedAt": "2026-10-19T13:54:00Z",
     "locationPrecision": "venue",
@@ -216,7 +257,8 @@
       "checkedAt": "2026-10-19T13:54:00Z",
       "notes": "Directories conflict (15:00-02:00 vs 12:00-00:00/03:00); no complete official weekly schedule verified."
     },
-    "menuStatus": "No verifiable current beer price with a serving volume found."
+    "menuStatus": "Public menus, photos, archives and dated reports reviewed; no menu-confirmed price and serving volume found.",
+    "menuCheckedAt": "2026-10-19T14:29:00Z"
   },
   {
     "id": "alesund-egon-alesund",
@@ -261,6 +303,186 @@
         "sourceKind": "menu",
         "source": "https://egon.no/menyen",
         "menuBeer": "Guinness — Draught Stout 4,2% - 0,44 l"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-kronenburg-500",
+        "beer": "Kronenburg",
+        "menuBeer": "Kronenburg 0.5",
+        "price": 184.0,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-kronenburg-600",
+        "beer": "Kronenburg",
+        "menuBeer": "Kronenburg 0.6",
+        "price": 215.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-kronenburg-750",
+        "beer": "Kronenburg",
+        "menuBeer": "Kronenburg 0.75",
+        "price": 267.0,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-brooklyn-lager-450",
+        "beer": "Brooklyn Lager",
+        "menuBeer": "0.45 Brooklyn lager",
+        "price": 169.0,
+        "ml": 450,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-brooklyn-lager-600",
+        "beer": "Brooklyn Lager",
+        "menuBeer": "0.6 Brooklyn lager",
+        "price": 225.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-brooklyn-lager-750",
+        "beer": "Brooklyn Lager",
+        "menuBeer": "0.75 Brooklyn lager",
+        "price": 270.0,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-frydenlund-juicy-ipa-450",
+        "beer": "Frydenlund Juicy IPA",
+        "menuBeer": "0.45 Frydenlund Juicy IPA",
+        "price": 158.0,
+        "ml": 450,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-frydenlund-juicy-ipa-600",
+        "beer": "Frydenlund Juicy IPA",
+        "menuBeer": "0.6 Frydenlund Juicy IPA",
+        "price": 206.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-frydenlund-juicy-ipa-750",
+        "beer": "Frydenlund Juicy IPA",
+        "menuBeer": "0.75 Frydenlund Juicy IPA",
+        "price": 255.0,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-ringnes-450",
+        "beer": "Ringnes",
+        "menuBeer": "Ringnes 0.45",
+        "price": 134.0,
+        "ml": 450,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-ringnes-600",
+        "beer": "Ringnes",
+        "menuBeer": "Ringnes 0.6",
+        "price": 164.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-ringnes-750",
+        "beer": "Ringnes",
+        "menuBeer": "Ringnes 0.75",
+        "price": 195.0,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-student-ringnes-750",
+        "beer": "Ringnes",
+        "menuBeer": "RINGNES",
+        "price": 163,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Studentpris: gyldig studentbevis; personlig og kan kun benyttes til eget bruk; fatøl",
+        "sourceKind": "menu",
+        "source": "https://egon.no/no/studentmeny"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-student-ringnes-600",
+        "beer": "Ringnes",
+        "menuBeer": "RINGNES",
+        "price": 134,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Studentpris: gyldig studentbevis; personlig og kan kun benyttes til eget bruk; fatøl",
+        "sourceKind": "menu",
+        "source": "https://egon.no/no/studentmeny"
+      },
+      {
+        "id": "alesund-egon-alesund-menu-student-ringnes-450",
+        "beer": "Ringnes",
+        "menuBeer": "RINGNES",
+        "price": 112,
+        "ml": 450,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Studentpris: gyldig studentbevis; personlig og kan kun benyttes til eget bruk; fatøl",
+        "sourceKind": "menu",
+        "source": "https://egon.no/no/studentmeny"
       }
     ],
     "website": "https://egon.no/restauranter/moere-og-romsdal/egon-aalesund",
@@ -277,8 +499,8 @@
     "locationPrecision": "venue",
     "locationNotes": "Venue point from OpenStreetMap, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
     "menuUrl": "https://egon.no/menyen",
-    "menuCheckedAt": "2026-10-19T13:51:51Z",
-    "menuStatus": "Reviewed operator menu. Prices below are from the chain-wide dine-in menu linked by this branch; no branch-specific drink-price override was published.",
+    "menuCheckedAt": "2026-10-19T14:23:46Z",
+    "menuStatus": "Current operator draught prices and restricted student Ringnes servings reviewed; litre semantics established using explicit operator unit evidence.",
     "evidenceUrl": "https://egon.no/menyen",
     "beerService": {
       "status": "confirmed",
@@ -293,7 +515,7 @@
       "checkedAt": "2026-10-19T13:51:51Z",
       "notes": "Official page obtains its schedule from https://egon.no/umbraco/api/pinmeto/getrestaurantopeninghours?restaurantId=331 . General weekly hours only; historical holiday overrides were not copied."
     },
-    "reviewNotes": "Chain-wide published dine-in prices, not a branch visit. Guinness appears under Flaskeøl; exact package form is unspecified, so it is marked packaged rather than draught. Carlsberg, Corona and Ringnes Lite have no explicit quantity and are excluded. Draught labels such as “Ringnes 0.45” publish numeric sizes without an explicit unit; excluded pending clarification rather than assuming litres. No 500 ml draught offer is inferred."
+    "reviewNotes": "Deep review on 2026-10-19: current chain-wide regular draught prices are taken from the operator’s live menu API https://egon.no/umbraco/api/foodmenu/getfoodmenu?culture=nb-NO&currency=NOK. Both Ålesund and Moa operator branch pages link the common /menyen menu; no branch-specific draught override was published. The current API item names print quantities as bare decimals. Ringnes litre units are explicitly established by the current operator student menu https://egon.no/no/studentmeny (0,75 L / 0,6 L / 0,45 L). For all four draught families, the operator-hosted printed menu https://files-cdn.vitaminw.no/18db89cf8d144ad895022a34ec59f854/Root/Egon%2BNorsk%2BMeny%2B2023%2BLR.pdf?ts=638218984144509178 (2023 PDF, visually reviewed page 2) independently prints the same size families with L units, including Kronenbourg 1664 Blanc at 0,5 L. The old PDF is used only to establish unit semantics, never as the source of current prices; conversion of the current numeric labels to ml is documented interpretation using that explicit operator evidence. Kronenburg is retained as the literal current operator-shortened product label; the older item 833 and current imageAltText 833 05Blanc suggest Blanc but no unsupported recipe identity is imposed. Student Ringnes prices are listed separately with the literal student-ID, personal-use restriction and are not unrestricted regular offers. Existing packaged observations remain separate: Guinness is in Flaskeøl with bottle/can unspecified. No bottle size is inferred for current unitless Carlsberg, Corona or Ringnes Lite labels."
   },
   {
     "id": "alesund-egon-moa",
@@ -338,6 +560,186 @@
         "sourceKind": "menu",
         "source": "https://egon.no/menyen",
         "menuBeer": "Guinness — Draught Stout 4,2% - 0,44 l"
+      },
+      {
+        "id": "alesund-egon-moa-menu-kronenburg-500",
+        "beer": "Kronenburg",
+        "menuBeer": "Kronenburg 0.5",
+        "price": 184.0,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-kronenburg-600",
+        "beer": "Kronenburg",
+        "menuBeer": "Kronenburg 0.6",
+        "price": 215.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-kronenburg-750",
+        "beer": "Kronenburg",
+        "menuBeer": "Kronenburg 0.75",
+        "price": 267.0,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-brooklyn-lager-450",
+        "beer": "Brooklyn Lager",
+        "menuBeer": "0.45 Brooklyn lager",
+        "price": 169.0,
+        "ml": 450,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-brooklyn-lager-600",
+        "beer": "Brooklyn Lager",
+        "menuBeer": "0.6 Brooklyn lager",
+        "price": 225.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-brooklyn-lager-750",
+        "beer": "Brooklyn Lager",
+        "menuBeer": "0.75 Brooklyn lager",
+        "price": 270.0,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-frydenlund-juicy-ipa-450",
+        "beer": "Frydenlund Juicy IPA",
+        "menuBeer": "0.45 Frydenlund Juicy IPA",
+        "price": 158.0,
+        "ml": 450,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-frydenlund-juicy-ipa-600",
+        "beer": "Frydenlund Juicy IPA",
+        "menuBeer": "0.6 Frydenlund Juicy IPA",
+        "price": 206.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-frydenlund-juicy-ipa-750",
+        "beer": "Frydenlund Juicy IPA",
+        "menuBeer": "0.75 Frydenlund Juicy IPA",
+        "price": 255.0,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-ringnes-450",
+        "beer": "Ringnes",
+        "menuBeer": "Ringnes 0.45",
+        "price": 134.0,
+        "ml": 450,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-ringnes-600",
+        "beer": "Ringnes",
+        "menuBeer": "Ringnes 0.6",
+        "price": 164.0,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-ringnes-750",
+        "beer": "Ringnes",
+        "menuBeer": "Ringnes 0.75",
+        "price": 195.0,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://egon.no/menyen"
+      },
+      {
+        "id": "alesund-egon-moa-menu-student-ringnes-750",
+        "beer": "Ringnes",
+        "menuBeer": "RINGNES",
+        "price": 163,
+        "ml": 750,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Studentpris: gyldig studentbevis; personlig og kan kun benyttes til eget bruk; fatøl",
+        "sourceKind": "menu",
+        "source": "https://egon.no/no/studentmeny"
+      },
+      {
+        "id": "alesund-egon-moa-menu-student-ringnes-600",
+        "beer": "Ringnes",
+        "menuBeer": "RINGNES",
+        "price": 134,
+        "ml": 600,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Studentpris: gyldig studentbevis; personlig og kan kun benyttes til eget bruk; fatøl",
+        "sourceKind": "menu",
+        "source": "https://egon.no/no/studentmeny"
+      },
+      {
+        "id": "alesund-egon-moa-menu-student-ringnes-450",
+        "beer": "Ringnes",
+        "menuBeer": "RINGNES",
+        "price": 112,
+        "ml": 450,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:23:46Z",
+        "condition": "Studentpris: gyldig studentbevis; personlig og kan kun benyttes til eget bruk; fatøl",
+        "sourceKind": "menu",
+        "source": "https://egon.no/no/studentmeny"
       }
     ],
     "website": "https://egon.no/restauranter/moere-og-romsdal/egon-moa",
@@ -354,8 +756,8 @@
     "locationPrecision": "premises",
     "locationNotes": "Pilsguiden venue pin for the matching branch/address; entrance not surveyed.",
     "menuUrl": "https://egon.no/menyen",
-    "menuCheckedAt": "2026-10-19T13:51:51Z",
-    "menuStatus": "Reviewed operator menu. Prices below are from the chain-wide dine-in menu linked by this branch; no branch-specific drink-price override was published.",
+    "menuCheckedAt": "2026-10-19T14:23:46Z",
+    "menuStatus": "Current operator draught prices and restricted student Ringnes servings reviewed; litre semantics established using explicit operator unit evidence.",
     "evidenceUrl": "https://egon.no/menyen",
     "beerService": {
       "status": "confirmed",
@@ -370,7 +772,7 @@
       "checkedAt": "2026-10-19T13:51:51Z",
       "notes": "Official page obtains its schedule from https://egon.no/umbraco/api/pinmeto/getrestaurantopeninghours?restaurantId=440 . General weekly hours only; historical holiday overrides were not copied."
     },
-    "reviewNotes": "Chain-wide published dine-in prices, not a branch visit. Guinness appears under Flaskeøl; exact package form is unspecified, so it is marked packaged rather than draught. Carlsberg, Corona and Ringnes Lite have no explicit quantity and are excluded. Draught labels such as “Ringnes 0.45” publish numeric sizes without an explicit unit; excluded pending clarification rather than assuming litres. No 500 ml draught offer is inferred."
+    "reviewNotes": "Deep review on 2026-10-19: current chain-wide regular draught prices are taken from the operator’s live menu API https://egon.no/umbraco/api/foodmenu/getfoodmenu?culture=nb-NO&currency=NOK. Both Ålesund and Moa operator branch pages link the common /menyen menu; no branch-specific draught override was published. The current API item names print quantities as bare decimals. Ringnes litre units are explicitly established by the current operator student menu https://egon.no/no/studentmeny (0,75 L / 0,6 L / 0,45 L). For all four draught families, the operator-hosted printed menu https://files-cdn.vitaminw.no/18db89cf8d144ad895022a34ec59f854/Root/Egon%2BNorsk%2BMeny%2B2023%2BLR.pdf?ts=638218984144509178 (2023 PDF, visually reviewed page 2) independently prints the same size families with L units, including Kronenbourg 1664 Blanc at 0,5 L. The old PDF is used only to establish unit semantics, never as the source of current prices; conversion of the current numeric labels to ml is documented interpretation using that explicit operator evidence. Kronenburg is retained as the literal current operator-shortened product label; the older item 833 and current imageAltText 833 05Blanc suggest Blanc but no unsupported recipe identity is imposed. Student Ringnes prices are listed separately with the literal student-ID, personal-use restriction and are not unrestricted regular offers. Existing packaged observations remain separate: Guinness is in Flaskeøl with bottle/can unspecified. No bottle size is inferred for current unitless Carlsberg, Corona or Ringnes Lite labels."
   },
   {
     "id": "alesund-fabrikken-kulturscene",
@@ -436,7 +838,7 @@
     "evidenceUrl": "https://www.sentrumsforening.no/spisesteder",
     "discoveryUrl": "https://www.sentrumsforening.no/spisesteder",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Current venue identity and address supported by Sentrumsforening and https://www.nito.no/dette-er-nito/organisasjonsstruktur/nito-studentene/nito-ved-ditt-studiested/velkommen-til-alesund/. Historical customer price reports are undated and excluded. Directory schedules disagree, so no weekly opening hours asserted.",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Current venue identity and address supported by Sentrumsforening and https://www.nito.no/dette-er-nito/organisasjonsstruktur/nito-studentene/nito-ved-ditt-studiested/velkommen-til-alesund/. Historical customer price reports are undated and excluded. Directory schedules disagree, so no weekly opening hours asserted. Deep price review: Only quantified lead is an eight-year-old customer pair total with unspecified beer, not a current ordinary unit price.",
     "locationSource": "https://www.openstreetmap.org/node/278463199",
     "locationCheckedAt": "2026-10-19T13:54:00Z",
     "locationPrecision": "venue",
@@ -451,7 +853,8 @@
       "source": "https://www.sentrumsforening.no/spisesteder",
       "notes": "Association lists this as a live-music pub separately from Brooklyn next door."
     },
-    "menuStatus": "No verifiable current beer price with a serving volume found."
+    "menuStatus": "Public menus, photos, archives and dated reports reviewed; no menu-confirmed price and serving volume found.",
+    "menuCheckedAt": "2026-10-19T14:29:00Z"
   },
   {
     "id": "alesund-liv-og-rore-moa",
@@ -488,10 +891,10 @@
       "notes": "Kitchen closes 22:00. Friday/Saturday access is 20+ after 20:00; children allowed Monday–Thursday and Sunday when accompanied by a parent or guardian."
     },
     "menuUrl": "https://livrore.no/mat/",
-    "menuCheckedAt": "2026-10-19T13:51:51Z",
-    "menuStatus": "Operator confirms draught beer but publishes no beer prices on reviewed food/contact pages.",
-    "evidenceUrl": "https://www.resthon.no/lokaler/liv-rore-moa/",
-    "reviewNotes": "No beer price/volume guessed. Contact page redirects /moa/kontakt-oss/ to /kontakt-oss/ and explicitly identifies the Moa address. Indoor activities may have separate charges; no ticket/age-restricted price offer is inferred.",
+    "menuCheckedAt": "2026-10-19",
+    "menuStatus": "Verified Moa beer menu found, but no public beer prices or serving quantities.",
+    "evidenceUrl": "https://untappd.com/v/liv-og-rore-moa/13494187",
+    "reviewNotes": "Deep review: current Moa verified Untappd menu has24product items but zero beer-prices elements or serving containers; no amount/volume can be imported. Official food page has no priced beer. WP media/page endpoints reveal only a games price PDF, not a drinks list. Resthon/Thon pages corroborate beer service but publish no beer prices. No prices borrowed from other Liv&Røre branches or inferred from check-ins. Mall and operator age-admission rules conflict; keep operator current rules, not mall summary. No price inferred from social login shells.",
     "notices": [
       {
         "text": "Friday and Saturday: age 20+ after 20:00. Children may visit Monday–Thursday and Sunday with a parent or guardian.",
@@ -566,11 +969,25 @@
     "address": "Kirkegata 1, 6004 Ålesund",
     "latitude": 62.4712271,
     "longitude": 6.1508799,
-    "offers": [],
+    "offers": [
+      {
+        "id": "alesund-molla-tripadvisor-beer-estimated-500",
+        "beer": "Øl (uspesifisert)",
+        "menuBeer": "øl",
+        "price": 125,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2025-12-15",
+        "sourcePublishedAt": "2025-12-15",
+        "condition": "Regular price; beer brand unspecified; estimated serving size 500 ml from a separate venue glass photo; not menu-confirmed",
+        "sourceKind": "guide",
+        "source": "https://no.tripadvisor.com/Restaurant_Review-g190504-d9790823-Reviews-Molla-Alesund_More_og_Romsdal_Western_Norway.html"
+      }
+    ],
     "evidenceUrl": "https://restaurantguru.com/Molla-Public-Alesund",
     "discoveryUrl": "https://restaurantguru.com/Molla-Public-Alesund",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Kirkegata 1 supported by current venue listings. OSM-derived street directories label Apotekergata 16; not treated as a separate pub or surveyed entrance.",
+    "reviewNotes": "Customer price125NOK comes from ToreW’s Norwegian TripAdvisor review marked written15December2025; beer name and quantity are not stated. User explicitly authorized photo-based serving-size estimates on2026-10-19. Estimated500ml, high confidence for normal venue glass: a separate public review from July2026 has two Dahls branded cylindrical beer glasses at this venue, with a clearly readable reversed0,5l stamp near the rear upper rim of the left glass. Venue identity is supported by the photo attached to Mølla’s own listing and matching interior; no glass from neighboring Dirty Nelly is transferred. This is direct evidence of a500ml glass used at Mølla, but it does not prove that the different December2025 reviewer’s125NOK beer was that exact glass, size or brand. Therefore the offer remains explicitly estimated and generic beer; do not canonicalize it to Dahls based on this photo. Some English TripAdvisor locales render the review day14December; original Norwegian source and several current search renderings say15December, retained as publication date without inventing a time. Price source: https://no.tripadvisor.com/Restaurant_Review-g190504-d9790823-Reviews-Molla-Alesund_More_og_Romsdal_Western_Norway.html ; venue glass photo: https://dynamic-media-cdn.tripadvisor.com/media/photo-o/33/b9/d3/71/caption.jpg?h=-1&s=1&w=2200",
     "locationSource": "https://www.openstreetmap.org/node/5843551080",
     "locationCheckedAt": "2026-10-19T13:54:00Z",
     "locationPrecision": "venue",
@@ -588,7 +1005,8 @@
       "checkedAt": "2026-10-19T13:54:00Z",
       "notes": "Secondary listing conflicts with a Cylex all-week 10:00 start; schedule remains unconfirmed."
     },
-    "menuStatus": "No verifiable current beer price with a serving volume found."
+    "menuStatus": "Dated customer price for unspecified beer;500ml serving estimated from a separate venue glass photo with a readable0,5l stamp.",
+    "menuCheckedAt": "2026-10-19T14:33:41Z"
   },
   {
     "id": "alesund-molo-brew",
@@ -599,23 +1017,595 @@
     "longitude": 6.153212,
     "offers": [
       {
-        "id": "alesund-molo-brew-pilsguiden-1",
-        "beer": "Molo Brew",
-        "menuBeer": "Molo Brew",
-        "price": 105.0,
+        "id": "alesund-molo-brew-menu-hellelujah-helles-200",
+        "beer": "Molo Brew Hellelujah Helles",
+        "menuBeer": "Hellelujah Helles — Molo Brew",
+        "price": 65,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-hellelujah-helles-400",
+        "beer": "Molo Brew Hellelujah Helles",
+        "menuBeer": "Hellelujah Helles — Molo Brew",
+        "price": 115,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-hellelujah-helles-1000",
+        "beer": "Molo Brew Hellelujah Helles (stein)",
+        "menuBeer": "Hellelujah Helles — Molo Brew",
+        "price": 280,
+        "ml": 1000,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; 1L Stein",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-organ-fiesta-200",
+        "beer": "Molo Brew Organ Fiesta",
+        "menuBeer": "Organ Fiesta — Molo Brew",
+        "price": 65,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-organ-fiesta-400",
+        "beer": "Molo Brew Organ Fiesta",
+        "menuBeer": "Organ Fiesta — Molo Brew",
+        "price": 115,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-organ-fiesta-1000",
+        "beer": "Molo Brew Organ Fiesta (stein)",
+        "menuBeer": "Organ Fiesta — Molo Brew",
+        "price": 280,
+        "ml": 1000,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; 1L Stein",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-instant-hero-200",
+        "beer": "Molo Brew Instant Hero",
+        "menuBeer": "Instant Hero — Molo Brew",
+        "price": 65,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-instant-hero-400",
+        "beer": "Molo Brew Instant Hero",
+        "menuBeer": "Instant Hero — Molo Brew",
+        "price": 115,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-autumn-fest-200",
+        "beer": "Molo Brew Autumn Fest",
+        "menuBeer": "Autumn Fest — Molo Brew",
+        "price": 75,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-autumn-fest-400",
+        "beer": "Molo Brew Autumn Fest",
+        "menuBeer": "Autumn Fest — Molo Brew",
+        "price": 135,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-autumn-fest-1000",
+        "beer": "Molo Brew Autumn Fest",
+        "menuBeer": "Autumn Fest — Molo Brew",
+        "price": 330,
+        "ml": 1000,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-spidermonkey-200",
+        "beer": "Molo Brew Spidermonkey",
+        "menuBeer": "Spidermonkey — Molo Brew",
+        "price": 70,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-spidermonkey-400",
+        "beer": "Molo Brew Spidermonkey",
+        "menuBeer": "Spidermonkey — Molo Brew",
+        "price": 125,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-ipa-200",
+        "beer": "Molo Brew IPA",
+        "menuBeer": "IPA — Molo Brew",
+        "price": 75,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-ipa-400",
+        "beer": "Molo Brew IPA",
+        "menuBeer": "IPA — Molo Brew",
+        "price": 145,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-hazy-dayz-200",
+        "beer": "Molo Brew Hazy Dayz",
+        "menuBeer": "Hazy Dayz — Molo Brew",
+        "price": 75,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-hazy-dayz-400",
+        "beer": "Molo Brew Hazy Dayz",
+        "menuBeer": "Hazy Dayz — Molo Brew",
+        "price": 145,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-molofest-200",
+        "beer": "Molo Brew MoloFest",
+        "menuBeer": "MoloFest — Molo Brew",
+        "price": 75,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-molofest-400",
+        "beer": "Molo Brew MoloFest",
+        "menuBeer": "MoloFest — Molo Brew",
+        "price": 145,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-hazy-dayz-mango-200",
+        "beer": "Molo Brew Hazy Dayz Mango",
+        "menuBeer": "Hazy Dayz Mango — Molo Brew",
+        "price": 75,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-hazy-dayz-mango-400",
+        "beer": "Molo Brew Hazy Dayz Mango",
+        "menuBeer": "Hazy Dayz Mango — Molo Brew",
+        "price": 145,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-lunchbox-legend-200",
+        "beer": "Molo Brew Lunchbox Legend",
+        "menuBeer": "Lunchbox Legend — Molo Brew",
+        "price": 80,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-lunchbox-legend-400",
+        "beer": "Molo Brew Lunchbox Legend",
+        "menuBeer": "Lunchbox Legend — Molo Brew",
+        "price": 145,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-citrus-paradisi-200",
+        "beer": "Molo Brew Citrus Paradisi",
+        "menuBeer": "Citrus Paradisi — Molo Brew",
+        "price": 105,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-citrus-paradisi-400",
+        "beer": "Molo Brew Citrus Paradisi",
+        "menuBeer": "Citrus Paradisi — Molo Brew",
+        "price": 185,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-testing-with-kveik-yeastery-200",
+        "beer": "Molo Brew Testing With Kveik Yeastery",
+        "menuBeer": "Testing With Kveik Yeastery — Molo Brew",
+        "price": 55,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-testing-with-kveik-yeastery-400",
+        "beer": "Molo Brew Testing With Kveik Yeastery",
+        "menuBeer": "Testing With Kveik Yeastery — Molo Brew",
+        "price": 95,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-helicopter-peanuts-200",
+        "beer": "Molo Brew Helicopter Peanuts",
+        "menuBeer": "Helicopter Peanuts — Molo Brew",
+        "price": 75,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-helicopter-peanuts-400",
+        "beer": "Molo Brew Helicopter Peanuts",
+        "menuBeer": "Helicopter Peanuts — Molo Brew",
+        "price": 135,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-shadowfax-200",
+        "beer": "Molo Brew Shadowfax",
+        "menuBeer": "Shadowfax — Molo Brew",
+        "price": 65,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-shadowfax-400",
+        "beer": "Molo Brew Shadowfax",
+        "menuBeer": "Shadowfax — Molo Brew",
+        "price": 115,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-one-in-a-melon-200",
+        "beer": "Molo Brew One In A Melon",
+        "menuBeer": "One In A Melon — Molo Brew",
+        "price": 70,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-one-in-a-melon-400",
+        "beer": "Molo Brew One In A Melon",
+        "menuBeer": "One In A Melon — Molo Brew",
+        "price": 125,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-franconian-rotbier-200",
+        "beer": "Molo Brew Franconian Rotbier",
+        "menuBeer": "Franconian Rotbier — Molo Brew",
+        "price": 75,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-franconian-rotbier-400",
+        "beer": "Molo Brew Franconian Rotbier",
+        "menuBeer": "Franconian Rotbier — Molo Brew",
+        "price": 135,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-dusklord-doppelbock-200",
+        "beer": "Molo Brew Dusklord Doppelbock",
+        "menuBeer": "Dusklord Doppelbock — Molo Brew",
+        "price": 85,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-dusklord-doppelbock-400",
+        "beer": "Molo Brew Dusklord Doppelbock",
+        "menuBeer": "Dusklord Doppelbock — Molo Brew",
+        "price": 155,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-nordic-blonde-200",
+        "beer": "Molo Brew Nordic Blonde",
+        "menuBeer": "Nordic Blonde — Molo Brew",
+        "price": 70,
+        "ml": 200,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-nordic-blonde-400",
+        "beer": "Molo Brew Nordic Blonde",
+        "menuBeer": "Nordic Blonde — Molo Brew",
+        "price": 125,
+        "ml": 400,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-cardinal-sins-abbey-amber-330",
+        "beer": "Molo Brew Cardinal Sins Abbey Amber",
+        "menuBeer": "Cardinal Sins Abbey Amber — Molo Brew",
+        "price": 140,
+        "ml": 330,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-get-wit-it-330",
+        "beer": "Molo Brew Get Wit It",
+        "menuBeer": "Get Wit It — Molo Brew",
+        "price": 125,
+        "ml": 330,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-bald-spot-330",
+        "beer": "Molo Brew Bald Spot",
+        "menuBeer": "Bald Spot — Molo Brew",
+        "price": 135,
+        "ml": 330,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-nectar-of-the-nile-330",
+        "beer": "Molo Brew Nectar of the Nile",
+        "menuBeer": "Nectar of the Nile — Molo Brew",
+        "price": 160,
+        "ml": 330,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-menu-monk-slam-dunk-330",
+        "beer": "Molo Brew Monk Slam Dunk",
+        "menuBeer": "Monk Slam Dunk — Molo Brew",
+        "price": 135,
+        "ml": 330,
+        "checkedAt": "2026-10-19T14:27:14Z",
+        "condition": "Regular price; serving format unspecified",
+        "source": "https://www.molobrew.no/meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-molo-brew-ass-own-beer-estimated-400",
+        "beer": "Molo Brew own beer up to 4.7% ABV",
+        "menuBeer": "Egenprodusert MOLO-øl opptil 4,7% — product unspecified",
+        "price": 85,
         "ml": 400,
         "currency": "NOK",
-        "checkedAt": "2026-02-02T21:10:34.851+01:00",
-        "condition": "Regular price",
+        "checkedAt": "2026-10-19T14:37:48Z",
         "sourceKind": "guide",
-        "source": "https://www.pilsguiden.no/bar/molo-brew-mikrobryggeri-og-burger-restaurant",
-        "sourceObservedAt": "2026-02-02"
+        "source": "https://www.astudent.no/fordeler/",
+        "sourcePublishedAt": "2026-08-14",
+        "condition": "Estimated 400 ml; ÅSS membership price for study year 2026/27; student association membership required; applies only to own-produced Molo beer up to 4.7% ABV; exact product and serving format unspecified"
       }
     ],
-    "evidenceUrl": "https://www.molobrew.no/",
+    "evidenceUrl": "https://business.untappd.com/embeds/iframes/9944/35997",
     "discoveryUrl": "https://www.molobrew.no/",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Guide price and serving use the original report, not the normalized half-litre value. Exact report/visit timestamp comes from public server-rendered price_checked; publication date is unknown and is not inferred. Address 2B/6003 is supported by the operator group https://utialesund.no/godt-a-vite/ and Pilsguiden; venue footer shortens this to 2/6002. Guide labels the beer only Molo Brew; a specific Hellelujah identity is not inferred. Food-menu prices are not beer prices.",
+    "reviewNotes": "Current operator page embeds the official Untappd Business menu (location9944/theme35997); live embed and verified venue6438699 agree. 23 alcoholic beer products yield44 exact price/volume servings; Chef Zero0.5% and its45NOK/200ml85NOK/400ml servings excluded. All included styles are beer (lager, pilsner, festbier, stout, IPA, pale ale, sour, porter, bock, blonde, brown ale, wheat, historical/gruit), not cider/RTD. Raw product name is retained; brewery appended to menuBeer because every item explicitly credits Molo Brew. Hellelujah Helles and Organ Fiesta1000ml servings explicitly say1L Stein; Autumn Fest1000ml says1L only. Other packaging is unspecified in offer names; numbered1–25menu positions alone are not used to assert bottle/can/draught. Autumn Fest links to an older Untappd slug xl-fest and Nordic Blonde to jugend-stemning; these are not treated as beer aliases. Menu prints Updated on Oct7,12:46PMCEST without year, so no publication date inferred. Current observation date is the price check date. The previous Pilsguiden105NOK/400ml report (2026-02-02) is superseded by this current operator menu and is not retained as an active offer. No generic IPA/Helles/style aliases proposed. Current ÅSS 2026/27 member guide publishes 85 NOK for own-produced Molo beers up to 4.7% ABV without quantity. Estimated 400 ml uses the same venue current operator menu normal 0.4 L serving, between 0.2 L and explicitly named 1 L Stein. This is a generic restricted beer group, not a specific product. SourcePublishedAt records guide page last modified 2026-08-14 (API modified_gmt 2026-08-14T11:01:31), not an individual price check or visit. Current review/check time is separate. Keep regular operator menu offers authoritative. alesund-molo-brew-ass-own-beer-estimated-400: The same venue current operator-linked Untappd menu lists its own 4.7% Hellelujah Helles in 0.2 L / 0.4 L / 1 L Stein. 400 ml is the ordinary full glass between the smaller tasting-size option and explicitly separate litre stein. The association does not state which size receives 85 NOK, so this remains an estimate, not an exact menu match. The benefit covers a product group and must not be relabelled as exclusively Hellelujah. Confidence: medium. Evidence: https://www.molobrew.no/meny, https://business.untappd.com/locations/9944/themes/35997/js.",
     "locationSource": "https://www.openstreetmap.org/node/5293246122",
     "locationCheckedAt": "2026-10-19T13:54:00Z",
     "locationPrecision": "venue",
@@ -642,8 +1632,8 @@
       "checkedAt": "2026-10-19T13:54:00Z",
       "notes": "Operator opening page used over conflicting directory, OSM and Untappd schedules; kitchen closes earlier."
     },
-    "menuStatus": "Dated Pilsguiden report; not operator-confirmed. No current operator menu price verified.",
-    "menuCheckedAt": "2026-10-19T13:54:00Z",
+    "menuStatus": "Current official beer menu reviewed: 23 alcoholic beers, 44 priced servings with explicit quantities.",
+    "menuCheckedAt": "2026-10-19",
     "menuUrl": "https://www.molobrew.no/meny"
   },
   {
@@ -753,12 +1743,25 @@
         "sourceKind": "guide",
         "source": "https://www.pilsguiden.no/bar/nor-nightclub-alesund",
         "sourceObservedAt": "2026-03-23"
+      },
+      {
+        "id": "alesund-nor-nightclub-ass-beer-estimated-400",
+        "beer": "Beer (brand and format unspecified)",
+        "menuBeer": "Øl",
+        "price": 49,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:37:48Z",
+        "sourceKind": "guide",
+        "source": "https://www.astudent.no/fordeler/",
+        "sourcePublishedAt": "2026-08-14",
+        "condition": "Estimated 400 ml; ÅSS membership price for study year 2026/27; student association membership required; nightclub; membership benefit promises free entry only on ordinary club nights; special-event entry/admission conditions unverified; brand and serving format unspecified"
       }
     ],
     "evidenceUrl": "https://www.pilsguiden.no/bar/nor-nightclub-alesund",
     "discoveryUrl": "https://www.pilsguiden.no/bar/nor-nightclub-alesund",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Guide price and serving use the original report, not the normalized half-litre value. Exact report/visit timestamp comes from public server-rendered price_checked; publication date is unknown and is not inferred. No current operator weekly schedule or entry conditions verified. No ordinary opening schedule inferred from event doors. ÅSS beer price 49 NOK is membership restricted and volume unknown, so not included.",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Guide price and serving use the original report, not the normalized half-litre value. Exact report/visit timestamp comes from public server-rendered price_checked; publication date is unknown and is not inferred. No current operator weekly schedule or entry conditions verified. No ordinary opening schedule inferred from event doors. ÅSS beer price 49 NOK is membership restricted and volume unknown, so not included. Current ÅSS 2026/27 member guide publishes generic beer 49 NOK without brand, format or quantity. Estimated 400 ml is a low-confidence same-venue ordinary-serving inference from the 2026-03-23 regular Hansa 0.4 L guide observation; the member beer is not identified as Hansa. Free entry is promised on ordinary club nights only, not all special events. The benefit block heading explicitly says Nor Nightclub and its image asset/title is NOR logo; an adjacent image caption incorrectly says Dampsentralen and must not redirect this benefit to Dampsentralen. SourcePublishedAt is guide page last modified 2026-08-14, not individual price observation/visit. Preserve original regular guide offer and timestamp. alesund-nor-nightclub-ass-beer-estimated-400: The same venue Pilsguiden regular-price observation records Hansa in 0.4 L, observed 2026-03-23T20:44:55.968+01:00. This supports only an ordinary venue beer serving estimate. The member guide says generic beer, without brand, format or size; no verified same-product link or member-glass photo was found. Do not infer that the 49 NOK product is Hansa or draught. Confidence: low. Evidence: https://www.pilsguiden.no/bar/nor-nightclub-alesund.",
     "locationSource": "https://www.pilsguiden.no/bar/nor-nightclub-alesund",
     "locationCheckedAt": "2026-10-19T13:54:00Z",
     "locationPrecision": "venue",
@@ -1142,7 +2145,7 @@
     "evidenceUrl": "https://www.sentrumsforening.no/spisesteder",
     "discoveryUrl": "https://www.sentrumsforening.no/spisesteder",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Multiple directory opening schedules conflict (18:00 vs 19:00 starts, 01:00/02:00/03:00 closes, Sunday open vs closed); no reliable weekly schedule asserted. Association confirms current public bar identity.",
+    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Multiple directory opening schedules conflict (18:00 vs 19:00 starts, 01:00/02:00/03:00 closes, Sunday open vs closed); no reliable weekly schedule asserted. Association confirms current public bar identity. Deep price review: No public price and volume pair. Eight current public operator photos inspected without a readable beer price menu. Former domain parked; tasting ticket is not an ordinary beer serving.",
     "locationSource": "https://www.openstreetmap.org/node/844501517",
     "locationCheckedAt": "2026-10-19T13:54:00Z",
     "locationPrecision": "venue",
@@ -1163,7 +2166,8 @@
       "checkedAt": "2026-10-19T13:54:00Z",
       "notes": "Directory explicitly describes a beer selection; not a current operator menu."
     },
-    "menuStatus": "No verifiable current beer price with a serving volume found."
+    "menuStatus": "Public menus, photos, archives and dated reports reviewed; no menu-confirmed price and serving volume found.",
+    "menuCheckedAt": "2026-10-19T14:29:00Z"
   },
   {
     "id": "alesund-samfunnet",
@@ -1186,7 +2190,7 @@
     "website": "https://www.astudent.no/samfunnet/",
     "discoveryUrl": "https://www.sit.no/en/samfunnet-alesund",
     "discoveryReviewStatus": "reviewed",
-    "menuCheckedAt": "2026-10-19T13:53:03Z",
+    "menuCheckedAt": "2026-10-19T14:23:46Z",
     "menuStatus": "Student bar confirmed; no published priced beer serving reviewed",
     "openingHours": {
       "text": "Tirsdag 16:00–21:00; onsdag 18:00–23:00; torsdag 18:00–21:00.",
@@ -1202,7 +2206,7 @@
         "checkedAt": "2026-10-19T13:53:03Z"
       }
     ],
-    "reviewNotes": "Operator Ålesund Studentsamfunn and owner Sit identify Samfunnet in the lower floor of Sundebygget, with Konten pub area and Scensuren stage/bar. A single venue represents this shared student house rather than duplicating its rooms. Sit confirms that events may be open or closed. No general public-access assumption, beer prices, unspecified opening days, or predecessor Banken Studenthus facts are imported."
+    "reviewNotes": "Operator Ålesund Studentsamfunn and owner Sit identify Samfunnet in the lower floor of Sundebygget, with Konten pub area and Scensuren stage/bar. A single venue represents this shared student house rather than duplicating its rooms. Sit confirms that events may be open or closed. No general public-access assumption, beer prices, unspecified opening days, or predecessor Banken Studenthus facts are imported. Deep price review: No public menu with an actual beer price and actual serving quantity found. Operator pages, public WordPress page/media searches, archived operator Instagram HTML and room images, event page and festival program confirm the bar but do not publish such a pair. The old Banken Studenthus price report concerns a predecessor and is excluded. Student, membership, event/admission and volunteer restrictions cannot be assumed absent. The Instagram page was not accessed through a login or private API."
   },
   {
     "id": "alesund-smutthullet",
@@ -1261,7 +2265,7 @@
     "evidenceUrl": "https://www.steinovnen.no/",
     "discoveryUrl": "https://www.steinovnen.no/",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Identity/address corroborated by Sentrumsforening and operator. Operator pages disagree on opening times, preserved in openingHours notes. Untappd has a confusing Moa duplicate; those observations were not used.",
+    "reviewNotes": "Deep review confirms Gjerdegata4 venue. Official Simplebooklet menu has3food pages, no beer amounts. Linked getFOOD takeover menu identifies same address; Beverages contains only CocaCola/ColaZero/PepsiMax1.5L55NOK, no alcohol. All5RestaurantGuru Facebook-origin menu images visually checked: pizza/calzone/dessert/wine/cocktails, no beer table. Correct-address Untappd venue12014204 is unverified and has no current menu; Moa duplicate excluded. Dated2014press price68NOK500ml is historical only and not imported as a current ordinary offer. Social shells do not provide fresh beer prices.",
     "website": "https://www.steinovnen.no/",
     "menuUrl": "https://www.steinovnen.no/",
     "availability": {
@@ -1286,7 +2290,8 @@
       "checkedAt": "2026-10-19T13:54:00Z",
       "notes": "Homepage schedule omits Monday. Conflicting operator subpage https://www.steinovnen.no/steinovnen-bar-pizzeria says Mo-Th 15:00-23:00, Fr-Sa 14:00-02:00, Su 14:00-23:00; Monday and affected times unresolved. Kitchen hours excluded."
     },
-    "menuStatus": "No verifiable current beer price with a serving volume found."
+    "menuStatus": "Official food flipbook and takeaway drinks checked; no current eligible beer price-volume evidence.",
+    "menuCheckedAt": "2026-10-19"
   },
   {
     "id": "alesund-vino-bar",
@@ -1295,11 +2300,25 @@
     "address": "Apotekergata 10, 6004 Ålesund",
     "latitude": 62.4717316,
     "longitude": 6.1509483,
-    "offers": [],
-    "evidenceUrl": "https://vinobar.no/",
+    "offers": [
+      {
+        "id": "alesund-vino-bar-barpris-menabrea-330",
+        "beer": "Menabrea Premium Lager",
+        "menuBeer": "Menabrea Premium Lager",
+        "price": 99,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-04-04T11:41:21.577Z",
+        "sourceObservedAt": "2026-04-04",
+        "condition": "Regular price; serving format unspecified",
+        "sourceKind": "guide",
+        "source": "https://www.barpris.no/alesund"
+      }
+    ],
+    "evidenceUrl": "https://www.barpris.no/alesund",
     "discoveryUrl": "https://vinobar.no/",
     "discoveryReviewStatus": "reviewed",
-    "reviewNotes": "Reviewed public evidence on 2026-10-19. No operator contact or on-site check. Current linked two-page menu visually reviewed using Poppler rendering, and only contains food. Historical https://vinobar.no/wp-content/uploads/2021/09/FOOD-MENU.pdf lists beer prices but no serving volumes; undated Barpris 99 NOK/330ml not imported.",
+    "reviewNotes": "Current linked food PDF was visually reviewed in the first pass and contains no beer price/volume pair. Older operator FOOD-MENU.pdf lists beer prices without quantities and is excluded. The public Barpris Ålesund listing reports Menabrea Premium Lager, 0.33 L, 99 NOK at Vino bar. Its server-rendered price entry carries time 2026-04-04T11:41:21.577Z; the public client defines this as the time a price was last recorded or confirmed by a user. The source has one confirmation and flags happyHour=false and studentPrice=false; servingType is null, so no bottle/draught format is inferred. Venue identity is reconciled by the source pin (62.4717316, 6.1509483), matching this Vino Bar. This is a dated guide report rather than an operator-confirmed current price; the original guide timestamp is retained instead of the retrieval date.",
     "locationSource": "https://www.openstreetmap.org/node/6406149773",
     "locationCheckedAt": "2026-10-19T13:54:00Z",
     "locationPrecision": "venue",
@@ -1324,8 +2343,8 @@
       "notes": "Operator Saturday opening 12:00 supersedes OSM 14:00."
     },
     "menuUrl": "https://vinobar.no/wp-content/uploads/2025/09/Matmeny-mai-2025.pdf",
-    "menuCheckedAt": "2026-10-19T13:54:00Z",
-    "menuStatus": "Current linked food PDF visually reviewed; no beer price/volume pair. Older drinks PDF lacks beer volumes."
+    "menuCheckedAt": "2026-10-19T14:21:01Z",
+    "menuStatus": "Dated Barpris guide observation recovered; no current operator beer menu with price and serving size verified."
   },
   {
     "id": "alesund-xl-diner",
@@ -1334,7 +2353,34 @@
     "address": "Skaregata 1B, 6002 Ålesund",
     "latitude": 62.4743152,
     "longitude": 6.1549971,
-    "offers": [],
+    "offers": [
+      {
+        "id": "alesund-xl-diner-estimated-draft-beer-large-500",
+        "beer": "Draft beer (brand unspecified)",
+        "menuBeer": "Fatøl / Draft beer — brand unspecified",
+        "price": 121,
+        "ml": 500,
+        "checkedAt": "2026-10-19T14:33:13Z",
+        "condition": "Regular price; draught; estimated 500 ml larger serving; price-to-size association inferred",
+        "source": "https://www.xldiner.no/wp-content/uploads/2025/09/XLdiner_Hovedmeny_16juni2026-004.pdf",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      },
+      {
+        "id": "alesund-xl-diner-estimated-1904-bacalao-ipa-large-500",
+        "beer": "1904 Aalesund Brygg IPA Bacalao",
+        "menuBeer": "1904 Bacalao IPA",
+        "price": 149,
+        "ml": 500,
+        "checkedAt": "2026-10-19T14:33:13Z",
+        "condition": "Regular price; draught; estimated 500 ml larger serving; price-to-size association inferred",
+        "source": "https://www.xldiner.no/wp-content/uploads/2025/09/XLdiner_Hovedmeny_16juni2026-004.pdf",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-19",
+        "currency": "NOK"
+      }
+    ],
     "website": "https://www.xldiner.no/",
     "discoveryUrl": "https://www.xldiner.no/",
     "discoveryReviewStatus": "reviewed",
@@ -1349,8 +2395,8 @@
     "locationPrecision": "venue",
     "locationNotes": "Venue point from OpenStreetMap, not a surveyed entrance. © OpenStreetMap contributors, ODbL.",
     "menuUrl": "https://www.xldiner.no/wp-content/uploads/2025/09/XLdiner_Hovedmeny_16juni2026-004.pdf",
-    "menuCheckedAt": "2026-10-19T13:51:51Z",
-    "menuStatus": "Beer menu reviewed visually; published prices have no serving quantity and are excluded from comparison.",
+    "menuCheckedAt": "2026-10-19",
+    "menuStatus": "Two current draught-price candidates with explicitly estimated 500 ml larger servings; exact menu quantities remain unpublished.",
     "evidenceUrl": "https://www.xldiner.no/wp-content/uploads/2025/09/XLdiner_Hovedmeny_16juni2026-004.pdf",
     "beerService": {
       "status": "confirmed",
@@ -1365,6 +2411,99 @@
       "checkedAt": "2026-10-19T13:51:51Z",
       "notes": "Homepage prints “17-00-00.00”, interpreted as 17:00–00:00. Kitchen closing 22:00 is separate."
     },
-    "reviewNotes": "Visual menu page 2: Fatøl 99/121 NOK and 1904 Bacalao IPA 118/149 NOK have no size labels; Weihenstephaner 162 NOK and Sol 118 NOK also omit quantity. No offers added. File path includes 2025/09 and filename includes 16juni2026; neither is asserted to be a verified publication date."
+    "reviewNotes": "Estimated 500 ml larger draught serving. XL Diner current operator PDF publishes paired prices without quantities. A venue-specific 2026-09-28 check-in identifies IPA Bacalao as Draft and photographs a tall embossed Carlsberg glass. Visual comparison most closely resembles the Carlsberg Tulip Wave 0.5 L product, whose comparison photo has readable 0.5 l markings. No capacity value is readable on the venue glass. The matching model and association of the larger glass with the higher menu price remain inferences. Price pairs 99/121 and 118/149 are compatible with 400/500 ml servings, but price ratios do not prove size. Do not label this a verified pint or exact serving. Venue photograph: https://untappd.com/user/Evilp/checkin/1604841936 . Original image: https://untappd.s3.amazonaws.com/photos/2026_09_28/3e5aa44df4ca26d371650493e12b0f4e_c_1604841936_raw.jpg . Glass capacity comparison: https://glasslageret.no/produkt/olglass/carlsberg/tulip-wave-05l . Comparison image: https://glasslageret.no/bilder_nettbutikk/8f3b018220d9922e2baa6def03c603c6-image.jpeg . The generic draught beer brand remains unspecified: a branded glass does not identify its contents. The lower99NOK/118NOK prices and bottled beers remain unassigned quantities."
+  },
+  {
+    "id": "alesund-fellini-spjelkavik",
+    "city": "alesund",
+    "name": "Fellini Restaurant & Pizzeria Spjelkavik",
+    "aliases": [
+      "Fellini Spjelkavik",
+      "Fellini Restaurant",
+      "Fellini"
+    ],
+    "address": "Borgundvegen 1080, 6010 Ålesund (Spjelkavikkrysset)",
+    "latitude": 62.466596,
+    "longitude": 6.358059,
+    "locationSource": "https://www.fellinirestaurant.no/kontakt/",
+    "locationCheckedAt": "2026-10-19T14:28:37Z",
+    "locationPrecision": "venue",
+    "locationNotes": "Exact coordinate pair from the operator contact page data-latitude/data-longitude, not a surveyed entrance. Guide pin independently agrees within about 10 metres. The municipality identifies Fellini as Borgundvegen 1080 in its Nordre Aspehaug traffic report; the official address register confirms postcode 6010. Operator contact text uses Spjelkavikkrysset and postcode 6022, retained here as a documented postal-code discrepancy.",
+    "website": "https://www.fellinirestaurant.no/",
+    "discoveryUrl": "https://www.fellinirestaurant.no/om-oss/",
+    "discoveryReviewStatus": "reviewed",
+    "evidenceUrl": "https://www.fellinirestaurant.no/meny/drikkevarer/",
+    "menuUrl": "https://www.fellinirestaurant.no/meny/drikkevarer/",
+    "menuCheckedAt": "2026-10-19T14:28:37Z",
+    "menuStatus": "Current public operator drinks menu reviewed with explicit price/volume cells; four alcoholic beer offers retained.",
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19T14:28:37Z",
+      "source": "https://www.fellinirestaurant.no/",
+      "notes": "Live public operator restaurant, contact and menu pages reviewed; no physical visit or direct contact."
+    },
+    "beerService": {
+      "status": "confirmed",
+      "source": "https://www.fellinirestaurant.no/meny/drikkevarer/",
+      "checkedAt": "2026-10-19T14:28:37Z",
+      "notes": "Operator Øl/Cider table explicitly lists draught Dals pils, Tuborg and bottled Ringnes with quantities and prices."
+    },
+    "openingHours": {
+      "text": "Monday–Thursday 13:00–22:00; Friday–Saturday 13:00–23:00; Sunday 13:00–22:00",
+      "source": "https://www.fellinirestaurant.no/kontakt/",
+      "sourceKind": "official",
+      "checkedAt": "2026-10-19T14:28:37Z"
+    },
+    "offers": [
+      {
+        "id": "alesund-fellini-spjelkavik-menu-dals-pils-330",
+        "beer": "Dals pils",
+        "menuBeer": "Dals pils / fatøl",
+        "price": 99,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:28:37Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://www.fellinirestaurant.no/meny/drikkevarer/"
+      },
+      {
+        "id": "alesund-fellini-spjelkavik-menu-dals-pils-500",
+        "beer": "Dals pils",
+        "menuBeer": "Dals pils / fatøl",
+        "price": 115,
+        "ml": 500,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:28:37Z",
+        "condition": "Regular price; draught",
+        "sourceKind": "menu",
+        "source": "https://www.fellinirestaurant.no/meny/drikkevarer/"
+      },
+      {
+        "id": "alesund-fellini-spjelkavik-menu-tuborg-330",
+        "beer": "Tuborg",
+        "menuBeer": "Tuborg",
+        "price": 115,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:28:37Z",
+        "condition": "Regular price; format unspecified",
+        "sourceKind": "menu",
+        "source": "https://www.fellinirestaurant.no/meny/drikkevarer/"
+      },
+      {
+        "id": "alesund-fellini-spjelkavik-menu-ringnes-bottle-330",
+        "beer": "Ringnes",
+        "menuBeer": "Ringnes flaske",
+        "price": 99,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T14:28:37Z",
+        "condition": "Regular price; bottle",
+        "sourceKind": "menu",
+        "source": "https://www.fellinirestaurant.no/meny/drikkevarer/"
+      }
+    ],
+    "reviewNotes": "Operator about page explicitly locates this public 120-seat restaurant in Spjelkavik, operating since 1996. The HTML drinks menu has explicit quantity spans in each corresponding price cell: Dals pils / fatøl 0.33 l 99 NOK and 0.5 l 115 NOK; Tuborg 0.33 l 115 NOK; Ringnes flaske 0.33 l 99 NOK. No student, membership, meal or timed restriction accompanies these menu rows. Tuborg format and exact variant are unspecified and are not inferred from the serving size. Literal operator spelling Dals is retained without silently asserting a recipe not printed. Ciders, Smirnoff and alcohol-free Munkholm excluded. Historical guide https://www.pilsguiden.no/bar/fellini-restaurant-og-pizzeria-spjelkavik reports E.C. Dahls 105 NOK/500 ml with price_checked 2025-03-19T17:55:27.662+01:00 (source observation date 2025-03-19); this is older guide evidence, not a current operator observation, and its 105 NOK is not imported over the current 115 NOK menu. Municipality street-address evidence: https://alesund.kommune.no/_f/i9e56d035-97d5-4696-8d03-ebb3e63b1482/merknader-analyser-og-rapporter.pdf; official address register: https://ws.geonorge.no/adresser/v1/sok?sok=Borgundvegen+1080+%C3%85lesund&treffPerSide=5. No unrelated Fellini venue in Denmark, Heimdal or Svolvær is mixed into this record."
   }
 ]
