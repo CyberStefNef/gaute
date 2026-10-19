@@ -82,12 +82,12 @@ With `build_native=false`, a manual run follows the normal fingerprint decision:
 
 Inspect the Actions run and the server service logs after a failed deployment. Activation failures roll back automatically. To select a previous successful release, use its recorded immutable directory and corresponding environment/update backups under `/var/lib/gaute/backups/`, then restart the service. Do not restore a SQLite backup over live groups as part of ordinary application rollback.
 
-For local Android release builds, set `JAVA_HOME`, `ANDROID_HOME`, `GAUTE_KEYSTORE`, `GAUTE_KEY_ALIAS`, `GAUTE_KEYSTORE_PASSWORD`, and optionally `GAUTE_KEY_PASSWORD`, then run `npm run build:apk`. The output defaults to `artifacts/gaute.apk`.
+Release binaries build on GitHub Actions. Use the manual workflow when a new binary is needed without native changes. Development and manual Play builds can use EAS in the cloud.
 
 If a Play upload has already been committed, do not upload that version code again. Promote its existing bundle in Console when appropriate, or dispatch a new main workflow for a new version code. If web deployment alone failed, rerun its failed job to reuse its artifact. If Play succeeded but native activation failed, use the retained signed native artifact and its activation hook, or dispatch a new native release; do not rerun the committed Play upload.
 
 For local signed-update preparation, set `GAUTE_UPDATE_KEY` to the external PEM file and run `npm run update:publish`. This only prepares files under ignored `updates/`; it does not upload them.
 
-Before a manual Play build, use `npx eas-cli@latest build:version:set --platform android` to advance the EAS remote Android counter above the latest GitHub APK version code. Local release builds also need a `GAUTE_ANDROID_VERSION_CODE` above the installed version.
+Before a manual Play build, use `npx eas-cli@latest build:version:set --platform android` to advance the EAS remote Android counter above the latest GitHub APK version code.
 
 EAS remains available for development builds and manual Google Play build/submission through the `dev:build` and `play:*` commands. Automatic main-push testing submissions use the GitHub-built AAB and the standard Play upload action, requiring no EAS build token or cloud build queue.

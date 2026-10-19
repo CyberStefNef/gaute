@@ -87,7 +87,7 @@ const config: ExpoConfig = {
       { backgroundColor: '#FFD700', image: './assets/splash-icon.png', imageWidth: 140 },
     ],
     './scripts/with-release-signing.cjs',
-    './scripts/with-gaute-cutover.cjs',
+    './scripts/with-optional-camera.cjs',
   ],
   extra: {
     apiUrl: 'https://gaute.beer',

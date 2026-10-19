@@ -19,3 +19,5 @@ Do not upload an already committed version code again. Promote the existing bund
 EAS remains available through the `play:build` and `play:submit:*` npm commands. Before an EAS build, advance its remote Android version counter above the latest GitHub-built version code using the procedure in [deployment](deployment.md). Select the exact intended build when submitting.
 
 Keep store descriptions, app-access instructions, graphics, and screenshots under `store/google-play/` current. Review the selected track and submitted artifact before a manual production publication. Store metadata updates and tester administration are separate from ordinary application deployments.
+
+Manual EAS builds use an ignored `credentials.json` referencing the existing release keystore. Follow [Expo's local credentials setup](https://docs.expo.dev/app-signing/local-credentials/); keep signing files outside Git and preserve the current application signing identity.

@@ -25,7 +25,6 @@
       "node": "24.21.0",
       "env": {
         "APP_VARIANT": "production",
-        "GAUTE_EAS_BUILD": "1",
         "EXPO_PUBLIC_POSTHOG_ENABLED": "false",
         "EXPO_PUBLIC_PRIVACY_EMAIL": "stef.mue02@gmail.com"
       },
