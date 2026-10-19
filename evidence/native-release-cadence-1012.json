@@ -1,0 +1,106 @@
+{
+  "checkedAt": "2026-10-19T05:03:04.628Z",
+  "package": "dev.stef.gautesbeercorner",
+  "version": "0.1.0",
+  "versionCode": 1012,
+  "runtimeVersion": "db04f50c4793629638d8d13c1b93719b23ffad56",
+  "nativeSourceCommit": "827aad609f376b2e6901a1e1f154188a9ea9f200",
+  "nativeWorkflowUrl": "https://github.com/CyberStefNef/gaute/actions/runs/39161443411",
+  "webWorkflowUrl": "https://github.com/CyberStefNef/gaute/actions/runs/39164108107",
+  "repositoryPrivate": true,
+  "play": {
+    "availability": {
+      "internal": {
+        "releases": [
+          {
+            "releaseName": "Gaute 0.1.0 \u2014 GitHub build 12",
+            "activeArtifacts": [
+              {
+                "versionCode": 1012
+              }
+            ],
+            "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+            "track": "internal"
+          }
+        ]
+      },
+      "alpha": {
+        "releases": [
+          {
+            "releaseName": "Gaute 0.1.0 \u2014 GitHub build 12",
+            "activeArtifacts": [
+              {
+                "versionCode": 1012
+              }
+            ],
+            "releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+            "track": "alpha"
+          }
+        ]
+      },
+      "production": {}
+    },
+    "productionChanged": false,
+    "testerConfigurationChanged": false,
+    "countriesChanged": false
+  },
+  "artifacts": {
+    "apk": {
+      "sha256": "b8a355ff6dc7222868486fef6aa2d31901440de4f0f72bf6585079bd6d444d75",
+      "bytes": 58253289,
+      "runtimeVersion": "db04f50c4793629638d8d13c1b93719b23ffad56",
+      "architectures": [
+        "arm64-v8a"
+      ]
+    },
+    "aab": {
+      "sha256": "842402546ea31d2b621e5f39120b7e9719bfa758c9cc3c25412277844426ffa2",
+      "bytes": 104102247,
+      "runtimeVersion": "db04f50c4793629638d8d13c1b93719b23ffad56",
+      "architectures": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ]
+    },
+    "googleBundleHashMatches": true
+  },
+  "signing": {
+    "certificateSha256": "869cf98d6aa52b49c4015c73782600450c194916c919727925dd1efbd57d3df1",
+    "apkSignatureAndEmbeddedRuntimeVerifiedInCI": true,
+    "aabSignatureAndEmbeddedRuntimeVerifiedInCI": true
+  },
+  "ota": {
+    "checkedAt": "2026-10-19T05:03:33.663Z",
+    "id": "cf4483c2-887c-441b-86c3-2e2a884c1b3e",
+    "runtimeVersion": "db04f50c4793629638d8d13c1b93719b23ffad56",
+    "signatureVerified": true,
+    "assetHashesVerified": 32,
+    "health": {
+      "ok": true
+    }
+  },
+  "concurrentDeployment": {
+    "newerWebSourceCommit": "de137e672f8d41145f7cc07c5f072730326f0be9",
+    "newerWebSourcePreservedAfterNativeActivation": true,
+    "newerOtaIdPreservedAfterNativeActivation": true,
+    "queuedNativeRunRecheckedFingerprint": true,
+    "queuedNativeRunSkippedAllBuildAndPublicationSteps": true
+  },
+  "checks": {
+    "lint": true,
+    "format": true,
+    "typecheck": true,
+    "unitTests": 294,
+    "compiledServerIntegration": true,
+    "productionHealth": true,
+    "previousRuntimeManifests1Through5Unchanged": true
+  },
+  "timings": {
+    "validationThroughWebDeploymentSeconds": 240,
+    "apkBuildSeconds": 1018,
+    "additionalPlayBundleSeconds": 1592
+  },
+  "deviceSmokeTestPerformed": false
+}
