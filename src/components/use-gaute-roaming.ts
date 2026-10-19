@@ -53,6 +53,7 @@ export function useGauteRoaming({
     revision: `${surface}:${revision}:${worldVersion}`,
     behavior: presence.behavior,
     owner: surface,
+    scrollSource: presence.world.getScroll(surface),
   });
   return {
     ...result,

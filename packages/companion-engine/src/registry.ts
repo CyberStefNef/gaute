@@ -1,5 +1,5 @@
 import { validRect } from './geometry';
-import type { MeasuredSurface, SurfaceSource } from './types';
+import type { MeasuredSurface, ScrollSource, SurfaceSource } from './types';
 
 /** Measurements may arrive after their content has scrolled on the UI thread. */
 export function rebaseScrollSurfaces(surfaces: readonly MeasuredSurface[]): MeasuredSurface[] {
@@ -28,6 +28,7 @@ export function rebaseScrollSurfaces(surfaces: readonly MeasuredSurface[]): Meas
 /** Native measurement can fail or never call back. Bound it, and discard unmounted sources. */
 export class SurfaceRegistry {
   private sources = new Set<SurfaceSource>();
+  private scrolls = new Map<string, Set<ScrollSource>>();
   private version = 0;
   private listeners = new Set<() => void>();
   getVersion = () => this.version;
@@ -41,6 +42,20 @@ export class SurfaceRegistry {
     this.version++;
     for (const listener of this.listeners) listener();
   };
+  registerScroll(scope: string, source: ScrollSource) {
+    const sources = this.scrolls.get(scope) ?? new Set<ScrollSource>();
+    this.scrolls.set(scope, sources);
+    sources.add(source);
+    this.invalidate();
+    return () => {
+      if (!sources.delete(source)) return;
+      if (!sources.size) this.scrolls.delete(scope);
+      this.invalidate();
+    };
+  }
+  getScroll(scope: string): ScrollSource | undefined {
+    return [...(this.scrolls.get(scope) ?? [])].at(-1);
+  }
   register(source: SurfaceSource) {
     this.sources.add(source);
     this.invalidate();

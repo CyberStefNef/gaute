@@ -4,6 +4,10 @@ import {
   CompanionEngine,
   SurfaceRegistry,
   rebaseScrollSurfaces,
+  createScrollHandlers,
+  isUserScroll,
+  scrollAttachmentShift,
+  type ScrollActivity,
   sampleLeg,
   isOnTop,
   launchThrow,
@@ -21,6 +25,84 @@ import { attachPointerDrag } from '@gaute/companion-engine/web';
 import { gauteRoamBounds } from '../src/lib/gaute-roaming';
 
 const bounds = { left: 28, right: 362, top: 120, bottom: 748 };
+
+test('observing restored scroll offsets does not carry an avatar standing on the viewport floor', () => {
+  assert.equal(scrollAttachmentShift(0, 0, 800, 0), 0);
+  assert.equal(scrollAttachmentShift(0, 3, 800, 600), 0);
+  assert.equal(scrollAttachmentShift(2, 3, 800, 600), 0);
+  assert.equal(scrollAttachmentShift(3, 3, 800, 600), 200);
+  assert.equal(scrollAttachmentShift(3, 3, 500, 600), -100);
+});
+
+test('native scroll events can trigger both rescue modes before any surface is measured', async () => {
+  let now = 1000;
+  const value = <T>(initial: T) => {
+    let current = initial;
+    return {
+      get: () => current,
+      set: (next: T) => {
+        current = next;
+      },
+    };
+  };
+  const offset = value(0);
+  const activity = value<ScrollActivity>({ owner: 'list', until: 0 });
+  const handlers = createScrollHandlers('list', offset, activity, () => now);
+  const registry = new SurfaceRegistry();
+  const detach = registry.registerScroll('list', { offset, activity });
+  assert.deepEqual(await registry.read('list'), []);
+  const source = registry.getScroll('list')!;
+  // Offset restoration has no drag event and must not launch a rescue.
+  handlers.onScroll({ nativeEvent: { contentOffset: { y: 400 } } });
+  assert.equal(isUserScroll(source.activity?.get(), 'list', now), false);
+  handlers.begin();
+  let before = source.offset.get();
+  now += 16;
+  handlers.onScroll({ nativeEvent: { contentOffset: { y: 440 } } });
+  assert.equal(isUserScroll(source.activity?.get(), 'list', now), true);
+  assert.equal(
+    scrollRescueMode(bounds.bottom, (source.offset.get() - before) / 0.016, bounds),
+    'parachute',
+  );
+  // Momentum can start after the original drag activity has expired.
+  now += 500;
+  handlers.begin();
+  before = source.offset.get();
+  now += 16;
+  handlers.onScroll({ nativeEvent: { contentOffset: { y: 400 } } });
+  assert.equal(isUserScroll(source.activity?.get(), 'list', now), true);
+  assert.equal(
+    scrollRescueMode(bounds.bottom, (source.offset.get() - before) / 0.016, bounds),
+    'rocket',
+  );
+  assert.equal(isUserScroll(source.activity?.get(), 'tonight', now), false);
+  detach();
+  assert.equal(registry.getScroll('list'), undefined);
+});
+
+test('scroll observation survives virtualized surface removal and stays scoped to its page', () => {
+  const registry = new SurfaceRegistry();
+  const list = { offset: { get: () => 100 } };
+  const tonight = { offset: { get: () => 0 } };
+  const detachList = registry.registerScroll('list', list);
+  const detachSurface = registry.register({ scope: () => 'list', measure: () => undefined });
+  const detachTonight = registry.registerScroll('tonight', tonight);
+  detachSurface();
+  assert.equal(registry.getScroll('list'), list);
+  assert.equal(registry.getScroll('tonight'), tonight);
+  const replacement = { offset: { get: () => 200 } };
+  const detachReplacement = registry.registerScroll('list', replacement);
+  detachList();
+  assert.equal(registry.getScroll('list'), replacement);
+  detachTonight();
+  assert.equal(registry.getScroll('list'), replacement);
+  detachReplacement();
+  assert.equal(registry.getScroll('list'), undefined);
+  const detachRemount = registry.registerScroll('list', list);
+  detachReplacement();
+  assert.equal(registry.getScroll('list'), list);
+  detachRemount();
+});
 
 test('delayed scroll measurements share one live baseline without applying movement twice', () => {
   let reads = 0;
