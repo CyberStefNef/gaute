@@ -17,7 +17,8 @@
       "Ringnes Pilsner",
       "Ringnes Lager",
       "Ringes Pils",
-      "Ringnes øl"
+      "Ringnes øl",
+      "Ringnes flaske"
     ]
   },
   {
@@ -42,7 +43,10 @@
     "id": "frydenlund-juicy-ipa",
     "name": "Frydenlund Juicy IPA",
     "aliases": [
-      "Juicy IPA — Frydenlund Bryggerier"
+      "Juicy IPA — Frydenlund Bryggerier",
+      "0.45 Frydenlund Juicy IPA",
+      "0.6 Frydenlund Juicy IPA",
+      "0.75 Frydenlund Juicy IPA"
     ]
   },
   {
@@ -218,7 +222,10 @@
     "id": "brooklyn-lager",
     "name": "Brooklyn Lager",
     "aliases": [
-      "Brooklyn Brewery Lager"
+      "Brooklyn Brewery Lager",
+      "0.45 Brooklyn lager",
+      "0.6 Brooklyn lager",
+      "0.75 Brooklyn lager"
     ]
   },
   {
@@ -543,6 +550,175 @@
     "name": "Erdinger Weissbier",
     "aliases": [
       "Erdinger Weissbier — Tysk hveteøl 5,3% - 0,33l"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-hellelujah-helles",
+    "name": "Molo Brew Hellelujah Helles",
+    "aliases": [
+      "Hellelujah Helles — Molo Brew",
+      "Molo Helleluja"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-organ-fiesta",
+    "name": "Molo Brew Organ Fiesta",
+    "aliases": [
+      "Organ Fiesta — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-instant-hero",
+    "name": "Molo Brew Instant Hero",
+    "aliases": [
+      "Instant Hero — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-autumn-fest",
+    "name": "Molo Brew Autumn Fest",
+    "aliases": [
+      "Autumn Fest — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-spidermonkey",
+    "name": "Molo Brew Spidermonkey",
+    "aliases": [
+      "Spidermonkey — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-ipa",
+    "name": "Molo Brew IPA",
+    "aliases": [
+      "IPA — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-hazy-dayz",
+    "name": "Molo Brew Hazy Dayz",
+    "aliases": [
+      "Hazy Dayz — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-molofest",
+    "name": "Molo Brew MoloFest",
+    "aliases": [
+      "MoloFest — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-hazy-dayz-mango",
+    "name": "Molo Brew Hazy Dayz Mango",
+    "aliases": [
+      "Hazy Dayz Mango — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-lunchbox-legend",
+    "name": "Molo Brew Lunchbox Legend",
+    "aliases": [
+      "Lunchbox Legend — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-citrus-paradisi",
+    "name": "Molo Brew Citrus Paradisi",
+    "aliases": [
+      "Citrus Paradisi — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-testing-with-kveik-yeastery",
+    "name": "Molo Brew Testing With Kveik Yeastery",
+    "aliases": [
+      "Testing With Kveik Yeastery — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-helicopter-peanuts",
+    "name": "Molo Brew Helicopter Peanuts",
+    "aliases": [
+      "Helicopter Peanuts — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-shadowfax",
+    "name": "Molo Brew Shadowfax",
+    "aliases": [
+      "Shadowfax — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-one-in-a-melon",
+    "name": "Molo Brew One In A Melon",
+    "aliases": [
+      "One In A Melon — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-franconian-rotbier",
+    "name": "Molo Brew Franconian Rotbier",
+    "aliases": [
+      "Franconian Rotbier — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-dusklord-doppelbock",
+    "name": "Molo Brew Dusklord Doppelbock",
+    "aliases": [
+      "Dusklord Doppelbock — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-nordic-blonde",
+    "name": "Molo Brew Nordic Blonde",
+    "aliases": [
+      "Nordic Blonde — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-cardinal-sins-abbey-amber",
+    "name": "Molo Brew Cardinal Sins Abbey Amber",
+    "aliases": [
+      "Cardinal Sins Abbey Amber — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-get-wit-it",
+    "name": "Molo Brew Get Wit It",
+    "aliases": [
+      "Get Wit It — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-bald-spot",
+    "name": "Molo Brew Bald Spot",
+    "aliases": [
+      "Bald Spot — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-nectar-of-the-nile",
+    "name": "Molo Brew Nectar of the Nile",
+    "aliases": [
+      "Nectar of the Nile — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-molo-brew-monk-slam-dunk",
+    "name": "Molo Brew Monk Slam Dunk",
+    "aliases": [
+      "Monk Slam Dunk — Molo Brew"
+    ]
+  },
+  {
+    "id": "beer-dals-pils",
+    "name": "Dals pils",
+    "aliases": [
+      "Dals pils / fatøl"
     ]
   }
 ]
