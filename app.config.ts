@@ -7,7 +7,9 @@ if (
   androidVersionCode > 2100000000
 )
   throw Error('Invalid Android version code');
-const androidArchitectures = process.env.GAUTE_ANDROID_ARCHITECTURES?.split(',');
+const androidArchitectures =
+  process.env.GAUTE_ANDROID_ARCHITECTURES?.split(',') ??
+  (isDevelopment ? undefined : ['arm64-v8a']);
 const config: ExpoConfig = {
   name: isDevelopment ? 'Gaute Dev' : 'Gaute',
   slug: 'gaute',
