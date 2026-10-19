@@ -1,4 +1,4 @@
-import { ConvexClient } from 'convex/browser';
+import { ConvexClient, ConvexHttpClient } from 'convex/browser';
 import { ConvexError } from 'convex/values';
 import { api } from '../../convex/_generated/api';
 import type { QueueSnapshot } from './shared-protocol';
@@ -37,19 +37,27 @@ function publicError(error: unknown): Error {
     return new Error(String(error.data.message));
   return new Error('Connection unavailable · saved changes will retry');
 }
-export function createGroupBackend(address = url): GroupBackend {
+export function createGroupBackend(
+  address = url,
+  networkFetch: typeof fetch = fetch,
+): GroupBackend {
   let client: ConvexClient | undefined;
-  const pending = new Set<(reason: Error) => void>();
+  const pending = new Set<AbortController>();
   const getClient = () => (client ||= new ConvexClient(address, { unsavedChangesWarning: false }));
   return {
     async request(method, credentials, input) {
-      const current = getClient();
-      const args = JSON.parse(JSON.stringify(credentials || {}));
-      let cancel!: (error: Error) => void;
-      const interrupted = new Promise<never>((_, reject) => {
-        cancel = reject;
-        pending.add(reject);
+      // Keep online-only actions bounded and cancellable. Durable offline
+      // operations are retried by SharedQueueSync; subscriptions use WebSockets.
+      const controller = new AbortController();
+      pending.add(controller);
+      const current = new ConvexHttpClient(address, {
+        fetch: (url, init) =>
+          networkFetch(url, {
+            ...init,
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+          }),
       });
+      const args = JSON.parse(JSON.stringify(credentials || {}));
       try {
         const task =
           method === 'snapshot'
@@ -62,11 +70,11 @@ export function createGroupBackend(address = url): GroupBackend {
                     ...args,
                     input: JSON.parse(JSON.stringify(input)),
                   });
-        return await Promise.race([task, interrupted]);
+        return await task;
       } catch (error) {
         throw publicError(error);
       } finally {
-        pending.delete(cancel);
+        pending.delete(controller);
       }
     },
     subscribe(credentials, changed, connection, error) {
@@ -81,7 +89,7 @@ export function createGroupBackend(address = url): GroupBackend {
       };
     },
     close() {
-      for (const reject of pending) reject(new Error('Connection paused'));
+      for (const controller of pending) controller.abort();
       pending.clear();
       const closing = client;
       client = undefined;

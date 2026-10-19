@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { startServer } from '../artifacts/gaute-release/server/hosted/index.mjs';
-import { ConvexClient } from 'convex/browser';
+import { ConvexClient, ConvexHttpClient } from 'convex/browser';
 import { makeFunctionReference } from 'convex/server';
 const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-integration-'));
 const service = await startServer({
@@ -17,7 +17,7 @@ const service = await startServer({
   updatesDir: path.join(root, 'no-updates'),
 });
 const base = 'http://127.0.0.1:' + service.server.address().port;
-const client = new ConvexClient(process.env.CONVEX_INTEGRATION_URL || 'http://127.0.0.1:3210');
+const client = new ConvexHttpClient(process.env.CONVEX_INTEGRATION_URL || 'http://127.0.0.1:3210');
 const call = (method, args) => client.mutation(makeFunctionReference('groups:' + method), args);
 const snapshot = (args) => client.query(makeFunctionReference('groups:snapshot'), args);
 const auth = (group) => ({
@@ -157,7 +157,6 @@ try {
   }
   console.log('Compiled hosting and Convex integration passed');
 } finally {
-  await client.close();
   await service.close();
   rmSync(root, { recursive: true, force: true });
 }
