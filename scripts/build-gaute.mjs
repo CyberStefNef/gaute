@@ -25,8 +25,6 @@ await cp('src/data/catalogue.json', path.join(out, 'src/data/catalogue.json'));
 
 // Local web/server builds need no release credentials. Deployment supplies the
 // update generated for this native runtime. APKs have an independent lifecycle.
-const apkFile = process.env.GAUTE_SIGNED_APK;
-if (apkFile) await cp(apkFile, path.join(out, 'gaute.apk'));
 if (process.env.GAUTE_INCLUDE_UPDATES === '1') {
   await cp('updates', path.join(out, 'updates'), { recursive: true });
 }

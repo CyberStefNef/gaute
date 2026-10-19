@@ -1,11 +1,22 @@
-import { readFileSync } from 'node:fs';
-import { writeCatalogueFiles } from '../server/catalogue-files';
-import type { Catalogue } from '../src/lib/domain';
+import { writeFileSync, renameSync } from 'node:fs';
+import { bundledCatalogue } from '../src/lib/catalogue';
 
-// Assemble from the reviewed city seed; the API export is generated output and
-// may still contain an older archive after a separate data refresh.
-const current = JSON.parse(readFileSync('src/data/oslo.json', 'utf8')) as Catalogue;
-const catalogue = writeCatalogueFiles(current);
-console.log(
-  `Assembled ${catalogue.venues.length} venue records from the city sources. No publication or deployment performed.`,
-);
+// The reviewed city JSON files are the source of truth. Generate the API export
+// without rewriting those inputs or consulting an older database snapshot.
+const catalogue = structuredClone(bundledCatalogue);
+const dates = [
+  Date.parse(catalogue.fetchedAt),
+  ...catalogue.venues.flatMap((venue) => [
+    ...venue.offers.map((offer) => Date.parse(offer.checkedAt)),
+    Date.parse(venue.openingHours?.checkedAt || ''),
+    ...(venue.notices || []).map((notice) => Date.parse(notice.checkedAt)),
+    Date.parse(venue.locationCheckedAt || ''),
+    Date.parse(venue.googleMapsCheckedAt || ''),
+    Date.parse(venue.availability?.checkedAt || ''),
+    Date.parse(venue.beerService?.checkedAt || ''),
+  ]),
+].filter(Number.isFinite);
+if (dates.length) catalogue.fetchedAt = new Date(Math.max(...dates)).toISOString();
+writeFileSync('src/data/catalogue.json.tmp', JSON.stringify(catalogue));
+renameSync('src/data/catalogue.json.tmp', 'src/data/catalogue.json');
+console.log(`Assembled ${catalogue.venues.length} venue records. No publication performed.`);

@@ -1,14 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import retiredVenueIds from '../src/data/retired-venue-ids.json';
 import { bundledCatalogue, withExpansion } from '../src/lib/catalogue';
-import { writeCatalogueFiles } from '../server/catalogue-files';
 import type { Catalogue } from '../src/lib/domain';
 
-test('retired duplicate imports stay removed through cached API and research refreshes', () => {
+test('retired duplicate imports stay removed through cached API refreshes', () => {
   const template = bundledCatalogue.venues.find((venue) => venue.city === 'oslo')!;
   const retired = retiredVenueIds.map((id) => ({ ...template, id }));
   const fresh = { ...template, id: 'new-independent-oslo-venue', name: 'New independent venue' };
@@ -28,29 +24,5 @@ test('retired duplicate imports stay removed through cached API and research ref
     'Future independently researched venues can still be added',
   );
 
-  const directory = mkdtempSync(path.join(tmpdir(), 'gaute-cutover-'));
-  try {
-    writeFileSync(path.join(directory, 'oslo.json'), JSON.stringify({ ...input, venues: retired }));
-    const assembled = writeCatalogueFiles(input, directory);
-    const seed = JSON.parse(readFileSync(path.join(directory, 'oslo.json'), 'utf8')) as Catalogue;
-    for (const id of retiredVenueIds) {
-      assert.equal(
-        seed.venues.some((venue) => venue.id === id),
-        false,
-        'Old research archive entries cannot restore retired imports',
-      );
-      assert.equal(
-        assembled.venues.some((venue) => venue.id === id),
-        false,
-      );
-    }
-    assert.deepEqual(seed.venues, [fresh]);
-    assert.equal(
-      input.venues.length,
-      retiredVenueIds.length + 1,
-      'Research input remains untouched',
-    );
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  assert.equal(input.venues.length, retiredVenueIds.length + 1, 'Input remains untouched');
 });

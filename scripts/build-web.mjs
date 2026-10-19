@@ -1,7 +1,11 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+execFileSync(process.execPath, ['--import', 'tsx', 'scripts/assemble-catalogue.ts'], {
+  cwd: root,
+  stdio: 'inherit',
+});
 const result = spawnSync(
   'npx',
   ['expo', 'export', '--clear', '--platform', 'web', '--output-dir', 'web-build'],
