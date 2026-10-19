@@ -36,7 +36,6 @@ export function cleanBeerLabel(value: string): string {
     .trim();
 }
 const reviewed = aliases as BeerType[];
-export const reviewedBeerTypes: readonly BeerType[] = reviewed;
 const reviewedKeys = new Map<string, BeerType>();
 function nameKeys(value: string): string[] {
   return [beerNameKey(cleanBeerLabel(value))];

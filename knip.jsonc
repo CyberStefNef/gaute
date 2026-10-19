@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // Runtime entry points loaded by Expo, generated HTML, systemd, or build subprocesses.
+  "entry": [
+    "fingerprint.config.js",
+    "public/*.js",
+    "scripts/prepare-web.ts",
+    "scripts/with-*.cjs",
+    "scripts/deploy/backup-queues.mjs",
+    "tests/*.{test.ts,integration.mjs}",
+  ],
+  "project": [
+    "*.{js,ts,css}",
+    "src/**/*.{ts,tsx}",
+    "server/**/*.ts",
+    "scripts/**/*.{ts,mjs,cjs}",
+    "tests/*.{ts,mjs}",
+  ],
+  // expo-router loads expo-font internally and requires it as a peer dependency.
+  "ignoreDependencies": ["expo-font"],
+  "ignoreExportsUsedInFile": true,
+}

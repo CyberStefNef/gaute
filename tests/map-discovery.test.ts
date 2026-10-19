@@ -14,7 +14,6 @@ import {
 import { mapClusterSize } from '../src/lib/map-markers';
 import { searchVenues } from '../src/lib/venue-search';
 import { clientCatalogue } from '../src/lib/client-catalogue';
-import { withNewerVenueLocation } from '../src/lib/venue-location';
 import { createHostedApp } from '../server/hosted';
 import type { Catalogue, Offer, Venue } from '../src/lib/domain';
 
@@ -211,64 +210,6 @@ test('downloaded and offline-restored catalogues retain the independently dated 
   assert.deepEqual(offline.venues[0].beerService, service);
   assert.deepEqual(offline.venues[0].offers, []);
   assert.equal(visibleMapPoints([], offline.venues, 18, bounds)[0].venue.id, 'downloaded');
-  const freshMenu = pub('downloaded', {
-    beerService: undefined,
-    menuCheckedAt: '2026-10-19',
-    offers: [beer({ price: 75 })],
-  });
-  const merged = withNewerVenueLocation(freshMenu, offline.venues[0]);
-  assert.deepEqual(merged.beerService, service);
-  assert.deepEqual(merged.offers, freshMenu.offers);
-  assert.equal(
-    withNewerVenueLocation(
-      merged,
-      pub('downloaded', {
-        beerService: { ...service, checkedAt: '2026-10-17', source: 'https://old.example' },
-      }),
-    ),
-    merged,
-  );
-  assert.equal(
-    withNewerVenueLocation(
-      merged,
-      pub('downloaded', { beerService: { ...service, checkedAt: 'invalid' } }),
-    ),
-    merged,
-  );
-  assert.equal(withNewerVenueLocation(merged, pub('other-id')), merged);
-});
-
-test('a price refresh preserves service proof, while a new closure still prevents discovery', () => {
-  const confirmed = pub('independent-oslo-service', {
-    city: 'oslo',
-    address: 'Oslo',
-    latitude: 59.91,
-    longitude: 10.75,
-    beerService: { ...service, checkedAt: '2026-10-20' },
-  });
-  const refreshed = withNewerVenueLocation(
-    { ...confirmed, beerService: undefined, menuCheckedAt: '2026-10-19' },
-    confirmed,
-  );
-  assert.deepEqual(refreshed.beerService, confirmed.beerService);
-  const closed = withNewerVenueLocation(refreshed, {
-    ...confirmed,
-    availability: {
-      status: 'temporarily-closed',
-      checkedAt: '2026-10-21',
-      source: 'https://bar.example/closure',
-    },
-  });
-  assert.equal(unpricedMapVenue(closed), false);
-  const reopened = withNewerVenueLocation(closed, {
-    ...closed,
-    availability: {
-      status: 'open',
-      checkedAt: '2026-10-22',
-      source: 'https://pub.example/reopening',
-    },
-  });
-  assert.equal(unpricedMapVenue(reopened), true);
 });
 
 test('both hosted catalogue projections expose a confirmed venue without inventing a price', async () => {

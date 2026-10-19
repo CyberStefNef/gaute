@@ -10,7 +10,6 @@ import {
   type QueueOperation,
   type QueueSnapshot,
   type SharedSession,
-  type SharedItem,
   type SavedGroupRoute,
 } from './shared-protocol';
 import type { PlannedBeer } from './domain';
@@ -854,4 +853,4 @@ export class SharedQueueSync {
     }
   }
 }
-export type { SharedSession, SharedItem };
+export type { SharedSession };

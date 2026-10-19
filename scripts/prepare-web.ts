@@ -2,15 +2,12 @@ import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { publicPages, serviceWorkerSource, escapeHtml } from './web-public';
-import type { Catalogue } from '../src/lib/domain';
-import { withExpansion } from '../src/lib/catalogue';
+import { clientCatalogue } from '../src/lib/client-catalogue';
 
 async function main() {
   const root = path.resolve('web-build');
   const template = await readFile(path.join(root, 'index.html'), 'utf8');
-  const catalogue = withExpansion(
-    JSON.parse(await readFile('src/data/catalogue.json', 'utf8')) as Catalogue,
-  );
+  const catalogue = clientCatalogue(JSON.parse(await readFile('src/data/catalogue.json', 'utf8')));
   const pages = publicPages(template, catalogue);
   for (const [route, html] of pages) {
     const file = path.join(root, route === '/' ? 'index.html' : route.slice(1) + '.html');

@@ -19,11 +19,6 @@ if (( run < previous_run || (run == previous_run && attempt < previous_attempt) 
   echo 'A newer web release is active; retaining it and its OTA manifests.'
   exit 0
 fi
-# One-time migration: keep the currently served signed APK outside the web pointer.
-if [[ ! -e /opt/gaute/native-current ]]; then
-  [[ -s "$previous/gaute.apk" ]]
-  sudo -n ln -s "$previous" /opt/gaute/native-current
-fi
 /usr/local/bin/node scripts/deploy/backup-queues.mjs
 backup=/var/lib/gaute/backups/$(basename "$release_dir")
 mkdir -m 700 "$backup"

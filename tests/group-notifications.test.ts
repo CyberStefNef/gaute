@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { SQLiteDatabase } from '../server/hosted/sqlite';
 import { SharedQueue } from '../server/queue/queue';
 import { deliverPush } from '../server/queue/push';
+import { Expo } from 'expo-server-sdk';
+import { MockAgent } from 'undici';
 
 const pushA = 'ExpoPushToken[aaaaaaaaaaaaaaaaaaaaaa]',
   pushB = 'ExpoPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
@@ -104,57 +106,72 @@ test('Come here requires a member check-in, derives the destination, and enforce
     db.close();
   }
 });
-test('durable push jobs retry, track receipts and remove invalid device registrations', async () => {
+test('SDK push jobs retry, retain their ticket across restarts, and remove invalid registrations', async () => {
   const { db, queue, host, auth, other } = await setup();
+  const agent = new MockAgent();
+  agent.disableNetConnect();
+  const expo = new Expo({ httpAgent: agent, accessToken: 'test-access-token' });
+  const service = agent.get('https://exp.host');
   try {
     await queue.notifications(host.token, { action: 'subscribe', pushToken: pushB }, other);
     await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, auth);
     const now = Date.now() + 1000;
-    await deliverPush(
-      db,
-      async () => {
-        throw new Error('offline');
-      },
-      undefined,
-      now,
-    );
+    service
+      .intercept({ path: '/--/api/v2/push/send', method: 'POST' })
+      .replyWithError(new Error('offline'));
+    await deliverPush(db, expo, now);
     const retried = db.sqlite.prepare('SELECT * FROM push_deliveries').get()!;
     assert.equal(retried.attempts, 1);
     assert.equal(retried.lease_until, 0);
     let sent = 0;
-    const send = async (_url: unknown, init?: RequestInit) => {
-      sent++;
-      assert.equal(JSON.parse(String(init?.body)).to, pushB);
-      return Response.json({ data: { status: 'ok', id: 'ticket-1' } });
-    };
-    await Promise.all([
-      deliverPush(db, send as typeof fetch, undefined, now + 20000),
-      deliverPush(db, send as typeof fetch, undefined, now + 20000),
-    ]);
+    service
+      .intercept({
+        path: '/--/api/v2/push/send',
+        method: 'POST',
+        headers: { authorization: 'Bearer test-access-token' },
+      })
+      .reply(200, (request) => {
+        sent++;
+        const messages = JSON.parse(String(request.body));
+        assert.equal(messages.length, 1);
+        assert.equal(messages[0].to, pushB);
+        return { data: [{ status: 'ok', id: 'ticket-1' }] };
+      });
+    await Promise.all([deliverPush(db, expo, now + 20000), deliverPush(db, expo, now + 20000)]);
     assert.equal(sent, 1);
     assert.equal(
       db.sqlite.prepare('SELECT ticket_id FROM push_deliveries').get()?.ticket_id,
       'ticket-1',
     );
-    await deliverPush(
-      db,
-      (async (_url, init) => {
-        assert.deepEqual(JSON.parse(String(init?.body)), { ids: ['ticket-1'] });
-        return Response.json({
-          data: { 'ticket-1': { status: 'error', details: { error: 'DeviceNotRegistered' } } },
-        });
-      }) as typeof fetch,
-      undefined,
-      now + 1000000,
-    );
+    // A new SDK instance still obtains the receipt ID from durable storage.
+    service
+      .intercept({
+        path: '/--/api/v2/push/getReceipts',
+        method: 'POST',
+        body: JSON.stringify({ ids: ['ticket-1'] }),
+      })
+      .reply(200, {
+        data: {
+          'ticket-1': {
+            status: 'error',
+            message: 'Unregistered',
+            details: { error: 'DeviceNotRegistered' },
+          },
+        },
+      });
+    await deliverPush(db, new Expo({ httpAgent: agent }), now + 1000000);
     assert.equal(db.sqlite.prepare('SELECT * FROM push_deliveries').all().length, 0);
     assert.equal(db.sqlite.prepare('SELECT * FROM push_subscriptions').all().length, 0);
+    agent.assertNoPendingInterceptors();
   } finally {
+    await agent.close();
     db.close();
   }
 });
 test('opt-out cancels pending deliveries and rejects invalid registration attempts', async () => {
   const { db, queue, host, auth, other } = await setup();
+  const agent = new MockAgent();
+  agent.disableNetConnect();
   try {
     await assert.rejects(
       queue.notifications(host.token, { action: 'subscribe', pushToken: pushA }),
@@ -171,19 +188,72 @@ test('opt-out cancels pending deliveries and rejects invalid registration attemp
     await queue.notifications(host.token, { action: 'subscribe', pushToken: pushB }, other);
     await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, auth);
     await queue.notifications(host.token, { action: 'unsubscribe', pushToken: pushB }, other);
-    let sent = false;
-    await deliverPush(
-      db,
-      (async () => {
-        sent = true;
-        return Response.json({});
-      }) as typeof fetch,
-      undefined,
-      Date.now() + 1000,
-    );
-    assert.equal(sent, false);
+    await deliverPush(db, new Expo({ httpAgent: agent }), Date.now() + 1000);
     assert.equal(db.sqlite.prepare('SELECT * FROM push_deliveries').all().length, 0);
   } finally {
+    await agent.close();
+    db.close();
+  }
+});
+
+test('SDK batches recipients and correlates out-of-order receipts without resending accepted messages', async () => {
+  const { db, queue, host, auth, other } = await setup();
+  const agent = new MockAgent();
+  agent.disableNetConnect();
+  const expo = new Expo({ httpAgent: agent });
+  const service = agent.get('https://exp.host');
+  try {
+    const third = await queue.member(host.token, { name: 'Third' });
+    await queue.notifications(
+      host.token,
+      { action: 'subscribe', pushToken: pushA },
+      { memberToken: third.memberToken },
+    );
+    await queue.notifications(host.token, { action: 'subscribe', pushToken: pushB }, other);
+    await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, auth);
+    const now = Date.now() + 1000;
+    service.intercept({ path: '/--/api/v2/push/send', method: 'POST' }).reply(200, (request) => {
+      const messages = JSON.parse(String(request.body));
+      assert.deepEqual(
+        new Set(messages.map((message: { to: string }) => message.to)),
+        new Set([pushA, pushB]),
+      );
+      return {
+        data: messages.map((message: { to: string }) => ({
+          status: 'ok',
+          id: message.to === pushA ? 'a' : 'b',
+        })),
+      };
+    });
+    await deliverPush(db, expo, now);
+    service.intercept({ path: '/--/api/v2/push/getReceipts', method: 'POST' }).reply(200, {
+      data: {
+        b: { status: 'ok' },
+        a: { status: 'error', message: 'Rate limited', details: { error: 'MessageRateExceeded' } },
+      },
+    });
+    await deliverPush(db, expo, now + 1000000);
+    const pending = db.sqlite.prepare('SELECT token,ticket_id,attempts FROM push_deliveries').all();
+    assert.deepEqual(
+      pending.map((job) => ({ ...job })),
+      [{ token: pushA, ticket_id: 'a', attempts: 1 }],
+    );
+    service
+      .intercept({
+        path: '/--/api/v2/push/getReceipts',
+        method: 'POST',
+        body: JSON.stringify({ ids: ['a'] }),
+      })
+      .reply(200, { data: {} });
+    await deliverPush(db, expo, now + 1020000);
+    assert.equal(db.sqlite.prepare('SELECT attempts FROM push_deliveries').get()?.attempts, 2);
+    assert.equal(
+      db.sqlite.prepare('SELECT COUNT(*) AS count FROM push_subscriptions').get()?.count,
+      2,
+    );
+    agent.assertNoPendingInterceptors();
+  } finally {
+    await agent.close();
     db.close();
   }
 });
