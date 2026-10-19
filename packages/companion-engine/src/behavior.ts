@@ -1,6 +1,6 @@
 import { assign, createActor, setup, SimulatedClock } from 'xstate';
 
-export type BehaviorIntent = 'stroll' | 'explore' | 'focus' | 'recover';
+export type BehaviorIntent = 'stroll' | 'explore' | 'focus' | 'recover' | 'descend';
 export type BehaviorReaction = 'wave' | 'flip' | 'balance' | 'slide';
 export type BehaviorMode =
   | 'idle'
@@ -75,7 +75,7 @@ type Event =
   | { type: 'GATE'; gate: 'paused' | 'inactive' | 'reduced' | 'resting' }
   | { type: 'NAVIGATE'; owner: string; id: number; durationMs?: number }
   | { type: 'NAVIGATION_DONE' }
-  | { type: 'FOCUS'; target?: string; intent: 'focus' | 'recover' }
+  | { type: 'FOCUS'; target?: string; intent: 'focus' | 'recover' | 'descend' }
   | { type: 'MOVE'; mode: BehaviorMode; target?: string }
   | { type: 'UPDATE'; mode: BehaviorMode; target?: string }
   | { type: 'COMPLETE'; inspect?: string }
@@ -462,8 +462,8 @@ export class CompanionBehavior {
     if (this.snapshot.phase === 'navigating' && this.snapshot.navigation === id)
       this.send({ type: 'NAVIGATION_DONE' });
   }
-  focus(owner: string, target?: string, intent: 'focus' | 'recover' = 'focus') {
-    if (intent === 'recover' && this.snapshot.phase === 'navigating') return false;
+  focus(owner: string, target?: string, intent: 'focus' | 'recover' | 'descend' = 'focus') {
+    if (intent !== 'focus' && this.snapshot.phase === 'navigating') return false;
     if (
       !this.accepts(owner, [
         'resting',

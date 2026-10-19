@@ -33,12 +33,15 @@ import {
   createScrollHandlers,
   isUserScroll,
   scrollAttachmentShift,
+  idleScrollGesture,
+  stepScrollGesture,
   type ScrollActivity,
 } from './scroll-activity';
 import { useScrollInput } from './scroll-input';
 import { launchThrow, stepThrow } from './physics';
 import {
   scrollRescueMode,
+  scrollGestureAction,
   scrollRecoveryRegion,
   stepScrollRecovery,
   stepScrollLanding,
@@ -260,6 +263,8 @@ export function useCompanionMotion({
   const suppressPressUntil = useSharedValue(0);
   const lastScroll = useSharedValue(0),
     lastVisibleY = useSharedValue(bounds.bottom);
+  const scrollGesture = useSharedValue({ ...idleScrollGesture });
+  const descentRequested = useSharedValue(-1);
   const observedAttachment = useSharedValue(-1),
     observedOwner = useSharedValue('');
   const rescueDirection = useSharedValue(1),
@@ -292,6 +297,9 @@ export function useCompanionMotion({
     const token = behavior.drag(owner);
     if (token !== undefined) controlToken.set(token);
   }, [behavior, owner, controlToken]);
+  const beginDescent = useCallback(() => {
+    behavior.focus(owner, undefined, 'descend');
+  }, [behavior, owner]);
   const startRescue = useCallback(
     (mode: ScrollRescue, point: { x: number; y: number }) => {
       'worklet';
@@ -396,8 +404,8 @@ export function useCompanionMotion({
     const scroll = scrollOffset?.value ?? lastScroll.value;
     // Changing pages or measured bindings is not a user scroll. Prime on UI,
     // before the first frame can compare unrelated containers' offsets.
-    const changedContainer =
-      observedAttachment.value !== attachmentToken || observedOwner.value !== owner;
+    const changedOwner = observedOwner.value !== owner;
+    const changedContainer = observedAttachment.value !== attachmentToken || changedOwner;
     if (changedContainer) {
       observedAttachment.set(attachmentToken);
       observedOwner.set(owner);
@@ -406,8 +414,16 @@ export function useCompanionMotion({
       );
     }
     const delta = changedContainer ? 0 : scroll - lastScroll.value;
-    const velocity = (delta / dt) * 1000;
     const userScrolling = isUserScroll(scrollActivity?.value, owner);
+    const gestureIntent = stepScrollGesture(
+      changedOwner
+        ? { ...idleScrollGesture, generation: scrollGesture.value.generation + 1 }
+        : scrollGesture.value,
+      delta,
+      dt,
+      userScrolling,
+    );
+    scrollGesture.set(gestureIntent);
     lastScroll.set(scroll);
     if (
       allowed.value &&
@@ -418,8 +434,14 @@ export function useCompanionMotion({
       userScrolling
     ) {
       const foot = y.value + lift.value - scrollShift.value;
-      const mode = scrollRescueMode(foot, velocity, bounds);
-      if (mode) {
+      const mode = scrollGestureAction(gestureIntent);
+      if (mode === 'descend') {
+        if (descentRequested.value !== gestureIntent.generation) {
+          descentRequested.set(gestureIntent.generation);
+          scheduleOnRN(beginDescent);
+        }
+        lastVisibleY.set(Math.max(bounds.top, Math.min(bounds.bottom, foot)));
+      } else if (mode) {
         // Detach at the last displayed position, before the fast scroll carries
         // the supporting platform away. No teleport to a viewport edge.
         startRescue(mode, clampPoint({ x: x.value, y: lastVisibleY.value }, bounds));
@@ -437,7 +459,7 @@ export function useCompanionMotion({
         const opposite = delta * rescueDirection.value < 0;
         reversalDistance.set(opposite ? reversalDistance.value + Math.abs(delta) : 0);
         // Small touch corrections and decaying inertia must not alternate poses.
-        if (opposite && reversalDistance.value >= 72 && Math.abs(velocity) > 700) {
+        if (opposite && reversalDistance.value >= 160 && Math.abs(gestureIntent.velocity) > 1100) {
           rescueDirection.set(-rescueDirection.value);
           reversalDistance.set(0);
           scheduleOnRN(beginRescue, rescueDirection.value < 0 ? 'rocket' : 'parachute');
@@ -773,7 +795,8 @@ export function useCompanionMotion({
       const surfaces = rebaseScrollSurfaces(measured);
       throwSurfaces.set(surfaces.map(({ rect }) => rect));
       const rawY = y.get() + lift.get() - scrollShift.get();
-      const recovery = scrollRescueMode(rawY, 0, bounds);
+      const recentScroll = scrollGesture.get();
+      const recovery = scrollRescueMode(recentScroll.velocity, recentScroll.distance);
       if (recovery && isUserScroll(scrollActivity?.get(), owner)) {
         // A virtualized list may invalidate its layout before the next UI frame
         // observes the scroll. Preserve that exit across cleanup and rescue here.
@@ -863,6 +886,7 @@ export function useCompanionMotion({
     owner,
     behaviorToken,
     scrollActivity,
+    scrollGesture,
   ]);
   // Pressable retains the pointer-down closure until its hold timer fires.
   const isManipulating = useCallback(

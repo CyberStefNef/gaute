@@ -7,6 +7,9 @@ import {
   createScrollHandlers,
   isUserScroll,
   scrollAttachmentShift,
+  idleScrollGesture,
+  stepScrollGesture,
+  scrollGestureAction,
   type ScrollActivity,
   sampleLeg,
   isOnTop,
@@ -58,10 +61,13 @@ test('native scroll events can trigger both rescue modes before any surface is m
   handlers.begin();
   let before = source.offset.get();
   now += 16;
-  handlers.onScroll({ nativeEvent: { contentOffset: { y: 440 } } });
+  handlers.onScroll({ nativeEvent: { contentOffset: { y: 600 } } });
   assert.equal(isUserScroll(source.activity?.get(), 'list', now), true);
   assert.equal(
-    scrollRescueMode(bounds.bottom, (source.offset.get() - before) / 0.016, bounds),
+    scrollRescueMode(
+      (source.offset.get() - before) / 0.016,
+      Math.abs(source.offset.get() - before),
+    ),
     'parachute',
   );
   // Momentum can start after the original drag activity has expired.
@@ -72,7 +78,10 @@ test('native scroll events can trigger both rescue modes before any surface is m
   handlers.onScroll({ nativeEvent: { contentOffset: { y: 400 } } });
   assert.equal(isUserScroll(source.activity?.get(), 'list', now), true);
   assert.equal(
-    scrollRescueMode(bounds.bottom, (source.offset.get() - before) / 0.016, bounds),
+    scrollRescueMode(
+      (source.offset.get() - before) / 0.016,
+      Math.abs(source.offset.get() - before),
+    ),
     'rocket',
   );
   assert.equal(isUserScroll(source.activity?.get(), 'tonight', now), false);
@@ -537,15 +546,101 @@ test('a delayed frame and invalid release velocity cannot launch the companion o
   assert.ok(body.y <= bounds.bottom && body.x <= bounds.right);
 });
 
-test('scrolling down deploys a parachute and scrolling up fires the rocket before leaving the viewport', () => {
-  for (const foot of [bounds.top + 15, 400, bounds.bottom - 15]) {
-    assert.equal(scrollRescueMode(foot, 1500, bounds), 'parachute');
-    assert.equal(scrollRescueMode(foot, -1500, bounds), 'rocket');
-    assert.equal(scrollRescueMode(foot, 200, bounds), undefined);
-    assert.equal(scrollRescueMode(foot, -200, bounds), undefined);
+test('only sustained fast scrolling deploys the parachute or rocket', () => {
+  assert.equal(scrollRescueMode(1500, 180), 'parachute');
+  assert.equal(scrollRescueMode(-1500, 180), 'rocket');
+  assert.equal(scrollRescueMode(200, 300), undefined);
+  assert.equal(scrollRescueMode(-200, 300), undefined);
+  assert.equal(scrollRescueMode(12000, 40), undefined);
+  assert.equal(scrollRescueMode(-12000, 40), undefined);
+});
+
+test('short batched Android scrolls request a descent instead of flight in both directions', () => {
+  for (const direction of [1, -1]) {
+    let gesture = stepScrollGesture(idleScrollGesture, direction * 48, 16, true);
+    assert.equal(scrollGestureAction(gesture), undefined);
+    for (let i = 0; i < 8; i++) {
+      gesture = stepScrollGesture(gesture, 0, 16, true);
+      assert.notEqual(scrollGestureAction(gesture), 'parachute');
+      assert.notEqual(scrollGestureAction(gesture), 'rocket');
+    }
+    assert.equal(scrollGestureAction(gesture), 'descend');
   }
-  assert.equal(scrollRescueMode(bounds.top - 20, 0, bounds), 'parachute');
-  assert.equal(scrollRescueMode(bounds.bottom + 20, 0, bounds), 'rocket');
+});
+
+test('gentle continuous scrolling descends, while a longer fast swipe still flies', () => {
+  for (const direction of [1, -1]) {
+    let slow = { ...idleScrollGesture },
+      fast = { ...idleScrollGesture };
+    for (let i = 0; i < 14; i++) {
+      slow = stepScrollGesture(slow, direction * 5, 16, true);
+      fast = stepScrollGesture(fast, direction * 32, 16, true);
+    }
+    assert.equal(scrollGestureAction(slow), 'descend');
+    assert.equal(scrollGestureAction(fast), direction === 1 ? 'parachute' : 'rocket');
+    const next = stepScrollGesture(fast, 0, 16, false);
+    assert.equal(scrollGestureAction(next), undefined);
+  }
+});
+
+test('tiny gestures do not accumulate into a flight across pauses or direction reversals', () => {
+  let gesture = { ...idleScrollGesture };
+  for (let i = 0; i < 10; i++) {
+    gesture = stepScrollGesture(gesture, 35, 16, true);
+    for (let j = 0; j < 15; j++) gesture = stepScrollGesture(gesture, 0, 16, true);
+    assert.equal(gesture.distance, 35);
+  }
+  const reversed = stepScrollGesture(gesture, -25, 16, true);
+  assert.equal(reversed.distance, 25);
+  assert.equal(scrollGestureAction(reversed), undefined);
+});
+
+test('small-scroll descent walks to the card edge and climbs down onto a real lower control', () => {
+  const engine = new CompanionEngine();
+  const surfaces: Surface[] = [
+    { id: 'card', rect: { left: 40, right: 350, top: 220, bottom: 450 } },
+    { id: 'button', rect: { left: 56, right: 334, top: 360, bottom: 404 } },
+  ];
+  const plan = engine.plan({ x: 100, y: 220 }, bounds, surfaces, { intent: 'descend' })!;
+  const legs = [plan.leg];
+  let next = engine.advance(plan.token);
+  while (next) {
+    legs.push(next.leg);
+    next = engine.advance(plan.token);
+  }
+  assert.equal(plan.surface?.id, 'button');
+  assert.deepEqual(
+    legs.map((leg) => leg.mode),
+    ['walk', 'climb'],
+  );
+  const climb = legs[1];
+  assert.equal(climb.from.x, climb.to.x);
+  assert.ok(climb.to.y > climb.from.y);
+  assert.equal(climb.to.y, surfaces[1].rect.top);
+  assert.equal(climb.arc, 0);
+});
+
+test('small scrolling on the viewport floor stays grounded without inventing a climb', () => {
+  const engine = new CompanionEngine();
+  const plan = engine.plan({ x: 160, y: bounds.bottom }, bounds, [], { intent: 'descend' })!;
+  assert.equal(plan.leg.mode, 'idle');
+  assert.equal(plan.leg.from.y, bounds.bottom);
+  assert.equal(plan.leg.to.y, bounds.bottom);
+});
+
+test('descent uses the enclosing card wall across gaps between its nested controls', () => {
+  const engine = new CompanionEngine();
+  const surfaces: Surface[] = [
+    { id: 'card', rect: { left: 40, right: 350, top: 180, bottom: 450 } },
+    { id: 'title', rect: { left: 56, right: 334, top: 220, bottom: 280 } },
+    { id: 'button', rect: { left: 56, right: 334, top: 360, bottom: 404 } },
+  ];
+  const plan = engine.plan({ x: 100, y: 220 }, bounds, surfaces, { intent: 'descend' })!;
+  const climb = engine.advance(plan.token)?.leg;
+  assert.equal(climb?.mode, 'climb');
+  assert.equal(climb?.surfaceId, 'card');
+  assert.equal(climb?.to.y, 360);
+  assert.equal(engine.advance(plan.token), undefined);
 });
 
 class PointerTarget {

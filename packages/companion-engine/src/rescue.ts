@@ -1,4 +1,5 @@
 import type { MeasuredSurface, Point, Rect } from './types';
+import type { ScrollGesture } from './scroll-activity';
 
 export type ScrollRescue = 'rocket' | 'parachute';
 export type ScrollFlightBody = Point & { vx: number; vy: number };
@@ -102,16 +103,22 @@ export function scrollLandingSurface(
     .sort((a, b) => Math.abs(a.rect.top - point.y) - Math.abs(b.rect.top - point.y))[0];
 }
 /** Positive offset means the user is scrolling down the page. */
-export function scrollRescueMode(
-  footY: number,
-  velocity: number,
-  bounds: Rect,
-): ScrollRescue | undefined {
+export function scrollRescueMode(velocity: number, distance: number): ScrollRescue | undefined {
   'worklet';
+  if (distance < 160) return undefined;
   if (velocity > 1100) return 'parachute';
   if (velocity < -1100) return 'rocket';
-  // A layout update can arrive before the frame that observes scroll velocity.
-  if (footY < bounds.top - 12) return 'parachute';
-  if (footY > bounds.bottom + 12) return 'rocket';
+  return undefined;
+}
+
+export function scrollGestureAction(gesture: ScrollGesture): ScrollRescue | 'descend' | undefined {
+  'worklet';
+  const rescue = scrollRescueMode(gesture.velocity, gesture.distance);
+  if (rescue) return rescue;
+  if (
+    gesture.distance >= 12 &&
+    (gesture.quiet >= 100 || (gesture.age >= 160 && Math.abs(gesture.velocity) < 700))
+  )
+    return 'descend';
   return undefined;
 }
