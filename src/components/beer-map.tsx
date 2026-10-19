@@ -23,6 +23,7 @@ import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { View, StyleSheet, Text, Linking } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
+import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
 import {
   groupMapPoints,
@@ -132,11 +133,14 @@ export default function BeerMap({
   const markerLabels = useMemo(
     () =>
       points.map((point) =>
-        mapPrice(
-          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-            .amount,
-          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-            .currency,
+        priceLabel(
+          point.offer,
+          mapPrice(
+            price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+              .amount,
+            price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+              .currency,
+          ),
         ),
       ),
     [points, price, mapPrice],
@@ -180,9 +184,13 @@ export default function BeerMap({
         : undefined;
       return {
         venue: point.venue,
-        marker: value
-          ? mapMarkerBounds(mapPrice(value.amount, value.currency), count)
-          : placeBounds,
+        marker:
+          value && point.offer
+            ? mapMarkerBounds(
+                priceLabel(point.offer, mapPrice(value.amount, value.currency)),
+                count,
+              )
+            : placeBounds,
       };
     });
     const venues =
@@ -208,9 +216,12 @@ export default function BeerMap({
   }, [groups, target, price, mapPrice]);
   const label = (point: MapVenuePoint) =>
     point.offer
-      ? mapPrice(
-          markerPrice({ venue: point.venue, offer: point.offer }).amount,
-          markerPrice({ venue: point.venue, offer: point.offer }).currency,
+      ? priceLabel(
+          point.offer,
+          mapPrice(
+            markerPrice({ venue: point.venue, offer: point.offer }).amount,
+            markerPrice({ venue: point.venue, offer: point.offer }).currency,
+          ),
         )
       : point.venue.name;
   const markerDescription = (point: MapVenuePoint, count: number) =>
@@ -218,11 +229,11 @@ export default function BeerMap({
     point.venue.name +
     ', ' +
     (point.offer
-      ? label(point) +
+      ? priceAccessibilityLabel(point.offer, label(point), t('Estimated price')) +
         ' ' +
         markerPrice({ venue: point.venue, offer: point.offer }).currency +
         t(' per half litre')
-      : t('No price yet'));
+      : t(point.venue.offers.length ? 'No eligible price at this time' : 'No price yet'));
   function select({ point, count, members }: MapGroup<MapVenuePoint>) {
     if (count > 1) onCluster?.(members.map((member) => member.venue));
     else onSelect(point.venue.id);
@@ -395,7 +406,11 @@ export default function BeerMap({
                   collapsable={false}
                   accessible
                   accessibilityRole="button"
-                  accessibilityLabel={point.venue.name + ', ' + t('No price yet')}
+                  accessibilityLabel={
+                    point.venue.name +
+                    ', ' +
+                    t(point.venue.offers.length ? 'No eligible price at this time' : 'No price yet')
+                  }
                   style={{
                     height: MAP_PLACE_HIT_SIZE,
                     width: MAP_PLACE_HIT_SIZE,
@@ -544,6 +559,9 @@ export default function BeerMap({
           <Text style={{ fontSize: 11, color: colors.foreground }}>
             {currencies.join(' · ')} / {money(0.5)} L
           </Text>
+          {groups.some(({ point }) => point.offer?.priceEstimate) && (
+            <Text style={{ fontSize: 11, color: colors.foreground }}>≈ {t('Estimated price')}</Text>
+          )}
         </View>
       )}
       <Text

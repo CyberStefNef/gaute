@@ -12,6 +12,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { authoritativeOffers, eligible, perHalf, type Venue } from '@/lib/domain';
 import { cityForVenue } from '@/lib/cities';
 import { conditionLabel } from '@/lib/copy';
+import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { PriceEstimateNote } from './price-estimate-note';
 
 export function VenueOffers({
   venue,
@@ -57,12 +59,16 @@ export function VenueOffers({
                   key={offer.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: offer.id === selected }}
-                  accessibilityLabel={t('Choose %{v0}, %{v1} ml for %{v2} %{v3}', {
-                    v0: offer.beer,
-                    v1: offer.ml,
-                    v2: money(price(offer.price, offer.currency || currency).amount),
-                    v3: price(offer.price, offer.currency || currency).currency,
-                  })}
+                  accessibilityLabel={priceAccessibilityLabel(
+                    offer,
+                    t('Choose %{v0}, %{v1} ml for %{v2} %{v3}', {
+                      v0: offer.beer,
+                      v1: offer.ml,
+                      v2: money(price(offer.price, offer.currency || currency).amount),
+                      v3: price(offer.price, offer.currency || currency).currency,
+                    }),
+                    t('Estimated price'),
+                  )}
                   className={
                     'min-h-11 flex-row items-center gap-3 rounded-lg border-b border-border px-2 py-3 ' +
                     (offer.id === selected ? 'bg-secondary' : '')
@@ -75,8 +81,10 @@ export function VenueOffers({
                   <View className="min-w-0 flex-1 gap-1">
                     <Text className="text-sm font-semibold">{offer.beer}</Text>
                     <Text className="text-xs text-muted-foreground">
-                      {money(offer.ml / 1000)} L · {format(offer.price, offer.currency || currency)}
+                      {money(offer.ml / 1000)} L ·{' '}
+                      {priceLabel(offer, format(offer.price, offer.currency || currency))}
                     </Text>
+                    <PriceEstimateNote offer={offer} currency={currency} />
                     {!!conditionLabel(offer.condition) && (
                       <Text className="text-xs text-muted-foreground">
                         {t(conditionLabel(offer.condition))}
@@ -90,7 +98,7 @@ export function VenueOffers({
                   </View>
                   <View className="items-end gap-1">
                     <Text className="text-sm font-semibold text-primary">
-                      {format(perHalf(offer), offer.currency || currency)}
+                      {priceLabel(offer, format(perHalf(offer), offer.currency || currency))}
                     </Text>
                     <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
                   </View>

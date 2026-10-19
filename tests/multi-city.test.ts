@@ -79,7 +79,17 @@ test('bundled research contains discoverable venues and comparable local-currenc
       `${venue.id} lacks a public discovery source`,
     );
     for (const offer of venue.offers) {
-      assert.ok(offer.price > 0 && offer.ml > 0, `${offer.id} lacks a literal price and volume`);
+      assert.ok(offer.price > 0 && offer.ml > 0, `${offer.id} lacks a price and volume`);
+      if (offer.priceEstimate) {
+        const projected = publicOffer(offer);
+        assert.equal(offer.sourceKind, 'imported', `${offer.id} must identify its model origin`);
+        assert.equal(projected.source, undefined);
+        assert.deepEqual(projected.priceEstimate, offer.priceEstimate);
+        assert.match(offer.condition, /estimated price and serving size/i);
+        assert.doesNotMatch(offer.condition, /regular/i);
+        assert.ok(Number.isFinite(Date.parse(offer.checkedAt)), `${offer.id} needs a model date`);
+        continue;
+      }
       assert.ok(
         offer.sourceKind === 'menu' || offer.sourceKind === 'guide',
         `${offer.id} must retain its actual observation kind`,

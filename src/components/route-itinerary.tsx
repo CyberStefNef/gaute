@@ -5,6 +5,8 @@ import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { conditionLabel } from '@/lib/copy';
 import { perHalf } from '@/lib/domain';
+import { isEstimatedPrice, priceLabel } from '@/lib/price-estimates';
+import { PriceEstimateNote } from './price-estimate-note';
 import { useTranslation } from '@/lib/language';
 import type { RoutePlace, RoutePlan } from '@/lib/routes';
 import { Pressable, View } from 'react-native';
@@ -13,6 +15,7 @@ export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency: st
   const { t, number } = useTranslation();
   const { format } = useCurrency();
   const total = plan.stops.reduce((sum, stop) => sum + stop.offer.price, 0);
+  const estimatedTotal = plan.stops.some((stop) => isEstimatedPrice(stop.offer));
   return (
     <View className="gap-2">
       <Text accessibilityRole="header" className="text-base font-semibold">
@@ -32,8 +35,14 @@ export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency: st
           <Text className="text-xs text-muted-foreground">{t('Beer stops')}</Text>
         </View>
         <View className="flex-1 gap-1">
-          <Text className="text-base font-semibold">{format(total, currency)}</Text>
+          <Text className="text-base font-semibold">
+            {estimatedTotal ? '≈ ' : ''}
+            {format(total, currency)}
+          </Text>
           <Text className="text-xs text-muted-foreground">{t('Beer total')}</Text>
+          {estimatedTotal && (
+            <Text className="text-xs text-muted-foreground">{t('Estimated price')}</Text>
+          )}
         </View>
       </Card>
       <Text className="text-xs text-muted-foreground">
@@ -93,10 +102,15 @@ export function RouteItinerary({
                 </Text>
                 {stop.offer.ml !== 500 && (
                   <Text className="text-xs text-muted-foreground">
-                    {t('Pay')} {format(stop.offer.price, stop.offer.currency || currency)}{' '}
+                    {t('Pay')}{' '}
+                    {priceLabel(
+                      stop.offer,
+                      format(stop.offer.price, stop.offer.currency || currency),
+                    )}{' '}
                     {t('for')} {number(stop.offer.ml / 1000)} L
                   </Text>
                 )}
+                <PriceEstimateNote offer={stop.offer} currency={currency} />
                 {!!conditionLabel(stop.offer.condition) && (
                   <Text className="text-xs text-muted-foreground">
                     {t(conditionLabel(stop.offer.condition))}
@@ -108,7 +122,10 @@ export function RouteItinerary({
               </View>
               <View className="items-end gap-1">
                 <Text className="text-sm font-semibold">
-                  {format(perHalf(stop.offer), stop.offer.currency || currency)}
+                  {priceLabel(
+                    stop.offer,
+                    format(perHalf(stop.offer), stop.offer.currency || currency),
+                  )}
                 </Text>
                 <Text className="text-xs text-muted-foreground">/ {number(0.5)} L</Text>
               </View>

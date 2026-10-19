@@ -18,6 +18,9 @@ import { Card } from './ui/card';
 import { Checkbox } from './ui/checkbox';
 import { Text } from './ui/text';
 import { useGauteSpot } from './gaute-spot';
+import { useCurrency } from '@/lib/currency-context';
+import { priceLabel } from '@/lib/price-estimates';
+import { PriceEstimateNote } from './price-estimate-note';
 
 export function TonightBar({
   entry,
@@ -37,6 +40,7 @@ export function TonightBar({
   const appNavigation = useAppNavigation();
   const { bar, entries, done } = entry;
   const { t, number } = useTranslation();
+  const { format } = useCurrency();
   const { colors } = useAppTheme();
   const s = useStore();
   const spot = useGauteSpot(
@@ -100,6 +104,24 @@ export function TonightBar({
           </Button>
         )}
       </View>
+      {bar.priceEstimate && (
+        <View className="mt-2 gap-1">
+          <Text className="text-xs text-muted-foreground">
+            {priceLabel(
+              bar,
+              format(
+                bar.price,
+                bar.currency || cityForVenue({ id: bar.venueId, city: bar.city }).currency,
+              ),
+            )}{' '}
+            · {number(bar.ml)} ml
+          </Text>
+          <PriceEstimateNote
+            offer={bar}
+            currency={bar.currency || cityForVenue({ id: bar.venueId, city: bar.city }).currency}
+          />
+        </View>
+      )}
       {!s.readonly && (!stage || stage === t('Here now') || editing) && (
         <View className="mt-2 flex-row items-center justify-between gap-2 border-t border-border pt-2">
           <Text className="text-xs text-muted-foreground">{t('Your beers')}</Text>

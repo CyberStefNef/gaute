@@ -2,6 +2,7 @@ import { canonicalBeerCatalogue } from './beers';
 import type { Catalogue, Venue } from './domain';
 import { cityForVenue } from './cities';
 import { publicOffer } from './public-prices';
+import { validPriceEstimate } from './price-estimates';
 
 // Research seeds belong to the server. A fresh install downloads the current
 // catalogue; subsequent launches can immediately use the last saved response.
@@ -67,6 +68,7 @@ export function clientCatalogue(value: unknown): Catalogue {
           typeof offer.checkedAt === 'string' &&
           Number.isFinite(offer.price) &&
           offer.price > 0 &&
+          validPriceEstimate(offer.priceEstimate, offer.price) &&
           Number.isFinite(offer.ml) &&
           offer.ml > 0,
       )

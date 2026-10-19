@@ -20,6 +20,7 @@ import { GauteMapCompanion } from './gaute-map-companion.web';
 import type { CompanionVenue } from '@/lib/map-companion';
 import type { MapProps } from './beer-map';
 import { perHalf } from '@/lib/domain';
+import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { CITIES, cityForVenue } from '@/lib/cities';
 import {
   groupMapPoints,
@@ -73,11 +74,14 @@ export default function BeerMap({
   const markerLabels = useMemo(
     () =>
       points.map((point) =>
-        mapPrice(
-          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-            .amount,
-          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-            .currency,
+        priceLabel(
+          point.offer,
+          mapPrice(
+            price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+              .amount,
+            price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+              .currency,
+          ),
         ),
       ),
     [points, price, mapPrice],
@@ -128,9 +132,13 @@ export default function BeerMap({
         : undefined;
       return {
         venue: point.venue,
-        marker: value
-          ? mapMarkerBounds(mapPrice(value.amount, value.currency), count)
-          : placeBounds,
+        marker:
+          value && point.offer
+            ? mapMarkerBounds(
+                priceLabel(point.offer, mapPrice(value.amount, value.currency)),
+                count,
+              )
+            : placeBounds,
       };
     });
     const venues =
@@ -292,7 +300,8 @@ export default function BeerMap({
       const value = offer
         ? price(perHalf(offer), offer.currency || cityForVenue(venue).currency)
         : undefined;
-      const label = value ? mapPrice(value.amount, value.currency) : venue.name;
+      const label =
+        value && offer ? priceLabel(offer, mapPrice(value.amount, value.currency)) : venue.name;
       return {
         id: venue.id,
         revision: JSON.stringify([
@@ -313,13 +322,20 @@ export default function BeerMap({
           t('places here'),
           t(' per half litre'),
           t('No price yet'),
+          t('No eligible price at this time'),
+          t('Estimated price'),
         ]),
         create: () => {
           if (!offer) {
             const button = document.createElement('button');
             button.type = 'button';
             button.title = venue.name;
-            button.setAttribute('aria-label', venue.name + ', ' + t('No price yet'));
+            button.setAttribute(
+              'aria-label',
+              venue.name +
+                ', ' +
+                t(venue.offers.length ? 'No eligible price at this time' : 'No price yet'),
+            );
             Object.assign(button.style, {
               position: 'absolute',
               display: 'flex',
@@ -365,9 +381,14 @@ export default function BeerMap({
             (count > 1 ? count + ' ' + t('places here') + ', ' : '') +
               venue.name +
               ', ' +
-              (value ? label + ' ' + value.currency + t(' per half litre') : t('No price yet')),
+              (value
+                ? priceAccessibilityLabel(offer, label, t('Estimated price')) +
+                  ' ' +
+                  value.currency +
+                  t(' per half litre')
+                : t('No price yet')),
           );
-          button.title = venue.name;
+          button.title = priceAccessibilityLabel(offer, venue.name, t('Estimated price'));
           Object.assign(button.style, {
             position: 'absolute',
             display: 'block',
@@ -548,6 +569,9 @@ export default function BeerMap({
           <Text style={{ fontSize: 11, color: colors.foreground }}>
             {currencies.join(' · ')} / {money(0.5)} L
           </Text>
+          {groups.some(({ point }) => point.offer?.priceEstimate) && (
+            <Text style={{ fontSize: 11, color: colors.foreground }}>≈ {t('Estimated price')}</Text>
+          )}
         </View>
       )}
       {zoomControls}

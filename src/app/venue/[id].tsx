@@ -20,6 +20,8 @@ import { conditionLabel } from '@/lib/copy';
 import { cityForVenue } from '@/lib/cities';
 import { VenueOffers } from '@/components/venue-offers';
 import { VenueDirections } from '@/components/venue-directions';
+import { priceLabel } from '@/lib/price-estimates';
+import { PriceEstimateNote } from '@/components/price-estimate-note';
 export default function VenueDetail() {
   const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
@@ -120,7 +122,7 @@ export default function VenueDetail() {
               <Text className="flex-1 text-lg font-bold">{offer.beer}</Text>
               <View className="items-end">
                 <Text className="text-3xl font-bold">
-                  {format(perHalf(offer), offer.currency || city.currency)}
+                  {priceLabel(offer, format(perHalf(offer), offer.currency || city.currency))}
                 </Text>
                 <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
               </View>
@@ -128,8 +130,9 @@ export default function VenueDetail() {
             <Text className="mt-4 font-medium">
               {offer.ml === 500
                 ? t('0.5 L')
-                : `${format(offer.price, offer.currency || city.currency)} · ${money(offer.ml / 1000)} L`}
+                : `${priceLabel(offer, format(offer.price, offer.currency || city.currency))} · ${money(offer.ml / 1000)} L`}
             </Text>
+            <PriceEstimateNote offer={offer} currency={city.currency} details />
             {!!condition && (
               <Text className="mt-2 text-sm text-muted-foreground">{t(condition)}</Text>
             )}

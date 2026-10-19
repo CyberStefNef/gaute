@@ -116,6 +116,34 @@ test('filtering a known price never relabels it as an unknown-price discovery', 
   assert.deepEqual(visibleMapPoints([], venues, 18, bounds), []);
 });
 
+test('an access-restricted estimate keeps its existing place marker without publishing a numeric comparison', () => {
+  const estimate = beer({
+    sourceKind: 'imported',
+    source: undefined,
+    condition: 'Estimated price and serving size; ticket/admission required',
+    priceEstimate: {
+      low: 50,
+      high: 90,
+      basis: 'Comparable menus; venue amount unknown',
+      confidence: 'low',
+      sources: ['https://pub.example/menu'],
+    },
+  });
+  const venue = pub('event-place', { offers: [estimate] });
+  const result = searchVenues([venue], { query: '', date });
+  assert.equal(result[0].offer, undefined);
+  const visible = visibleMapPoints(
+    [],
+    result.map((r) => r.venue),
+    18,
+    bounds,
+  );
+  assert.equal(visible.length, 1);
+  assert.equal(visible[0].venue.id, venue.id);
+  assert.equal(visible[0].offer, undefined);
+  assert.equal(unpricedMapVenue({ ...venue, offers: [estimate, beer()] }), false);
+});
+
 test('unpriced venues never cluster or contribute to price bubbles, including identical coordinates', () => {
   const cheapest: MapPoint = { venue: pub('cheap'), offer: beer({ price: 50, ml: 500 }) };
   const expensive: MapPoint = { venue: pub('expensive'), offer: beer({ price: 90, ml: 500 }) };

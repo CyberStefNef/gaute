@@ -1,6 +1,8 @@
 import * as v from 'valibot';
 import { QueueError } from './error';
 import { publicationDate } from '../src/lib/public-prices';
+import { validPriceEstimate } from '../src/lib/price-estimates';
+import type { PriceEstimate } from '../src/lib/domain';
 import { validBeerCounts } from '../src/lib/tonight';
 import type { SharedItem } from '../src/lib/shared-protocol';
 import { CITY_IDS, isCurrency, type Currency } from '../src/lib/cities';
@@ -30,6 +32,12 @@ const date = v.pipe(
   v.string(),
   v.check((value) => !!publicationDate(value)),
 );
+const priceEstimateSchema = v.custom<PriceEstimate>(
+  (value) =>
+    value !== null &&
+    typeof value === 'object' &&
+    validPriceEstimate(value, (value as PriceEstimate).low),
+);
 const itemSchema = v.pipe(
   v.looseObject({
     id: text(),
@@ -51,12 +59,14 @@ const itemSchema = v.pipe(
     beerCounts: v.optional(v.custom<SharedItem['beerCounts']>(validBeerCounts)),
     price: v.pipe(v.number(), v.finite(), v.ltValue(10000)),
     ml: v.pipe(v.number(), v.integer(), v.maxValue(10000)),
+    priceEstimate: v.optional(priceEstimateSchema),
     deleted: v.optional(v.literal(false)),
   }),
   v.check(
     (item) =>
       (item.price > 0 && item.ml > 0) || (item.kind === 'bar' && item.price === 0 && item.ml === 0),
   ),
+  v.check((item) => validPriceEstimate(item.priceEstimate, item.price)),
 );
 const operationFields = { id: id(160), itemId: id(120) };
 export const operationSchema = v.pipe(
@@ -116,11 +126,15 @@ const planSchema = v.message(
         v.array(
           v.looseObject({
             venue: placeSchema,
-            offer: v.looseObject({
-              beer: text(300),
-              price: finite(0.01, 10000),
-              ml: finite(1, 10000),
-            }),
+            offer: v.pipe(
+              v.looseObject({
+                beer: text(300),
+                price: finite(0.01, 10000),
+                ml: finite(1, 10000),
+                priceEstimate: v.optional(priceEstimateSchema),
+              }),
+              v.check((offer) => validPriceEstimate(offer.priceEstimate, offer.price)),
+            ),
           }),
         ),
         v.maxLength(5),

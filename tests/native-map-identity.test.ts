@@ -11,6 +11,7 @@ import * as mapPoints from '../src/lib/map-points';
 import * as cities from '../src/lib/cities';
 import { createMapPriceFormatter } from '../src/lib/currency';
 import { perHalf } from '../src/lib/domain';
+import * as priceEstimates from '../src/lib/price-estimates';
 import { THEME } from '../src/lib/theme';
 
 type Element = { type: unknown; key?: string; props: Record<string, any>; children: any[] };
@@ -61,6 +62,7 @@ function load(name: string) {
     '@/lib/map-points': mapPoints,
     '@/lib/cities': cities,
     '@/lib/domain': { perHalf },
+    '@/lib/price-estimates': priceEstimates,
     '@/lib/currency': { createMapPriceFormatter },
     '@/lib/currency-context': {
       useCurrency: () => ({ price: (amount: number, currency: string) => ({ amount, currency }) }),
@@ -167,4 +169,47 @@ test('native venue markers retain their identity when a catalogue refresh adds o
   assert.ok(markers(priced).some((marker) => marker.key === venue.id));
   reconcile(unpriced, priced);
   reconcile(priced, unpriced);
+});
+
+test('native map shows approximate labels and an explicit accessible estimate description', () => {
+  const render = load('beer-map');
+  const venue = {
+    id: 'oslo-estimated',
+    name: 'Estimated Bar',
+    address: 'Oslo',
+    latitude: 59.91,
+    longitude: 10.75,
+    offers: [],
+  };
+  const offer = {
+    price: 120,
+    ml: 500,
+    currency: 'NOK',
+    priceEstimate: {
+      low: 100,
+      high: 145,
+      basis: 'Context',
+      confidence: 'low',
+      sources: ['https://example.org/menu'],
+    },
+  };
+  const tree = render({
+    initialView: { latitude: 59.91, longitude: 10.75, zoom: 17 },
+    points: [{ venue, offer }],
+    onSelect: () => {},
+  });
+  const flatten = (node: any): any[] =>
+    !node
+      ? []
+      : Array.isArray(node)
+        ? node.flatMap(flatten)
+        : [node, ...(node.children || []).flatMap(flatten)];
+  const nodes = flatten(tree);
+  assert.ok(
+    nodes.some((node) =>
+      String(node.props?.accessibilityLabel || '').includes('Estimated price, ≈ 120'),
+    ),
+  );
+  assert.ok(nodes.includes('≈ 120'));
+  assert.ok(nodes.includes('Estimated price'));
 });

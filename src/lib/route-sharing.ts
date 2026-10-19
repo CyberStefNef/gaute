@@ -1,6 +1,7 @@
 import { parseInvite, isViewToken } from './shared-protocol';
 import type { RoutePlan } from './routes';
 import { cityAtPosition, withinCity } from './cities';
+import { validPriceEstimate } from './price-estimates';
 
 // Construct links from the public invite only. Member/admin credentials are
 // deliberately dropped even if a caller passes a URL containing extra fields.
@@ -77,6 +78,7 @@ export function isRoutePlan(value: unknown): value is RoutePlan {
         typeof s.offer.condition === 'string' &&
         Number.isFinite(s.offer.price) &&
         s.offer.price > 0 &&
+        validPriceEstimate(s.offer.priceEstimate, s.offer.price) &&
         Number.isFinite(s.offer.ml) &&
         s.offer.ml > 0,
     ) &&

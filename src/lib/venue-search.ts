@@ -1,12 +1,5 @@
 import { offerBeerId } from './beers';
-import {
-  authoritativeOffers,
-  distanceKm,
-  eligible,
-  perHalf,
-  type Offer,
-  type Venue,
-} from './domain';
+import { eligibleOffers, distanceKm, perHalf, type Offer, type Venue } from './domain';
 import { CITIES, CITY_IDS, cityForVenue, type CityId } from './cities';
 
 export function searchText(value: string) {
@@ -67,12 +60,10 @@ export function searchVenues(
       if (cityQuery && cityForVenue(venue).id !== cityQuery) return [];
       const text = venueSearchText(venue);
       const named = matchesSearch(text, query);
-      const offer = authoritativeOffers(venue)
+      const offer = (date ? eligibleOffers(venue, date, regular) : [])
         .filter(
           (o) =>
-            date &&
             (!beerId || offerBeerId(o) === beerId) &&
-            eligible(o, date, regular) &&
             (!exact || o.ml === 500) &&
             (options.priceAmount
               ? options.priceAmount(perHalf(o), o.currency || cityForVenue(venue).currency)
