@@ -14,10 +14,31 @@ permissions:
 # Native builds never block newer web/OTA pushes. Activation is serialized per job
 # and server-side version guards reject deployments superseded while queued.
 jobs:
+  validate:
+    name: Static checks and unit tests
+    concurrency:
+      group: validate-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'latest' }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run check:unused
+      - run: npm test
   check:
     concurrency:
-      group: check-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+      group: check-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'latest' }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -54,11 +75,6 @@ jobs:
           echo "CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210" >> "$GITHUB_ENV"
           echo "CONVEX_SELF_HOSTED_ADMIN_KEY=$admin" >> "$GITHUB_ENV"
           CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$admin" npx convex deploy --yes --typecheck disable
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm run check:unused
-      - run: npm test
       - run: npm run build
         if: github.event_name == 'pull_request'
         env:
@@ -118,8 +134,9 @@ jobs:
           umask 077
           printf '%s' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update-key.pem"
           export GAUTE_UPDATE_KEY="$RUNNER_TEMP/update-key.pem"
-          npm run update:publish
-          npm run build
+          npm run build:web -- --android
+          npm run update:publish -- --skip-export
+          npm run build -- --skip-web
       - run: npm run test:integration
         if: github.ref == 'refs/heads/main'
       - name: Verify isolated Convex export and restore
@@ -140,7 +157,7 @@ jobs:
         if: always() && github.ref == 'refs/heads/main'
         run: rm -f "$RUNNER_TEMP/update-key.pem" .expo/google-services.json
   deploy:
-    needs: check
+    needs: [validate, check]
     if: github.ref == 'refs/heads/main'
     concurrency:
       group: web-deploy-main

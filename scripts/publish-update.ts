@@ -9,11 +9,12 @@ import {
 } from 'node:fs';
 import { createHash, randomUUID, sign, createPublicKey, X509Certificate } from 'node:crypto';
 import path from 'node:path';
-execFileSync(
-  'npx',
-  ['expo', 'export', '--clear', '--platform', 'android', '--output-dir', 'dist-update'],
-  { stdio: 'inherit', env: { ...process.env, CI: '1', NODE_ENV: 'production' } },
-);
+if (!process.argv.includes('--skip-export'))
+  execFileSync(
+    'npx',
+    ['expo', 'export', '--clear', '--platform', 'android', '--output-dir', 'dist-update'],
+    { stdio: 'inherit', env: { ...process.env, CI: '1', NODE_ENV: 'production' } },
+  );
 const expoClient = JSON.parse(
   execFileSync('npx', ['expo', 'config', '--type', 'public', '--json'], {
     encoding: 'utf8',

@@ -1,18 +1,32 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { splitNativeExport } from './split-native-export.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const includeAndroid = process.argv.includes('--android');
 execFileSync(process.execPath, ['--import', 'tsx', 'scripts/assemble-catalogue.ts'], {
   cwd: root,
   stdio: 'inherit',
 });
 const result = spawnSync(
   'npx',
-  ['expo', 'export', '--clear', '--platform', 'web', '--output-dir', 'web-build'],
+  [
+    'expo',
+    'export',
+    '--clear',
+    '--platform',
+    'web',
+    ...(includeAndroid ? ['--platform', 'android'] : []),
+    '--max-workers',
+    '2',
+    '--output-dir',
+    'web-build',
+  ],
   { cwd: root, stdio: 'inherit', env: { ...process.env, CI: '1', NODE_ENV: 'production' } },
 );
 if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status ?? 1);
+if (includeAndroid) await splitNativeExport('web-build', 'dist-update');
 const prepared = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/prepare-web.ts'], {
   cwd: root,
   stdio: 'inherit',
