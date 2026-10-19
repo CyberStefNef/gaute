@@ -80,7 +80,7 @@ export function GauteCompanion({
   const flight = state.flight;
   const interaction = state.interaction;
   const layerVisible = (state.overlay ?? sheetForPath(path) ?? 'app') === layer;
-  const visible = layerVisible && (!home || !presence.mapVisible() || !state.mapAttached);
+  const visible = ready && layerVisible && (!home || !presence.mapVisible());
   const tabPoint = gauteTabPoint(
     state.tab,
     width,

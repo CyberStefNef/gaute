@@ -41,7 +41,7 @@ import {
 } from './rescue';
 import { usePointerDrag } from './pointer';
 import { clampPoint } from './geometry';
-import { SurfaceRegistry } from './registry';
+import { rebaseScrollSurfaces, SurfaceRegistry } from './registry';
 import { measureSurface } from './measure';
 import type { MeasuredSurface, Rect, Leg, ScrollBinding } from './types';
 
@@ -714,17 +714,16 @@ export function useCompanionMotion({
       const surface = surfaces.find((item) => item.id === leg.surfaceId);
       behavior.updateMotion(owner, behaviorToken, leg.mode, surface?.id);
       setMotion({ id: ++sequence.current, mode: leg.mode, facing: leg.facing, surface, revision });
-      // A JS deadline can beat the last UI frame by a few milliseconds. Begin
-      // on the exact surface before starting the next horizontal segment.
+      // Each leg starts only after the preceding UI animation has finished.
       x.set(leg.from.x);
       y.set(leg.from.y);
       x.set(withTiming(leg.to.x, { duration: leg.duration, easing: Easing.linear }));
       y.set(withTiming(leg.to.y, { duration: leg.duration, easing: Easing.linear }));
       arc.set(leg.arc);
       liftProgress.set(0);
-      liftProgress.set(withTiming(1, { duration: leg.duration, easing: Easing.linear }));
-      timer = setTimeout(() => {
-        if (!alive) return;
+      const finishLeg = () => {
+        if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken)
+          return;
         const next = engine.advance(token);
         if (next) execute(next, surfaces);
         else {
@@ -737,11 +736,17 @@ export function useCompanionMotion({
           });
           behavior.complete(owner, behaviorToken, surface?.label ? surface.id : undefined);
         }
-      }, leg.duration);
+      };
+      liftProgress.set(
+        withTiming(1, { duration: leg.duration, easing: Easing.linear }, (finished) => {
+          if (finished) scheduleOnRN(finishLeg);
+        }),
+      );
     };
     const step = async () => {
-      const surfaces = await readSurfaces().catch(() => []);
+      const measured = await readSurfaces().catch(() => []);
       if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken) return;
+      const surfaces = rebaseScrollSurfaces(measured);
       throwSurfaces.set(surfaces.map(({ rect }) => rect));
       const rawY = y.get() + lift.get() - scrollShift.get();
       const recovery = scrollRescueMode(rawY, 0, bounds);

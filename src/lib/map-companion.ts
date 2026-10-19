@@ -939,6 +939,9 @@ export class MapCompanion {
     this.journey = undefined;
     this.mode = 'idle';
     this.venue = undefined;
+    // Layout/marker updates can interrupt a journey without issuing another
+    // behavior command. Release its lease so the next tick can plan again.
+    this.behavior.cancel('map', this.motionLease);
   }
   private emit(now: number) {
     if (!this.coordinate || !this.active || this.disposed) return;
