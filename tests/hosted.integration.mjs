@@ -94,7 +94,11 @@ try {
         input: [{ id: 'add', type: 'add', itemId: item.id, item }],
       });
       for (const member of members) {
+        const transport = new ConvexClient(
+          process.env.CONVEX_INTEGRATION_URL || 'http://127.0.0.1:3210',
+        );
         const entry = {
+          transport,
           token: owner.token,
           memberToken: member.memberToken,
           memberId: member.memberId,
@@ -102,7 +106,7 @@ try {
         };
         clients.push(entry);
         stop.push(
-          client.onUpdate(
+          transport.onUpdate(
             makeFunctionReference('groups:snapshot'),
             { token: entry.token, memberToken: entry.memberToken },
             (value) => {
@@ -127,8 +131,8 @@ try {
           },
         ];
         const args = { token: c.token, memberToken: c.memberToken, input };
-        await call('apply', args);
-        await call('apply', args);
+        await c.transport.mutation(makeFunctionReference('groups:apply'), args);
+        await c.transport.mutation(makeFunctionReference('groups:apply'), args);
         latencies.push(performance.now() - start);
       }),
     );
@@ -149,6 +153,7 @@ try {
     );
   } finally {
     for (const unsubscribe of stop) unsubscribe();
+    await Promise.all(clients.map((c) => c.transport.close()));
   }
   console.log('Compiled hosting and Convex integration passed');
 } finally {
