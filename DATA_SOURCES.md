@@ -1,6 +1,6 @@
 # Catalogue sources and verification
 
-The catalogue combines reviewed city data from [Oslo](src/data/oslo.json), [Gothenburg](src/data/gothenburg.json), and [Copenhagen](src/data/copenhagen.json). Source observations describe the evidence available when reviewed; they do not guarantee that a venue is still operating or that its prices and opening hours are unchanged. Production catalogue publication is separate from application deployment.
+The catalogue combines reviewed city data from [Oslo](src/data/oslo.json), [Gothenburg](src/data/gothenburg.json), [Copenhagen](src/data/copenhagen.json), and [Ålesund](src/data/alesund.json). Source observations describe the evidence available when reviewed; they do not guarantee that a venue is still operating or that its prices and opening hours are unchanged. Production catalogue publication is separate from application deployment.
 
 ## Prices and beer identities
 

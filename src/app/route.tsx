@@ -464,7 +464,7 @@ function RoutePlanner({
                     ? (position) => {
                         const pickedCity = cityAtPosition(position);
                         if (!pickedCity) {
-                          setError('Choose a point in Oslo, Gothenburg or Copenhagen.');
+                          setError('Choose a point in a supported city.');
                           return;
                         }
                         chooseEndpoint(picking, {

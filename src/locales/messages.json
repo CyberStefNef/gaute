@@ -358,7 +358,7 @@
   "Could not save the route.": "Kunne ikke lagre ruten.",
   "Could not find your location.": "Fant ikke posisjonen din.",
   "Could not plan that walk. Try again.": "Kunne ikke planlegge turen. Prøv igjen.",
-  "Choose a point in Oslo, Gothenburg or Copenhagen.": "Velg et punkt i Oslo, Göteborg eller København.",
+  "Choose a point in a supported city.": "Velg et punkt i en by som støttes.",
   "Your position is outside the supported cities. Choose a place to start.": "Posisjonen din er utenfor byene som støttes. Velg et startsted.",
   "No places found in the supported cities. Add the city name or try a street, station or bar.": "Fant ingen steder i byene som støttes. Legg til bynavnet eller prøv en gate, stasjon eller bar.",
   "Place search unavailable.": "Stedssøk er utilgjengelig.",

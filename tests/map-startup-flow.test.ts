@@ -105,7 +105,7 @@ function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
 const hint = (city: cities.CityId) => ({
   success: true,
   ...cities.CITIES[city].center,
-  country_code: { oslo: 'NO', gothenburg: 'SE', copenhagen: 'DK' }[city],
+  country_code: cities.CITIES[city].countryCode,
 });
 
 test('startup restores a viewport immediately and skips the network hint', async (t) => {

@@ -44,8 +44,7 @@ export function ipHintCity(value: unknown): CityId | null {
   )
     return null;
   const city = cityAtPosition({ latitude: hint.latitude, longitude: hint.longitude });
-  const country = city?.id === 'oslo' ? 'NO' : city?.id === 'gothenburg' ? 'SE' : 'DK';
-  return city && hint.country_code === country ? city.id : null;
+  return city && hint.country_code === city.countryCode ? city.id : null;
 }
 
 // Higher-quality results may replace earlier guesses only before the user acts.
