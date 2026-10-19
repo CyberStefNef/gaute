@@ -1,8 +1,13 @@
+import {
+  Expo,
+  type ExpoPushMessage,
+  type ExpoPushTicket,
+  type ExpoPushReceipt,
+} from 'expo-server-sdk';
 import type { SQLDatabase } from './database';
 import type { GroupNotification } from '../../src/lib/shared-protocol';
 
-export const validPushToken = (token: unknown): token is string =>
-  typeof token === 'string' && /^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]{10,200}\]$/.test(token);
+export const validPushToken = (token: unknown): token is string => Expo.isExpoPushToken(token);
 
 export function pushMessage(event: GroupNotification, groupId: string, language: string) {
   const nb = language === 'nb',
@@ -27,16 +32,11 @@ type Delivery = {
   attempts: number;
   ticket_id: string | null;
 };
-type Ticket = { status?: string; id?: string; details?: { error?: string } };
+type PushClient = Pick<Expo, 'sendPushNotificationsAsync' | 'getPushNotificationReceiptsAsync'>;
 
 // A durable outbox is written in the same CAS transaction as the check-in.
 // Leases prevent concurrent workers from sending the same pending delivery.
-export async function deliverPush(
-  db: SQLDatabase,
-  send: typeof fetch = fetch,
-  accessToken?: string,
-  now = Date.now(),
-) {
+export async function deliverPush(db: SQLDatabase, expo: PushClient, now = Date.now()) {
   await db.prepare('DELETE FROM push_deliveries WHERE expires_at<=?').bind(now).run();
   const due = await db
     .prepare(
@@ -44,10 +44,13 @@ export async function deliverPush(
     )
     .bind(now, now)
     .all<Delivery>();
+  const claimed: Delivery[] = [];
   for (const job of due.results) {
     const claim = await db
-      .prepare('UPDATE push_deliveries SET lease_until=? WHERE id=? AND lease_until<=?')
-      .bind(now + 60000, job.id, now)
+      .prepare(
+        'UPDATE push_deliveries SET lease_until=? WHERE id=? AND lease_until<=? AND next_attempt_at<=?',
+      )
+      .bind(now + 120000, job.id, now, now)
       .run();
     if (!claim.meta.changes) continue;
     try {
@@ -62,58 +65,78 @@ export async function deliverPush(
         await remove(job.id);
         continue;
       }
-      const receipt = !!job.ticket_id;
-      const response = await send(
-        'https://exp.host/--/api/v2/push/' + (receipt ? 'getReceipts' : 'send'),
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}),
-          },
-          body: JSON.stringify(
-            receipt ? { ids: [job.ticket_id] } : { ...JSON.parse(job.payload), to: job.token },
-          ),
-          signal: AbortSignal.timeout(10000),
-        },
-      );
-      if (!response.ok) throw new Error('Push service unavailable');
-      const result = (await response.json()) as { data?: Ticket | Record<string, Ticket> };
-      const ticket = (
-        receipt
-          ? (result.data as Record<string, Ticket> | undefined)?.[job.ticket_id!]
-          : result.data
-      ) as Ticket | undefined;
-      if (ticket?.details?.error === 'DeviceNotRegistered') {
-        await db.batch([
-          db.prepare('DELETE FROM push_subscriptions WHERE token=?').bind(job.token),
-          db.prepare('DELETE FROM push_deliveries WHERE token=?').bind(job.token),
-        ]);
-        continue;
-      }
-      if (ticket?.status === 'ok') {
-        if (receipt) await remove(job.id);
-        else if (ticket.id)
-          await db
-            .prepare(
-              'UPDATE push_deliveries SET ticket_id=?,next_attempt_at=?,expires_at=?,lease_until=0 WHERE id=?',
-            )
-            .bind(ticket.id, now + 900000, now + 86400000, job.id)
-            .run();
-        else throw new Error('Missing push ticket');
-      } else if (ticket?.status === 'error' && ticket.details?.error !== 'MessageRateExceeded') {
-        // Invalid credentials/payloads require operator attention, never log tokens or content.
-        console.error('Push delivery rejected:', ticket.details?.error || 'unknown error');
-        await remove(job.id);
-      } else throw new Error('Push receipt pending');
+      claimed.push(job);
     } catch {
-      await db
-        .prepare(
-          'UPDATE push_deliveries SET attempts=attempts+1,next_attempt_at=?,lease_until=0 WHERE id=?',
-        )
-        .bind(now + Math.min(900000, 15000 * 2 ** Math.min(job.attempts, 6)), job.id)
-        .run();
+      await retry(job);
     }
+  }
+  // The worker claims at most 50 jobs, below both Expo batch limits. Ticket
+  // order follows message order; receipts are matched by their persisted ID.
+  const sends = claimed.filter((job) => !job.ticket_id);
+  const receipts = claimed.filter((job) => job.ticket_id);
+  await Promise.all([
+    batch(sends, async () =>
+      expo.sendPushNotificationsAsync(
+        sends.map((job) => ({ ...JSON.parse(job.payload), to: job.token }) as ExpoPushMessage),
+      ),
+    ),
+    batch(receipts, async () => {
+      const results = await expo.getPushNotificationReceiptsAsync(
+        receipts.map((job) => job.ticket_id!),
+      );
+      return receipts.map((job) => results[job.ticket_id!]);
+    }),
+  ]);
+  async function batch(
+    jobs: Delivery[],
+    request: () => Promise<(ExpoPushTicket | ExpoPushReceipt | undefined)[]>,
+  ) {
+    if (!jobs.length) return;
+    let results: (ExpoPushTicket | ExpoPushReceipt | undefined)[];
+    try {
+      results = await request();
+    } catch {
+      await Promise.all(jobs.map(retry));
+      return;
+    }
+    for (const [index, job] of jobs.entries()) {
+      const ticket = results[index];
+      const receipt = !!job.ticket_id;
+      try {
+        if (ticket?.status === 'error' && ticket.details?.error === 'DeviceNotRegistered') {
+          await db.batch([
+            db.prepare('DELETE FROM push_subscriptions WHERE token=?').bind(job.token),
+            db.prepare('DELETE FROM push_deliveries WHERE token=?').bind(job.token),
+          ]);
+          continue;
+        }
+        if (ticket?.status === 'ok') {
+          if (receipt) await remove(job.id);
+          else if ('id' in ticket)
+            await db
+              .prepare(
+                'UPDATE push_deliveries SET ticket_id=?,next_attempt_at=?,expires_at=?,lease_until=0 WHERE id=?',
+              )
+              .bind(ticket.id, now + 900000, now + 86400000, job.id)
+              .run();
+          else throw new Error('Missing push ticket');
+        } else if (ticket?.status === 'error' && ticket.details?.error !== 'MessageRateExceeded') {
+          // Invalid credentials/payloads require operator attention, never log tokens or content.
+          console.error('Push delivery rejected:', ticket.details?.error || 'unknown error');
+          await remove(job.id);
+        } else throw new Error('Push receipt pending');
+      } catch {
+        await retry(job);
+      }
+    }
+  }
+  async function retry(job: Delivery) {
+    await db
+      .prepare(
+        'UPDATE push_deliveries SET attempts=attempts+1,next_attempt_at=?,lease_until=0 WHERE id=?',
+      )
+      .bind(now + Math.min(900000, 15000 * 2 ** Math.min(job.attempts, 6)), job.id)
+      .run();
   }
   async function remove(id: string) {
     await db.prepare('DELETE FROM push_deliveries WHERE id=?').bind(id).run();

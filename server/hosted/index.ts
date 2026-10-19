@@ -1,4 +1,6 @@
 import { deliverPush } from '../queue/push';
+import { Expo } from 'expo-server-sdk';
+import { Agent } from 'undici';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -304,10 +306,16 @@ export async function startServer(config: HostedConfig = hostedConfig()) {
     app.close();
     throw error;
   }
+  const pushAgent = new Agent({ connectTimeout: 10000, headersTimeout: 10000, bodyTimeout: 10000 });
+  const expo = new Expo({
+    httpAgent: pushAgent,
+    accessToken: process.env.EXPO_ACCESS_TOKEN,
+    maxConcurrentRequests: 1,
+  });
   let pushRunning: Promise<void> | undefined;
   const deliver = () => {
     if (pushRunning) return;
-    pushRunning = deliverPush(app.db, fetch, process.env.EXPO_ACCESS_TOKEN)
+    pushRunning = deliverPush(app.db, expo)
       .catch(() => console.error('Push worker unavailable'))
       .finally(() => {
         pushRunning = undefined;
@@ -319,6 +327,7 @@ export async function startServer(config: HostedConfig = hostedConfig()) {
   const close = async () => {
     clearInterval(pushTimer);
     await pushRunning;
+    await pushAgent.close();
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),

@@ -156,10 +156,6 @@ export const CITY_PLACES: Record<CityId, RoutePlace[]> = {
     },
   ],
 };
-// Kept for older callers; new routes validate against their selected city.
-export function withinOslo(p: { latitude: number; longitude: number }) {
-  return withinCity(p, 'oslo');
-}
 export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo'): RoutePlace[] {
   const q = searchText(query),
     cities = [city, ...CITY_IDS.filter((id) => id !== city)];
@@ -657,8 +653,7 @@ export async function searchPlaces(
     query,
   );
 }
-export const searchOsloPlaces = (query: string, signal?: AbortSignal) =>
-  searchCityPlaces(query, 'oslo', signal);
+
 export function walkingDirectionsUrl(plan: RoutePlan, provider: 'google' | 'apple' = 'google') {
   const coords = (p: RoutePlace) => p.latitude + ',' + p.longitude;
   if (provider === 'apple') {

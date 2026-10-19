@@ -6,11 +6,11 @@ import {
   metresFromPath,
   planBeerRoute,
   walkingDirectionsUrl,
-  withinOslo,
   type RouteStop,
   type WalkingClient,
   type WalkingMatrix,
 } from '../src/lib/routes';
+import { withinCity } from '../src/lib/cities';
 import type { Venue } from '../src/lib/domain';
 const venue = (id: string, price: number, latitude = 59.91, longitude = 10.75): Venue => ({
   id,
@@ -155,7 +155,7 @@ test('route request fails clearly without a walking service and directions keep 
     planBeerRoute({ start, end, venues: [], stopCount: 3, maxExtraMinutes: 10 }, client),
     /Offline/,
   );
-  assert.equal(withinOslo({ latitude: 0, longitude: 0 }), false);
+  assert.equal(withinCity({ latitude: 0, longitude: 0 }, 'oslo'), false);
   const u = new URL(
     walkingDirectionsUrl({
       start,

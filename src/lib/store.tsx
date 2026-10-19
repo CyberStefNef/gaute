@@ -5,6 +5,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { catalogueOptions, catalogueQueryKey } from './catalogue-query';
 import type { Catalogue, Venue, Offer, PlannedBeer } from './domain';
 import { restoreState } from './restore-state';
 import { readState, writeState } from './storage';
@@ -94,12 +96,41 @@ const C = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const usage = useLocalUsage();
   const { profile } = useProfile();
-  const [catalogue, setCatalogue] = useState<Catalogue>(emptyCatalogue),
-    [plan, setPlan] = useState<PlannedBeer[]>([]),
+  const [plan, setPlan] = useState<PlannedBeer[]>([]),
     [ready, setReady] = useState(false),
-    [refreshing, setRefreshing] = useState(false),
-    [message, setMessage] = useState('Loading prices…'),
     [storageMessage, setStorageMessage] = useState('');
+  const queryClient = useQueryClient();
+  const base =
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    (process.env.EXPO_PUBLIC_PREVIEW === '1' ||
+      !['localhost', '127.0.0.1'].includes(window.location.hostname))
+      ? window.location.origin
+      : Constants.expoConfig?.extra?.apiUrl;
+  const query = useQuery({
+    ...catalogueOptions(base, async (catalogue) => {
+      try {
+        await writeState('catalogue', catalogue);
+      } catch {
+        setStorageMessage(
+          'Latest prices loaded, but could not be saved for offline use. Check available storage.',
+        );
+      }
+    }),
+    enabled: ready,
+  });
+  const catalogue = query.data ?? emptyCatalogue;
+  const message = query.isError
+    ? PRICE_REFRESH_FAILED
+    : query.dataUpdatedAt > 0
+      ? 'Prices synced'
+      : query.data
+        ? 'Saved prices'
+        : 'Loading prices…';
+  const { refetch } = query;
+  const refresh = useCallback(async () => {
+    if (ready) await refetch({ cancelRefetch: false });
+  }, [ready, refetch]);
   const planReadable = useRef(false);
   const [city, updateCity] = useState<CityId>('oslo');
   const cityChosen = useRef(false);
@@ -115,8 +146,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const [, sharedTick] = useState(0);
   const [shared] = useState(() => new SharedQueueSync(() => {}));
-  const inFlight = useRef(false),
-    writes = useRef(Promise.resolve());
+  const writes = useRef(Promise.resolve());
   useEffect(() => {
     shared.setListener((p) => {
       if (p) setPlan(p.map(publicPlannedBeer));
@@ -145,8 +175,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         );
       try {
         if (local.catalogue) {
-          setCatalogue(clientCatalogue(local.catalogue));
-          setMessage('Saved prices');
+          queryClient.setQueryData(catalogueQueryKey, clientCatalogue(local.catalogue), {
+            updatedAt: 0,
+          });
         }
       } catch {
         /* A damaged price cache must not discard the saved plan. */
@@ -176,7 +207,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => {
       live = false;
     };
-  }, [shared]);
+  }, [shared, queryClient]);
   useEffect(() => {
     if (ready && planReadable.current)
       writes.current = writes.current
@@ -188,52 +219,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ),
         );
   }, [plan, ready]);
-  const refresh = useCallback(async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setRefreshing(true);
-    try {
-      const base =
-        Platform.OS === 'web' &&
-        typeof window !== 'undefined' &&
-        (process.env.EXPO_PUBLIC_PREVIEW === '1' ||
-          !['localhost', '127.0.0.1'].includes(window.location.hostname))
-          ? window.location.origin
-          : Constants.expoConfig?.extra?.apiUrl;
-      const r = await fetch(base + '/api/catalogue?full=1', {
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!r.ok) throw new Error('Unavailable');
-      const observations = clientCatalogue(await r.json());
-      setCatalogue(observations);
-      setMessage('Prices synced');
-      try {
-        await writeState('catalogue', observations);
-      } catch {
-        setStorageMessage(
-          'Latest prices loaded, but could not be saved for offline use. Check available storage.',
-        );
-      }
-    } catch {
-      setMessage(PRICE_REFRESH_FAILED);
-    } finally {
-      inFlight.current = false;
-      setRefreshing(false);
-    }
-  }, []);
-  useEffect(() => {
-    if (!ready) return;
-    const initial = setTimeout(() => void refresh(), 0);
-    const timer = setInterval(() => void refresh(), 5 * 60000);
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void refresh();
-    });
-    return () => {
-      clearTimeout(initial);
-      clearInterval(timer);
-      sub.remove();
-    };
-  }, [ready, refresh]);
   useEffect(() => {
     if (!ready) return;
     const browser =
@@ -302,7 +287,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     catalogue,
     plan,
     ready,
-    refreshing,
+    refreshing: query.isFetching,
     message: storageMessage || message,
     refresh,
     add,
