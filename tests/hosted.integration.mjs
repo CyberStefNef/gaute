@@ -171,6 +171,122 @@ try {
   );
   assert.equal(s.metadata.routes.length, 1);
   assert.deepEqual(s.metadata.routes[0].plan.walk.coordinates, walk.coordinates);
+  // Exercise the compiled service on its isolated database with 24 live clients
+  // and concurrent group writes. This is a bounded regression baseline, not a
+  // production capacity claim. External test targets retain the smaller suite.
+  let load;
+  if (service) {
+    const clients = [],
+      connections = [],
+      latencies = [];
+    for (let group = 0; group < 4; group++) {
+      const owner = await request('/api/queues', { name: 'Load host' }, {}, 201);
+      const guests = await Promise.all(
+        Array.from({ length: 5 }, (_, i) => request('/api/members', { name: 'Guest ' + i }, owner)),
+      );
+      const members = [owner, ...guests.map((guest) => ({ ...guest, token: owner.token }))];
+      await request(
+        '/api/queue',
+        { operations: [{ id: 'load-add', type: 'add', itemId: item.id, item }] },
+        owner,
+      );
+      clients.push(...members);
+    }
+    const started = performance.now();
+    try {
+      await Promise.all(
+        clients.map(async (client) => {
+          const controller = new AbortController();
+          const response = await fetch(base + '/api/live-sse', {
+            headers: {
+              Authorization: 'Bearer ' + client.token,
+              'X-Queue-Member': client.memberToken,
+            },
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+          });
+          assert.equal(response.status, 200);
+          const reader = response.body.getReader();
+          connections.push({ controller, reader });
+        }),
+      );
+      const timed = async (route, payload, client) => {
+        const start = performance.now();
+        try {
+          return await request(route, payload, client);
+        } finally {
+          latencies.push(performance.now() - start);
+        }
+      };
+      await Promise.all(
+        clients.map((client) =>
+          timed(
+            '/api/queue',
+            {
+              operations: [
+                {
+                  id: 'load-drink-' + client.memberId,
+                  type: 'drink',
+                  itemId: item.id,
+                  memberId: client.memberId,
+                  delta: 1,
+                },
+              ],
+            },
+            client,
+          ),
+        ),
+      );
+      for (let wave = 0; wave < 4; wave++) {
+        const snapshots = await Promise.all(
+          clients.map((client) => timed('/api/queue', undefined, client)),
+        );
+        for (const snapshot of snapshots) {
+          assert.deepEqual(Object.values(snapshot.items[0].beerCounts).sort(), [1, 1, 1, 1, 1, 1]);
+          assert.equal(JSON.stringify(snapshot).includes('tokenHash'), false);
+        }
+      }
+      await Promise.all(
+        connections.map(async ({ reader }) => {
+          const decoder = new TextDecoder();
+          let pending = '';
+          for (;;) {
+            const { value, done } = await reader.read();
+            assert.equal(
+              done,
+              false,
+              'Live connection ended before delivering the concurrent changes',
+            );
+            pending += decoder.decode(value, { stream: true });
+            let boundary;
+            while ((boundary = pending.indexOf('\n\n')) >= 0) {
+              const frame = pending.slice(0, boundary);
+              pending = pending.slice(boundary + 2);
+              const data = frame.split('\n').find((line) => line.startsWith('data: '));
+              if (!data) continue;
+              const snapshot = JSON.parse(data.slice(6));
+              const counts = snapshot.items[0]?.beerCounts || {};
+              if (Object.values(counts).reduce((sum, count) => sum + count, 0) === 6) return;
+            }
+          }
+        }),
+      );
+      latencies.sort((a, b) => a - b);
+      const percentile = (p) => Number(latencies[Math.ceil(latencies.length * p) - 1].toFixed(2));
+      load = {
+        clients: clients.length,
+        groups: 4,
+        requests: latencies.length,
+        p50Ms: percentile(0.5),
+        p95Ms: percentile(0.95),
+        maxMs: percentile(1),
+        elapsedMs: Math.round(performance.now() - started),
+        processRssMiB: Math.round(process.memoryUsage().rss / 1024 ** 2),
+      };
+    } finally {
+      for (const { controller } of connections) controller.abort();
+      await Promise.all(connections.map(({ reader }) => reader.cancel().catch(() => {})));
+    }
+  }
   const checks = [
     'complete public catalogue matches the source seed',
     'three member group',
@@ -183,7 +299,7 @@ try {
     'invalid route rejected',
     'saved route persisted',
   ];
-  console.log(JSON.stringify({ passed: true, checks }));
+  console.log(JSON.stringify({ passed: true, checks, load }));
 } finally {
   await service?.close();
   if (directory) rmSync(directory, { recursive: true, force: true });

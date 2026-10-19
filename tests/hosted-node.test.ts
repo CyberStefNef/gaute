@@ -586,3 +586,123 @@ test('personal check-ins are authenticated, independent of the meeting point, an
     f.cleanup();
   }
 });
+
+test('Hono preserves CORS and method handling while Valibot rejects malformed payloads without mutations', async () => {
+  const f = fixture(),
+    service = await startServer(f.config);
+  const address = service.server.address();
+  assert.ok(address && typeof address === 'object');
+  const base = 'http://127.0.0.1:' + address.port;
+  try {
+    const preflight = await fetch(base + '/api/queue', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://client.example',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,x-queue-member',
+      },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+    assert.match(preflight.headers.get('access-control-allow-headers') || '', /X-Queue-Member/i);
+    assert.equal((await fetch(base + '/updates', { method: 'OPTIONS' })).status, 204);
+    for (const route of ['/health', '/api/catalogue']) {
+      const head = await fetch(base + route, { method: 'HEAD' });
+      assert.equal(head.status, 200);
+      assert.equal(await head.text(), '');
+    }
+    assert.equal((await fetch(base + '/api/live-sse', { method: 'HEAD' })).status, 405);
+    assert.equal((await fetch(base + '/api/catalogue', { method: 'POST' })).status, 405);
+    const malformed = await fetch(base + '/api/queues', { method: 'POST', body: '{' });
+    assert.equal(malformed.status, 400);
+    assert.deepEqual(await malformed.json(), { error: 'Invalid JSON' });
+    const host = await (
+      await fetch(base + '/api/queues', {
+        method: 'POST',
+        body: JSON.stringify({ name: ' Host ' }),
+      })
+    ).json();
+    assert.equal(host.snapshot.metadata.members[0].name, 'Host');
+    const headers = {
+      Authorization: 'Bearer ' + host.token,
+      'X-Queue-Member': host.memberToken,
+      'X-Queue-Admin': host.adminToken,
+      'Content-Type': 'application/json',
+    };
+    for (const [route, payload] of [
+      ['/api/queues', null],
+      ['/api/members', []],
+      ['/api/members', { name: 123 }],
+      ['/api/queue', { operations: {} }],
+      [
+        '/api/queue',
+        { operations: [{ id: 'bad', type: 'patch', itemId: 'beer', patch: { price: 1 } }] },
+      ],
+      ['/api/ratings', null],
+      ['/api/ratings', { action: 'vote', roundId: 'test', score: '5' }],
+      ['/api/routes', { action: 'save', id: 'test', name: 'Walk', plan: {} }],
+      ['/api/presence', { scope: 'travel', venueId: 'bar', etaMinutes: '15' }],
+      ['/api/notifications', { action: 'subscribe', pushToken: false }],
+      ['/api/notifications', { action: 'read', revision: -1 }],
+      ['/api/payment-rounds', { action: 'unexpected' }],
+    ] as const) {
+      const response = await fetch(base + route, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+      assert.equal(response.status, 400, route + ': ' + JSON.stringify(payload));
+      assert.equal(response.headers.get('access-control-allow-origin'), '*');
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+    }
+    assert.equal(
+      (await (await fetch(base + '/api/queue', { headers })).json()).revision,
+      host.snapshot.revision,
+    );
+    const point = { id: 'a', name: 'Oslo', latitude: 59.91, longitude: 10.75 };
+    const walk = {
+      distance: 0,
+      duration: 0,
+      coordinates: [
+        [10.75, 59.91],
+        [10.75, 59.91],
+      ],
+    };
+    const plan = {
+      start: point,
+      end: point,
+      stops: [],
+      walk,
+      direct: walk,
+      considered: 0,
+      requestedStops: 1,
+      maxExtraSeconds: 0,
+      padding: 'x'.repeat(70000),
+    };
+    const saved = await fetch(base + '/api/routes', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ action: 'save', id: 'larger-route', name: 'Walk', plan }),
+    });
+    assert.equal(saved.status, 200, 'Routes retain their larger upload allowance');
+    assert.equal((await saved.json()).metadata.routes.length, 1);
+    const tooLarge = await fetch(base + '/api/routes', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        action: 'save',
+        id: 'oversized',
+        name: 'Walk',
+        plan: { ...plan, padding: 'x'.repeat(270000) },
+      }),
+    });
+    assert.equal(tooLarge.status, 413);
+    assert.equal(
+      (await (await fetch(base + '/api/queue', { headers })).json()).metadata.routes.length,
+      1,
+    );
+  } finally {
+    await service.close();
+    f.cleanup();
+  }
+});

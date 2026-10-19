@@ -17,6 +17,7 @@ npm run web
 npm run lint
 npm run format:check
 npm run typecheck
+npm run check:unused
 npm test
 npm run build
 npm run test:integration
@@ -30,10 +31,10 @@ Android uses MapLibre, and browser maps use Leaflet. Native modules require a de
 
 - `src/app/`: Expo Router screens shared between Android and web.
 - `src/components/`, `src/lib/`: UI, offline storage, localization, maps, and shared domain logic.
-- `server/hosted/`: production Node HTTP service, SQLite implementation, APK downloads, and signed Expo updates.
-- `server/queue/`: group queues, ratings, notifications, live events, and payments.
+- `server/hosted/`: Hono API on Node, SQLite implementation, APK downloads, and signed Expo updates.
+- `server/queue/`: group queues, ratings, notifications, live events, payments, and Valibot request schemas.
 - `server/db/schema.ts`, `drizzle/`: canonical queue schema and immutable migrations. Generate new migrations with `npm run db:generate`.
-- `src/data/`: reviewed city catalogues, beer aliases, exchange rates, and retired venue IDs.
+- `src/data/`: reviewed city catalogues, beer aliases, and exchange rates.
 - `public/`: web shell and install metadata; `scripts/prepare-web.ts` produces public venue pages.
 - `tests/`: unit tests and an integration test against the compiled server using an isolated temporary database.
 
