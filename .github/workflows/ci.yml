@@ -223,6 +223,8 @@ jobs:
       EXPO_UPDATES_WORKFLOW_OVERRIDE: managed
       # Cache C/C++ outputs as well as Gradle tasks, including third-party modules.
       SCCACHE_GHA_ENABLED: 'true'
+      # Keep statistics until the action reports them after signing and upload.
+      SCCACHE_IDLE_TIMEOUT: '0'
       CMAKE_C_COMPILER_LAUNCHER: sccache
       CMAKE_CXX_COMPILER_LAUNCHER: sccache
       CCACHE_DISABLE: '1'
