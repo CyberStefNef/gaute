@@ -3,7 +3,7 @@
 The catalogue SQLite database has `beer_types(id, canonical_name)` and
 `beer_aliases(alias_key, menu_name, beer_type_id)`. `offers.beer_type_id` links a
 price observation to its beer. `offers.beer` keeps the original menu wording.
-These tables live in the catalogue database, separate from the hosted group D1
+These tables live in the catalogue database, separate from the hosted group SQLite
 database.
 
 API catalogues include `beerTypes` and `beerTypeId` on identified offers. The

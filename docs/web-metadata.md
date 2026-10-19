@@ -41,7 +41,7 @@ HTML, worker/registration scripts, manifests, robots and sitemap so deployments
 can update normally.
 
 Run `node scripts/build-web.mjs` to export the app and copy all public files into
-`hosting/public/`. The Strato release builder copies the same export into `web/`.
+`web-build/`. The server release builder copies the same export into `web/`.
 `server/hosted/files.ts` serves manifests as `application/manifest+json`, sitemaps
 as XML and robots files as plain text. Keep these files outside immutable asset
 directories so changes are revalidated normally.

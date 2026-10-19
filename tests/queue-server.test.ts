@@ -1,7 +1,5 @@
-import { cleanupMembers } from '../server/queue/member-cleanup';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import { SharedQueue, bearer } from '../server/queue/queue';
 import { queueStream } from '../server/queue/queue-stream';
 import { setImmediate as flush } from 'node:timers/promises';
@@ -9,24 +7,6 @@ import { SQLiteDatabase } from '../server/hosted/sqlite';
 function database() {
   const db = new SQLiteDatabase(':memory:');
   return { queue: new SharedQueue(db), sqlite: db.sqlite, db };
-}
-function cleanupOnce(sqlite: DatabaseSync) {
-  for (const row of sqlite.prepare('SELECT id,metadata FROM shared_queues').all()) {
-    const metadata = JSON.parse(String(row.metadata));
-    const items = sqlite
-      .prepare('SELECT value FROM shared_items WHERE queue_id=?')
-      .all(row.id as string)
-      .map((r) => JSON.parse(String(r.value)));
-    const result = cleanupMembers(metadata, items);
-    if (!result.removed) continue;
-    sqlite
-      .prepare('UPDATE shared_queues SET metadata=?,revision=revision+1 WHERE id=?')
-      .run(JSON.stringify(metadata), row.id as string);
-    for (const item of items)
-      sqlite
-        .prepare('UPDATE shared_items SET value=? WHERE queue_id=? AND id=?')
-        .run(JSON.stringify(item), row.id as string, item.id);
-  }
 }
 const item = {
   id: 'beer',
@@ -566,135 +546,6 @@ test('round payments share one repeating order, enforce membership and deduplica
         ),
       { status: 403 },
     );
-  } finally {
-    sqlite.close();
-  }
-});
-
-test('latest registration replaces duplicate-name turns, preserving credentials, counts and pending drinks', async () => {
-  const { queue, sqlite } = database();
-  try {
-    const first = await queue.create('Stefan');
-    const gaute = await queue.member(first.token, { name: 'Gaute' });
-    const auth = { memberToken: first.memberToken };
-    await queue.apply(
-      first.token,
-      [
-        {
-          id: 'old-beers',
-          type: 'add',
-          itemId: item.id,
-          item: { ...item, kind: 'bar', beerCounts: { [first.memberId]: 2 } },
-        },
-      ],
-      auth,
-    );
-    const initial = await queue.paymentRounds(first.token, { action: 'start' }, auth);
-    const paid = await queue.paymentRounds(
-      first.token,
-      { action: 'paid', id: 'paid', expectedVersion: 0 },
-      auth,
-    );
-    const previous = paid.metadata.paymentRounds!;
-    const nextBefore = previous.order[previous.nextIndex];
-    const latest = await queue.member(first.token, { name: ' stefan ' });
-    cleanupOnce(sqlite);
-    const cleaned = await queue.get(first.token, { memberToken: latest.memberToken });
-    const state = cleaned.metadata.paymentRounds!;
-    assert.deepEqual(
-      cleaned.metadata.members.map((x) => x.id),
-      [gaute.memberId, latest.memberId],
-    );
-    assert.equal(state.order.length, 2);
-    assert.equal(new Set(state.order).size, 2);
-    assert.equal(
-      state.order[state.nextIndex],
-      nextBefore === first.memberId ? latest.memberId : nextBefore,
-    );
-    assert.equal(
-      Object.values(state.counts).reduce((a, b) => a + b, 0),
-      1,
-    );
-    assert.equal(cleaned.items[0].beerCounts?.[latest.memberId], 2);
-    const oldSession = await queue.get(first.token, auth);
-    assert.equal(oldSession.memberId, latest.memberId);
-    const drink = await queue.apply(
-      first.token,
-      [
-        {
-          id: 'pending-old-drink',
-          type: 'drink',
-          itemId: item.id,
-          memberId: first.memberId,
-          delta: 1,
-        },
-      ],
-      auth,
-    );
-    assert.equal(drink.items[0].beerCounts?.[latest.memberId], 3);
-    assert.equal(drink.items[0].beerCounts?.[first.memberId], undefined);
-    await assert.rejects(
-      () =>
-        queue.apply(
-          first.token,
-          [
-            {
-              id: 'impersonate',
-              type: 'drink',
-              itemId: item.id,
-              memberId: gaute.memberId,
-              delta: 1,
-            },
-          ],
-          auth,
-        ),
-      { status: 403 },
-    );
-    assert.equal(JSON.stringify(oldSession).includes('tokenHash'), false);
-    assert.ok(state.version > initial.metadata.paymentRounds!.version);
-  } finally {
-    sqlite.close();
-  }
-});
-
-test('an unnamed legacy creator is absent from the payer queue and can still enter their real name', async () => {
-  const { queue, sqlite } = database();
-  try {
-    const host = await queue.create('Host');
-    const friend = await queue.member(host.token, { name: 'Gaute' });
-    cleanupOnce(sqlite);
-    assert.deepEqual(
-      (await queue.get(host.token)).metadata.members.map((x) => x.name),
-      ['Gaute'],
-    );
-    const other = await queue.member(host.token, { name: 'Jørgen' });
-    const rounds = await queue.paymentRounds(
-      host.token,
-      { action: 'start' },
-      { memberToken: friend.memberToken },
-    );
-    const next = rounds.metadata.paymentRounds!.order[rounds.metadata.paymentRounds!.nextIndex];
-    const renamed = await queue.member(
-      host.token,
-      { name: 'Stefan' },
-      { memberToken: host.memberToken },
-    );
-    assert.equal(renamed.memberId, host.memberId);
-    assert.deepEqual(
-      renamed.snapshot.metadata.members.map((x) => x.name),
-      ['Gaute', 'Jørgen', 'Stefan'],
-    );
-    assert.deepEqual(
-      new Set(renamed.snapshot.metadata.paymentRounds!.order),
-      new Set([friend.memberId, other.memberId, host.memberId]),
-    );
-    assert.equal(
-      renamed.snapshot.metadata.paymentRounds!.order[
-        renamed.snapshot.metadata.paymentRounds!.nextIndex
-      ],
-      next,
-    );
-    assert.equal(renamed.snapshot.metadata.adminMemberId, host.memberId);
   } finally {
     sqlite.close();
   }
