@@ -1,5 +1,13 @@
 import type { CityId, Currency } from './cities';
+import { validPriceEstimate } from './price-estimates';
 export type BeerType = { id: string; name: string; aliases: string[] };
+export type PriceEstimate = {
+  low: number;
+  high: number;
+  basis: string;
+  confidence: 'low' | 'medium';
+  sources: string[];
+};
 export type Offer = {
   beerTypeId?: string;
   menuBeer?: string;
@@ -14,6 +22,7 @@ export type Offer = {
   sourcePublishedAt?: string;
   sourceObservedAt?: string;
   currency?: Currency;
+  priceEstimate?: PriceEstimate;
 };
 export type Venue = {
   city?: CityId;
@@ -85,6 +94,7 @@ export type PlannedBeer = {
   addedAt: string;
   city?: CityId;
   currency?: Currency;
+  priceEstimate?: PriceEstimate;
 };
 export const perHalf = (offer: Pick<Offer, 'price' | 'ml'>) => (offer.price * 500) / offer.ml;
 const moneyFormatter = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 1 });
@@ -151,6 +161,7 @@ function conditionText(value: string): string {
 // Unknown conditions are deliberately not treated as valid deals.
 export function eligible(offer: Offer, date: Date, regularOnly = false): boolean {
   if (!(offer.price > 0 && offer.ml > 0)) return false;
+  if (!validPriceEstimate(offer.priceEstimate, offer.price)) return false;
   const c = conditionText(offer.condition);
   if (
     /student|studerend|studiepris|medlem|vennepris|\b(?:members?|memberships?)\b|nightpay|loyalty|ticket|entry|admission|billet|entr[eé]|inngang|intrade|indgang|aldersgr|\bage\s*\d|\b\d{2}\+|years? old|private|privat|selskab|reserv|booking|gruppe|group|minimum|\bmin\.?\s*\d|season|sasong|sæson|saeson|selected dates?/.test(
@@ -165,9 +176,17 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
     )
   )
     return false;
+  // Older clients do not understand estimate metadata. The distinct condition
+  // keeps inferred amounts out of their ordinary-price comparisons as well.
+  const estimated = !!offer.priceEstimate;
+  if (
+    estimated &&
+    (!/\bordinary service\b/.test(c) || /beer service unconfirmed|access unconfirmed/.test(c))
+  )
+    return false;
   const regular = /alltid|ingen annen|utenom happy|ordinær|regular/.test(c);
-  if (regular) return true;
-  if (regularOnly) return false;
+  if (regular && !estimated) return true;
+  if (regularOnly && !estimated) return false;
   const clock = osloClock(
     date,
     offer.currency === 'SEK'
@@ -199,6 +218,12 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
   const range = c.match(
     /(?:kl\.?\s*|mellom\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:[-–]|og)\s*(\d{1,2})(?:[:.](\d{2}))?/,
   );
+  if (
+    estimated &&
+    regularOnly &&
+    (named.length || until || from || range || /happy.?hour|lunch|frokost/.test(c))
+  )
+    return false;
   if (range) {
     const a = +range[1] * 60 + +(range[2] || 0),
       b = +range[3] * 60 + +(range[4] || 0);
@@ -207,17 +232,29 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
   if (/happy.?hour|lunch|frokost/.test(c) && !until && !from) return false;
   if (until && clock.minute >= +until[1] * 60 + +(until[2] || 0)) return false;
   if (from && clock.minute < +from[1] * 60 + +(from[2] || 0)) return false;
-  return !!(named.length || until || from || /hele åpningstiden|til stengetid/.test(c));
+  return !!(
+    estimated ||
+    named.length ||
+    until ||
+    from ||
+    /hele åpningstiden|til stengetid/.test(c)
+  );
 }
-// Official menu observations replace imported prices for the entire venue.
+// Menus suppress older observations. Explicit estimates stay visible as a
+// qualified fallback, without reviving the imported/guide records they replaced.
 export function authoritativeOffers(venue: Venue): Offer[] {
   if (
     venue.availability?.status === 'temporarily-closed' ||
     venue.availability?.status === 'permanently-closed'
   )
     return [];
-  const menu = venue.offers.filter((o) => o.sourceKind === 'menu');
-  return menu.length ? menu : venue.offers;
+  const menu = venue.offers.filter((o) => o.sourceKind === 'menu' && !o.priceEstimate);
+  return menu.length ? [...menu, ...venue.offers.filter((o) => o.priceEstimate)] : venue.offers;
+}
+export function eligibleOffers(venue: Venue, date: Date, regularOnly = false): Offer[] {
+  const offers = authoritativeOffers(venue).filter((o) => eligible(o, date, regularOnly));
+  const observed = offers.filter((o) => !o.priceEstimate);
+  return observed.length ? observed : offers;
 }
 export function cheapest(
   venue: Venue,
@@ -225,8 +262,8 @@ export function cheapest(
   regularOnly = false,
   exactHalf = false,
 ): Offer | undefined {
-  return authoritativeOffers(venue)
-    .filter((o) => eligible(o, date, regularOnly) && (!exactHalf || o.ml === 500))
+  return eligibleOffers(venue, date, regularOnly)
+    .filter((o) => !exactHalf || o.ml === 500)
     .sort((a, b) => perHalf(a) - perHalf(b) || a.price - b.price)[0];
 }
 export function distanceKm(

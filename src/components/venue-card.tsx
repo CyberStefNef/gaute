@@ -17,6 +17,8 @@ import { conditionLabel } from '@/lib/copy';
 import { perHalf, type Venue, type Offer } from '@/lib/domain';
 import { cityForVenue } from '@/lib/cities';
 import { useGauteSpot } from './gaute-spot';
+import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { PriceEstimateNote } from './price-estimate-note';
 
 export function VenueCard({
   venue,
@@ -45,12 +47,17 @@ export function VenueCard({
   const AddIcon = count ? Check : Plus;
   const condition = conditionLabel(offer.condition);
   const city = cityForVenue(venue);
-  const priceText = format(perHalf(offer), offer.currency || city.currency);
+  const priceText = priceLabel(offer, format(perHalf(offer), offer.currency || city.currency));
+  const servingPrice = priceLabel(offer, format(offer.price, offer.currency || city.currency));
   const showDetails = () =>
     appNavigation.open({ pathname: '/venue/[id]', params: { id: venue.id, offer: offer.id } });
-  const priceSpot = useGauteSpot(priceText + ' · ' + t('per 0.5 L'), showDetails, 'list');
+  const priceSpot = useGauteSpot(
+    priceAccessibilityLabel(offer, priceText, t('Estimated price')) + ' · ' + t('per 0.5 L'),
+    showDetails,
+    'list',
+  );
   const pillSpot = useGauteSpot(
-    `${format(offer.price, offer.currency || city.currency)} · ${money(offer.ml / 1000)} L`,
+    `${priceAccessibilityLabel(offer, servingPrice, t('Estimated price'))} · ${money(offer.ml / 1000)} L`,
     showDetails,
     'list',
   );
@@ -93,7 +100,7 @@ export function VenueCard({
             </Text>
             {offer.ml !== 500 && (
               <Text className="text-xs text-muted-foreground">
-                {format(offer.price, offer.currency || city.currency)} · {money(offer.ml / 1000)} L
+                {servingPrice} · {money(offer.ml / 1000)} L
               </Text>
             )}
             {distance !== undefined && (
@@ -105,10 +112,9 @@ export function VenueCard({
             )}
           </View>
           <View className="items-end">
-            <Text className="text-xl font-bold text-primary">
-              {format(perHalf(offer), offer.currency || city.currency)}
-            </Text>
+            <Text className="text-xl font-bold text-primary">{priceText}</Text>
             <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
+            <PriceEstimateNote offer={offer} currency={city.currency} />
           </View>
           {!readonly && (
             <Button
@@ -153,10 +159,9 @@ export function VenueCard({
             )}
           </View>
           <View ref={priceSpot} collapsable={false} className="shrink-0 items-end">
-            <Text className="text-3xl font-bold tracking-tight text-primary">
-              {format(perHalf(offer), offer.currency || city.currency)}
-            </Text>
+            <Text className="text-3xl font-bold tracking-tight text-primary">{priceText}</Text>
             <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
+            <PriceEstimateNote offer={offer} currency={city.currency} />
             <ArrowUpRight size={16} color={colors.mutedForeground} style={{ marginTop: 8 }} />
           </View>
         </Pressable>
@@ -166,7 +171,7 @@ export function VenueCard({
               <Text>
                 {offer.ml === 500
                   ? t('0.5 L glass')
-                  : `${format(offer.price, offer.currency || city.currency)} · ${money(offer.ml / 1000)} L`}
+                  : `${servingPrice} · ${money(offer.ml / 1000)} L`}
               </Text>
             </Badge>
             {distance !== undefined && (

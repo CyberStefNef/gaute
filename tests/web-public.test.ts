@@ -169,6 +169,67 @@ test('static venue pages omit source links, observation dates and verification l
   assert.ok(!html.includes('Checked 2026-10-16'));
 });
 
+test('static observed and inferred prices have distinct labels while preserving estimate ranges and access conditions', () => {
+  const pages = publicPages(readFileSync('public/index.html', 'utf8'), {
+    fetchedAt: '2026-10-19',
+    source: 'Catalogue',
+    venues: [
+      {
+        id: 'estimate-static',
+        name: 'Static Bar',
+        address: 'Oslo',
+        latitude: null,
+        longitude: null,
+        offers: [
+          {
+            id: 'observed',
+            beer: 'Observed Pils',
+            price: 80,
+            ml: 400,
+            checkedAt: '2026-10-19',
+            condition: 'Regular',
+            sourceKind: 'menu',
+            source: 'https://venue.example/menu',
+          },
+          {
+            id: 'inferred',
+            beer: 'Estimated Pils',
+            price: 120,
+            ml: 330,
+            checkedAt: '2026-10-19',
+            condition:
+              'Estimated price and serving size; student membership and admission required',
+            sourceKind: 'imported',
+            priceEstimate: {
+              low: 100,
+              high: 145,
+              basis: 'Comparable public menus; venue amount unknown',
+              confidence: 'low',
+              sources: ['https://comparison.example/menu'],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const html = pages.get('/venue/estimate-static')!;
+  const observed = html.match(/<tr><td>Observed Pils[\s\S]*?<\/tr>/)![0];
+  const estimated = html.match(/<tr><td>Estimated Pils[\s\S]*?<\/tr>/)![0];
+  assert.match(observed, /80 NOK \/ 400 ml/);
+  assert.match(observed, /100 NOK per 0\.5 L/);
+  assert.doesNotMatch(observed, /≈|Estimated price|estimated serving size/);
+  assert.match(estimated, /≈ 120 NOK \/ 330 ml/);
+  assert.match(estimated, /≈ 181,8 NOK per 0\.5 L/);
+  assert.match(estimated, /Estimated price; estimated serving size/);
+  assert.match(estimated, /Range: ≈ 100–145 NOK for assumed 330 ml/);
+  assert.match(estimated, /Not a verified venue price/);
+  assert.match(estimated, /student membership and admission required/);
+  assert.doesNotMatch(
+    html,
+    /https:\/\/(?:venue|comparison)\.example|Checked 2026-10-19|<th>Observation<\/th>/,
+  );
+});
+
 test('public venue pages preserve Swedish and Danish currencies and identify the correct city', () => {
   const pages = publicPages(readFileSync('public/index.html', 'utf8'), {
     fetchedAt: '2026-10-17',

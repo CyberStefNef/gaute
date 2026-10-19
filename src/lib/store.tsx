@@ -266,6 +266,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         condition: o?.condition ?? '',
         source: o?.source,
         sourceKind: o?.sourceKind,
+        ...(o?.priceEstimate ? { priceEstimate: o.priceEstimate } : {}),
         ...(o?.sourcePublishedAt ? { sourcePublishedAt: o.sourcePublishedAt } : {}),
         ...(o?.sourceObservedAt ? { sourceObservedAt: o.sourceObservedAt } : {}),
         addedAt: new Date().toISOString(),

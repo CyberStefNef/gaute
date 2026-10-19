@@ -6,6 +6,8 @@ import { cityForVenue } from '@/lib/cities';
 import { useTranslation } from '@/lib/language';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
+import { priceLabel } from '@/lib/price-estimates';
+import { PriceEstimateNote } from './price-estimate-note';
 
 // A named venue can be found even when none of its prices match the filters.
 // Keep that distinct from missing data and from a deal that is not valid now.
@@ -27,12 +29,14 @@ export function UnavailablePrice({
       {offer ? (
         <>
           <Text className="text-sm font-medium">
-            {offer.beer} · {format(perHalf(offer), offer.currency || currency)} / {number(0.5)} L
+            {offer.beer} · {priceLabel(offer, format(perHalf(offer), offer.currency || currency))} /{' '}
+            {number(0.5)} L
           </Text>
+          <PriceEstimateNote offer={offer} currency={currency} />
           {offer.ml !== 500 && (
             <Text className="text-xs text-muted-foreground">
-              {t('Pay')} {format(offer.price, offer.currency || currency)} {t('for')}{' '}
-              {number(offer.ml / 1000)} L
+              {t('Pay')} {priceLabel(offer, format(offer.price, offer.currency || currency))}{' '}
+              {t('for')} {number(offer.ml / 1000)} L
             </Text>
           )}
           <Text className="text-xs text-muted-foreground">{t('Outside your filters')}</Text>

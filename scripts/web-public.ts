@@ -3,6 +3,7 @@ import { authoritativeOffers, money, perHalf } from '../src/lib/domain';
 import { cityForVenue } from '../src/lib/cities';
 import { conditionLabel } from '../src/lib/copy';
 import { APP_PATH_PATTERN } from '../src/lib/navigation';
+import { priceLabel } from '../src/lib/price-estimates';
 
 const origin = 'https://gaute.beer';
 export const escapeHtml = (value: unknown) =>
@@ -86,17 +87,31 @@ export function publicPages(template: string, catalogue: Catalogue) {
     const rows = offers
       .map((o) => {
         const currency = escapeHtml(o.currency || city.currency);
+        const estimate = o.priceEstimate;
+        const estimateNote = estimate
+          ? '<br /><small>Estimated price; estimated serving size. Range: ≈ ' +
+            money(estimate.low) +
+            '–' +
+            money(estimate.high) +
+            ' ' +
+            currency +
+            ' for assumed ' +
+            o.ml +
+            ' ml. Not a verified venue price.</small>'
+          : '';
         return (
           '<tr><td>' +
           escapeHtml(o.beer) +
           '</td><td>' +
-          money(o.price) +
+          priceLabel(o, money(o.price)) +
           ' ' +
           currency +
           ' / ' +
           o.ml +
-          ' ml</td><td>' +
-          money(perHalf(o)) +
+          ' ml' +
+          estimateNote +
+          '</td><td>' +
+          priceLabel(o, money(perHalf(o))) +
           ' ' +
           currency +
           ' per 0.5 L</td><td>' +

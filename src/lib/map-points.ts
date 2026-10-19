@@ -17,7 +17,7 @@ export const MAP_PLACE_HIT_SIZE = 44;
 /** A place marker identifies a catalogued place; it makes no price or opening claim. */
 export function unpricedMapVenue(venue: Venue): boolean {
   if (
-    venue.offers.length ||
+    venue.offers.some((offer) => !offer.priceEstimate) ||
     venue.availability?.status === 'temporarily-closed' ||
     venue.availability?.status === 'permanently-closed' ||
     venue.latitude == null ||

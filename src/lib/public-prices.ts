@@ -1,5 +1,6 @@
 import type { Offer, PlannedBeer } from './domain';
 import type { RoutePlan } from './routes';
+import { publicPriceEstimate } from './price-estimates';
 
 export function publicationDate(value: unknown): string | undefined {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
@@ -10,8 +11,12 @@ export function publicationDate(value: unknown): string | undefined {
 }
 /** Keep independently recorded menus and dated guide reports distinct. */
 export function publicPriceSource(
-  offer: Pick<Offer, 'source' | 'sourceKind' | 'sourcePublishedAt' | 'sourceObservedAt'>,
+  offer: Pick<
+    Offer,
+    'source' | 'sourceKind' | 'sourcePublishedAt' | 'sourceObservedAt' | 'priceEstimate'
+  >,
 ) {
+  if (offer.priceEstimate) return undefined;
   if (
     (offer.sourceKind !== 'menu' &&
       !(
@@ -33,6 +38,7 @@ export function publicPriceSource(
   }
 }
 export function publicOffer(offer: Offer): Offer {
+  const priceEstimate = publicPriceEstimate(offer.priceEstimate, offer.price);
   const source = publicPriceSource(offer);
   return {
     id: offer.id,
@@ -45,6 +51,7 @@ export function publicOffer(offer: Offer): Offer {
     checkedAt: offer.checkedAt,
     sourceKind: source ? offer.sourceKind : 'imported',
     ...(offer.currency ? { currency: offer.currency } : {}),
+    ...(priceEstimate ? { priceEstimate } : {}),
     ...(source ? { source } : {}),
     ...(source && offer.sourceKind === 'guide' ? guideDates(offer) : {}),
   };
@@ -63,17 +70,21 @@ export function publicPlannedBeer<T extends PlannedBeer>(item: T): T {
     sourceKind: __,
     sourcePublishedAt: ___,
     sourceObservedAt: ____,
+    priceEstimate: _____,
     ...rest
   } = item;
+  const priceEstimate = publicPriceEstimate(item.priceEstimate, item.price);
   const source = publicPriceSource({
     source: item.source,
     sourceKind: item.sourceKind || 'imported',
     sourcePublishedAt: item.sourcePublishedAt,
     sourceObservedAt: item.sourceObservedAt,
+    priceEstimate,
   });
   return {
     ...rest,
     sourceKind: source ? item.sourceKind : 'imported',
+    ...(priceEstimate ? { priceEstimate } : {}),
     ...(source ? { source } : {}),
     ...(source && item.sourceKind === 'guide' ? guideDates(item) : {}),
   } as T;
