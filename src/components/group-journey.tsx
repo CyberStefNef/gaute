@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
+import type { Translator } from '@/lib/i18n';
 import { plannedBars, type PlannedBar } from '@/lib/tonight';
 import { TonightBar } from './tonight-bar';
 import { Button } from './ui/button';
@@ -194,12 +195,7 @@ function ArrivalEstimate({ arrivesAt }: { arrivesAt: string }) {
   );
 }
 
-function arrivalText(
-  arrivesAt: string,
-  now: number,
-  locale: string,
-  t: import('@/lib/i18n').Translator,
-) {
+function arrivalText(arrivesAt: string, now: number, locale: string, t: Translator) {
   const arrival = Date.parse(arrivesAt);
   const current = Math.max(now, Date.now());
   return arrival <= current

@@ -63,3 +63,5 @@ export function createTranslator(language: Language) {
     number: (value: number) => number.format(value),
   };
 }
+
+export type Translator = ReturnType<typeof createTranslator>['t'];
