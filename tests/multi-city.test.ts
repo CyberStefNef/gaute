@@ -85,7 +85,7 @@ test('bundled research contains discoverable venues and comparable local-currenc
         assert.equal(offer.sourceKind, 'imported', `${offer.id} must identify its model origin`);
         assert.equal(projected.source, undefined);
         assert.deepEqual(projected.priceEstimate, offer.priceEstimate);
-        assert.match(offer.condition, /estimated price and serving size/i);
+        assert.match(offer.condition, /estimated price/i);
         assert.doesNotMatch(offer.condition, /regular/i);
         assert.ok(Number.isFinite(Date.parse(offer.checkedAt)), `${offer.id} needs a model date`);
         continue;

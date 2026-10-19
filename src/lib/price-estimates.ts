@@ -53,8 +53,12 @@ export function publicPriceEstimate(value: unknown, amount: number): PriceEstima
 export const isEstimatedPrice = (offer: Pick<Offer, 'priceEstimate'>) => !!offer.priceEstimate;
 
 /** Apply after currency/number formatting, including normalized half-litres. */
-export function priceLabel(offer: Pick<Offer, 'priceEstimate'>, formatted: string): string {
-  return isEstimatedPrice(offer) ? '≈ ' + formatted : formatted;
+export function priceLabel(
+  offer: Pick<Offer, 'priceEstimate'>,
+  formatted: string,
+  comparisonEligible = true,
+): string {
+  return (isEstimatedPrice(offer) ? '≈ ' : '') + formatted + (comparisonEligible ? '' : ' *');
 }
 
 export function priceAccessibilityLabel(

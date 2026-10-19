@@ -8,6 +8,8 @@ import { Button } from './ui/button';
 import { Text } from './ui/text';
 import { priceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
+import { offerForDisplay, priceAvailabilityLabel } from '@/lib/price-display';
+import { conditionLabel } from '@/lib/copy';
 
 // A named venue can be found even when none of its prices match the filters.
 // Keep that distinct from missing data and from a deal that is not valid now.
@@ -22,25 +24,51 @@ export function UnavailablePrice({
 }) {
   const { t, number } = useTranslation();
   const { format } = useCurrency();
-  const offer = useMemo(() => (date ? cheapest(venue, date) : undefined), [venue, date]);
+  const comparable = useMemo(() => (date ? cheapest(venue, date) : undefined), [venue, date]);
+  const offer = useMemo(
+    () => comparable || offerForDisplay(venue, date),
+    [comparable, venue, date],
+  );
   const currency = cityForVenue(venue).currency;
   return (
     <View className="gap-1">
       {offer ? (
         <>
           <Text className="text-sm font-medium">
-            {offer.beer} · {priceLabel(offer, format(perHalf(offer), offer.currency || currency))} /{' '}
-            {number(0.5)} L
+            {offer.beer} ·{' '}
+            {priceLabel(
+              offer,
+              format(comparable ? perHalf(offer) : offer.price, offer.currency || currency),
+            )}{' '}
+            / {comparable ? number(0.5) + ' L' : number(offer.ml) + ' ml'}
           </Text>
           <PriceEstimateNote offer={offer} currency={currency} />
-          {offer.ml !== 500 && (
+          {comparable && offer.ml !== 500 && (
             <Text className="text-xs text-muted-foreground">
               {t('Pay')} {priceLabel(offer, format(offer.price, offer.currency || currency))}{' '}
               {t('for')} {number(offer.ml / 1000)} L
             </Text>
           )}
-          <Text className="text-xs text-muted-foreground">{t('Outside your filters')}</Text>
-          {onClearFilters && (
+          <Text className="text-xs text-muted-foreground">
+            {t(
+              comparable
+                ? 'Outside your filters'
+                : priceAvailabilityLabel(offer, date) || 'Check access and availability',
+            )}
+          </Text>
+          {!comparable && (
+            <>
+              <Text className="text-xs text-muted-foreground">
+                {t('Not included in price comparisons')}
+              </Text>
+              {!!conditionLabel(offer.condition) && (
+                <Text className="text-xs text-muted-foreground">
+                  {t(conditionLabel(offer.condition))}
+                </Text>
+              )}
+            </>
+          )}
+          {comparable && onClearFilters && (
             <Button variant="outline" size="sm" className="mt-2" onPress={onClearFilters}>
               <Text>{t('Clear price filters')}</Text>
             </Button>

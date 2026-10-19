@@ -1,6 +1,7 @@
 import { offerBeerId } from './beers';
 import { eligibleOffers, distanceKm, perHalf, type Offer, type Venue } from './domain';
 import { CITIES, CITY_IDS, cityForVenue, type CityId } from './cities';
+import { offerForDisplay } from './price-display';
 
 export function searchText(value: string) {
   return value
@@ -31,7 +32,7 @@ export function venueSearchText(venue: Venue): string {
   return `${venue.name} ${(venue.aliases || []).join(' ')} ${venue.address} ${city.name} ${city.localName} ${city.country} ${(city.aliases || []).join(' ')}`;
 }
 
-export type VenueResult = { venue: Venue; offer?: Offer; distance?: number };
+export type VenueResult = { venue: Venue; offer?: Offer; displayOffer?: Offer; distance?: number };
 export function searchVenues(
   venues: Venue[],
   options: {
@@ -80,7 +81,7 @@ export function searchVenues(
         position && venue.latitude != null && venue.longitude != null
           ? distanceKm(position, { latitude: venue.latitude, longitude: venue.longitude })
           : undefined;
-      return [{ venue, offer, distance }];
+      return [{ venue, offer, displayOffer: offer || offerForDisplay(venue, date), distance }];
     })
     .sort((a, b) => {
       if (sort === 'nearby') {

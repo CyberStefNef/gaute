@@ -12,6 +12,7 @@ import * as cities from '../src/lib/cities';
 import { createMapPriceFormatter } from '../src/lib/currency';
 import { perHalf } from '../src/lib/domain';
 import * as priceEstimates from '../src/lib/price-estimates';
+import { conditionLabel } from '../src/lib/copy';
 import { THEME } from '../src/lib/theme';
 
 type Element = { type: unknown; key?: string; props: Record<string, any>; children: any[] };
@@ -63,6 +64,7 @@ function load(name: string) {
     '@/lib/cities': cities,
     '@/lib/domain': { perHalf },
     '@/lib/price-estimates': priceEstimates,
+    '@/lib/copy': { conditionLabel },
     '@/lib/currency': { createMapPriceFormatter },
     '@/lib/currency-context': {
       useCurrency: () => ({ price: (amount: number, currency: string) => ({ amount, currency }) }),
@@ -212,4 +214,24 @@ test('native map shows approximate labels and an explicit accessible estimate de
   );
   assert.ok(nodes.includes('≈ 120'));
   assert.ok(nodes.includes('Estimated price'));
+  const conditional = flatten(
+    render({
+      ...{ initialView: { latitude: 59.91, longitude: 10.75, zoom: 17 }, onSelect: () => {} },
+      points: [
+        {
+          venue,
+          offer: { ...offer, condition: 'Student membership required' },
+          comparisonEligible: false,
+        },
+      ],
+    }),
+  );
+  assert.ok(conditional.includes('≈ 120 *'));
+  assert.ok(
+    conditional.some((node) =>
+      String(node.props?.accessibilityLabel || '').includes(
+        'Check access and availability. Student membership required',
+      ),
+    ),
+  );
 });

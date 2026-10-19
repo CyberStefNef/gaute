@@ -21,6 +21,7 @@ import type { CompanionVenue } from '@/lib/map-companion';
 import type { MapProps } from './beer-map';
 import { perHalf } from '@/lib/domain';
 import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { conditionLabel } from '@/lib/copy';
 import { CITIES, cityForVenue } from '@/lib/cities';
 import {
   groupMapPoints,
@@ -82,6 +83,7 @@ export default function BeerMap({
             price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
               .currency,
           ),
+          point.comparisonEligible !== false,
         ),
       ),
     [points, price, mapPrice],
@@ -135,7 +137,11 @@ export default function BeerMap({
         marker:
           value && point.offer
             ? mapMarkerBounds(
-                priceLabel(point.offer, mapPrice(value.amount, value.currency)),
+                priceLabel(
+                  point.offer,
+                  mapPrice(value.amount, value.currency),
+                  point.comparisonEligible !== false,
+                ),
                 count,
               )
             : placeBounds,
@@ -296,12 +302,14 @@ export default function BeerMap({
       markers.current = reconcileWebMarkers(markers.current, specs);
       return;
     }
-    const specs = groups.map(({ point: { venue, offer }, count, members }) => {
+    const specs = groups.map(({ point: { venue, offer, comparisonEligible }, count, members }) => {
       const value = offer
         ? price(perHalf(offer), offer.currency || cityForVenue(venue).currency)
         : undefined;
       const label =
-        value && offer ? priceLabel(offer, mapPrice(value.amount, value.currency)) : venue.name;
+        value && offer
+          ? priceLabel(offer, mapPrice(value.amount, value.currency), comparisonEligible !== false)
+          : venue.name;
       return {
         id: venue.id,
         revision: JSON.stringify([
@@ -324,6 +332,8 @@ export default function BeerMap({
           t('No price yet'),
           t('No eligible price at this time'),
           t('Estimated price'),
+          t('Check access and availability'),
+          offer?.condition,
         ]),
         create: () => {
           if (!offer) {
@@ -385,10 +395,18 @@ export default function BeerMap({
                 ? priceAccessibilityLabel(offer, label, t('Estimated price')) +
                   ' ' +
                   value.currency +
-                  t(' per half litre')
+                  t(' per half litre') +
+                  (comparisonEligible === false
+                    ? ', ' +
+                      t('Check access and availability') +
+                      '. ' +
+                      t(conditionLabel(offer.condition))
+                    : '')
                 : t('No price yet')),
           );
-          button.title = priceAccessibilityLabel(offer, venue.name, t('Estimated price'));
+          button.title =
+            priceAccessibilityLabel(offer, venue.name, t('Estimated price')) +
+            (comparisonEligible === false ? ', ' + t('Check access and availability') : '');
           Object.assign(button.style, {
             position: 'absolute',
             display: 'block',
@@ -403,15 +421,24 @@ export default function BeerMap({
             position: 'absolute',
             left: '0',
             top: MAP_MARKER_TOP + 'px',
-            border: '2px solid ' + colors.card,
+            border:
+              '2px solid ' + (comparisonEligible === false ? colors.mutedForeground : colors.card),
             background:
-              venue.id === selected ? colors.accent : offer ? colors.primary : colors.card,
+              venue.id === selected
+                ? colors.accent
+                : comparisonEligible === false
+                  ? colors.secondary
+                  : offer
+                    ? colors.primary
+                    : colors.card,
             color:
               venue.id === selected
                 ? colors.accentForeground
-                : offer
-                  ? colors.primaryForeground
-                  : colors.primary,
+                : comparisonEligible === false
+                  ? colors.foreground
+                  : offer
+                    ? colors.primaryForeground
+                    : colors.primary,
             boxSizing: 'border-box',
             display: 'flex',
             alignItems: 'center',
@@ -571,6 +598,11 @@ export default function BeerMap({
           </Text>
           {groups.some(({ point }) => point.offer?.priceEstimate) && (
             <Text style={{ fontSize: 11, color: colors.foreground }}>≈ {t('Estimated price')}</Text>
+          )}
+          {groups.some(({ point }) => point.comparisonEligible === false) && (
+            <Text style={{ fontSize: 11, color: colors.foreground, maxWidth: 260 }}>
+              * {t('Check access and availability')} · {t('Not included in price comparisons')}
+            </Text>
           )}
         </View>
       )}

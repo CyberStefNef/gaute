@@ -1,0 +1,298 @@
+{
+  "reviewedAt": "2026-10-19T17:06:43Z",
+  "request": "User clarified that existing venues still show no price and questioned estimate confidence.",
+  "baseline": {
+    "venues": 74,
+    "offers": 329,
+    "estimatedOffers": 42,
+    "defaultComparisonPrices": 42,
+    "pricedVenuesHiddenByComparisonEligibility": 32,
+    "hiddenConditionalModels": 26,
+    "hiddenAccessQualifiedObservedVenues": 6
+  },
+  "displayCorrection": "Separate a contextual display offer from an eligible comparison offer. Show the actual-serving amount in cards/lists with estimate and access labels. Map markers retain the labelled per-500-ml scale and mark conditional prices with an asterisk; retain ordinary-price eligibility, budget/product filters and route rules. Conditional markers do not enter cheapest-price clusters.",
+  "evidenceChanges": [
+    {
+      "venueId": "alesund-liv-og-rore-moa",
+      "beforeOffer": {
+        "id": "alesund-liv-og-rore-moa-estimated-ordinary-beer",
+        "beer": "Beer (unspecified)",
+        "price": 125,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T16:28:34Z",
+        "sourceKind": "imported",
+        "condition": "Estimated price and serving size; ordinary service",
+        "priceEstimate": {
+          "low": 110,
+          "high": 150,
+          "basis": "Confirmed Moa sports/games bar: model one ordinary pils glass slightly below the nearby large-chain 450 ml price and near the central brewpub 400 ml price. Current verified venue menu names Dahls Pils but no price. The old designer proposal and retired La Boombas catalogue are excluded as amount evidence.",
+          "confidence": "medium",
+          "sources": [
+            "https://livrore.no/",
+            "https://livrore.no/kontakt-oss/",
+            "https://www.resthon.no/lokaler/liv-rore-moa/",
+            "https://untappd.com/v/liv-og-rore-moa/13494187",
+            "https://egon.no/menyen",
+            "https://www.molobrew.no/meny",
+            "https://www.fellinirestaurant.no/meny/drikkevarer/"
+          ]
+        }
+      },
+      "afterOffer": {
+        "id": "alesund-liv-og-rore-moa-estimated-ordinary-beer",
+        "beer": "Dahls Pils",
+        "price": 125,
+        "ml": 400,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T16:28:34Z",
+        "sourceKind": "imported",
+        "condition": "Estimated price; published serving size; ordinary service",
+        "priceEstimate": {
+          "low": 110,
+          "high": 150,
+          "basis": "The venue’s current student benefits list Dahls draught in 400 ml and 600 ml sizes; its verified drinks list names Dahls Pils. The 125 NOK estimate uses Egon Moa’s 134 NOK / 450 ml and Molo’s 115 NOK / 400 ml as price benchmarks. The published membership discount does not reveal the base price.",
+          "confidence": "medium",
+          "sources": [
+            "https://www.astudent.no/fordeler/",
+            "https://untappd.com/v/liv-og-rore-moa/13494187",
+            "https://livrore.no/",
+            "https://livrore.no/kontakt-oss/",
+            "https://www.resthon.no/lokaler/liv-rore-moa/",
+            "https://egon.no/menyen",
+            "https://www.molobrew.no/meny",
+            "https://www.fellinirestaurant.no/meny/drikkevarer/"
+          ]
+        }
+      },
+      "quantityEvidence": {
+        "status": "published-exact",
+        "source": "https://www.astudent.no/fordeler/",
+        "sourceScope": "Academic year26/27, as explicitly headed on the live page",
+        "rawLabel": "20% på Dahls tapp-øl (0,4L og 0,6L)",
+        "ml": 400,
+        "literalAlternativeMl": [600],
+        "removeUnsupportedPeerAlternativeMl": [330, 450, 500],
+        "format": "draught",
+        "brandRaw": "Dahls",
+        "specificProductSource": "https://untappd.com/v/liv-og-rore-moa/13494187",
+        "specificProductRaw": "Dahls Pils",
+        "checkedAt": "2026-10-19T16:59:17Z",
+        "sourcePublishedAt": null,
+        "amountConfidenceChange": "none",
+        "imageInspection": "HTML text, not a photograph; no image-based capacity claim."
+      },
+      "amountConfidenceChanged": false,
+      "actualNewPriceRecovered": false
+    },
+    {
+      "venueId": "alesund-namaste",
+      "facts": [
+        {
+          "venueId": "alesund-namaste",
+          "factType": "newer-dated-beer-service",
+          "source": "https://untappd.com/user/jvanden07/checkin/1586750428",
+          "sourceObservedAt": "2026-07-18",
+          "rawQuote": "Dahls Pils; Draft",
+          "price": null,
+          "ml": null,
+          "checkedAt": "2026-10-19T16:59:17Z",
+          "change": "Newer venue-specific draught product/format evidence than prior2025bottle notes. No actual amount or volume; no price-confidence upgrade."
+        },
+        {
+          "venueId": "alesund-namaste",
+          "factType": "newer-dated-beer-service",
+          "source": "https://untappd.com/user/alexanderjenseg/checkin/1598757257",
+          "sourceObservedAt": "2026-09-03",
+          "rawQuote": "Cobra Premium; Bottle; Purchased From Namaste",
+          "price": null,
+          "ml": null,
+          "checkedAt": "2026-10-19T16:59:17Z",
+          "change": "Recent explicit on-site purchase supports bottle service. No numerical price or volume."
+        },
+        {
+          "venueId": "alesund-namaste",
+          "factType": "venue-drink-photo",
+          "source": "https://untappd.com/user/bjarnix/checkin/1603332586",
+          "sourceObservedAt": "2026-09-22",
+          "rawQuote": "Kingfisher Premium Lager",
+          "imageUrl": "https://untappd.s3.amazonaws.com/photos/2026_09_22/a68440cd2c80fe9438469693107abe64_c_1603332586_raw.jpg",
+          "imagePath": "/tmp/gaute-strengthen-namaste-20260922.jpg",
+          "visuallyInspected": true,
+          "price": null,
+          "ml": null,
+          "checkedAt": "2026-10-19T16:59:17Z",
+          "change": "Photo visibly shows Kingfisher bottle/pint-style glass with a Cobra bottle behind. No capacity mark or numerical price legible; do not infer exact capacity from silhouette."
+        }
+      ],
+      "priceOrVolumeChanged": false,
+      "amountConfidenceChanged": false
+    },
+    {
+      "venueId": "alesund-alnes-fyr-cafe",
+      "beforeOffer": {
+        "id": "alesund-alnes-fyr-cafe-estimated-ordinary-beer",
+        "beer": "Beer (unspecified)",
+        "price": 115,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T16:28:34Z",
+        "sourceKind": "imported",
+        "condition": "Estimated price and serving size; ordinary service",
+        "priceEstimate": {
+          "low": 90,
+          "high": 145,
+          "basis": "Tourist café with operator-confirmed beer: choose a modest premium over an inexpensive city café bottle, near the current hotel small-serving price. Local craft bottles can cost more; this is not an Alnes tariff.",
+          "confidence": "low",
+          "sources": [
+            "https://www.alnesfyr.no/kafe",
+            "https://static1.squarespace.com/static/614c7e211b14b86b322a1391/t/696e2ec104ebc271c351d5c2/1768828609333/meny_alnes_2026.pdf",
+            "https://untappd.com/v/alnes-fyr-visitor-center/14119761",
+            "https://cdn.shopify.com/s/files/1/0702/7736/5896/files/Racoon_Menu.pdf?v=1761237780",
+            "https://static.wixstatic.com/media/90dfc5_4b935e9ddf284ca78d18a9d9b1e36c52~mv2.jpg"
+          ]
+        }
+      },
+      "afterOffer": {
+        "id": "alesund-alnes-fyr-cafe-estimated-ordinary-beer",
+        "beer": "K.Aa.B. Pilegrimsøl",
+        "price": 115,
+        "ml": 330,
+        "currency": "NOK",
+        "checkedAt": "2026-10-19T16:28:34Z",
+        "sourceKind": "imported",
+        "condition": "Estimated price and serving size; bottle availability inferred from a dated venue purchase; ordinary service",
+        "priceEstimate": {
+          "low": 90,
+          "high": 145,
+          "basis": "A July 2026 purchase at this visitor centre records bottled K.Aa.B. Pilegrimsøl; the producer lists it in 330 ml packaging. This model assumes that bottle remains available. The 115 NOK amount is still inferred from local café/hotel prices, with unchanged low price confidence; neither source publishes an Alnes price.",
+          "confidence": "low",
+          "sources": [
+            "https://www.alnesfyr.no/kafe",
+            "https://static1.squarespace.com/static/614c7e211b14b86b322a1391/t/696e2ec104ebc271c351d5c2/1768828609333/meny_alnes_2026.pdf",
+            "https://untappd.com/v/alnes-fyr-visitor-center/14119761",
+            "https://cdn.shopify.com/s/files/1/0702/7736/5896/files/Racoon_Menu.pdf?v=1761237780",
+            "https://static.wixstatic.com/media/90dfc5_4b935e9ddf284ca78d18a9d9b1e36c52~mv2.jpg",
+            "https://untappd.com/user/nikhau/checkin/1584141319",
+            "https://www.kaab.no/oltyper"
+          ]
+        }
+      },
+      "quantityEvidence": {
+        "venueId": "alesund-alnes-fyr-cafe",
+        "type": "named historically purchased beer plus primary packaging",
+        "beer": "Pilegrimsøl — K.Aa.B.",
+        "venuePurchaseSource": "https://untappd.com/user/nikhau/checkin/1584141319",
+        "venuePurchaseDate": "2026-07-09T10:26:31Z",
+        "literalPurchaseContext": "Bottle; Purchased From Alnes Fyr Visitor Center",
+        "producerSource": "https://www.kaab.no/oltyper",
+        "producerLiteral": "Amerikansk Pale Ale (APA), 4,7%, 33 cl",
+        "supportedMl": 330,
+        "supportedFormat": "bottle",
+        "proposedUse": "Can strengthen quantity basis for a named Pilegrimsøl inferred-continuation model; does not verify current stock, current serving or any Alnes NOK amount. Existing 115 NOK remains a low-confidence price estimate. Do not present manufacturer/source as price proof."
+      },
+      "amountConfidenceChanged": false,
+      "actualNewPriceRecovered": false
+    }
+  ],
+  "rejectedCachedPrice": {
+    "venueId": "alesund-terminalen-byscene",
+    "source": "https://www.astudent.no/fordeler/",
+    "searchIndexAmount": 79,
+    "liveText": "ÅSS-priser i baren",
+    "handling": "Live HTML rechecked; no numerical amount remains. Do not restore the old search-index Hansa amount as a current price."
+  },
+  "preservation": "All 287 source-backed observations remain unchanged. Existing estimates retain their point amounts, ranges, currencies, confidence and model dates; Liv and Alnes gain venue-specific product/quantity evidence. Other cities and venue identities, locations and access notices remain unchanged.",
+  "additionalResearch": {
+    "observedAt": "2026-10-19T17:05:02Z",
+    "newVenueSpecificNokAmounts": 0,
+    "priceConfidenceUpgrades": [],
+    "bearRowsHeld": {
+      "venueId": "alesund-the-bear-valderoya",
+      "amountRows": 9,
+      "reason": "Existing Main-menu bottle amounts remain unresolved for dine-in applicability and venue quantity. Adding speculative variants does not establish a stronger normal on-site price. Existing three literal draught observations and labelled on-site model retained.",
+      "source": "https://favrit.com/nb-no/menu/location/LQArdWxylVB",
+      "storedMessageShown": false
+    },
+    "reviewFindings": [
+      {
+        "venueId": "alesund-storfjord-hotel-restaurant",
+        "type": "historical venue purchase and newer beer presence",
+        "source": "https://untappd.com/b/tonga-gardsbryggeri-storfjordbrygg/826011",
+        "historicalPurchases": [
+          {
+            "date": "2024-10-26T05:34:20Z",
+            "beer": "Storfjordbrygg — Tonga Gardsbryggeri",
+            "format": "Bottle",
+            "text": "Purchased at Storfjord Hotel"
+          },
+          {
+            "date": "2023-10-24T18:57:54Z",
+            "beer": "Storfjordbrygg — Tonga Gardsbryggeri",
+            "format": "Bottle",
+            "text": "Purchased at Storfjord Hotel"
+          },
+          {
+            "date": "2023-09-27T11:22:00Z",
+            "beer": "Storfjordbrygg — Tonga Gardsbryggeri",
+            "format": "Bottle",
+            "text": "Purchased at Storfjord Hotel"
+          }
+        ],
+        "laterPresence": {
+          "date": "2025-11-11T19:57:20Z",
+          "text": "Guest describes IPA with a meal at Storfjord Hotel; bottle format, not a priced quote."
+        },
+        "limitations": "No quantity or NOK price. 2026 venue check-ins without Purchased at only show presence, not a hotel sale. Historical sales support beer-service context but do not establish current inventory or unrestricted standalone bar access."
+      },
+      {
+        "venueId": "alesund-vest-restaurant",
+        "type": "new empty primary drinks-menu route",
+        "source": "https://www.vestrestaurant.no/drikkemeny",
+        "rawCapture": "/tmp/gaute-strengthen-vest-drikkemeny.html",
+        "literalRendered": "There are no items to show here yet.",
+        "result": "Public current drinks page exists but no beer, price, capacity, embedded PDF or menu items. No confidence upgrade."
+      },
+      {
+        "venueIds": ["alesund-fole-festlig-rorbua", "alesund-fole-festlig-devold"],
+        "type": "primary menu images visually checked",
+        "source": "https://www.folefestlig.no/meny/index",
+        "menuLaunchLabel": "Lansering ny pub meny09.03.24",
+        "assets": [
+          {
+            "url": "https://files.basekit.webhuset.no/60/6a/606a0def-1aa2-4ea4-8c1b-590366480046.jpg",
+            "file": "/tmp/gaute-strengthen-fole-menu-0.jpg",
+            "visualContent": "Pizza only; no beer prices or volumes."
+          },
+          {
+            "url": "https://files.basekit.webhuset.no/92/a9/92a9529a-3f37-4c10-85ad-9510c7118c3d.jpg",
+            "file": "/tmp/gaute-strengthen-fole-menu-1.jpg",
+            "visualContent": "Food/snacks/dessert only; no beer prices or volumes."
+          }
+        ],
+        "access": "Operator still states Rorbua/Kølbua/Utsikten open for events/arrangements. Room hire prices are not individual beer amounts."
+      },
+      {
+        "venueId": "alesund-samfunnet",
+        "type": "current operator bar service reconfirmed; no tariff",
+        "source": "https://www.astudent.no/samfunnet/",
+        "pageModified": "2026-03-18T15:05:37",
+        "result": "Current Sundebygget bar and student ownership/operator confirmed; published hours, but no beer amount or quantity. 2019 Banken 50 NOK predecessor price excluded. Current menu WP search empty. Student/member/event qualifications retained."
+      },
+      {
+        "venueId": "alesund-stolt-mat-sjoholt",
+        "type": "stale cached amount excluded",
+        "result": "Current operator drinks material says diverse alcoholic drinks, prices vary. 75 NOK/330 ml and 99 NOK/500 ml are alcohol-free products, not eligible alcoholic quotes. Cached 60 NOK no-volume text is stale; no price/quantity upgrade."
+      }
+    ],
+    "remainingUnresolved": [
+      "Peppes Moa dine-in menu not recovered; public takeaway context cannot be transferred.",
+      "Sabrura Moa current published menu assets do not quote alcoholic beer.",
+      "Red & Hot Hatlane primary menu scans/Ressto list food; no beer tariff recovered.",
+      "Milano current primary alcoholic-beer amount absent; nonalcoholic product excluded.",
+      "Thon Baronen public lobby-bar operation does not permit transferring Lucky Bowl prices.",
+      "Sunde Fjord no current public guest beer tariff; old compensated beer not ordinary sale.",
+      "Wok & Grill check-ins identify beer but no NOK amount; no CAPTCHA bypass."
+    ]
+  }
+}

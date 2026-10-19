@@ -506,6 +506,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                       <VenueCard
                         venue={active.venue}
                         offer={active.offer}
+                        comparisonEligible={active.comparisonEligible}
                         distance={active.distance}
                         compact
                         onDismiss={dismissSelection}

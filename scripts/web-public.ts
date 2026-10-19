@@ -88,14 +88,17 @@ export function publicPages(template: string, catalogue: Catalogue) {
       .map((o) => {
         const currency = escapeHtml(o.currency || city.currency);
         const estimate = o.priceEstimate;
+        const publishedSize = /\bpublished (?:draught )?serving size\b/i.test(o.condition);
         const estimateNote = estimate
-          ? '<br /><small>Estimated price; estimated serving size. Range: ≈ ' +
+          ? '<br /><small>Estimated price; ' +
+            (publishedSize ? 'published' : 'estimated') +
+            ' serving size. Range: ≈ ' +
             money(estimate.low) +
             '–' +
             money(estimate.high) +
             ' ' +
             currency +
-            ' for assumed ' +
+            (publishedSize ? ' for ' : ' for assumed ') +
             o.ml +
             ' ml. Not a verified venue price.</small>'
           : '';

@@ -24,6 +24,7 @@ import { View, StyleSheet, Text, Linking } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
 import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { conditionLabel } from '@/lib/copy';
 import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
 import {
   groupMapPoints,
@@ -141,6 +142,7 @@ export default function BeerMap({
             price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
               .currency,
           ),
+          point.comparisonEligible !== false,
         ),
       ),
     [points, price, mapPrice],
@@ -187,7 +189,11 @@ export default function BeerMap({
         marker:
           value && point.offer
             ? mapMarkerBounds(
-                priceLabel(point.offer, mapPrice(value.amount, value.currency)),
+                priceLabel(
+                  point.offer,
+                  mapPrice(value.amount, value.currency),
+                  point.comparisonEligible !== false,
+                ),
                 count,
               )
             : placeBounds,
@@ -222,6 +228,7 @@ export default function BeerMap({
             markerPrice({ venue: point.venue, offer: point.offer }).amount,
             markerPrice({ venue: point.venue, offer: point.offer }).currency,
           ),
+          point.comparisonEligible !== false,
         )
       : point.venue.name;
   const markerDescription = (point: MapVenuePoint, count: number) =>
@@ -232,7 +239,13 @@ export default function BeerMap({
       ? priceAccessibilityLabel(point.offer, label(point), t('Estimated price')) +
         ' ' +
         markerPrice({ venue: point.venue, offer: point.offer }).currency +
-        t(' per half litre')
+        t(' per half litre') +
+        (point.comparisonEligible === false
+          ? ', ' +
+            t('Check access and availability') +
+            '. ' +
+            t(conditionLabel(point.offer.condition))
+          : '')
       : t(point.venue.offers.length ? 'No eligible price at this time' : 'No price yet'));
   function select({ point, count, members }: MapGroup<MapVenuePoint>) {
     if (count > 1) onCluster?.(members.map((member) => member.venue));
@@ -461,13 +474,16 @@ export default function BeerMap({
                     paddingHorizontal: 4,
                     borderRadius: 12,
                     borderWidth: 2,
-                    borderColor: colors.card,
+                    borderColor:
+                      point.comparisonEligible === false ? colors.mutedForeground : colors.card,
                     backgroundColor:
                       point.venue.id === selected
                         ? colors.accent
-                        : point.offer
-                          ? colors.primary
-                          : colors.card,
+                        : point.comparisonEligible === false
+                          ? colors.secondary
+                          : point.offer
+                            ? colors.primary
+                            : colors.card,
                     alignItems: 'center',
                     justifyContent: 'center',
                     elevation: 2,
@@ -484,9 +500,11 @@ export default function BeerMap({
                       color:
                         point.venue.id === selected
                           ? colors.accentForeground
-                          : point.offer
-                            ? colors.primaryForeground
-                            : colors.primary,
+                          : point.comparisonEligible === false
+                            ? colors.foreground
+                            : point.offer
+                              ? colors.primaryForeground
+                              : colors.primary,
                     }}
                   >
                     {label(point)}
@@ -561,6 +579,11 @@ export default function BeerMap({
           </Text>
           {groups.some(({ point }) => point.offer?.priceEstimate) && (
             <Text style={{ fontSize: 11, color: colors.foreground }}>≈ {t('Estimated price')}</Text>
+          )}
+          {groups.some(({ point }) => point.comparisonEligible === false) && (
+            <Text style={{ fontSize: 11, color: colors.foreground, maxWidth: 260 }}>
+              * {t('Check access and availability')} · {t('Not included in price comparisons')}
+            </Text>
           )}
         </View>
       )}

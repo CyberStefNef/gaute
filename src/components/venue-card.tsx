@@ -26,12 +26,14 @@ export function VenueCard({
   compact = false,
   distance,
   onDismiss,
+  comparisonEligible = true,
 }: {
   venue: Venue;
   offer: Offer;
   compact?: boolean;
   distance?: number;
   onDismiss?: () => void;
+  comparisonEligible?: boolean;
 }) {
   const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
@@ -47,17 +49,22 @@ export function VenueCard({
   const AddIcon = count ? Check : Plus;
   const condition = conditionLabel(offer.condition);
   const city = cityForVenue(venue);
-  const priceText = priceLabel(offer, format(perHalf(offer), offer.currency || city.currency));
+  const priceUnit = comparisonEligible ? t('per 0.5 L') : money(offer.ml) + ' ml';
+  const priceText = priceLabel(
+    offer,
+    format(comparisonEligible ? perHalf(offer) : offer.price, offer.currency || city.currency),
+  );
   const servingPrice = priceLabel(offer, format(offer.price, offer.currency || city.currency));
+  const servingUnit = comparisonEligible ? money(offer.ml / 1000) + ' L' : money(offer.ml) + ' ml';
   const showDetails = () =>
     appNavigation.open({ pathname: '/venue/[id]', params: { id: venue.id, offer: offer.id } });
   const priceSpot = useGauteSpot(
-    priceAccessibilityLabel(offer, priceText, t('Estimated price')) + ' · ' + t('per 0.5 L'),
+    priceAccessibilityLabel(offer, priceText, t('Estimated price')) + ' · ' + priceUnit,
     showDetails,
     'list',
   );
   const pillSpot = useGauteSpot(
-    `${priceAccessibilityLabel(offer, servingPrice, t('Estimated price'))} · ${money(offer.ml / 1000)} L`,
+    `${priceAccessibilityLabel(offer, servingPrice, t('Estimated price'))} · ${servingUnit}`,
     showDetails,
     'list',
   );
@@ -100,7 +107,7 @@ export function VenueCard({
             </Text>
             {offer.ml !== 500 && (
               <Text className="text-xs text-muted-foreground">
-                {servingPrice} · {money(offer.ml / 1000)} L
+                {servingPrice} · {servingUnit}
               </Text>
             )}
             {distance !== undefined && (
@@ -113,8 +120,13 @@ export function VenueCard({
           </View>
           <View className="items-end">
             <Text className="text-xl font-bold text-primary">{priceText}</Text>
-            <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
+            <Text className="text-xs text-muted-foreground">{priceUnit}</Text>
             <PriceEstimateNote offer={offer} currency={city.currency} />
+            {!comparisonEligible && (
+              <Text className="text-xs text-muted-foreground">
+                {t('Check access and availability')}
+              </Text>
+            )}
           </View>
           {!readonly && (
             <Button
@@ -133,6 +145,11 @@ export function VenueCard({
           )}
         </View>
         {!!condition && <Text className="mt-1 text-xs text-muted-foreground">{t(condition)}</Text>}
+        {!comparisonEligible && (
+          <Text className="mt-1 text-xs text-muted-foreground">
+            {t('Not included in price comparisons')}
+          </Text>
+        )}
       </Card>
     );
   return (
@@ -160,8 +177,13 @@ export function VenueCard({
           </View>
           <View ref={priceSpot} collapsable={false} className="shrink-0 items-end">
             <Text className="text-3xl font-bold tracking-tight text-primary">{priceText}</Text>
-            <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
+            <Text className="text-xs text-muted-foreground">{priceUnit}</Text>
             <PriceEstimateNote offer={offer} currency={city.currency} />
+            {!comparisonEligible && (
+              <Text className="text-xs text-muted-foreground">
+                {t('Check access and availability')}
+              </Text>
+            )}
             <ArrowUpRight size={16} color={colors.mutedForeground} style={{ marginTop: 8 }} />
           </View>
         </Pressable>
@@ -169,9 +191,7 @@ export function VenueCard({
           <View className="mt-3 flex-row flex-wrap items-center gap-2">
             <Badge ref={pillSpot} collapsable={false} variant="secondary">
               <Text>
-                {offer.ml === 500
-                  ? t('0.5 L glass')
-                  : `${servingPrice} · ${money(offer.ml / 1000)} L`}
+                {offer.ml === 500 ? t('0.5 L glass') : `${servingPrice} · ${servingUnit}`}
               </Text>
             </Badge>
             {distance !== undefined && (
