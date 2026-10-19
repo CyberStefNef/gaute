@@ -20,6 +20,7 @@ export type ScrollBinding = {
   activity?: { get(): import('./scroll-activity').ScrollActivity };
 };
 export type MeasuredSurface = Surface & { scroll?: ScrollBinding };
+export type ScrollSource = Pick<ScrollBinding, 'offset' | 'activity'>;
 export type SurfaceSource = {
   scope: () => string;
   measure: () => MeasuredSurface | undefined | Promise<MeasuredSurface | undefined>;

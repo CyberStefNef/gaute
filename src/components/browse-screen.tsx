@@ -521,6 +521,8 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
               <CompanionScrollProvider offset={priceScroll.offset} activity={priceScroll.activity}>
                 <Animated.FlatList
                   onScroll={priceScroll.onScroll}
+                  onScrollBeginDrag={priceScroll.begin}
+                  onMomentumScrollBegin={priceScroll.begin}
                   scrollEventThrottle={16}
                   showsVerticalScrollIndicator={false}
                   className="flex-1"

@@ -156,6 +156,8 @@ export default function Tonight({
       </View>
       <Animated.ScrollView
         onScroll={scroll.onScroll}
+        onScrollBeginDrag={scroll.begin}
+        onMomentumScrollBegin={scroll.begin}
         scrollEventThrottle={16}
         ref={scrollableRef}
         onScrollEndDrag={() => gaute.pageChanged()}

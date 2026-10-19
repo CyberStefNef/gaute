@@ -28,7 +28,13 @@ import {
 import { scheduleOnRN } from 'react-native-worklets';
 import { CompanionEngine } from './engine';
 import type { CompanionBehavior } from './behavior';
-import { armUserScroll, isUserScroll, type ScrollActivity } from './scroll-activity';
+import {
+  armUserScroll,
+  createScrollHandlers,
+  isUserScroll,
+  scrollAttachmentShift,
+  type ScrollActivity,
+} from './scroll-activity';
 import { useScrollInput } from './scroll-input';
 import { launchThrow, stepThrow } from './physics';
 import {
@@ -43,7 +49,7 @@ import { usePointerDrag } from './pointer';
 import { clampPoint } from './geometry';
 import { rebaseScrollSurfaces, SurfaceRegistry } from './registry';
 import { measureSurface } from './measure';
-import type { MeasuredSurface, Rect, Leg, ScrollBinding } from './types';
+import type { MeasuredSurface, Rect, Leg, ScrollBinding, ScrollSource } from './types';
 
 const WorldContext = createContext<SurfaceRegistry | null>(null);
 const ScopeContext = createContext<string | undefined>(undefined);
@@ -78,6 +84,11 @@ export function CompanionScrollProvider({
   children: ReactNode;
 }) {
   const value = useMemo(() => ({ offset, activity }), [offset, activity]);
+  const registry = useContext(WorldContext);
+  const scope = useContext(ScopeContext);
+  useEffect(() => {
+    if (scope !== undefined) return registry?.registerScroll(scope, value);
+  }, [registry, scope, value]);
   return <ScrollContext.Provider value={value}>{children}</ScrollContext.Provider>;
 }
 export function useCompanionScroll(owner: string) {
@@ -96,15 +107,17 @@ export function useCompanionScroll(owner: string) {
       activity.set(armUserScroll(owner));
     },
   });
-  const begin = useCallback(() => activity.set(armUserScroll(owner)), [activity, owner]);
-  const recordOffset = useCallback(
-    (y: number) => {
-      offset.set(y);
-      if (isUserScroll(activity.get(), owner)) activity.set(armUserScroll(owner));
-    },
-    [activity, offset, owner],
+  const handlers = useMemo(
+    () => createScrollHandlers(owner, offset, activity),
+    [owner, offset, activity],
   );
-  return { offset, activity, onScroll, begin, recordOffset };
+  return {
+    offset,
+    activity,
+    onScroll: Platform.OS === 'android' ? handlers.onScroll : onScroll,
+    begin: handlers.begin,
+    recordOffset: handlers.recordOffset,
+  };
 }
 
 /** Register common components once; every instance becomes part of the world. */
@@ -171,6 +184,7 @@ export function useCompanionMotion({
   onRelease,
   behavior,
   owner,
+  scrollSource,
 }: {
   x: SharedValue<number>;
   y: SharedValue<number>;
@@ -182,6 +196,7 @@ export function useCompanionMotion({
   onRelease?: () => void;
   behavior: CompanionBehavior;
   owner: string;
+  scrollSource?: ScrollSource;
 }) {
   const [engine] = useState(() => new CompanionEngine());
   const [motion, setMotion] = useState<CompanionMotion>();
@@ -208,13 +223,22 @@ export function useCompanionMotion({
   const attached = useSharedValue(0);
   // Capture the actual shared value as a worklet dependency. A shared value
   // containing another shared value does not subscribe to the inner value.
-  const scrollOffset = attachment?.binding.offset as SharedValue<number> | undefined;
-  const scrollActivity = attachment?.binding.activity as SharedValue<ScrollActivity> | undefined;
+  const scrollOffset = (scrollSource?.offset ?? attachment?.binding.offset) as
+    | SharedValue<number>
+    | undefined;
+  const scrollActivity = (scrollSource?.activity ?? attachment?.binding.activity) as
+    | SharedValue<ScrollActivity>
+    | undefined;
   const baseline = attachment?.binding.baseline ?? 0,
     attachmentToken = attachment?.id ?? 0;
   const lift = useDerivedValue(() => -Math.sin(Math.PI * liftProgress.value) * arc.value);
   const scrollShift = useDerivedValue(() => {
-    return attached.value === attachmentToken && scrollOffset ? scrollOffset.value - baseline : 0;
+    return scrollAttachmentShift(
+      attached.value,
+      attachmentToken,
+      scrollOffset?.value ?? 0,
+      baseline,
+    );
   });
   const startX = useSharedValue(0),
     startY = useSharedValue(0),
