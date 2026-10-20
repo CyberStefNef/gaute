@@ -7,7 +7,9 @@ npm run dev:build
 npm start -- --lan
 ```
 
-The development app is **Gaute Dev** (`dev.stef.gautesbeercorner.dev`, scheme `gaute-dev`). It runs JavaScript from Metro and has production OTA updates disabled. The release is **Gaute** (`dev.stef.gautesbeercorner`, scheme `gaute`), with the stable release signing identity. Both apps can be installed together. Rebuild the development client when native dependencies or configuration change.
+The development app is **Gaute Dev** (`dev.stef.gaute.dev`, scheme `gaute-dev`). It runs JavaScript from Metro and has production OTA updates disabled. The release is **Gaute** (`dev.stef.gaute`, scheme `gaute`), with the stable release signing identity. Both apps can be installed together. Rebuild the development client when native dependencies or configuration change.
+
+The former `dev.stef.gautesbeercorner` package is a separate app. Installing the renamed package does not update that installation or copy its local data; group invite links can be used to rejoin groups. The website retains the former package's App Links association for existing installations.
 
 ## Release validation
 

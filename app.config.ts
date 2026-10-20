@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 const isDevelopment = process.env.APP_VARIANT === 'development';
+const applicationId = isDevelopment ? 'dev.stef.gaute.dev' : 'dev.stef.gaute';
 const androidVersionCode = Number(process.env.GAUTE_ANDROID_VERSION_CODE || 16);
 if (
   !Number.isSafeInteger(androidVersionCode) ||
@@ -30,7 +31,7 @@ const config: ExpoConfig = {
       backgroundColor: '#FFD700',
       monochromeImage: './assets/android-icon-monochrome.png',
     },
-    package: 'dev.stef.gautesbeercorner',
+    package: applicationId,
     versionCode: androidVersionCode,
     intentFilters: [
       {
@@ -49,7 +50,7 @@ const config: ExpoConfig = {
     ],
   },
   ios: {
-    bundleIdentifier: 'dev.stef.gautesbeercorner',
+    bundleIdentifier: applicationId,
     supportsTablet: true,
     infoPlist: { CFBundleAllowMixedLocalizations: true },
   },
@@ -108,7 +109,6 @@ config.plugins!.push([
 ]);
 if (isDevelopment) config.plugins!.push(['expo-dev-client', { addGeneratedScheme: true }]);
 if (isDevelopment) {
-  config.android!.package = 'dev.stef.gautesbeercorner.dev';
   config.android!.intentFilters = [];
 }
 export default config;
