@@ -1,7 +1,7 @@
 import { useAppNavigation } from '@/lib/use-app-navigation';
-import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Linking, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Bell from 'lucide-react-native/icons/bell';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import { Screen, ScreenHeader, ScreenScroll, EmptyState } from '@/components/screen';
@@ -11,7 +11,14 @@ import { Text } from '@/components/ui/text';
 import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import { pushToken, supportsPush, pushUnavailableMessage } from '@/lib/notifications';
+import {
+  pushToken,
+  supportsPush,
+  pushUnavailableMessage,
+  showNotificationGroup,
+  notificationSettingsRequired,
+} from '@/lib/notifications';
+import { NotificationPermissionError } from '@/lib/notification-policy';
 
 export default function NotificationsScreen() {
   const appNavigation = useAppNavigation();
@@ -26,7 +33,46 @@ export default function NotificationsScreen() {
   const [opening, setOpening] = useState(!!groupId),
     [openFailed, setOpenFailed] = useState(false),
     [busy, setBusy] = useState(false),
+    [settingsRequired, setSettingsRequired] = useState(false),
     [error, setError] = useState('');
+  useFocusEffect(
+    useCallback(() => {
+      if (opening || openFailed || !s.shared || s.readonly) return;
+      return showNotificationGroup(s.notificationGroupId ?? null);
+    }, [opening, openFailed, s.shared, s.readonly, s.notificationGroupId]),
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (!supportsPush) return;
+      let active = true;
+      let request = 0;
+      const refresh = async () => {
+        const revision = ++request;
+        try {
+          const blocked = await notificationSettingsRequired();
+          if (active && revision === request) {
+            setSettingsRequired(blocked);
+            if (!blocked)
+              setError((current) =>
+                current === 'Allow notifications in your phone settings to receive group alerts.'
+                  ? ''
+                  : current,
+              );
+          }
+        } catch {
+          /* Permission status can be retried on the next foreground event. */
+        }
+      };
+      void refresh();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') void refresh();
+      });
+      return () => {
+        active = false;
+        subscription.remove();
+      };
+    }, []),
+  );
   useEffect(() => {
     if (!s.ready) return;
     let active = true;
@@ -53,6 +99,7 @@ export default function NotificationsScreen() {
     try {
       await action();
     } catch (e) {
+      if (e instanceof NotificationPermissionError) setSettingsRequired(e.settingsRequired);
       setError(e instanceof Error ? e.message : 'Could not update notifications. Try again.');
     } finally {
       setBusy(false);
@@ -95,6 +142,7 @@ export default function NotificationsScreen() {
                   onPress={() =>
                     void act(async () => {
                       if (s.pushEnabled) await s.disablePush();
+                      else if (settingsRequired) await Linking.openSettings();
                       else {
                         const token = await pushToken(true);
                         if (token) await s.enablePush(token, language);
@@ -102,10 +150,34 @@ export default function NotificationsScreen() {
                     })
                   }
                 >
-                  <Text>{t(s.pushEnabled ? 'Turn off push alerts' : 'Enable push alerts')}</Text>
+                  <Text>
+                    {t(
+                      s.pushEnabled
+                        ? 'Turn off push alerts'
+                        : settingsRequired
+                          ? 'Open settings'
+                          : 'Enable push alerts',
+                    )}
+                  </Text>
                 </Button>
               ) : (
                 <Text className="text-sm text-muted-foreground">{t(pushUnavailableMessage)}</Text>
+              )}
+              {supportsPush && settingsRequired && (
+                <>
+                  <Text className="text-sm text-muted-foreground">
+                    {t('Allow notifications in your phone settings to receive group alerts.')}
+                  </Text>
+                  {s.pushEnabled && (
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      onPress={() => void act(() => Linking.openSettings())}
+                    >
+                      <Text>{t('Open settings')}</Text>
+                    </Button>
+                  )}
+                </>
               )}
             </Card>
             <View className="flex-row items-center justify-between gap-2">

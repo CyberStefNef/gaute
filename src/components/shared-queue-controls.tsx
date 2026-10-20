@@ -184,6 +184,13 @@ export function SharedQueueControls() {
               </Accordion>
               {s.shared && (
                 <View className="gap-1 border-t border-border pt-2">
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onPress={() => appNavigation.open('/group-safety')}
+                  >
+                    <Text>{t('Group safety')}</Text>
+                  </Button>
                   {Platform.OS === 'web' && (
                     <Button
                       variant="ghost"

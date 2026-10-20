@@ -22,6 +22,23 @@ export default defineSchema({
   rounds: record(),
   routes: record(),
   notifications: record(),
+  contentReports: defineTable({
+    groupId: v.id('groups'),
+    reporterId: v.optional(v.string()),
+    reporterHash: v.string(),
+    target: v.union(v.literal('member'), v.literal('route'), v.literal('item'), v.literal('group')),
+    targetId: v.string(),
+    reason: v.string(),
+    details: v.string(),
+    evidence: v.string(),
+    status: v.union(v.literal('open'), v.literal('resolved')),
+    resolution: v.optional(v.string()),
+    createdAt: v.number(),
+    resolvedAt: v.optional(v.number()),
+  })
+    .index('status', ['status', 'createdAt'])
+    .index('resolved', ['status', 'resolvedAt'])
+    .index('group', ['groupId', 'createdAt']),
   operations: defineTable({ groupId: v.id('groups'), key: v.string(), memberId: v.string() })
     .index('groupKey', ['groupId', 'key'])
     .index('member', ['groupId', 'memberId']),
@@ -45,5 +62,5 @@ export default defineSchema({
     ticketId: v.optional(v.string()),
     nextAttemptAt: v.number(),
     scheduledJob: v.optional(v.id('_scheduled_functions')),
-  }),
+  }).index('group', ['groupId']),
 });

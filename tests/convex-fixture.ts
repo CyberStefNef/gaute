@@ -8,6 +8,7 @@ export function database() {
   const t = convexTest(schema, {
     '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
     '../convex/groups.ts': () => import('../convex/groups'),
+    '../convex/moderation.ts': () => import('../convex/moderation'),
     '../convex/push.ts': () => import('../convex/push'),
     '../convex/pushDelivery.ts': async () => ({
       deliver: internalAction({ args: { id: v.id('pushDeliveries') }, handler: async () => null }),
@@ -26,6 +27,8 @@ export function database() {
     'comeHere',
     'notifications',
     'presence',
+    'safety',
+    'deleteMembership',
   ] as const;
   const snapshotMethods = [
     'apply',

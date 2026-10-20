@@ -19,7 +19,6 @@ function deferred<T>() {
 }
 function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
   const location = deferred<{ latitude: number; longitude: number } | null>();
-  const network = deferred<unknown>();
   const requests: { signal: AbortSignal }[] = [];
   const focuses: startup.MapFocus[] = [];
   const chosen: string[] = [];
@@ -76,7 +75,7 @@ function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
     module.exports,
     (_url: string, init: { signal: AbortSignal }) => {
       requests.push(init);
-      return network.promise.then((value) => ({ ok: true, json: async () => value }));
+      throw new Error('Startup must not contact an IP geolocation service');
     },
   );
   const hook = module.exports.useMapStartup({
@@ -91,7 +90,6 @@ function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
     hook,
     state,
     location,
-    network,
     requests,
     focuses,
     chosen,
@@ -102,13 +100,7 @@ function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
     },
   };
 }
-const hint = (city: cities.CityId) => ({
-  success: true,
-  ...cities.CITIES[city].center,
-  country_code: cities.CITIES[city].countryCode,
-});
-
-test('startup restores a viewport immediately and skips the network hint', async (t) => {
+test('startup restores a viewport immediately without network geolocation', async (t) => {
   const view = { ...cities.CITIES.gothenburg.center, zoom: 15 };
   const app = launch({ saved: view });
   t.after(() => app.close?.());
@@ -121,7 +113,7 @@ test('startup restores a viewport immediately and skips the network hint', async
   assert.deepEqual(app.chosen, ['copenhagen']);
 });
 
-test('fresh startup renders before an IP hint and never saves an untouched overview', async (t) => {
+test('fresh startup makes no IP request and never saves an untouched overview', async (t) => {
   const app = launch();
   t.after(() => app.close?.());
   await flush();
@@ -130,62 +122,35 @@ test('fresh startup renders before an IP hint and never saves an untouched overv
   await flush();
   assert.deepEqual(app.writes, []);
   app.location.resolve(null);
-  app.network.resolve(hint('gothenburg'));
   await flush();
-  assert.deepEqual(app.focuses, [startup.cityMapView('gothenburg')]);
+  assert.deepEqual(app.focuses, []);
+  assert.equal(app.requests.length, 0);
   app.hook.interact();
   app.hook.rememberView({ ...cities.CITIES.gothenburg.center, zoom: 14 });
   await flush();
   assert.deepEqual(app.writes, [['map-view', { ...cities.CITIES.gothenburg.center, zoom: 14 }]]);
 });
 
-test('interacting cancels the IP request and rejects both late network and location results', async (t) => {
+test('manual interaction rejects a late location result without any network request', async (t) => {
   const app = launch();
   t.after(() => app.close?.());
   await flush();
   app.hook.interact();
-  assert.equal(app.requests[0].signal.aborted, true);
-  app.network.resolve(hint('oslo'));
   app.location.resolve(cities.CITIES.copenhagen.center);
   await flush();
   assert.deepEqual(app.focuses, []);
   assert.deepEqual(app.chosen, []);
+  assert.equal(app.requests.length, 0);
 });
 
-test('permitted location wins over an IP hint in either arrival order', async (t) => {
-  for (const locationFirst of [true, false]) {
-    const app = launch();
-    t.after(() => app.close?.());
-    await flush();
-    if (locationFirst) {
-      app.location.resolve(cities.CITIES.copenhagen.center);
-      await flush();
-    }
-    app.network.resolve(hint('oslo'));
-    await flush();
-    if (!locationFirst) {
-      app.location.resolve(cities.CITIES.copenhagen.center);
-      await flush();
-    }
-    assert.equal(app.chosen.at(-1), 'copenhagen');
-    assert.equal(app.requests[0].signal.aborted, true);
-  }
-});
-
-test('unsupported or failed network hints leave the city overview usable', async (t) => {
-  for (const response of [
-    { success: false },
-    { success: true, latitude: 59.33, longitude: 18.06, country_code: 'SE' },
-  ]) {
-    const app = launch();
-    t.after(() => app.close?.());
-    await flush();
-    app.network.resolve(response);
-    app.location.resolve(null);
-    await flush();
-    assert.deepEqual(app.state, [true, null]);
-    assert.deepEqual(app.focuses, []);
-  }
+test('permitted location chooses a supported city without a network hint', async (t) => {
+  const app = launch();
+  t.after(() => app.close?.());
+  await flush();
+  app.location.resolve(cities.CITIES.copenhagen.center);
+  await flush();
+  assert.deepEqual(app.chosen, ['copenhagen']);
+  assert.equal(app.requests.length, 0);
 });
 
 test('deep links suppress automatic location and network requests', async (t) => {

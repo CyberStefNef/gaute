@@ -34,11 +34,13 @@ const security = {
 export function containedFile(root: string, pathname: string): string | undefined {
   try {
     const name = decodeURIComponent(pathname),
-      assetlinks = pathname === '/.well-known/assetlinks.json';
+      association =
+        pathname === '/.well-known/assetlinks.json' ||
+        pathname === '/.well-known/apple-app-site-association';
     if (
       name.includes('\0') ||
       name.includes('\\') ||
-      name.split('/').some((part) => part === '..' || (!assetlinks && part.startsWith('.')))
+      name.split('/').some((part) => part === '..' || (!association && part.startsWith('.')))
     )
       return;
     const base = realpathSync(root),
@@ -62,7 +64,10 @@ export function staticFile(request: Request, file: string, immutable = false) {
   return new Response(request.method === 'HEAD' ? null : streamFile(file), {
     headers: {
       ...security,
-      'Content-Type': mime[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'Content-Type':
+        path.basename(file) === 'apple-app-site-association'
+          ? 'application/json; charset=utf-8'
+          : mime[path.extname(file).toLowerCase()] || 'application/octet-stream',
       'Content-Length': String(size),
       'Cache-Control': immutable
         ? 'public, max-age=31536000, immutable'
@@ -137,33 +142,72 @@ export function expoUpdate(request: Request, updatesDir: string) {
     'expo-server-defined-headers': '',
     'Cache-Control': 'private, max-age=0',
   };
-  const runtime = request.headers.get('expo-runtime-version');
+  const runtime = request.headers.get('expo-runtime-version'),
+    platform = request.headers.get('expo-platform');
   if (
-    request.headers.get('expo-platform') !== 'android' ||
+    (platform !== 'android' && platform !== 'ios') ||
     !runtime ||
     !/^[-a-zA-Z0-9_.]+$/.test(runtime)
   )
-    return new Response('No compatible Android runtime', { status: 406, headers });
+    return new Response('No compatible native runtime', { status: 406, headers });
+  const platformRoot = platform === 'ios' ? path.join(updatesDir, 'ios') : updatesDir;
   const file =
-    containedFile(updatesDir, '/runtimes/' + runtime + '.json') ||
-    containedFile(updatesDir, '/current.json');
+    containedFile(platformRoot, '/rollbacks/' + runtime + '.json') ||
+    containedFile(platformRoot, '/runtimes/' + runtime + '.json') ||
+    containedFile(platformRoot, '/current.json');
   if (!file) return new Response(null, { status: 204, headers });
   try {
     const update = JSON.parse(readFileSync(file, 'utf8')) as {
-      manifest: string;
+      manifest?: string;
+      directive?: string;
       signature: string;
     };
-    if (
-      typeof update.manifest !== 'string' ||
-      JSON.parse(update.manifest).runtimeVersion !== runtime
-    )
-      return new Response(null, { status: 204, headers });
     if (
       typeof update.signature !== 'string' ||
       !update.signature ||
       !/^[-A-Za-z0-9+/=_]+$/.test(update.signature)
     )
       throw Error('Invalid update signature');
+    if (typeof update.directive === 'string') {
+      const directive = JSON.parse(update.directive);
+      if (
+        directive.type !== 'rollBackToEmbedded' ||
+        !Number.isFinite(Date.parse(directive.parameters?.commitTime)) ||
+        directive.extra?.runtimeVersion !== runtime ||
+        directive.extra?.platform !== platform
+      )
+        throw Error('Invalid rollback directive');
+      const acceptsMultipart = (request.headers.get('accept') || '*/*').split(',').some((part) => {
+        const [mime, ...parameters] = part.trim().toLowerCase().split(';');
+        return (
+          ['multipart/mixed', 'multipart/*', '*/*'].includes(mime.trim()) &&
+          !parameters.some((value) => /^\s*q\s*=\s*0(?:\.0*)?\s*$/.test(value))
+        );
+      });
+      if (!acceptsMultipart) return new Response(null, { status: 406, headers });
+      // Directives use a signed MIME part; application/expo+json only supports manifests.
+      const boundary = 'gaute-ota-directive';
+      const body = [
+        `--${boundary}`,
+        'Content-Disposition: form-data; name="directive"',
+        'Content-Type: application/json',
+        `expo-signature: sig="${update.signature}", keyid="main", alg="rsa-v1_5-sha256"`,
+        '',
+        update.directive,
+        `--${boundary}--`,
+        '',
+      ].join('\r\n');
+      return new Response(request.method === 'HEAD' ? null : body, {
+        headers: { ...headers, 'Content-Type': `multipart/mixed; boundary="${boundary}"` },
+      });
+    }
+    const manifest = typeof update.manifest === 'string' ? JSON.parse(update.manifest) : null;
+    if (
+      !manifest ||
+      manifest.runtimeVersion !== runtime ||
+      manifest.metadata?.platform !== platform
+    )
+      return new Response(null, { status: 204, headers });
     return new Response(request.method === 'HEAD' ? null : update.manifest, {
       headers: {
         ...headers,

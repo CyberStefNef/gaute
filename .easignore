@@ -69,6 +69,9 @@ output/
 /scripts/*
 !/scripts/with-release-signing.cjs
 !/scripts/with-optional-camera.cjs
+!/scripts/with-ios-permissions.cjs
+!/scripts/apple-app-links.cjs
+!/scripts/prepare-map-worker.mjs
 
 
 # Firebase CLI debug output may contain authentication details.

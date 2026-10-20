@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { DatabaseSync } from 'node:sqlite';
 import { createCredentialStorage, isCredentialState } from '../src/lib/credential-storage';
+import * as notificationPolicy from '../src/lib/notification-policy';
 
 function load(file: string, mocks: Record<string, unknown>) {
   const module = { exports: {} as any };
@@ -60,6 +61,7 @@ test('rotated push tokens are exchanged directly without requesting another nati
   let request: any;
   let removed = false;
   const api = load('src/lib/notifications.ts', {
+    './notification-policy': notificationPolicy,
     'react-native': { Platform: { OS: 'android' } },
     'expo-constants': { expoConfig: { extra: { eas: { projectId: 'gaute-project' } } } },
     'expo-notifications': {
@@ -88,6 +90,50 @@ test('rotated push tokens are exchanged directly without requesting another nati
   assert.equal(request.projectId, 'gaute-project');
   stop();
   assert.equal(removed, true);
+});
+
+test('native push permissions skip repeated prompts after denial and accept provisional iOS access', async () => {
+  let requested = 0;
+  let permission = { granted: false, canAskAgain: false, ios: { status: 1 } };
+  let behavior!: (notification: unknown) => Promise<any>;
+  const appState = { currentState: 'active' };
+  const api = load('src/lib/notifications.ts', {
+    './notification-policy': notificationPolicy,
+    'react-native': { Platform: { OS: 'ios' }, AppState: appState },
+    'expo-constants': { expoConfig: { extra: { eas: { projectId: 'gaute-project' } } } },
+    'expo-notifications': {
+      setNotificationHandler: (handler: any) => {
+        behavior = handler.handleNotification;
+      },
+      IosAuthorizationStatus: { PROVISIONAL: 3 },
+      getPermissionsAsync: async () => permission,
+      requestPermissionsAsync: async () => {
+        requested++;
+        return permission;
+      },
+      getExpoPushTokenAsync: async () => ({ data: 'ExponentPushToken[test]' }),
+    },
+  });
+  assert.equal(await api.pushToken(false), null);
+  await assert.rejects(api.pushToken(true), (error: any) => error.settingsRequired === true);
+  assert.equal(requested, 0);
+  assert.equal(await api.notificationSettingsRequired(), true);
+  permission = { ...permission, canAskAgain: true };
+  await assert.rejects(api.pushToken(true), (error: any) => error.settingsRequired === false);
+  assert.equal(requested, 1);
+  permission = { ...permission, ios: { status: 3 } };
+  assert.equal(await api.pushToken(false), 'ExponentPushToken[test]');
+  assert.equal(await api.notificationSettingsRequired(), false);
+  assert.equal(requested, 1);
+  const group = 'a'.repeat(64);
+  const stop = api.showNotificationGroup(group);
+  const notification = { request: { content: { data: { groupId: group } } } };
+  assert.equal((await behavior(notification)).shouldShowBanner, false);
+  appState.currentState = 'background';
+  assert.equal((await behavior(notification)).shouldShowBanner, true);
+  appState.currentState = 'active';
+  stop();
+  assert.equal((await behavior(notification)).shouldShowBanner, true);
 });
 
 test('the SQLite store upgrade preserves offline plans and existing vault references across restarts', async (t) => {

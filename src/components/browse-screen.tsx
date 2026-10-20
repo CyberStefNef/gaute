@@ -29,7 +29,7 @@ import BeerMap from './beer-map';
 import { VenueCard } from './venue-card';
 import { UnavailablePrice } from './unavailable-price';
 import { perHalf } from '@/lib/domain';
-import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { needsSyncNotice } from '@/lib/copy';
 import { cityAtPosition, cityForVenue, CITIES } from '@/lib/cities';
 import { useGaute } from '@/lib/gaute-context';
@@ -352,7 +352,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                             <Text
                               numberOfLines={1}
                               className="text-xs text-muted-foreground"
-                            >{`${result.offer.beer} · ${priceAccessibilityLabel(result.offer, priceLabel(result.offer, format(perHalf(result.offer), result.offer.currency || cityForVenue(result.venue).currency)), t('Estimated price'))} / ${money(0.5)} L`}</Text>
+                            >{`${result.offer.beer} · ${priceAccessibilityLabel(result.offer, comparisonPriceLabel(result.offer, format(perHalf(result.offer), result.offer.currency || cityForVenue(result.venue).currency)), t('Estimated price'), t('Estimated serving size'))} / ${money(0.5)} L`}</Text>
                           ) : (
                             <UnavailablePrice venue={result.venue} date={date} />
                           )}
@@ -449,7 +449,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                               {venue.address}
                             </Text>
                             {offer ? (
-                              <Text className="text-xs text-muted-foreground">{`${priceAccessibilityLabel(offer, priceLabel(offer, format(perHalf(offer), offer.currency || cityForVenue(venue).currency)), t('Estimated price'))} / ${money(0.5)} L`}</Text>
+                              <Text className="text-xs text-muted-foreground">{`${priceAccessibilityLabel(offer, comparisonPriceLabel(offer, format(perHalf(offer), offer.currency || cityForVenue(venue).currency)), t('Estimated price'), t('Estimated serving size'))} / ${money(0.5)} L`}</Text>
                             ) : (
                               <UnavailablePrice venue={venue} date={date} />
                             )}
@@ -509,6 +509,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                         offer={active.offer}
                         comparisonEligible={active.comparisonEligible}
                         distance={active.distance}
+                        distanceApproximate={active.distanceApproximate}
                         compact
                         onDismiss={dismissSelection}
                       />
@@ -569,7 +570,12 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                   renderItem={({ item: p }) => (
                     <View className="gap-3">
                       {p.offer ? (
-                        <VenueCard venue={p.venue} offer={p.offer} distance={p.distance} />
+                        <VenueCard
+                          venue={p.venue}
+                          offer={p.offer}
+                          distance={p.distance}
+                          distanceApproximate={p.distanceApproximate}
+                        />
                       ) : (
                         <Card className="gap-0 p-4">
                           <Pressable

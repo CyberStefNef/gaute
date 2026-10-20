@@ -4,7 +4,6 @@ import { CITIES, CITY_IDS } from '../src/lib/cities';
 import {
   cityAggregates,
   cityMapView,
-  ipHintCity,
   MapStartupPriority,
   rememberedMapView,
   savedMapView,
@@ -29,56 +28,20 @@ test('fresh installs have no forced city; returning users retain their exact map
     assert.equal(savedMapView(invalid), null);
 });
 
-test('network hints only accept supported cities, never the nearest city in the same country', () => {
-  for (const city of CITY_IDS) {
-    const hint = {
-      success: true,
-      ...CITIES[city].center,
-      country_code: CITIES[city].countryCode,
-    };
-    assert.equal(ipHintCity(hint), city);
-    assert.equal(ipHintCity({ ...hint, success: false }), null);
-    assert.equal(ipHintCity({ ...hint, country_code: 'US' }), null);
-    assert.equal(ipHintCity({ ...hint, latitude: String(hint.latitude) }), null);
-  }
-  assert.equal(
-    ipHintCity({ success: true, latitude: 59.33, longitude: 18.06, country_code: 'SE' }),
-    null,
-    'Stockholm must not become Gothenburg',
-  );
-  assert.equal(
-    ipHintCity({ success: true, latitude: 51.5, longitude: -0.1, country_code: 'GB' }),
-    null,
-  );
-  assert.equal(
-    ipHintCity({ success: true, latitude: NaN, longitude: 11, country_code: 'SE' }),
-    null,
-  );
-});
-
-test('fresh permitted location outranks saved views and IP hints regardless of arrival order', () => {
-  const saved = new MapStartupPriority();
-  assert.equal(saved.accept('saved'), true);
-  assert.equal(saved.accept('ip'), false);
-  assert.equal(saved.accept('location'), true);
-  assert.equal(saved.accept('saved'), false);
-  const networkFirst = new MapStartupPriority();
-  assert.equal(networkFirst.accept('ip'), true);
-  assert.equal(networkFirst.accept('location'), true);
-  assert.equal(networkFirst.accept('ip'), false);
-  const locationFirst = new MapStartupPriority();
-  assert.equal(locationFirst.accept('location'), true);
-  assert.equal(locationFirst.accept('ip'), false);
+test('permitted location outranks the saved view before manual interaction', () => {
+  const choice = new MapStartupPriority();
+  assert.equal(choice.accept('saved'), true);
+  assert.equal(choice.accept('location'), true);
+  assert.equal(choice.accept('saved'), false);
 });
 
 test('manual map interaction, search or a deep link permanently cancels automatic recentering', () => {
-  for (const initial of [null, 'saved', 'ip'] as const) {
+  for (const initial of [null, 'saved'] as const) {
     const choice = new MapStartupPriority();
     if (initial) choice.accept(initial);
     choice.interact();
     assert.equal(choice.interacted, true);
-    for (const source of ['ip', 'location', 'saved'] as const)
-      assert.equal(choice.accept(source), false);
+    for (const source of ['location', 'saved'] as const) assert.equal(choice.accept(source), false);
   }
 });
 

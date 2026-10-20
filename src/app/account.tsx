@@ -19,6 +19,7 @@ import { useStore } from '@/lib/store';
 import { PRICE_REFRESH_FAILED } from '@/lib/copy';
 import { useGaute } from '@/lib/gaute-context';
 import { useCompanionSurface } from '@gaute/companion-engine/react-native';
+import { GroupDataDeletion } from '@/components/group-data-deletion';
 
 export default function Account() {
   const appNavigation = useAppNavigation();
@@ -27,7 +28,7 @@ export default function Account() {
   const profileIcon = useCompanionSurface({ scope: '/account', label: t('Your profile') });
   const { colors } = useAppTheme();
   const { profile, saveName, error: profileError } = useProfile();
-  const { refresh, refreshing, catalogue, message } = useStore();
+  const { refresh, refreshing, catalogue, message, savedGroups } = useStore();
   const [draft, setDraft] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -167,6 +168,15 @@ export default function Account() {
         <Button variant="outline" className="mt-4" onPress={() => appNavigation.open('/settings')}>
           <Text>{t('Settings')}</Text>
         </Button>
+        {savedGroups.map((group) => (
+          <GroupDataDeletion key={group.invite} invite={group.invite} label={group.label} />
+        ))}
+        <GroupDataDeletion
+          onDeleted={() => {
+            setDraft(undefined);
+            setSaved(false);
+          }}
+        />
       </ScreenScroll>
     </Screen>
   );

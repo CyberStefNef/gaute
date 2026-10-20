@@ -92,6 +92,43 @@ function harness(initial = session()) {
     },
   };
 }
+test('confirmed membership deletion removes active credentials and does not merge them back from storage', async () => {
+  const h = harness();
+  await h.start();
+  const invite = h.sync.shareUrl;
+  h.handle(async (method) => {
+    assert.equal(method, 'deleteMembership');
+    return { deleted: true };
+  });
+  await h.sync.deleteGroupIdentity(invite);
+  assert.equal(h.sync.session, null);
+  assert.deepEqual(h.sync.savedGroups, []);
+  assert.deepEqual(h.state.get('convexGroupIdentities'), {});
+  assert.equal(h.state.get('convexSession'), null);
+  const deletion = h.requests.find((r) => r.method === 'deleteMembership');
+  assert.ok(deletion);
+  assert.equal(
+    (deletion.credentials as { memberToken: string }).memberToken,
+    session().memberToken,
+  );
+  assert.ok(h.subscriptions.every((sub) => sub.closed));
+});
+
+test('failed or unacknowledged deletion preserves credentials so the user can retry', async () => {
+  for (const fail of [true, false]) {
+    const h = harness();
+    await h.start();
+    h.handle(async () => {
+      if (fail) throw new Error('offline');
+      return {};
+    });
+    await assert.rejects(() => h.sync.deleteGroupIdentity(h.sync.shareUrl));
+    assert.equal(h.sync.session?.memberToken, session().memberToken);
+    assert.equal(h.sync.savedGroups.length, 1);
+    assert.ok((h.state.get('convexSession') as SharedSession).memberToken);
+    h.sync.setActive(false);
+  }
+});
 test('Convex subscriptions update shared state and reject older revisions without HTTP polling', async () => {
   const h = harness();
   await h.start();

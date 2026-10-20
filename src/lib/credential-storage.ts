@@ -16,6 +16,7 @@ const object = (value: unknown): value is RecordValue =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const envelope = (value: unknown): value is Envelope =>
   object(value) && value.__gauteCredentials === 1 && Array.isArray(value.rows);
+export const GROUP_ACCESS_RECOVERY = 'unavailableGroupState';
 export const isCredentialState = (key: string) =>
   key === 'convexSession' || key === 'convexGroupIdentities';
 
@@ -26,6 +27,18 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
     const task = (pending.get(key) || Promise.resolve()).catch(() => {}).then(action);
     pending.set(key, task);
     return task;
+  }
+  // A restore can bring SQLite back without its Keychain items. Keep the entire
+  // public snapshot/outbox before allowing a new membership to replace it. Never
+  // replay another identity's pending operations under the new membership.
+  function preserveUnavailable(key: string, row: VaultRow) {
+    knownSecrets.delete(row.ref);
+    return serial(GROUP_ACCESS_RECOVERY, async () => {
+      const previous = await deps.readRaw(GROUP_ACCESS_RECOVERY);
+      const rows = Array.isArray(previous) ? previous : [];
+      if (!rows.some((saved) => object(saved) && saved.ref === row.ref))
+        await deps.writeRaw(GROUP_ACCESS_RECOVERY, [...rows, { key, ...row }]);
+    });
   }
   async function save(key: string, value: unknown, previous: unknown) {
     const created: string[] = [];
@@ -100,10 +113,11 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
         const restored: RecordValue = {};
         for (const row of value.rows) {
           const saved = await deps.readSecret(row.ref);
-          if (!saved)
-            throw new Error(
-              'Saved group credentials are unavailable. Open your invite to join again.',
-            );
+          if (saved === null) {
+            await preserveUnavailable(key, row);
+            if (value.kind === 'session') return null;
+            continue;
+          }
           knownSecrets.set(row.ref, saved);
           const secrets = JSON.parse(saved) as RecordValue;
           if (value.kind === 'session') return { ...row.publicValue, ...secrets } as T;

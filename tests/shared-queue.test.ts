@@ -31,7 +31,7 @@ test('capability queues merge independent field edits, deduplicate retries and p
     const created = await q.create();
     assert.match(created.token, /^[\w-]{43}$/);
     await assert.rejects(() => q.get('wrong-token'));
-    await q.apply(created.token, [add]);
+    await q.apply(created.token, [add], { memberToken: created.memberToken });
     const a: QueueOperation = {
         id: 'device-a-2',
         type: 'patch',
@@ -44,16 +44,25 @@ test('capability queues merge independent field edits, deduplicate retries and p
         itemId: item.id,
         patch: { note: 'Meet outside' },
       };
-    await q.apply(created.token, [a]);
-    const merged = await q.apply(created.token, [b])!;
+    await q.apply(created.token, [a], { memberToken: created.memberToken });
+    const merged = await q.apply(created.token, [b], { memberToken: created.memberToken })!;
     assert.equal(merged.items[0].done, true);
     assert.equal(merged.items[0].note, 'Meet outside');
-    assert.equal((await q.apply(created.token, [a])).revision, merged.revision);
-    await q.apply(created.token, [{ id: 'device-b-2', type: 'remove', itemId: item.id }]);
-    const stale = await q.apply(created.token, [
-      { id: 'device-a-3', type: 'patch', itemId: item.id, patch: { note: 'Late edit' } },
-      { ...add, id: 'retry-different-operation-id' },
-    ])!;
+    assert.equal(
+      (await q.apply(created.token, [a], { memberToken: created.memberToken })).revision,
+      merged.revision,
+    );
+    await q.apply(created.token, [{ id: 'device-b-2', type: 'remove', itemId: item.id }], {
+      memberToken: created.memberToken,
+    });
+    const stale = await q.apply(
+      created.token,
+      [
+        { id: 'device-a-3', type: 'patch', itemId: item.id, patch: { note: 'Late edit' } },
+        { ...add, id: 'retry-different-operation-id' },
+      ],
+      { memberToken: created.memberToken },
+    )!;
     assert.equal(visibleItems({ revision: stale.revision, items: stale.items }).length, 0);
     assert.equal(stale.items[0].deleted, true);
     assert.ok(!JSON.stringify(await stored()).includes(created.token));
@@ -64,8 +73,8 @@ test('capability queues merge independent field edits, deduplicate retries and p
 test('invalid fields and oversized notes are rejected atomically', async () => {
   const { queue: q, close } = database();
   try {
-    const { token } = await q.create();
-    await q.apply(token, [add]);
+    const { token, memberToken } = await q.create();
+    await q.apply(token, [add], { memberToken: memberToken });
     assert.equal(
       validOperation({ id: 'x', itemId: item.id, type: 'patch', patch: { price: 1 } }),
       false,
@@ -80,10 +89,14 @@ test('invalid fields and oversized notes are rejected atomically', async () => {
       false,
     );
     await assert.rejects(() =>
-      q.apply(token, [
-        { id: 'a', type: 'patch', itemId: item.id, patch: { done: true } },
-        { id: 'bad', itemId: item.id, type: 'patch', patch: { note: 'x'.repeat(2001) } },
-      ]),
+      q.apply(
+        token,
+        [
+          { id: 'a', type: 'patch', itemId: item.id, patch: { done: true } },
+          { id: 'bad', itemId: item.id, type: 'patch', patch: { note: 'x'.repeat(2001) } },
+        ],
+        { memberToken: memberToken },
+      ),
     );
     assert.equal((await q.get(token)).items[0].done, false);
   } finally {

@@ -6,6 +6,7 @@ import {
   type MapFocus,
 } from '@/lib/map-startup';
 import { createMapPriceFormatter } from '@/lib/currency';
+import { approximatePosition, type Position as LocatedPosition } from '@/lib/location-accuracy';
 import { useCurrency } from '@/lib/currency-context';
 import {
   mapMarkerLayout,
@@ -23,7 +24,7 @@ import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { View, StyleSheet, Text, Linking, type ViewInstance } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
-import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { conditionLabel } from '@/lib/copy';
 import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
 import {
@@ -55,7 +56,7 @@ export type MapProps = {
   onCitySelect?: (city: CityId) => void;
   selected?: string;
   target?: { id: string; name: string; latitude: number | null; longitude: number | null };
-  location?: Position;
+  location?: LocatedPosition;
 };
 
 export default function BeerMap({
@@ -136,7 +137,7 @@ export default function BeerMap({
   const markerLabels = useMemo(
     () =>
       points.map((point) =>
-        priceLabel(
+        comparisonPriceLabel(
           point.offer,
           mapPrice(
             price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
@@ -191,7 +192,7 @@ export default function BeerMap({
         marker:
           value && point.offer
             ? mapMarkerBounds(
-                priceLabel(
+                comparisonPriceLabel(
                   point.offer,
                   mapPrice(value.amount, value.currency),
                   point.comparisonEligible !== false,
@@ -224,7 +225,7 @@ export default function BeerMap({
   }, [groups, target, price, mapPrice]);
   const label = (point: MapVenuePoint) =>
     point.offer
-      ? priceLabel(
+      ? comparisonPriceLabel(
           point.offer,
           mapPrice(
             markerPrice({ venue: point.venue, offer: point.offer }).amount,
@@ -238,7 +239,12 @@ export default function BeerMap({
     point.venue.name +
     ', ' +
     (point.offer
-      ? priceAccessibilityLabel(point.offer, label(point), t('Estimated price')) +
+      ? priceAccessibilityLabel(
+          point.offer,
+          label(point),
+          t('Estimated price'),
+          t('Estimated serving size'),
+        ) +
         ' ' +
         markerPrice({ venue: point.venue, offer: point.offer }).currency +
         t(' per half litre') +
@@ -548,7 +554,7 @@ export default function BeerMap({
             </Marker>
           );
         })}
-        {!!location && (
+        {!!location && !approximatePosition(location) && (
           <Marker
             style={{ zIndex: 20 }}
             id="my-position"

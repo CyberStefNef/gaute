@@ -1,0 +1,67 @@
+name: Native compatibility
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+concurrency:
+  group: native-compatibility-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    name: Check whether a store build is needed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      APP_VARIANT: production
+      CI: '1'
+      EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
+      GAUTE_APPLE_TEAM_ID: ${{ vars.GAUTE_APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Fingerprint proposed merge
+        run: |
+          mkdir -p "$RUNNER_TEMP/gaute-fingerprints/head" "$RUNNER_TEMP/gaute-fingerprints/base"
+          git rev-parse HEAD^1 > "$RUNNER_TEMP/gaute-fingerprints/base-sha"
+          npm ci
+          for platform in android ios; do
+            npx expo-updates fingerprint:generate --platform "$platform" > "$RUNNER_TEMP/gaute-fingerprints/head/$platform.json"
+          done
+      - name: Fingerprint base with its own dependencies
+        run: |
+          git checkout --quiet "$(cat "$RUNNER_TEMP/gaute-fingerprints/base-sha")"
+          npm ci
+          for platform in android ios; do
+            npx expo-updates fingerprint:generate --platform "$platform" > "$RUNNER_TEMP/gaute-fingerprints/base/$platform.json"
+          done
+      - name: Report native compatibility
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const report = ['## Native compatibility', '', 'Compared with the target branch in the same environment. This does not confirm that a matching store build has already shipped.', ''];
+          for (const platform of ['android', 'ios']) {
+            const load = revision => JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/gaute-fingerprints/${revision}/${platform}.json`, 'utf8'));
+            const base = load('base'), head = load('head');
+            if (!/^[a-f0-9]{40}$/.test(base.hash) || !/^[a-f0-9]{40}$/.test(head.hash)) throw Error('Missing native fingerprint');
+            if (base.hash === head.hash) {
+              report.push(`- **${platform}:** native runtime unchanged.`);
+              continue;
+            }
+            console.log(`::warning::${platform} native runtime changes. Plan a store build; later OTA updates for this runtime will need that binary.`);
+            report.push(`- **${platform}: new store build needed for this runtime.**`, `  - Base: \`${base.hash}\`; proposed: \`${head.hash}\``);
+            const sources = data => new Map(data.sources.map(source => [source.filePath ?? source.id, source.hash]));
+            const before = sources(base), after = sources(head);
+            for (const key of new Set([...before.keys(), ...after.keys()])) {
+              if (before.get(key) !== after.get(key)) report.push(`  - Changed input: \`${String(key).replace(/[\r\n`]/g, '')}\``);
+            }
+          }
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.join('\n') + '\n');
+          NODE

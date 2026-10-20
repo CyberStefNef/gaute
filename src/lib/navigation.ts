@@ -8,6 +8,7 @@ export const APP_PATHS = [
   '/route',
   '/invite',
   '/account',
+  '/group-safety',
   '/settings',
   '/notifications',
   '/queue-map',

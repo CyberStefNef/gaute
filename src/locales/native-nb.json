@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSLocationWhenInUseUsageDescription": "Vis avstanden til barer i nærheten når du trykker på Nær meg.",
+    "NSLocationWhenInUseUsageDescription": "Vis steder og avstander i nærheten, velg kartby når posisjonstilgang allerede er tillatt, og bruk posisjonen din i en gårute når du velger det. GPS-endepunkter sendes til rutetjenesten og deles ikke med gruppen din.",
     "NSCameraUsageDescription": "Skann QR-koden i en gruppeinvitasjon for å bli med vennene dine."
   }
 }

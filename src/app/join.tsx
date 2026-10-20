@@ -170,15 +170,15 @@ export default function JoinQueue() {
               {Platform.OS === 'web' && (
                 <Button
                   variant="outline"
-                  accessibilityLabel={t('Open this queue in the Android app')}
+                  accessibilityLabel={t('Open in app')}
                   onPress={() => {
                     setError('');
                     void openQueueInApp(invite).catch(() =>
-                      setError('Install the Android app, then open this link again.'),
+                      setError('Install Gaute on your phone, then open this link again.'),
                     );
                   }}
                 >
-                  <Text>{t('Open in Android app')}</Text>
+                  <Text>{t('Open in app')}</Text>
                 </Button>
               )}
             </>
