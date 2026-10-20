@@ -10,7 +10,7 @@ import {
   type CompanionVenue,
 } from '@/lib/map-companion';
 import { GauteMapAvatar } from './gaute-map-avatar';
-import { useGaute, useGauteMapVisible } from '@/lib/gaute-context';
+import { useGaute, useGauteMapVisible, useGauteMapArrival } from '@/lib/gaute-context';
 import { attachPointerDrag } from '@gaute/companion-engine/web';
 import { gauteTerrain } from '@/lib/gaute-terrain';
 
@@ -76,6 +76,7 @@ export function GauteMapCompanion({
         const button = element.querySelector<HTMLElement>('[data-testid="gaute-map-companion"]');
         if (!button || !lastDraw) return;
         const box = button.getBoundingClientRect();
+        if (!box.width || !box.height) return;
         return { point: { x: box.x + box.width / 2, y: box.bottom }, frame: lastDraw };
       },
       (mode) => director.current?.react(mode),
@@ -97,6 +98,7 @@ export function GauteMapCompanion({
         terrain: (coordinate, zoom) => gauteTerrain.sample(coordinate, zoom),
       },
       (next) => {
+        presence.rememberMapFrame(next);
         element.setAttribute('data-gaute-terrain', next.terrain ?? 'unknown');
         element.setAttribute('data-gaute-mode', next.mode);
         element.setAttribute('data-gaute-latitude', String(next.coordinate.latitude));
@@ -148,6 +150,7 @@ export function GauteMapCompanion({
       },
       Date.now,
       presence.behavior,
+      presence.getMapCoordinate(),
     );
     const icon = marker.getElement();
     const smoothMotion = () => {
@@ -297,7 +300,7 @@ export function GauteMapCompanion({
   useEffect(() => {
     element?.style.setProperty('visibility', mapVisible ? 'visible' : 'hidden');
   }, [element, mapVisible]);
-  useEffect(() => presence.captureArrival(), [frame, presence]);
+  useGauteMapArrival(!!frame);
   const hasFrame = !!frame;
   useEffect(() => {
     const button = element?.querySelector<HTMLElement>('[data-testid="gaute-map-companion"]');

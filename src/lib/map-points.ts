@@ -12,7 +12,9 @@ export function mapPointsForResults<
     const offer =
       result.offer ||
       (showConditional && date && fallback && !eligible(fallback, date) ? fallback : undefined);
-    return offer ? [{ ...result, offer, comparisonEligible: !!result.offer }] : [];
+    return offer && !offer.priceEstimate
+      ? [{ ...result, offer, comparisonEligible: !!result.offer }]
+      : [];
   });
 }
 export type MapGroup<Point extends MapVenuePoint = MapPoint> = {
@@ -50,6 +52,9 @@ export function visibleMapPoints(
   bounds?: Bounds,
   targetId?: string,
 ): MapVenuePoint[] {
+  points = points.filter(
+    (point) => !point.offer.priceEstimate && point.comparisonEligible !== false,
+  );
   if (zoom < UNPRICED_MAP_MIN_ZOOM || !bounds) return points;
   const ids = new Set(points.map((point) => point.venue.id));
   const nearby: MapVenuePoint[] = [];

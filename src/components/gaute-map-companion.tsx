@@ -24,7 +24,7 @@ import {
   type CompanionVenue,
   type CompanionSize,
 } from '@/lib/map-companion';
-import { useGaute, useGauteMapVisible } from '@/lib/gaute-context';
+import { useGaute, useGauteMapVisible, useGauteMapArrival } from '@/lib/gaute-context';
 import { gauteTerrain } from '@/lib/gaute-terrain';
 
 export type GauteMapHandle = {
@@ -50,6 +50,7 @@ class MapDragCommands {
 
 export function GauteMapCompanion({
   map,
+  container,
   size,
   zoom,
   venues,
@@ -58,6 +59,7 @@ export function GauteMapCompanion({
   ref,
 }: {
   map: RefObject<MapRef | null>;
+  container: RefObject<ViewInstance | null>;
   size: CompanionSize;
   zoom: number;
   venues: CompanionVenue[];
@@ -67,7 +69,6 @@ export function GauteMapCompanion({
 }) {
   const presence = useGaute();
   const visible = useGauteMapVisible();
-  const avatar = useRef<ViewInstance>(null);
   const latestFrame = useRef<CompanionFrame | undefined>(undefined);
   const director = useRef<MapCompanion | null>(null);
   const latest = useRef({ size, onSelect, selected });
@@ -113,30 +114,46 @@ export function GauteMapCompanion({
         terrain: (coordinate, zoom) => gauteTerrain.sample(coordinate, zoom),
       },
       (next) => {
+        presence.rememberMapFrame(next);
         latestFrame.current = next;
         setFrame(next);
       },
       Date.now,
       presence.behavior,
+      presence.getMapCoordinate(),
     );
     director.current = actor;
     commands.attach(actor);
     const detach = presence.attachMap(
-      () =>
-        new Promise((resolve) => {
-          if (!avatar.current || !latestFrame.current) {
-            resolve(undefined);
-            return;
-          }
-          avatar.current.measureInWindow((x, y, width) => {
-            const frame = latestFrame.current;
-            resolve(
-              frame
-                ? { point: { x: x + width / 2, y: y + COMPANION_FOOT_ANCHOR - frame.lift }, frame }
-                : undefined,
-            );
-          });
-        }),
+      async () => {
+        const frame = latestFrame.current;
+        const view = container.current;
+        const nativeMap = map.current;
+        if (!frame || !view || !nativeMap) return;
+        // Android reparents marker children from an offscreen container. Their
+        // native layout is not a reliable screen-space landing measurement.
+        const [px, py] = await nativeMap.project([
+          frame.coordinate.longitude,
+          frame.coordinate.latitude,
+        ]);
+        return new Promise((resolve) =>
+          view.measureInWindow((x, y, width, height) => {
+            if (
+              width <= 0 ||
+              height <= 0 ||
+              ![x, y, px, py].every(Number.isFinite) ||
+              px < 0 ||
+              px > width ||
+              py < 0 ||
+              py > height
+            ) {
+              resolve(undefined);
+              return;
+            }
+            resolve({ point: { x: x + px, y: y + py - frame.lift }, frame });
+          }),
+        );
+      },
       (mode) => director.current?.react(mode),
     );
     let alive = true;
@@ -178,8 +195,8 @@ export function GauteMapCompanion({
       lifecycle.remove();
       director.current = null;
     };
-  }, [map, presence, commands]);
-  useEffect(() => presence.captureArrival(), [frame, presence]);
+  }, [map, container, presence, commands]);
+  useGauteMapArrival(!!frame);
   useEffect(() => {
     director.current?.configure({ venues, selected, bottomInset: selected ? 176 : 96 });
     void director.current?.refresh();
@@ -212,7 +229,6 @@ export function GauteMapCompanion({
     >
       <GestureDetector gesture={drag}>
         <View
-          ref={avatar}
           collapsable={false}
           pointerEvents={visible ? 'box-none' : 'none'}
           style={{ opacity: visible ? 1 : 0 }}

@@ -28,3 +28,19 @@ export function useGauteMapVisible() {
   const presence = useGaute();
   return useSyncExternalStore(presence.subscribe, presence.mapVisible, presence.mapVisible);
 }
+
+/** Native marker layout can lag its first frame; retry only during a map handoff. */
+export function useGauteMapArrival(hasFrame: boolean) {
+  const presence = useGaute();
+  const pending = useSyncExternalStore(
+    presence.subscribe,
+    () => presence.getSnapshot().flight?.to === 'map' && !presence.getSnapshot().arrival,
+    () => false,
+  );
+  useEffect(() => {
+    if (!pending || !hasFrame) return;
+    presence.captureArrival();
+    const timer = setInterval(() => presence.captureArrival(), 80);
+    return () => clearInterval(timer);
+  }, [pending, hasFrame, presence]);
+}

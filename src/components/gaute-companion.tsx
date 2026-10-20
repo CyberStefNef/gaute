@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -19,7 +26,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { scheduleOnUI } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import CircleUserRound from 'lucide-react-native/icons/circle-user-round';
 import {
   GAUTE_ACCOUNT_DURATION,
@@ -79,6 +86,13 @@ export function GauteCompanion({
   const previousPlan = useRef<typeof plan | undefined>(undefined);
   const home = (path === '/' || !!tabForPath(path)) && layer === 'app';
   const flight = state.flight;
+  const finishFlight = useCallback(
+    (id: number) => {
+      // Let the final overlay pose reach the display before revealing the marker.
+      requestAnimationFrame(() => requestAnimationFrame(() => presence.finishFlight(id)));
+    },
+    [presence],
+  );
   const interaction = state.interaction;
   const layerVisible = (state.overlay ?? sheetForPath(path) ?? 'app') === layer;
   const visible = ready && layerVisible && (!home || !presence.mapVisible());
@@ -445,13 +459,6 @@ export function GauteCompanion({
     )
       presence.react('balance');
   }, [plan, ready, presence, layer]);
-  // A destination may arrive from the map after navigation already committed.
-  useEffect(() => {
-    if (!flight) return;
-    const destination = state.arrival?.point ?? { x: dockX, y: dockY };
-    x.set(withTiming(destination.x, { duration: reduced ? 0 : 140 }));
-    y.set(withTiming(destination.y, { duration: reduced ? 0 : 140 }));
-  }, [flight, state.arrival, dockX, dockY, reduced, x, y]);
   useEffect(() => {
     if (flight || interaction) return;
     scheduleOnUI(() => {
@@ -464,7 +471,7 @@ export function GauteCompanion({
     if (layer !== 'app') return;
     if (!flight || !home || !active || reduced || state.paused) {
       flying.set(false);
-      if (flight) presence.finishFlight(flight.id);
+      if (flight) presence.finishFlight(flight.id, true);
       return;
     }
     const entrance = gauteTabPoint(
@@ -503,13 +510,20 @@ export function GauteCompanion({
     exitY.set(exit.y);
     flying.set(true);
     progress.set(0);
-    progress.set(withTiming(1, { duration: 780, easing: Easing.linear }));
+    const id = flight.id;
+    const target = flight.to === 'map' ? 0.5 : 1;
+    progress.set(
+      withTiming(target, { duration: 780 * target, easing: Easing.linear }, (finished) => {
+        if (finished && target === 1) scheduleOnRN(finishFlight, id);
+      }),
+    );
     return () => {
       cancelAnimation(progress);
     };
     // Arrival measurements retarget the flight, rather than restarting it.
   }, [
     flight,
+    finishFlight,
     layer,
     home,
     active,
@@ -530,6 +544,46 @@ export function GauteCompanion({
     progress,
     x,
     y,
+  ]);
+  // A destination may arrive from the map after navigation already committed.
+  useEffect(() => {
+    if (!flight) return;
+    const destination = state.arrival?.point ?? { x: dockX, y: dockY };
+    x.set(destination.x);
+    y.set(destination.y);
+  }, [flight, state.arrival, dockX, dockY, reduced, x, y]);
+  useEffect(() => {
+    if (!flight || flight.to !== 'map' || !state.arrival || !active || reduced || state.paused)
+      return;
+    const id = flight.id;
+    // Wait inside the destination tab while the native map mounts. The outward
+    // throw starts only with a measured landing; completion transfers ownership.
+    scheduleOnUI(() => {
+      'worklet';
+      progress.set(
+        withTiming(
+          1,
+          { duration: 780 * (1 - progress.value), easing: Easing.linear },
+          (finished) => {
+            if (finished) scheduleOnRN(finishFlight, id);
+          },
+        ),
+      );
+    });
+  }, [
+    flight,
+    state.arrival,
+    layer,
+    home,
+    width,
+    height,
+    insets.top,
+    insets.bottom,
+    active,
+    reduced,
+    state.paused,
+    progress,
+    finishFlight,
   ]);
   if (!visible || !active) return null;
   const mode =

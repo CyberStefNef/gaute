@@ -46,6 +46,14 @@ export const calmBehavior: Readonly<BehaviorPolicy> = Object.freeze({
   exploreEvery: 3,
   strollDistance: 65,
 });
+/** Short pauses for an active screen companion, without speeding up his movement. */
+export const livelyBehavior: Readonly<BehaviorPolicy> = Object.freeze({
+  ...calmBehavior,
+  idleMs: 1400,
+  inspectMs: 900,
+  recoveryMs: 550,
+  exploreEvery: 2,
+});
 export type BehaviorSnapshot = Readonly<{
   phase: BehaviorPhase;
   owner: string;
@@ -64,7 +72,7 @@ type Context = {
   lastInspected?: string;
   navigation?: number;
   cycles: number;
-  navigationMs?: number;
+  navigationMs?: number | null;
   pendingFocus?: boolean;
   pendingReaction?: BehaviorReaction;
   policy: BehaviorPolicy;
@@ -73,7 +81,7 @@ type Event =
   | { type: 'ENTER'; owner: string }
   | { type: 'OWNER'; owner: string }
   | { type: 'GATE'; gate: 'paused' | 'inactive' | 'reduced' | 'resting' }
-  | { type: 'NAVIGATE'; owner: string; id: number; durationMs?: number }
+  | { type: 'NAVIGATE'; owner: string; id: number; durationMs?: number | null }
   | { type: 'NAVIGATION_DONE' }
   | { type: 'FOCUS'; target?: string; intent: 'focus' | 'recover' | 'descend' }
   | { type: 'MOVE'; mode: BehaviorMode; target?: string }
@@ -233,7 +241,7 @@ const behaviorMachine = setup({
       after: {
         navigation: [
           {
-            guard: ({ context }) => !!context.pendingFocus,
+            guard: ({ context }) => context.navigationMs !== null && !!context.pendingFocus,
             target: 'ready',
             actions: assign({
               intent: 'focus' as const,
@@ -242,14 +250,14 @@ const behaviorMachine = setup({
             }),
           },
           {
-            guard: ({ context }) => !!context.pendingReaction,
+            guard: ({ context }) => context.navigationMs !== null && !!context.pendingReaction,
             target: 'reacting',
             actions: assign(({ context }) => ({
               mode: context.pendingReaction!,
               pendingReaction: undefined,
             })),
           },
-          { target: 'settling' },
+          { guard: ({ context }) => context.navigationMs !== null, target: 'settling' },
         ],
       },
       on: {
@@ -445,7 +453,8 @@ export class CompanionBehavior {
       owner,
     });
   }
-  navigate(owner: string, id: number, durationMs?: number) {
+  /** Pass null when an adapter explicitly completes a measured landing. */
+  navigate(owner: string, id: number, durationMs?: number | null) {
     if (this.gated()) {
       this.enter(owner);
       return;
@@ -455,7 +464,11 @@ export class CompanionBehavior {
       owner,
       id,
       durationMs:
-        durationMs && Number.isFinite(durationMs) && durationMs > 0 ? durationMs : undefined,
+        durationMs === null
+          ? null
+          : durationMs && Number.isFinite(durationMs) && durationMs > 0
+            ? durationMs
+            : undefined,
     });
   }
   finishNavigation(id: number) {

@@ -1548,3 +1548,44 @@ test('manually moving Gaute cancels an old selected-bar pursuit and leaves him a
   assert.ok(Math.hypot(actual.x - 8, actual.y - 480) < 0.01);
   assert.equal(f.last().mode, 'idle');
 });
+
+test('returning to the map restores one frozen geographic landing while navigation owns motion', async () => {
+  const f = fixture();
+  const coordinate = f.unproject({ x: 270, y: 240 });
+  f.behavior.navigate('map', 70, null);
+  const frames: CompanionFrame[] = [];
+  const restored = new MapCompanion(
+    f.adapter,
+    (frame) => frames.push(frame),
+    () => 10000,
+    f.behavior,
+    coordinate,
+  );
+  actors.add(restored);
+  await restored.refresh();
+  assert.deepEqual(frames.at(-1)?.coordinate, coordinate);
+  assert.equal(frames.at(-1)?.mode, 'idle');
+  restored.advance(15000);
+  assert.deepEqual(frames.at(-1)?.coordinate, coordinate);
+  assert.equal(f.behavior.getSnapshot().phase, 'navigating');
+});
+
+test('a changed city chooses an interior arrival instead of an offscreen spawn or edge jump', async () => {
+  const f = fixture();
+  f.behavior.navigate('map', 71, null);
+  const frames: CompanionFrame[] = [];
+  const restored = new MapCompanion(
+    f.adapter,
+    (frame) => frames.push(frame),
+    () => 10000,
+    f.behavior,
+    f.unproject({ x: -10000, y: -10000 }),
+  );
+  actors.add(restored);
+  await restored.refresh();
+  const point = f.project(frames.at(-1)!.coordinate);
+  assert.ok(point.x > 100 && point.x < 300);
+  assert.ok(point.y > 100 && point.y < 400);
+  assert.equal(frames.at(-1)?.mode, 'idle');
+  assert.equal(f.behavior.getSnapshot().phase, 'navigating');
+});

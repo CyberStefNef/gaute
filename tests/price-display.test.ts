@@ -48,7 +48,7 @@ const walk = {
   duration: 800,
 };
 
-test('conditional models and sourced prices stay visible without becoming comparison or route offers', () => {
+test('conditional prices remain in details while only sourced prices receive map bubbles', () => {
   const student = venue('oslo-student', [estimated]);
   const airport = venue('oslo-airport', [
     {
@@ -65,7 +65,8 @@ test('conditional models and sourced prices stay visible without becoming compar
   assert.equal(display.offerForDisplay(student, date)?.price, 65);
   assert.equal(display.offerForDisplay(airport, date)?.price, 135);
   const points = mapPointsForResults(results, date);
-  assert.equal(points.length, 2);
+  assert.equal(points.length, 1);
+  assert.equal(points[0].venue.id, airport.id);
   assert.ok(points.every((point) => point.comparisonEligible === false));
   assert.ok(groupMapPoints(points, 17).every((group) => group.count === 1));
   assert.equal(corridorStops([student, airport], walk, date, 20).length, 0);
@@ -82,7 +83,14 @@ test('conditional rows never displace observed comparisons, cheapen rankings or 
     condition: 'Regular price',
   };
   const actual = venue('oslo-actual', [observed]);
-  const conditional = venue('oslo-conditional', [estimated]);
+  const conditional = venue('oslo-conditional', [
+    {
+      ...estimated,
+      priceEstimate: undefined,
+      sourceKind: 'menu',
+      condition: 'Student membership required',
+    },
+  ]);
   const results = searchVenues([conditional, actual], { query: '', date });
   assert.equal(results[0].venue.id, actual.id);
   assert.equal(results[1].offer, undefined);

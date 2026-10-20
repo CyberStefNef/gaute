@@ -173,7 +173,7 @@ test('native venue markers retain their identity when a catalogue refresh adds o
   reconcile(priced, unpriced);
 });
 
-test('native map shows approximate labels and an explicit accessible estimate description', () => {
+test('native map never renders preliminary price bubbles, including conditional estimates', () => {
   const render = load('beer-map');
   const venue = {
     id: 'oslo-estimated',
@@ -208,12 +208,10 @@ test('native map shows approximate labels and an explicit accessible estimate de
         : [node, ...(node.children || []).flatMap(flatten)];
   const nodes = flatten(tree);
   assert.ok(
-    nodes.some((node) =>
-      String(node.props?.accessibilityLabel || '').includes('Estimated price, ≈ 120'),
-    ),
+    !nodes.some((node) => String(node.props?.accessibilityLabel || '').includes('Estimated price')),
   );
-  assert.ok(nodes.includes('≈ 120'));
-  assert.ok(!nodes.includes('Estimated price'));
+  assert.ok(!nodes.includes('≈ 120'));
+  assert.ok(!markers(tree).some((marker) => marker.key === venue.id));
   const conditional = flatten(
     render({
       ...{ initialView: { latitude: 59.91, longitude: 10.75, zoom: 17 }, onSelect: () => {} },
@@ -226,12 +224,5 @@ test('native map shows approximate labels and an explicit accessible estimate de
       ],
     }),
   );
-  assert.ok(conditional.includes('≈ 120 *'));
-  assert.ok(
-    conditional.some((node) =>
-      String(node.props?.accessibilityLabel || '').includes(
-        'Check access and availability. Student membership required',
-      ),
-    ),
-  );
+  assert.ok(!conditional.includes('≈ 120 *'));
 });

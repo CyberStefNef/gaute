@@ -1,6 +1,11 @@
 import { tabForPath, sheetForPath } from './navigation';
-import type { CompanionFrame, CompanionPixel, CompanionRect } from './map-companion';
-import { SurfaceRegistry, CompanionBehavior } from '@gaute/companion-engine';
+import type {
+  CompanionFrame,
+  CompanionPixel,
+  CompanionRect,
+  CompanionCoordinate,
+} from './map-companion';
+import { SurfaceRegistry, CompanionBehavior, livelyBehavior } from '@gaute/companion-engine';
 import { GAUTE_ACCOUNT_DURATION, GAUTE_SHEET_DURATION } from './gaute-interactions';
 
 export type GauteTab = 'map' | 'list' | 'tonight';
@@ -10,7 +15,7 @@ export type GauteFlight = {
   id: number;
   from: GauteTab;
   to: GauteTab;
-  origin?: GauteMapPose;
+  origin?: { point: CompanionPixel; frame?: CompanionFrame };
 };
 export type GauteReaction = 'wave' | 'flip' | 'balance' | 'slide';
 export type GauteInteraction = {
@@ -47,13 +52,16 @@ export class GautePresence {
   private map?: { capture: Capture; react?: (mode: GauteReaction) => void };
   private arrivalRequest?: object;
   private prepared?: GauteMapPose;
+  private mapCoordinate?: CompanionCoordinate;
   private prepareId = 0;
   private page?: () => CompanionPixel;
   accountIcon?: CompanionPixel;
   readonly tabs = new Map<GauteTab, CompanionRect>();
   readonly world = new SurfaceRegistry();
   readonly behavior: CompanionBehavior;
-  constructor(behavior = new CompanionBehavior({ owner: 'map', autoStart: false })) {
+  constructor(
+    behavior = new CompanionBehavior({ owner: 'map', autoStart: false, policy: livelyBehavior }),
+  ) {
     this.behavior = behavior;
     let previous = behavior.getSnapshot();
     behavior.subscribe(() => {
@@ -157,11 +165,18 @@ export class GautePresence {
     this.update({ interaction: undefined });
     this.behavior.finishNavigation(id);
   }
+  rememberMapFrame(frame: CompanionFrame) {
+    this.mapCoordinate = frame.coordinate;
+  }
+  getMapCoordinate() {
+    return this.mapCoordinate;
+  }
   attachMap(capture: Capture, react?: (mode: GauteReaction) => void) {
     const owner = { capture, react };
     this.map = owner;
     this.arrivalRequest = undefined;
     this.update({ mapAttached: true });
+    this.captureArrival();
     return () => {
       if (this.map !== owner) return;
       this.map = undefined;
@@ -194,7 +209,11 @@ export class GautePresence {
       id: ++this.sequence,
       from: this.state.tab,
       to,
-      origin: this.mapVisible() ? this.prepared : undefined,
+      origin: this.mapVisible()
+        ? this.prepared
+        : !this.state.flight && this.page
+          ? { point: this.page() }
+          : undefined,
     };
     this.prepared = undefined;
     this.prepareId++;
@@ -207,7 +226,8 @@ export class GautePresence {
       interaction: undefined,
       overlay: undefined,
     });
-    this.behavior.navigate(to, flight.id);
+    this.behavior.navigate(to, flight.id, to === 'map' ? null : undefined);
+    this.captureArrival();
   }
   captureArrival() {
     const flight = this.state.flight,
@@ -232,8 +252,11 @@ export class GautePresence {
       if (this.arrivalRequest === request) this.arrivalRequest = undefined;
     }
   }
-  finishFlight(id: number) {
-    if (this.state.flight?.id === id) {
+  finishFlight(id: number, immediate = false) {
+    if (
+      this.state.flight?.id === id &&
+      (immediate || this.state.flight.to !== 'map' || this.state.arrival)
+    ) {
       this.update({ flight: undefined, arrival: undefined });
       this.behavior.finishNavigation(id);
     }

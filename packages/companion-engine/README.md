@@ -50,6 +50,13 @@ Navigation invalidates the old renderer's token immediately. Explicit bar select
 queued during a tab transition run at arrival, before lower-priority feedback.
 Only the latest navigation feedback is queued; navigation never waits on the actor.
 
+The `livelyBehavior` preset reduces idle to 1.4 seconds, inspection to 900 ms and
+recovery to 550 ms, exploring after one stroll. Gaute uses this preset across map
+and page adapters; `calmBehavior` remains the package default. Passing `null` as
+`navigate`'s third argument retains navigation ownership until `finishNavigation(id)`.
+Use this for destinations that need asynchronous layout or projection; a fixed
+navigation deadline cannot guarantee that a native destination is ready.
+
 `configure({ active, paused, reduced })` applies independent lifecycle gates. Resuming
 one flag cannot bypass another active gate. Timers leave with their XState state;
 old callbacks cannot revive canceled operations. `getTrace()` returns the last 64
