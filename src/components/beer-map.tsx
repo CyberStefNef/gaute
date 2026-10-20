@@ -272,7 +272,7 @@ export default function BeerMap({
         }}
         style={{ flex: 1 }}
         mapStyle={style}
-        attributionPosition={{ bottom: 8, left: 8 }}
+        attribution={false}
         compassPosition={{ top: 116, right: 12 }}
         onRegionWillChange={(e) => {
           companion.current?.moving();
@@ -577,14 +577,6 @@ export default function BeerMap({
           <Text style={{ fontSize: 11, color: colors.foreground }}>
             {currencies.join(' · ')} / {money(0.5)} L
           </Text>
-          {groups.some(({ point }) => point.offer?.priceEstimate) && (
-            <Text style={{ fontSize: 11, color: colors.foreground }}>≈ {t('Estimated price')}</Text>
-          )}
-          {groups.some(({ point }) => point.comparisonEligible === false) && (
-            <Text style={{ fontSize: 11, color: colors.foreground, maxWidth: 260 }}>
-              * {t('Check access and availability')} · {t('Not included in price comparisons')}
-            </Text>
-          )}
         </View>
       )}
       <Text

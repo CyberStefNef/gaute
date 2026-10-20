@@ -3,7 +3,6 @@ import {
   Map,
   Marker,
   LngLatBounds,
-  ScaleControl,
   setWorkerUrl,
   getVersion,
   addProtocol,
@@ -33,10 +32,9 @@ export function createWebMap(container: HTMLElement, dark: boolean) {
     zoom: 6,
     minZoom: 2,
     maxZoom: 19,
-    attributionControl: { compact: true },
+    attributionControl: { compact: false },
     renderWorldCopies: false,
   });
-  map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left');
   return map;
 }
 

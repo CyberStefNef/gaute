@@ -213,7 +213,7 @@ test('native map shows approximate labels and an explicit accessible estimate de
     ),
   );
   assert.ok(nodes.includes('≈ 120'));
-  assert.ok(nodes.includes('Estimated price'));
+  assert.ok(!nodes.includes('Estimated price'));
   const conditional = flatten(
     render({
       ...{ initialView: { latitude: 59.91, longitude: 10.75, zoom: 17 }, onSelect: () => {} },

@@ -160,7 +160,7 @@ test('page bounds follow the centered content column on wide screens', () => {
   assert.equal(desktop.right - desktop.left, 696);
 });
 
-test('flight leaves the bottom smoothly and wanders within a safe corridor', () => {
+test('flight stays near its starting height instead of pulling a low avatar to the top cards', () => {
   for (const mode of ['parachute', 'rocket'] as const) {
     for (const startX of [bounds.left, bounds.right]) {
       let point = { x: startX, y: bounds.bottom, vx: 0, vy: mode === 'parachute' ? 18 : -35 };
@@ -172,7 +172,7 @@ test('flight leaves the bottom smoothly and wanders within a safe corridor', () 
         assert.ok(Math.abs(next.x - point.x) <= 65 * 0.016 + 0.001);
         assert.ok(next.x >= bounds.left && next.x <= bounds.right);
         if (age > 4000) {
-          assert.ok(next.y > bounds.top + 40 && next.y < bounds.bottom - 100);
+          assert.ok(next.y >= region.top - 32 && next.y <= bounds.bottom);
           assert.ok(next.x >= region.left - 24 && next.x <= region.right + 24);
           positions.push(next);
         }
@@ -221,7 +221,8 @@ test('scroll landing ignores distant pills and ledges outside the content bounds
   const local = { id: 'card', rect: { left: 40, right: 350, top: 510, bottom: 700 } };
   const above = { id: 'above', rect: { left: 40, right: 350, top: 390, bottom: 420 } };
   assert.equal(scrollLandingSurface(origin, bounds, [distant, local], 'parachute')?.id, 'card');
-  assert.equal(scrollLandingSurface(origin, bounds, [above, local], 'rocket')?.id, 'above');
+  assert.equal(scrollLandingSurface(origin, bounds, [above, local], 'rocket')?.id, 'card');
+  assert.equal(scrollLandingSurface(origin, bounds, [above], 'rocket'), undefined);
   assert.equal(scrollLandingSurface(origin, bounds, [distant], 'parachute'), undefined);
 });
 const card = (id: string, top: number, bottom: number): Surface => ({
