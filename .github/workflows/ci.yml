@@ -386,16 +386,16 @@ jobs:
         uses: ilharp/sign-android-release@13dd52242698526f951aa8bb8696204f6fea702a # v2.0.0
         with:
           releaseDir: android/app/build/outputs/bundle/release
-          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
-          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          signingKey: ${{ secrets.PLAY_UPLOAD_SIGNING_KEY }}
+          keyAlias: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
           buildToolsVersion: 37.0.0
       - name: Verify and preserve Play bundle
         if: steps.native.outputs.required == 'true'
         env:
           SIGNED_AAB: ${{ steps.sign-play.outputs.signedFile }}
-          EXPECTED_CERTIFICATE: ${{ vars.ANDROID_CERT_SHA256 }}
+          EXPECTED_CERTIFICATE: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
         run: |
           jarsigner -verify "$SIGNED_AAB"
           test "$(unzip -p "$SIGNED_AAB" base/assets/fingerprint)" = "$GAUTE_RUNTIME_VERSION"
