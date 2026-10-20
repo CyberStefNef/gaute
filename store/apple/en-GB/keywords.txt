@@ -1,0 +1,1 @@
+bar,pub,beer,map,prices,walk,friends,Oslo,Gothenburg,Copenhagen,Ålesund

@@ -2,7 +2,7 @@
 
 Apple Developer team: `9Z6Y9X5J88`. Bundle identifier: `dev.stef.gaute`. App Store Connect app: [6824974588](https://appstoreconnect.apple.com/apps/6824974588/distribution).
 
-The App Store name is exactly **gaute**. Apple rejected the name in English; the Swedish primary localization accepted it. Swedish store text lives in `store/apple/sv/`. The app interface remains English and Norwegian. Do not change the listing name to Gaute Beer or Gaute Beer Corner.
+The App Store name is exactly **gaute**. Apple rejected the English (U.S.) name. Swedish and English (U.K.) accepted it; English (U.K.) is the final primary localization. Store text lives in `store/apple/en-GB/` and `store/apple/sv/`. The app interface remains English and Norwegian. Do not change the listing name to Gaute Beer or Gaute Beer Corner.
 
 The account's Free Apps Agreement is active, and the account holder declared non-trader status for this personal, non-commercial project. Pricing is free. The age questionnaire declares frequent alcohol references and guest user content, with an 18+ override. Privacy labels declare linked user identifiers, push identifiers, shared content, support reports and voluntary venue check-ins, solely for app functionality and without tracking.
 
@@ -23,6 +23,6 @@ npm run appstore:build
 npm run appstore:submit -- --id <successful-build-id>
 ```
 
-The submission profile supplies the existing App Store app ID, team ID and exact name. EAS Submit uploads to App Store Connect; it does not itself submit an app for App Review or make it public.
+The submission profile supplies the existing App Store app ID, team ID and exact name. Its initial app-creation language is unused because `ascAppId` selects the existing app; App Store Connect controls the final English (U.K.) primary localization. EAS Submit uploads to App Store Connect; it does not itself submit an app for App Review or make it public.
 
 Use the exact successful build ID, verify Apple processing and the selected version/build, then complete the App Review submission in App Store Connect. Validate invitation links, APNs delivery, camera scanning and release OTA behavior on a physical device before relying on those paths. Cloud simulator screenshots and smoke checks cannot verify physical camera, APNs or universal-link association.
