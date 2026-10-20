@@ -9,6 +9,7 @@ export type SurfaceMeasurement = { rect: Rect; baseline: number };
 export function measureSurface(
   ref: AnimatedRef<ViewInstance>,
   scroll: SharedValue<number> | null,
+  readOffset?: () => number,
 ): Promise<SurfaceMeasurement | undefined> {
   return new Promise((resolve) => {
     scheduleOnUI(() => {
@@ -24,7 +25,7 @@ export function measureSurface(
                 right: result.pageX + result.width,
                 bottom: result.pageY + result.height,
               },
-              baseline: scroll?.value ?? 0,
+              baseline: readOffset?.() ?? scroll?.value ?? 0,
             }
           : undefined,
       );

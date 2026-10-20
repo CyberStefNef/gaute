@@ -11,6 +11,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
   type Ref,
+  type Component,
+  type ElementType,
 } from 'react';
 import { Platform } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
@@ -21,9 +23,12 @@ import {
   useSharedValue,
   useAnimatedScrollHandler,
   useAnimatedRef,
+  useAnimatedReaction,
+  measure,
   useFrameCallback,
   withTiming,
   type SharedValue,
+  type AnimatedRef,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { CompanionEngine } from './engine';
@@ -59,6 +64,7 @@ const ScopeContext = createContext<string | undefined>(undefined);
 const ScrollContext = createContext<{
   offset: SharedValue<number>;
   activity: SharedValue<ScrollActivity>;
+  readOffset: () => number;
 } | null>(null);
 let nextSurface = 0;
 function pressSuppressionDeadline() {
@@ -80,13 +86,15 @@ export function CompanionSurfaceScope({ scope, children }: { scope: string; chil
 export function CompanionScrollProvider({
   offset,
   activity,
+  readOffset,
   children,
 }: {
   offset: SharedValue<number>;
   activity: SharedValue<ScrollActivity>;
+  readOffset: () => number;
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ offset, activity }), [offset, activity]);
+  const value = useMemo(() => ({ offset, activity, readOffset }), [offset, activity, readOffset]);
   const registry = useContext(WorldContext);
   const scope = useContext(ScopeContext);
   useEffect(() => {
@@ -94,10 +102,49 @@ export function CompanionScrollProvider({
   }, [registry, scope, value]);
   return <ScrollContext.Provider value={value}>{children}</ScrollContext.Provider>;
 }
-export function useCompanionScroll(owner: string) {
+export function useCompanionScroll<T extends Component | ViewInstance | ElementType>(
+  owner: string,
+  ref: AnimatedRef<T> | null,
+) {
   const offset = useSharedValue(0);
+  const contentRef = useAnimatedRef<ViewInstance>();
+  const contentReady = useSharedValue(false);
+  const nativeGeometry = Platform.OS === 'android';
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !ref) return;
+    return ref.observe(() => {
+      const node = ref.current as {
+        getInnerViewRef?: () => ViewInstance | null;
+        getScrollResponder?: () => { getInnerViewRef?: () => ViewInstance | null } | null;
+      } | null;
+      const content =
+        node?.getInnerViewRef?.() ?? node?.getScrollResponder?.()?.getInnerViewRef?.();
+      if (content) {
+        contentRef(content);
+        contentReady.set(true);
+      }
+      return () => contentReady.set(false);
+    });
+  }, [ref, contentRef, contentReady]);
+  const readOffset = useCallback(() => {
+    'worklet';
+    if (nativeGeometry && ref && contentReady.value) {
+      const viewport = measure(ref);
+      const content = measure(contentRef);
+      if (viewport && content) offset.set(viewport.pageY - content.pageY);
+    }
+    return offset.value;
+  }, [nativeGeometry, ref, contentRef, contentReady, offset]);
   const activity = useSharedValue<ScrollActivity>({ owner, until: 0 });
   useScrollInput(activity, owner);
+  useAnimatedReaction(
+    () => offset.value,
+    (current, previous) => {
+      if (previous !== null && current !== previous && isUserScroll(activity.value, owner))
+        activity.set(armUserScroll(owner));
+    },
+    [owner],
+  );
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       offset.set(event.contentOffset.y);
@@ -111,12 +158,15 @@ export function useCompanionScroll(owner: string) {
     },
   });
   const handlers = useMemo(
-    () => createScrollHandlers(owner, offset, activity),
+    // Android offsets belong to UI geometry. A delayed JS event
+    // must never rewind a newer offset used by native surface measurements.
+    () => createScrollHandlers(owner, offset, activity, Date.now, Platform.OS !== 'android'),
     [owner, offset, activity],
   );
   return {
     offset,
     activity,
+    readOffset,
     onScroll: Platform.OS === 'android' ? handlers.onScroll : onScroll,
     begin: handlers.begin,
     recordOffset: handlers.recordOffset,
@@ -148,18 +198,25 @@ export function useCompanionSurface({
       scope: () => scene,
       measure: async () => {
         if (!ref.current) return undefined;
-        const result = await measureSurface(ref, scroll);
+        const result = await measureSurface(ref, scroll, scrollContext?.readOffset);
         return result
           ? {
               id,
               ...latest.current,
               rect: result.rect,
-              scroll: scroll ? { offset: scroll, baseline: result.baseline, activity } : undefined,
+              scroll: scroll
+                ? {
+                    offset: scroll,
+                    baseline: result.baseline,
+                    activity,
+                    readOffset: scrollContext?.readOffset,
+                  }
+                : undefined,
             }
           : undefined;
       },
     });
-  }, [registry, scope, explicitScope, scroll, activity, id, ref]);
+  }, [registry, scope, explicitScope, scroll, activity, scrollContext?.readOffset, id, ref]);
   useImperativeHandle(forwardedRef, () => ref.current!);
   return ref;
 }
@@ -218,7 +275,9 @@ export function useCompanionMotion({
       ? state.mode
       : undefined;
   const behaviorToken = state.token;
-  const controlToken = useSharedValue(-1);
+  // These callbacks all run on JS. A shared-value write could still be queued
+  // on UI when a delayed drag release runs immediately after its start.
+  const controlToken = useRef(-1);
   const sequence = useRef(0);
   const liftProgress = useSharedValue(1),
     arc = useSharedValue(0);
@@ -232,6 +291,7 @@ export function useCompanionMotion({
   const scrollActivity = (scrollSource?.activity ?? attachment?.binding.activity) as
     | SharedValue<ScrollActivity>
     | undefined;
+  const readScrollOffset = scrollSource?.readOffset ?? attachment?.binding.readOffset;
   const baseline = attachment?.binding.baseline ?? 0,
     attachmentToken = attachment?.id ?? 0;
   const lift = useDerivedValue(() => -Math.sin(Math.PI * liftProgress.value) * arc.value);
@@ -277,7 +337,7 @@ export function useCompanionMotion({
     landingFollowsScroll = useSharedValue(false);
   const landingAge = useSharedValue(0);
   const finishRescue = useCallback(() => {
-    behavior.settled(owner, controlToken.get());
+    behavior.settled(owner, controlToken.current);
     setMotion((previous) =>
       previous ? { ...previous, mode: 'idle', surface: undefined } : previous,
     );
@@ -289,13 +349,13 @@ export function useCompanionMotion({
         rescueActive.set(false);
         return;
       }
-      controlToken.set(token);
+      controlToken.current = token;
     },
     [behavior, owner, controlToken, rescueActive],
   );
   const beginDrag = useCallback(() => {
     const token = behavior.drag(owner);
-    if (token !== undefined) controlToken.set(token);
+    if (token !== undefined) controlToken.current = token;
   }, [behavior, owner, controlToken]);
   const beginDescent = useCallback(() => {
     behavior.focus(owner, undefined, 'descend');
@@ -366,7 +426,7 @@ export function useCompanionMotion({
           landingAge.set(0);
           landingBaseline.set(target?.scroll?.baseline ?? 0);
           landingFollowsScroll.set(!!target?.scroll);
-          behavior.land(owner, controlToken.get());
+          behavior.land(owner, controlToken.current);
           landing.set(true);
         });
     },
@@ -390,7 +450,7 @@ export function useCompanionMotion({
   );
   const finishThrow = useCallback(
     (settled: boolean) => {
-      behavior.settled(owner, controlToken.get());
+      behavior.settled(owner, controlToken.current);
       if (settled) onRelease?.();
     },
     [onRelease, behavior, owner, controlToken],
@@ -402,7 +462,7 @@ export function useCompanionMotion({
       scheduleOnRN(finishRescue);
     }
     const dt = Math.max(1, Math.min(40, frame.timeSincePreviousFrame ?? 16));
-    const scroll = scrollOffset?.value ?? lastScroll.value;
+    const scroll = readScrollOffset?.() ?? scrollOffset?.value ?? lastScroll.value;
     // Changing pages or measured bindings is not a user scroll. Prime on UI,
     // before the first frame can compare unrelated containers' offsets.
     const changedOwner = observedOwner.value !== owner;
@@ -585,7 +645,7 @@ export function useCompanionMotion({
     };
   }, [throwing, revision, readSurfaces, throwSurfaces, throwBaseline, scrollOffset]);
   const finishDrag = useCallback(() => {
-    behavior.release(owner, controlToken.get());
+    behavior.release(owner, controlToken.current);
   }, [behavior, owner, controlToken]);
   const pointerCallbacks = useMemo(
     () => ({
@@ -660,6 +720,7 @@ export function useCompanionMotion({
     ],
   );
   const actorRef = usePointerDrag(interactive, pointerCallbacks);
+  /* oxlint-disable react/refs -- Gesture builder registers these callbacks; it does not invoke them during render. */
   const gesture = useMemo(
     () =>
       Gesture.Pan()
@@ -742,6 +803,7 @@ export function useCompanionMotion({
     ],
   );
 
+  /* oxlint-enable react/refs */
   useEffect(() => {
     if (!enabled || dragging || throwing || rescue) return;
     let alive = true,

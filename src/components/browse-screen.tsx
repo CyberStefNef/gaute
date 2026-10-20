@@ -34,7 +34,7 @@ import { needsSyncNotice } from '@/lib/copy';
 import { cityAtPosition, cityForVenue, CITIES } from '@/lib/cities';
 import { useGaute } from '@/lib/gaute-context';
 import { webAttributes } from '@/lib/web-attributes';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import {
   CompanionSurfaceScope,
   CompanionScrollProvider,
@@ -46,7 +46,8 @@ import { useAppNavigation } from '@/lib/use-app-navigation';
 export function BrowseScreen({ tab }: { tab: AppTab }) {
   const gaute = useGaute();
   const navigation = useAppNavigation();
-  const priceScroll = useCompanionScroll('list');
+  const priceScrollRef = useAnimatedRef<FlatList>();
+  const priceScroll = useCompanionScroll('list', tab === 'list' ? priceScrollRef : null);
   const accountButton = React.useRef<ViewInstance>(null);
   const {
     t,
@@ -518,8 +519,13 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                 )}
               </View>
             ) : (
-              <CompanionScrollProvider offset={priceScroll.offset} activity={priceScroll.activity}>
+              <CompanionScrollProvider
+                offset={priceScroll.offset}
+                activity={priceScroll.activity}
+                readOffset={priceScroll.readOffset}
+              >
                 <Animated.FlatList
+                  ref={priceScrollRef}
                   onScroll={priceScroll.onScroll}
                   onScrollBeginDrag={priceScroll.begin}
                   onMomentumScrollBegin={priceScroll.begin}

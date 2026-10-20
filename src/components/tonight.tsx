@@ -40,9 +40,9 @@ export default function Tonight({
   const { colors } = useAppTheme();
   const s = useStore();
   const gaute = useGaute();
-  const scroll = useCompanionScroll('tonight');
-  const addSpot = useGauteSpot(t('Add a bar'), onExplore, 'tonight');
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
+  const scroll = useCompanionScroll('tonight', scrollableRef);
+  const addSpot = useGauteSpot(t('Add a bar'), onExplore, 'tonight');
   const setPanel = (section: Panel) => router.setParams({ section });
   const [showDone, setShowDone] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -174,7 +174,11 @@ export default function Tonight({
           paddingBottom: 24,
         }}
       >
-        <CompanionScrollProvider offset={scroll.offset} activity={scroll.activity}>
+        <CompanionScrollProvider
+          offset={scroll.offset}
+          activity={scroll.activity}
+          readOffset={scroll.readOffset}
+        >
           {currentPanel === 'plan' ? (
             <>
               {s.plan.length > 0 && (

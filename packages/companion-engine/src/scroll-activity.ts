@@ -61,10 +61,11 @@ export function createScrollHandlers(
   offset: Value<number>,
   activity: Value<ScrollActivity>,
   now = Date.now,
+  writeOffset = true,
 ) {
   const begin = () => activity.set(armUserScroll(owner, now()));
   const recordOffset = (y: number) => {
-    offset.set(y);
+    if (writeOffset) offset.set(y);
     if (isUserScroll(activity.get(), owner, now())) begin();
   };
   return {
