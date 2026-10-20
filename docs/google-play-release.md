@@ -1,18 +1,36 @@
 # Google Play releases
 
-The Android package is `dev.stef.gautesbeercorner`. Native compatibility changes on `main` and manual binary releases build and sign an AAB on GitHub Actions, then submit it to the existing `internal` and closed `alpha` testing tracks. Routine JavaScript changes deploy web/API and signed OTA without rebuilding or resubmitting binaries. Production Play releases remain manual.
+The Android package and iOS bundle identifier are `dev.stef.gaute`. Native compatibility changes on `main` and manual binary releases build and sign an AAB on GitHub Actions. Testing uploads target the replacement listing's `internal` and closed `alpha` tracks once the `PLAY_TESTING_ENABLED` repository variable is `true`. Routine JavaScript changes deploy web/API and signed OTA without rebuilding or resubmitting binaries. Production Play releases remain manual.
 
-See [deployment](deployment.md) for Actions secrets, native fingerprints, signing checks, version codes, artifact retention, and retries. The AAB retains arm64, ARMv7, x86, and x86_64 support; the separate website APK targets arm64.
+See [deployment](deployment.md) for Actions secrets, native fingerprints, signing checks, version codes, artifact retention, and retries. Both the production AAB and website APK target ARM64; development builds retain emulator architecture support.
 
 ## Testing releases
 
-The workflow uses the configured testing publisher with `r0adkll/upload-google-play`. Existing tester lists and country selection are managed in Play Console. A successful submission does not guarantee immediate availability: verify Google's release lifecycle for each track before announcing that a build is published.
+The workflow uses the configured testing publisher with `r0adkll/upload-google-play`. Tester lists and country selection are managed separately for the new listing in Play Console. A successful submission does not guarantee immediate availability: verify Google's release lifecycle for each track before announcing that a build is published.
 
-- [Internal testing](https://play.google.com/apps/internaltest/4701417266883682671)
-- [Closed Alpha testing](https://play.google.com/apps/testing/dev.stef.gautesbeercorner)
-- [Play Console](https://play.google.com/console/u/0/developers/8955959901821829647/app/4974467927041887823/app-dashboard)
+- [Replacement Play Console listing](https://play.google.com/console/u/0/developers/8955959901821829647/app/4974544692838693972/app-dashboard)
+- Closed testing opt-in URL after activation: https://play.google.com/apps/testing/dev.stef.gaute
+
+The internal testing link must be copied from the replacement listing after its first release; the old listing's link does not install the new package.
 
 Do not upload an already committed version code again. Promote the existing bundle when appropriate, or create a new release with a higher version code. Keep the existing application signing identity so installed users can upgrade.
+
+## Package migration status
+
+On 20 October 2026, a replacement **Gaute** draft was created in Play Console with the available package `dev.stef.gaute`. Firebase project `gaute-beer` now contains Android registrations for `dev.stef.gaute` and `dev.stef.gaute.dev`. The downloaded SDK configuration and GitHub `GOOGLE_SERVICES_JSON` secret include both registrations and the former package, so existing releases remain buildable.
+
+Before enabling automatic Play uploads:
+
+1. Build the renamed AAB using the GitHub workflow. Signed artifacts remain available even while Play uploads are disabled, and the website APK can deploy independently.
+2. Upload the first AAB manually to the replacement listing. Configure Play App Signing, preferably using the existing app signing key; compare the certificate shown by Play against `public/.well-known/assetlinks.json` and add Play's certificate if it differs. The existing upload/website signing key remains in use.
+3. Complete the new listing's store metadata, app access, privacy/data safety, content rating, audience and country settings. Review answers against the current app; the rename does not itself change its age rating.
+4. Grant the testing publisher service account access to the new app. Configure the internal and closed `alpha` tracks and their tester lists, then verify a manual release.
+5. Set `PLAY_TESTING_ENABLED=true` in GitHub repository variables after the new listing accepts uploads through the publisher account. Until then, CI builds and deploys the renamed website APK but skips Play submission. Manual EAS submissions also require the replacement listing to be ready.
+6. Invite testers to the new listing. Its dashboard currently requires at least 12 opted-in testers for 14 days before requesting production access; the former listing's testers and testing history do not transfer automatically.
+
+The [former listing](https://play.google.com/console/u/0/developers/8955959901821829647/app/4974467927041887823/app-dashboard) uses `dev.stef.gautesbeercorner` and remains intact. A new package installs separately and cannot update the former app or automatically inherit its local data. Existing installations retain their App Links association and compatible OTA runtime. Rejoin shared groups using their invite links in the new app.
+
+The iOS bundle identifier is prepared in source; registering it in Apple Developer and creating its App Store Connect record still require active Apple Developer membership. Manual EAS builds use the updated `GOOGLE_SERVICES_JSON` file variable in production, preview and development. Associate the existing Firebase project's FCM v1 service-account credential with the new Android package in EAS Credentials before testing push delivery.
 
 ## Manual builds and production
 

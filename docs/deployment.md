@@ -1,6 +1,6 @@
 # GitHub deployment
 
-The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` validates pull requests. Every push to `main` deploys the website/API and a signed Android OTA update. APK and Google Play binaries are built only when Expo's Android native fingerprint differs from the last successfully published binary, or when a maintainer requests a manual release.
+The private repository is `CyberStefNef/gaute`. `.github/workflows/ci.yml` validates pull requests. Every push to `main` deploys the website/API and a signed Android OTA update. APK and Google Play binaries for `dev.stef.gaute` are built only when Expo's Android native fingerprint differs from the last successfully published binary, or when a maintainer requests a manual release.
 
 Static checks and unit tests run alongside web/OTA generation on separate GitHub runners. Deployment waits for both jobs to pass. A newer push cancels superseded validation and artifact generation; manual releases have independent validation groups. Web/OTA deployment completes independently of the expensive native job. New main pushes can deploy while an earlier native build runs. Server activation is serialized briefly, with version guards that prevent an older queued run from replacing a newer release. Native builds serialize separately and recheck the published fingerprint after waiting, avoiding a duplicate build if a preceding run has just published the same runtime.
 
@@ -18,7 +18,7 @@ The production deployment is complete when the `deploy` job passes; the overall 
 - `actions/upload-artifact`, `actions/download-artifact`: web/OTA, signed APK, and Play bundle artifacts retained separately for 14 days.
 - `appleboy/scp-action`: transfer to a new immutable server release directory.
 - `appleboy/ssh-action`: execute the existing application activation hook.
-- `r0adkll/upload-google-play`: uploads the signed AAB once and assigns it to both `internal` and `alpha`, sending changes for Google's review. It does not target production.
+- `r0adkll/upload-google-play`: when `PLAY_TESTING_ENABLED=true`, uploads the signed AAB once and assigns it to both `internal` and `alpha`, sending changes for Google's review. It does not target production.
 
 All actions are pinned to full commit hashes. Dependabot proposes updates. There is no custom SSH transport, installer framework, or alternative hosting provider. The small activation hooks in `scripts/deploy/` handle the server-specific systemd service, atomic web/APK pointers, health checks, and rollback. Expo's installed `expo-updates runtimeversion:resolve` CLI supplies the native fingerprint; there is no filename-based native-change heuristic or custom build service. `scripts/publish-update.ts` generates the signed Expo protocol manifest required by the installed apps; transfer is handled by the SCP action.
 
@@ -26,25 +26,26 @@ All actions are pinned to full commit hashes. Dependabot proposes updates. There
 
 Actions requires these repository secrets:
 
-| Secret                         | Value                                                          |
-| ------------------------------ | -------------------------------------------------------------- |
-| `ANDROID_SIGNING_KEY`          | Base64 of the existing Android keystore                        |
-| `ANDROID_KEY_ALIAS`            | Existing keystore alias                                        |
-| `ANDROID_KEYSTORE_PASSWORD`    | Keystore password                                              |
-| `ANDROID_KEY_PASSWORD`         | Key password                                                   |
-| `UPDATE_SIGNING_KEY`           | PEM private key matching `certificates/update-certificate.pem` |
-| `GOOGLE_SERVICES_JSON`         | Firebase Android SDK configuration JSON                        |
-| `PLAY_SERVICE_ACCOUNT_JSON`    | Existing Gaute testing publisher service-account JSON key      |
-| `DEPLOY_HOST`                  | Existing server hostname/IP                                    |
-| `DEPLOY_USER`                  | Server release account                                         |
-| `DEPLOY_SSH_KEY`               | Dedicated GitHub Actions SSH private key                       |
-| `DEPLOY_HOST_FINGERPRINT`      | Verified SSH host SHA-256 fingerprint                          |
-| `CONVEX_SELF_HOSTED_ADMIN_KEY` | Administrative key for the self-hosted Convex deployment       |
+| Secret                         | Value                                                           |
+| ------------------------------ | --------------------------------------------------------------- |
+| `ANDROID_SIGNING_KEY`          | Base64 of the existing Android keystore                         |
+| `ANDROID_KEY_ALIAS`            | Existing keystore alias                                         |
+| `ANDROID_KEYSTORE_PASSWORD`    | Keystore password                                               |
+| `ANDROID_KEY_PASSWORD`         | Key password                                                    |
+| `UPDATE_SIGNING_KEY`           | PEM private key matching `certificates/update-certificate.pem`  |
+| `GOOGLE_SERVICES_JSON`         | Firebase Android SDK JSON including `dev.stef.gaute`            |
+| `PLAY_SERVICE_ACCOUNT_JSON`    | Testing publisher JSON key with access to the new Gaute listing |
+| `DEPLOY_HOST`                  | Existing server hostname/IP                                     |
+| `DEPLOY_USER`                  | Server release account                                          |
+| `DEPLOY_SSH_KEY`               | Dedicated GitHub Actions SSH private key                        |
+| `DEPLOY_HOST_FINGERPRINT`      | Verified SSH host SHA-256 fingerprint                           |
+| `CONVEX_SELF_HOSTED_ADMIN_KEY` | Administrative key for the self-hosted Convex deployment        |
 
 Repository variables:
 
 - `ANDROID_CERT_SHA256`: Android certificate digest without colons; the workflow checks the signed APK against it.
 - `PUBLIC_PRIVACY_EMAIL`: optional public contact included in the release.
+- `PLAY_TESTING_ENABLED`: set to `true` only after the replacement `dev.stef.gaute` listing, first manual upload, testing tracks and publisher permissions are ready. While unset, native builds and website APK deployment continue but Play submission is skipped. See [package migration status](google-play-release.md#package-migration-status).
 
 The `production` GitHub environment records web/API deployment; `play-testing` records native testing releases. Deployments run only for `refs/heads/main`; pull requests do not receive signing/deployment credentials. Activation jobs are not cancelled halfway through their pointer swaps.
 
@@ -52,7 +53,7 @@ The `production` GitHub environment records web/API deployment; `play-testing` r
 
 1. Installs from the npm lockfile, then runs Oxlint, Oxfmt check, TypeScript, and all unit tests.
 2. Resolves the Android native runtime using the installed Expo SDK's fingerprint policy, with the production configuration. A stable relative Firebase configuration path avoids runner-specific fingerprint changes. Store version counters, npm command definitions, and `.gitignore` text are excluded; native dependencies, config/plugins, signing certificate, and native assets remain inputs. Native setup belongs in config plugins, whose contents are fingerprinted. Generated Android/iOS projects are excluded because this project uses CNG. The balanced fingerprint preset is used; explicit native inputs remain protected: `fingerprint.config.js` includes them through Expo's supported `extraSources` option.
-3. Reads `/opt/gaute/native-current/native-release.json` through the standard SSH action. A missing record or different runtime schedules a native release. The record exists only after successful Play submission and APK activation; a failed release therefore remains eligible for retry.
+3. Reads `/opt/gaute/native-current/native-release.json` through the standard SSH action. A missing record or different runtime schedules a native release. The record exists only after APK activation and, when Play uploads are enabled, successful Play submission; a failed release therefore remains eligible for retry.
 4. Exports Android and web together through Expo's multi-platform export, starting Metro once with two workers and one clean transform cache. Android files listed in Expo's metadata move to `dist-update` before the web service worker is prepared, keeping native bundles out of the web/PWA payload. Signing resolves and verifies the same runtime and retains the native theme-style guard before signing the OTA manifest with the existing trusted update key.
 5. Builds the standalone Node server and website, includes the signed update, and writes `SHA256SUMS`. The APK is independent and is not copied into every web artifact.
 6. Tests the compiled server against an isolated Convex service, uploads the web artifact, and transfers it using the standard SCP action.
@@ -63,7 +64,7 @@ When a native release is required, a separate job then generates Android from Ex
 
 The native job verifies its freshly resolved input fingerprint against the web job, then passes it to Expo's build resource generator using `EXPO_UPDATES_FINGERPRINT_OVERRIDE` and `EXPO_UPDATES_WORKFLOW_OVERRIDE`, matching [EAS Build's own Android builder](https://github.com/expo/eas-cli/blob/main/packages/build-tools/src/builders/android.ts). This preserves the verified input identity when Gradle rewrites a dependency's manifest during compilation. Both signed archives are checked for that embedded runtime and the existing Android certificate. The version code is `1000 + github.run_number`; reruns keep the same version.
 
-The signed AAB and R8 mapping are submitted to the existing `internal` and closed `alpha` tracks through `r0adkll/upload-google-play`. After successful submission, the signed APK and native publication metadata are staged under `/opt/gaute/native-releases/github-RUN-ATTEMPT-COMMIT/`, checksummed, and activated by atomically switching `/opt/gaute/native-current`. A compatible signed OTA must already be available. Native activation never switches the website or rewinds its newer OTA manifest. Google's review can remain pending after a successful submission. Production Play publication remains manual.
+When `PLAY_TESTING_ENABLED=true`, the signed AAB and R8 mapping are submitted to the replacement listing's `internal` and closed `alpha` tracks through `r0adkll/upload-google-play`. After successful submission, or with Play uploads disabled during migration, the signed APK and native publication metadata are staged under `/opt/gaute/native-releases/github-RUN-ATTEMPT-COMMIT/`, checksummed, and activated by atomically switching `/opt/gaute/native-current`. A compatible signed OTA must already be available. Native activation never switches the website or rewinds its newer OTA manifest. Google's review can remain pending after a successful submission. Production Play publication remains manual.
 
 `GAUTE_WEB_DIR=/opt/gaute/current/web` and `GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk` select independent releases. Convex storage and the independently curated catalogue remain outside release directories. Application rollback does not restore Convex functions or data; restore a Convex export only as a separate recovery operation.
 
@@ -121,7 +122,7 @@ For local signed-update preparation, set `GAUTE_UPDATE_KEY` to the external PEM 
 
 Before a manual Play build, use `npx eas-cli@latest build:version:set --platform android` to advance the EAS remote Android counter above the latest GitHub APK version code.
 
-EAS remains available for development builds and manual Google Play build/submission through the `dev:build` and `play:*` commands. Automatic main-push testing submissions use the GitHub-built AAB and the standard Play upload action, requiring no EAS build token or cloud build queue.
+EAS remains available for development builds and manual Google Play build/submission through the `dev:build` and `play:*` commands. Enabled automatic main-push testing submissions use the GitHub-built AAB and the standard Play upload action, requiring no EAS build token or cloud build queue.
 
 ## Shared Convex backend
 
