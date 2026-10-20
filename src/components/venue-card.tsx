@@ -17,14 +17,16 @@ import { conditionLabel } from '@/lib/copy';
 import { perHalf, type Venue, type Offer } from '@/lib/domain';
 import { cityForVenue } from '@/lib/cities';
 import { useGauteSpot } from './gaute-spot';
-import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { priceLabel, comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
+import { VenueAccessNote } from './venue-access-note';
 
 export function VenueCard({
   venue,
   offer,
   compact = false,
   distance,
+  distanceApproximate = false,
   onDismiss,
   comparisonEligible = true,
 }: {
@@ -32,6 +34,7 @@ export function VenueCard({
   offer: Offer;
   compact?: boolean;
   distance?: number;
+  distanceApproximate?: boolean;
   onDismiss?: () => void;
   comparisonEligible?: boolean;
 }) {
@@ -50,7 +53,7 @@ export function VenueCard({
   const condition = conditionLabel(offer.condition);
   const city = cityForVenue(venue);
   const priceUnit = comparisonEligible ? t('per 0.5 L') : money(offer.ml) + ' ml';
-  const priceText = priceLabel(
+  const priceText = (comparisonEligible ? comparisonPriceLabel : priceLabel)(
     offer,
     format(comparisonEligible ? perHalf(offer) : offer.price, offer.currency || city.currency),
   );
@@ -59,12 +62,14 @@ export function VenueCard({
   const showDetails = () =>
     appNavigation.open({ pathname: '/venue/[id]', params: { id: venue.id, offer: offer.id } });
   const priceSpot = useGauteSpot(
-    priceAccessibilityLabel(offer, priceText, t('Estimated price')) + ' · ' + priceUnit,
+    priceAccessibilityLabel(offer, priceText, t('Estimated price'), t('Estimated serving size')) +
+      ' · ' +
+      priceUnit,
     showDetails,
     'list',
   );
   const pillSpot = useGauteSpot(
-    `${priceAccessibilityLabel(offer, servingPrice, t('Estimated price'))} · ${servingUnit}`,
+    `${priceAccessibilityLabel(offer, servingPrice, t('Estimated price'), t('Estimated serving size'))} · ${servingUnit}`,
     showDetails,
     'list',
   );
@@ -112,6 +117,7 @@ export function VenueCard({
             )}
             {distance !== undefined && (
               <Text className="text-xs text-muted-foreground">
+                {distanceApproximate && t('About ')}
                 {distance < 1
                   ? Math.round(distance * 1000) + t(' m away')
                   : money(distance) + t(' km away')}
@@ -145,6 +151,7 @@ export function VenueCard({
           )}
         </View>
         {!!condition && <Text className="mt-1 text-xs text-muted-foreground">{t(condition)}</Text>}
+        <VenueAccessNote venue={venue} />
         {!comparisonEligible && (
           <Text className="mt-1 text-xs text-muted-foreground">
             {t('Not included in price comparisons')}
@@ -168,6 +175,7 @@ export function VenueCard({
         >
           <View className="min-w-0 flex-1">
             <Text className="text-lg font-semibold leading-6">{venue.name}</Text>
+            <VenueAccessNote venue={venue} />
             <Text className="mt-1 text-sm text-muted-foreground">{offer.beer}</Text>
             {!!venue.address && (
               <Text className="mt-2 text-xs leading-5 text-muted-foreground">
@@ -196,6 +204,7 @@ export function VenueCard({
             </Badge>
             {distance !== undefined && (
               <Text className="text-xs text-muted-foreground">
+                {distanceApproximate && t('About ')}
                 {distance < 1
                   ? Math.round(distance * 1000) + t(' m away')
                   : money(distance) + t(' km away')}

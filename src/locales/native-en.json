@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSLocationWhenInUseUsageDescription": "Show your distance to nearby bars when you tap Near me.",
+    "NSLocationWhenInUseUsageDescription": "Show nearby venues and distances, choose your map city when location access is already allowed, and use your position for a walking route when you choose it. GPS route endpoints are sent to the directions provider, not shared with your group.",
     "NSCameraUsageDescription": "Scan a group invite QR code to join your friends."
   }
 }

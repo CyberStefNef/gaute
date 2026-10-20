@@ -47,7 +47,12 @@ test('an existing grant restores a fresh fix and concurrent requests share it', 
     await Promise.resolve();
     const manual = getPosition();
     success({ coords: { latitude: 59.91, longitude: 10.75 } } as GeolocationPosition);
-    assert.deepEqual(await automatic, { latitude: 59.91, longitude: 10.75 });
+    assert.deepEqual(await automatic, {
+      latitude: 59.91,
+      longitude: 10.75,
+      accuracy: null,
+      timestamp: undefined,
+    });
     assert.deepEqual(await manual, await automatic);
     assert.equal(requests, 1);
   } finally {
@@ -69,7 +74,12 @@ test('manual location works without the Permissions API and retries after denial
     assert.equal(await getPositionIfGranted(), null);
     await assert.rejects(getPosition(), /Allow location/);
     denied = false;
-    assert.deepEqual(await getPosition(), { latitude: 60, longitude: 11 });
+    assert.deepEqual(await getPosition(), {
+      latitude: 60,
+      longitude: 11,
+      accuracy: null,
+      timestamp: undefined,
+    });
   } finally {
     restore();
   }

@@ -14,7 +14,9 @@ export type GroupMethod =
   | 'notifications'
   | 'paymentRounds'
   | 'ratings'
-  | 'routes';
+  | 'routes'
+  | 'safety'
+  | 'deleteMembership';
 export type Credentials = { token: string; memberToken?: string; adminToken?: string };
 export type GroupBackend = {
   request: (method: GroupMethod, credentials?: Credentials, input?: unknown) => Promise<any>;
@@ -64,13 +66,18 @@ export function createGroupBackend(
             ? current.query(api.groups.snapshot, args)
             : method === 'create'
               ? current.mutation(api.groups.create, { name: (input as { name: string }).name })
-              : method === 'viewShare' || method === 'comeHere'
+              : method === 'viewShare' || method === 'comeHere' || method === 'deleteMembership'
                 ? current.mutation(api.groups[method], args)
                 : current.mutation(api.groups[method], {
                     ...args,
                     input: JSON.parse(JSON.stringify(input)),
                   });
         const result = await task;
+        if (
+          method === 'deleteMembership' ||
+          (method === 'safety' && (input as { action?: string })?.action === 'report')
+        )
+          return result;
         if (!['snapshot', 'create', 'member', 'viewShare'].includes(method))
           return await current.query(api.groups.snapshot, args);
         return result;

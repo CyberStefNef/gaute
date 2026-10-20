@@ -4,19 +4,24 @@ import { unzipSync } from 'fflate';
 import { readState, writeState } from './storage';
 import { mapURL, resourcePath, type MapAsset, type MapManifest } from './map-download-schema';
 import type { MapFiles, SavedMaps } from './map-downloads';
+import { prepareOfflineMapStorage } from '../../modules/gaute-offline-storage';
 
 const root = new Directory(Paths.document, 'offline-maps');
 const local = (asset: MapAsset) => new File(root, asset.path);
 const archives = new Map<string, PMTiles>();
 
 export const mapFiles: MapFiles = {
-  load: () => readState<SavedMaps>('offlineMaps'),
+  load: async () => {
+    await prepareOfflineMapStorage();
+    return readState<SavedMaps>('offlineMaps');
+  },
   save: (value) => writeState('offlineMaps', value),
   has: async (asset) => local(asset).exists && local(asset).size === asset.bytes,
   hasResources: async (manifest) =>
     new File(root, 'releases', manifest.version, 'fonts/Noto Sans Regular/0-255.pbf').exists &&
     new File(root, 'releases', manifest.version, 'sprites/dark@2x.png').exists,
   async download(asset, signal, progress) {
+    await prepareOfflineMapStorage();
     const destination = local(asset);
     if (
       destination.exists &&
@@ -49,6 +54,7 @@ export const mapFiles: MapFiles = {
     }
   },
   async extract(asset, signal) {
+    await prepareOfflineMapStorage();
     const entries = unzipSync(await local(asset).bytes());
     if (
       Object.keys(entries).length > 2048 ||

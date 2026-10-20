@@ -12,6 +12,7 @@ import type * as crons from "../crons.js";
 import type * as error from "../error.js";
 import type * as groups from "../groups.js";
 import type * as model from "../model.js";
+import type * as moderation from "../moderation.js";
 import type * as push from "../push.js";
 import type * as pushDelivery from "../pushDelivery.js";
 import type * as validation from "../validation.js";
@@ -27,6 +28,7 @@ declare const fullApi: ApiFromModules<{
   error: typeof error;
   groups: typeof groups;
   model: typeof model;
+  moderation: typeof moderation;
   push: typeof push;
   pushDelivery: typeof pushDelivery;
   validation: typeof validation;

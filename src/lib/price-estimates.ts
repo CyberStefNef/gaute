@@ -62,9 +62,26 @@ export function priceLabel(
 }
 
 export function priceAccessibilityLabel(
-  offer: Pick<Offer, 'priceEstimate'>,
+  offer: Pick<Offer, 'priceEstimate' | 'volumeEstimate'>,
   formatted: string,
   estimatedLabel = 'Estimated price',
+  servingLabel = 'Estimated serving size',
 ): string {
-  return isEstimatedPrice(offer) ? estimatedLabel + ', ' + formatted : formatted;
+  return isEstimatedPrice(offer)
+    ? estimatedLabel + ', ' + formatted
+    : offer.volumeEstimate
+      ? servingLabel + ', ' + formatted
+      : formatted;
+}
+
+/** Only the normalized comparison is approximate when the actual amount is observed. */
+export function comparisonPriceLabel(
+  offer: Pick<Offer, 'priceEstimate' | 'volumeEstimate'>,
+  formatted: string,
+  comparisonEligible = true,
+): string {
+  return (
+    (offer.volumeEstimate && !offer.priceEstimate ? '≈ ' : '') +
+    priceLabel(offer, formatted, comparisonEligible)
+  );
 }

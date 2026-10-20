@@ -75,6 +75,7 @@ function AppLayout() {
                     {(
                       [
                         'account',
+                        'group-safety',
                         'settings',
                         'notifications',
                         'queue-map',

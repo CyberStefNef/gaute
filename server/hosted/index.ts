@@ -128,7 +128,12 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   });
   app.get('*', (c) => {
     const pathname = new URL(c.req.url).pathname;
-    const file = containedFile(config.webDir, pathname);
+    const file = containedFile(
+      config.webDir,
+      pathname === '/apple-app-site-association'
+        ? '/.well-known/apple-app-site-association'
+        : pathname,
+    );
     if (file) return staticFile(c.req.raw, file, /\/(?:_expo\/static|assets)\//.test(pathname));
     if (isAppPath(pathname)) {
       const page = containedFile(config.webDir, pathname.replace(/\/$/, '') + '.html');

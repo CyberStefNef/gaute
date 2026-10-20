@@ -1,5 +1,7 @@
 import type { CityId, Currency } from './cities';
 import { validPriceEstimate } from './price-estimates';
+import { restrictedVenue } from './venue-access';
+import { validUndatedPrice, validVolumeEstimate } from './serving-evidence';
 export type BeerType = { id: string; name: string; aliases: string[] };
 export type PriceEstimate = {
   low: number;
@@ -7,6 +9,12 @@ export type PriceEstimate = {
   basis: string;
   confidence: 'low' | 'medium';
   sources: string[];
+};
+export type VolumeEstimate = {
+  basis: string;
+  confidence: 'low' | 'medium';
+  sources: string[];
+  alternativesMl: number[];
 };
 export type Offer = {
   beerTypeId?: string;
@@ -21,8 +29,13 @@ export type Offer = {
   sourceKind: 'guide' | 'menu' | 'imported';
   sourcePublishedAt?: string;
   sourceObservedAt?: string;
+  sourceDateUnknown?: true;
   currency?: Currency;
   priceEstimate?: PriceEstimate;
+  volumeEstimate?: VolumeEstimate;
+};
+export type UnsizedPrice = Omit<Offer, 'ml' | 'priceEstimate' | 'volumeEstimate'> & {
+  source: string;
 };
 export type Venue = {
   city?: CityId;
@@ -42,6 +55,20 @@ export type Venue = {
   googleMapsSource?: string;
   googleMapsKind?: 'venue' | 'premises';
   googleMapsNotes?: string;
+  access?: {
+    type:
+      | 'public'
+      | 'students'
+      | 'members-and-guests'
+      | 'private-booking'
+      | 'event-admission'
+      | 'customers-only'
+      | 'not-a-venue'
+      | 'unknown';
+    source: string;
+    checkedAt: string;
+    notes: string;
+  };
   availability?: {
     status: 'open' | 'temporarily-closed' | 'permanently-closed';
     checkedAt: string;
@@ -50,6 +77,7 @@ export type Venue = {
   };
   beerService?: { status: 'confirmed'; source: string; checkedAt: string; notes?: string };
   offers: Offer[];
+  unsizedPrices?: UnsizedPrice[];
   menuUrl?: string;
   menuStatus?: string;
   menuCheckedAt?: string;
@@ -91,10 +119,12 @@ export type PlannedBeer = {
   sourceKind?: Offer['sourceKind'];
   sourcePublishedAt?: string;
   sourceObservedAt?: string;
+  sourceDateUnknown?: true;
   addedAt: string;
   city?: CityId;
   currency?: Currency;
   priceEstimate?: PriceEstimate;
+  volumeEstimate?: VolumeEstimate;
 };
 export const perHalf = (offer: Pick<Offer, 'price' | 'ml'>) => (offer.price * 500) / offer.ml;
 const moneyFormatter = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 1 });
@@ -162,7 +192,11 @@ function conditionText(value: string): string {
 export function eligible(offer: Offer, date: Date, regularOnly = false): boolean {
   if (!(offer.price > 0 && offer.ml > 0)) return false;
   if (!validPriceEstimate(offer.priceEstimate, offer.price)) return false;
+  if (!validVolumeEstimate(offer.volumeEstimate)) return false;
+  if (!validUndatedPrice(offer) || offer.sourceDateUnknown) return false;
   const c = conditionText(offer.condition);
+  if (/historical|historic price|current price unconfirmed|historisk|tidigare pris/.test(c))
+    return false;
   if (
     /student|studerend|studiepris|medlem|vennepris|\b(?:members?|memberships?)\b|nightpay|loyalty|ticket|entry|admission|billet|entr[eé]|inngang|intrade|indgang|aldersgr|\bage\s*\d|\b\d{2}\+|years? old|private|privat|selskab|reserv|booking|gruppe|group|minimum|\bmin\.?\s*\d|season|sasong|sæson|saeson|selected dates?/.test(
       c,
@@ -249,9 +283,13 @@ export function authoritativeOffers(venue: Venue): Offer[] {
   )
     return [];
   const menu = venue.offers.filter((o) => o.sourceKind === 'menu' && !o.priceEstimate);
+  // A menu amount without a quantity cannot inherit a guide's older serving size.
+  if (!menu.length && venue.unsizedPrices?.some((price) => price.sourceKind === 'menu')) return [];
   return menu.length ? [...menu, ...venue.offers.filter((o) => o.priceEstimate)] : venue.offers;
 }
 export function eligibleOffers(venue: Venue, date: Date, regularOnly = false): Offer[] {
+  // Showing a restricted venue does not make its prices public walk-in offers.
+  if (restrictedVenue(venue)) return [];
   const offers = authoritativeOffers(venue).filter((o) => eligible(o, date, regularOnly));
   const observed = offers.filter((o) => !o.priceEstimate);
   return observed.length ? observed : offers;
@@ -263,7 +301,7 @@ export function cheapest(
   exactHalf = false,
 ): Offer | undefined {
   return eligibleOffers(venue, date, regularOnly)
-    .filter((o) => !exactHalf || o.ml === 500)
+    .filter((o) => !exactHalf || (o.ml === 500 && !o.volumeEstimate && !o.priceEstimate))
     .sort((a, b) => perHalf(a) - perHalf(b) || a.price - b.price)[0];
 }
 export function distanceKm(

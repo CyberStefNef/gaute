@@ -3,7 +3,9 @@ import { authoritativeOffers, money, perHalf } from '../src/lib/domain';
 import { cityForVenue } from '../src/lib/cities';
 import { conditionLabel } from '../src/lib/copy';
 import { APP_PATH_PATTERN } from '../src/lib/navigation';
-import { priceLabel } from '../src/lib/price-estimates';
+import { priceLabel, comparisonPriceLabel } from '../src/lib/price-estimates';
+import { VENUE_ACCESS_LABELS } from '../src/lib/venue-access';
+import { unsizedPricesForDisplay } from '../src/lib/serving-evidence';
 
 const origin = 'https://gaute.beer';
 export const escapeHtml = (value: unknown) =>
@@ -101,7 +103,13 @@ export function publicPages(template: string, catalogue: Catalogue) {
             (publishedSize ? ' for ' : ' for assumed ') +
             o.ml +
             ' ml. Not a verified venue price.</small>'
-          : '';
+          : o.volumeEstimate
+            ? '<br /><small>Estimated serving size: ≈ ' +
+              o.ml +
+              ' ml. ' +
+              escapeHtml(o.volumeEstimate.basis) +
+              '</small>'
+            : '';
         return (
           '<tr><td>' +
           escapeHtml(o.beer) +
@@ -114,7 +122,7 @@ export function publicPages(template: string, catalogue: Catalogue) {
           ' ml' +
           estimateNote +
           '</td><td>' +
-          priceLabel(o, money(perHalf(o))) +
+          comparisonPriceLabel(o, money(perHalf(o))) +
           ' ' +
           currency +
           ' per 0.5 L</td><td>' +
@@ -123,17 +131,46 @@ export function publicPages(template: string, catalogue: Catalogue) {
         );
       })
       .join('');
+    const unsized = unsizedPricesForDisplay(venue)
+      .map(
+        (price) =>
+          '<li>' +
+          escapeHtml(price.beer) +
+          ': ' +
+          money(price.price) +
+          ' ' +
+          escapeHtml(price.currency || city.currency) +
+          ' — Serving size not published. ' +
+          escapeHtml(price.condition) +
+          '</li>',
+      )
+      .join('');
     const content =
       '<h1>' +
       escapeHtml(venue.name) +
       '</h1><p>' +
       escapeHtml(venue.address) +
-      '</p><h2>Beer prices</h2>' +
+      '</p>' +
+      (venue.access
+        ? '<h2>Venue access</h2><p>' +
+          escapeHtml(VENUE_ACCESS_LABELS[venue.access.type]) +
+          '</p><p>' +
+          escapeHtml(venue.access.notes) +
+          '</p>'
+        : '') +
+      '<h2>Beer prices</h2>' +
       (rows
         ? '<div style="overflow:auto"><table><thead><tr><th>Beer</th><th>Actual serving</th><th>Comparison</th><th>Conditions</th></tr></thead><tbody>' +
           rows +
           '</tbody></table></div>'
-        : '<p>No current beer price is available for this venue.</p>') +
+        : unsized
+          ? ''
+          : '<p>No current beer price is available for this venue.</p>') +
+      (unsized
+        ? '<h3>Prices without a confirmed serving size</h3><ul>' +
+          unsized +
+          '</ul><p>Not included in price comparisons.</p>'
+        : '') +
       (venue.openingHours
         ? '<h2>Opening hours</h2><p>' + escapeHtml(venue.openingHours.text) + '</p>'
         : '') +
@@ -165,7 +202,7 @@ export function publicPages(template: string, catalogue: Catalogue) {
       ),
     );
   }
-  for (const route of ['/join', '/queue-map', '/notifications'])
+  for (const route of ['/join', '/queue-map', '/notifications', '/group-safety'])
     pages.set(
       route,
       document(

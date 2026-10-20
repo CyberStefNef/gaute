@@ -5,6 +5,12 @@ export const pushUnavailableMessage =
 export async function pushToken(_requestPermission: boolean): Promise<string | null> {
   return null;
 }
+export function showNotificationGroup(_groupId: string | null) {
+  return () => {};
+}
+export async function notificationSettingsRequired() {
+  return false;
+}
 export function observeNotifications(_open: (groupId: string) => void) {
   return () => {};
 }

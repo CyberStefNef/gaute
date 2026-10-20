@@ -3,15 +3,19 @@ import { AppState, View } from 'react-native';
 import * as Updates from 'expo-updates';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '@/lib/language';
+import { useStore } from '@/lib/store';
+import { checkAppUpdate } from '@/lib/app-updates';
+import { restartAfterSaving } from '@/lib/update-controller';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 
 export function UpdateBanner() {
-  return Updates.isEnabled ? <NativeUpdateBanner /> : null;
+  return !__DEV__ && Updates.isEnabled ? <NativeUpdateBanner /> : null;
 }
 
 function NativeUpdateBanner() {
   const { t } = useTranslation();
+  const { prepareForRestart } = useStore();
   const insets = useSafeAreaInsets();
   const { isUpdatePending, isChecking, isDownloading } = Updates.useUpdates();
   const [restarting, setRestarting] = useState(false);
@@ -36,8 +40,7 @@ function NativeUpdateBanner() {
       lastCheck.current = Date.now();
       void (async () => {
         try {
-          const update = await Updates.checkForUpdateAsync();
-          if (update.isAvailable) await Updates.fetchUpdateAsync();
+          await checkAppUpdate();
         } catch {
           // Offline or failed downloads can retry on a later foreground event.
         } finally {
@@ -52,7 +55,7 @@ function NativeUpdateBanner() {
     setRestarting(true);
     setError(false);
     try {
-      await Updates.reloadAsync();
+      await restartAfterSaving(prepareForRestart, Updates.reloadAsync);
     } catch {
       setRestarting(false);
       setError(true);

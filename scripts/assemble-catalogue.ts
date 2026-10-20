@@ -8,11 +8,13 @@ const dates = [
   Date.parse(catalogue.fetchedAt),
   ...catalogue.venues.flatMap((venue) => [
     ...venue.offers.map((offer) => Date.parse(offer.checkedAt)),
+    ...(venue.unsizedPrices || []).map((price) => Date.parse(price.checkedAt)),
     Date.parse(venue.openingHours?.checkedAt || ''),
     ...(venue.notices || []).map((notice) => Date.parse(notice.checkedAt)),
     Date.parse(venue.locationCheckedAt || ''),
     Date.parse(venue.googleMapsCheckedAt || ''),
     Date.parse(venue.availability?.checkedAt || ''),
+    Date.parse(venue.access?.checkedAt || ''),
     Date.parse(venue.beerService?.checkedAt || ''),
   ]),
 ].filter(Number.isFinite);

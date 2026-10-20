@@ -1,8 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "ignoreExportsUsedInFile": true,
-  // Optional artwork tooling is installed by the host, outside npm.
-  "ignoreBinaries": ["magick", "rsvg-convert"],
+  // Host tools: optional artwork utilities and OpenSSL for fixture certificates.
+  "ignoreBinaries": ["magick", "rsvg-convert", "openssl"],
   "workspaces": {
     ".": {
       "entry": [
@@ -16,6 +16,7 @@
       "project": [
         "*.{js,ts,css}",
         "src/**/*.{ts,tsx}",
+        "modules/**/*.{ts,tsx}",
         "server/**/*.ts",
         "convex/**/*.{ts,js}",
         "scripts/**/*.{ts,mjs,cjs}",

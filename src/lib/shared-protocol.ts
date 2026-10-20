@@ -1,7 +1,12 @@
 import type { RoundPayments } from './round-payments';
 import type { PlannedBeer } from './domain';
 import type { RoutePlan } from './routes';
-export type SharedItem = PlannedBeer & { rank: number; deleted?: boolean };
+export type SharedItem = PlannedBeer & {
+  rank: number;
+  deleted?: boolean;
+  createdByMemberId?: string;
+  noteByMemberId?: string;
+};
 export type QueueOperation = {
   id: string;
   itemId: string;
@@ -35,7 +40,21 @@ export type GroupRatingRound = {
   myScore?: number;
   ratings?: { memberId: string; score: number }[];
 };
-export type SavedGroupRoute = { id: string; name: string; plan: RoutePlan; createdAt: string };
+export type SavedGroupRoute = {
+  id: string;
+  name: string;
+  plan: RoutePlan;
+  createdAt: string;
+  createdByMemberId?: string;
+};
+export type ReportTarget = 'member' | 'route' | 'item' | 'group';
+export type ReportReason = 'abuse' | 'sexual' | 'hate' | 'spam' | 'other';
+export type ContentReport = {
+  target: ReportTarget;
+  targetId: string;
+  reason: ReportReason;
+  details?: string;
+};
 export type GroupNotification = {
   id: string;
   revision: number;
@@ -54,6 +73,7 @@ export type GroupMetadata = {
   pushEnabled?: boolean;
   paymentRounds?: RoundPayments;
   members: GroupMember[];
+  blockedMemberIds?: string[];
   adminMemberId: string;
   currentVenueId?: string;
   currentVenueName?: string;

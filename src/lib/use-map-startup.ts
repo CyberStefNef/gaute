@@ -4,15 +4,12 @@ import { cityAtPosition, type CityId } from './cities';
 import { readState, writeState } from './storage';
 import {
   cityMapView,
-  ipHintCity,
   MapStartupPriority,
   rememberedMapView,
   savedMapView,
   type MapFocus,
   type MapView,
 } from './map-startup';
-
-const IP_HINT_URL = 'https://ipwho.is/?fields=success,latitude,longitude,country_code';
 
 export function useMapStartup({
   ready,
@@ -30,11 +27,9 @@ export function useMapStartup({
   const [loaded, setLoaded] = useState(false);
   const [initialView, setInitialView] = useState<MapView | null>(null);
   const choice = useRef(new MapStartupPriority());
-  const ipRequest = useRef<AbortController | null>(null);
   const writes = useRef(Promise.resolve());
   const interact = useCallback(() => {
     choice.current.interact();
-    ipRequest.current?.abort();
   }, []);
   const rememberView = useCallback((view: MapView) => {
     if (!choice.current.interacted || !savedMapView(view)) return;
@@ -47,9 +42,6 @@ export function useMapStartup({
   useEffect(() => {
     if (!ready) return;
     let active = true;
-    let deadline: ReturnType<typeof setTimeout> | undefined;
-    const controller = new AbortController();
-    ipRequest.current = controller;
     if (!automatic) choice.current.interact();
     async function start() {
       const [map, city] = await Promise.all([
@@ -71,40 +63,18 @@ export function useMapStartup({
           setPosition(position);
           const nearby = cityAtPosition(position);
           if (!nearby || !choice.current.accept('location')) return;
-          controller.abort();
           setCity(nearby.id);
           const view = cityMapView(nearby.id);
           setInitialView(view);
           setFocus(view);
         })
         .catch(() => {});
-      if (remembered) return;
-      // The public endpoint resolves the requesting device's IP on native/web.
-      // Never send GPS, an identifier, or a search query, and never block the map.
-      deadline = setTimeout(() => controller.abort(), 2500);
-      void fetch(IP_HINT_URL, {
-        signal: controller.signal,
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-      })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((value) => {
-          if (!active || controller.signal.aborted) return;
-          const hinted = ipHintCity(value);
-          if (!hinted || !choice.current.accept('ip')) return;
-          const view = cityMapView(hinted);
-          setCity(hinted);
-          setInitialView(view);
-          setFocus(view);
-        })
-        .catch(() => {})
-        .finally(() => clearTimeout(deadline));
+      // Otherwise keep the supported-city overview. No IP geolocation service
+      // is contacted; choosing a city or Near me is always available.
     }
     void start();
     return () => {
       active = false;
-      controller.abort();
-      clearTimeout(deadline);
     };
   }, [ready, automatic, setCity, setFocus, setPosition]);
   return { loaded, initialView, interact, rememberView };

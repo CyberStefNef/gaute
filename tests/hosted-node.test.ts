@@ -16,6 +16,10 @@ function fixture() {
   mkdirSync(webDir);
   mkdirSync(path.join(webDir, '.well-known'));
   writeFileSync(path.join(webDir, '.well-known/assetlinks.json'), '[]');
+  writeFileSync(
+    path.join(webDir, '.well-known/apple-app-site-association'),
+    '{"applinks":{"details":[]}}',
+  );
   writeFileSync(path.join(webDir, '.well-known/private.json'), 'private');
   writeFileSync(path.join(webDir, '.env'), 'private');
   mkdirSync(path.join(webDir, '_expo/static/js'), { recursive: true });
@@ -66,6 +70,7 @@ function fixture() {
   const manifest = JSON.stringify({
     id: 'update',
     runtimeVersion: '1.1.2',
+    metadata: { platform: 'android' },
     launchAsset: { url: 'https://gaute.beer/assets/' + 'a'.repeat(43) + '.hbc' },
   });
   writeFileSync(
@@ -122,6 +127,14 @@ test('HTTP static boundaries, exact catalogue, ranges and OTA retain protocols',
     assert.equal(assetlinks.status, 200);
     assert.match(assetlinks.headers.get('content-type') || '', /^application\/json/);
     assert.deepEqual(await assetlinks.json(), []);
+    const appleAssociation = await fetch(base + '/.well-known/apple-app-site-association');
+    assert.equal(appleAssociation.status, 200);
+    assert.match(appleAssociation.headers.get('content-type') || '', /^application\/json/);
+    assert.deepEqual(await appleAssociation.json(), { applinks: { details: [] } });
+    const appleRoot = await fetch(base + '/apple-app-site-association', { redirect: 'manual' });
+    assert.equal(appleRoot.status, 200);
+    assert.match(appleRoot.headers.get('content-type') || '', /^application\/json/);
+    assert.deepEqual(await appleRoot.json(), { applinks: { details: [] } });
     rmSync(path.join(f.config.webDir, '.well-known/assetlinks.json'));
     symlinkSync(
       path.join(f.root, 'secret.txt'),
@@ -192,4 +205,55 @@ test('configuration rejects relative persistent paths', () => {
   assert.throws(() => hostedConfig({ GAUTE_PORT: 'bad' }), /valid port/);
   assert.equal(hostedConfig({}).port, 4790);
   assert.equal(hostedConfig({}).host, '127.0.0.1');
+});
+test('OTA selection isolates platforms and runtimes even when fingerprints coincide', async () => {
+  const f = fixture();
+  const service = await startServer(f.config);
+  const base = 'http://127.0.0.1:' + (service.server.address() as any).port;
+  const headers = (platform: string, runtime = '1.1.2') => ({
+    'expo-platform': platform,
+    'expo-runtime-version': runtime,
+  });
+  try {
+    assert.equal((await fetch(base + '/updates', { headers: headers('ios') })).status, 204);
+    const iosManifest = JSON.stringify({
+      id: 'ios-update',
+      runtimeVersion: '1.1.2',
+      metadata: { platform: 'ios' },
+      launchAsset: { url: 'https://gaute.beer/assets/ios.hbc' },
+    });
+    mkdirSync(path.join(f.config.updatesDir, 'ios/runtimes'), { recursive: true });
+    const iosPayload = JSON.stringify({ manifest: iosManifest, signature: 'c2lnbmVk' });
+    writeFileSync(path.join(f.config.updatesDir, 'ios/current.json'), iosPayload);
+    writeFileSync(path.join(f.config.updatesDir, 'ios/runtimes/1.1.2.json'), iosPayload);
+    assert.equal(
+      await (await fetch(base + '/updates', { headers: headers('ios') })).text(),
+      iosManifest,
+    );
+    assert.equal(
+      await (await fetch(base + '/updates', { headers: headers('android') })).text(),
+      f.manifest,
+    );
+    assert.equal(
+      (await fetch(base + '/updates', { headers: headers('ios', 'incompatible') })).status,
+      204,
+    );
+    writeFileSync(
+      path.join(f.config.updatesDir, 'ios/runtimes/1.1.2.json'),
+      JSON.stringify({ manifest: f.manifest, signature: 'c2lnbmVk' }),
+    );
+    assert.equal(
+      (await fetch(base + '/updates', { headers: headers('ios') })).status,
+      204,
+      'A misplaced Android payload must never reach iOS',
+    );
+    assert.equal((await fetch(base + '/updates', { headers: headers('web') })).status, 406);
+    assert.equal(
+      (await fetch(base + '/updates', { headers: headers('ios', '../private') })).status,
+      406,
+    );
+  } finally {
+    await service.close();
+    f.cleanup();
+  }
 });
