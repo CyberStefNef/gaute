@@ -6,4 +6,5 @@ export * from './physics';
 export * from './rescue';
 export * from './behavior';
 export * from './scroll-activity';
+export * from './motion-runtime';
 export * from './terrain';

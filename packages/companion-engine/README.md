@@ -6,8 +6,8 @@ It is not published to npm.
 
 The package uses **XState 5** for behavior orchestration. Its geometry and physics
 modules have no React or DOM imports. Movement is planned at decision boundaries;
-the renderer samples each leg independently. Behavior transitions occur on the JS runtime, independently of UI animation frames.
-Native transforms and scroll attachment use Reanimated on the UI thread. Web uses the same planner and native
+the native UI runtime samples each leg and its scroll anchors together. Behavior transitions occur on the JS runtime, independently of UI animation frames.
+Native position, platform attachment, support-loss recovery, and flight landing use Reanimated on the UI thread. Web uses the same planner and native
 bindings through React Native Web, with an optional DOM geometry adapter.
 
 ## Shared behavior controller
@@ -96,14 +96,18 @@ visible surfaces and safe bounds, accounting for keyboard, navigation, and inset
   pairs geometry with its scroll offset atomically; web reads DOM geometry
   synchronously and skips clipped tops. Views must be measurable (`collapsable={false}`).
 - `useCompanionWorldInvalidation()`: call on layout changes to cancel old journeys.
-- `useCompanionScroll(owner)` and `CompanionScrollProvider`: use `onScroll` on an
-  Animated ScrollView/FlatList and pass the returned `offset` and `activity` to
-  the provider around its content.
+- `useCompanionScroll(owner, animatedRef)` and `CompanionScrollProvider`: pass the
+  animated ref and returned `onScroll` to an Animated ScrollView/FlatList, then
+  pass `offset`, `activity`, and `readOffset` to the provider around its content.
+  Pass the active registry scroll source to `useCompanionMotion`.
   Standing, walking, and climbing actors remain attached while scrolling.
 - `useCompanionMotion`: accepts host-owned x/y shared values, bounds, surface
   reader, revision, and active/interactive flags. Returns a pan gesture, motion
-  state, jump lift, and scroll shift. Pass the shared `behavior` and current `owner`. Apply `y + lift - scrollShift` to the visual
-  transform. Clamp the final displayed position to the visible viewport.
+  state and compatibility `lift`/`scrollShift` shared values (both zero). Pass the
+  shared `behavior` and current `owner`. Native `x`/`y` are always the visible feet;
+  the runtime resolves jumps and scroll attachment before writing them. The old
+  `y + lift - scrollShift` transform remains compatible. Bounds describe the
+  available content plane, excluding headers, keyboard and navigation.
 
 Dragging tracks release velocity. Throws run `stepThrow` on the UI thread with
 gravity, damped wall/ceiling bounces, one-way landings on component tops, and floor
@@ -123,7 +127,7 @@ the drag/throw is still queued. Page platform physics continues to use `stepThro
 Fast downward page scrolling deploys `parachute`; upward scrolling fires `rocket`.
 The actor detaches before leaving the viewport and flies with velocity, gravity or
 rocket thrust, air drag, and coherent wind gusts. Soft boundary forces turn it back
-within a local flight corridor; there is no fixed hover destination. Flight stays
+within a middle-screen flight corridor; there is no fixed hover destination. Flight stays
 away from navigation and wide page margins. Direction reversals
 change equipment without resetting position or velocity. After scrolling settles,
 it measures a nearby visible ledge and uses a critically damped spring to brake
@@ -199,3 +203,28 @@ typecheck, and test scripts. The package is
 consumed as an npm workspace; it has no imports into the Gaute app.
 See THIRD_PARTY_NOTICES.md for the pinned MIT Shimeji boundary-helper extraction.
 Behavior planning and adapters are original; Shimeji XML packs are not supported.
+
+## Native motion ownership
+
+`motion-runtime.ts` contains worklet-safe motion state and sampling, without React
+or app imports. `installMotion`, `stepMotion`, and `cancelMotion` are also exported
+for other native renderers. An endpoint explicitly belongs to viewport or content
+coordinates. A floor-to-card jump keeps its floor origin stationary while the
+card endpoint follows its own measured baseline. Each native frame resolves these
+anchors once; rendering does not subtract another offset.
+
+Movement commands carry a native generation captured with the actor position.
+Canceling, grabbing, or entering flight invalidates queued plans. Native completion
+retains the destination support before notifying JS, so delayed behavior/inspection
+updates cannot reattach a stale React baseline. A support leaving the content plane
+recovers with native gravity against cached platform geometry even when JS is busy.
+Fixed controls and scrolling cards carry separate coordinate metadata.
+
+The adapter reads pose and offset in one UI snapshot before planning, installs a
+whole leg in one UI command, and validates flight landing measurements against the
+current scroll epoch on UI. Navigation, pause, backgrounding, and reduced-motion
+gates stop the same runtime. JS retains behavior policy, semantic actions, and
+planning; it does not drive the physical position frame by frame.
+
+See [the native motion investigation](../../docs/companion-native-motion.md) for
+the source research, tradeoffs, verification and remaining device limitations.

@@ -57,6 +57,7 @@ export function useGauteRoaming({
   });
   return {
     ...result,
+    bounds,
     motion: result.motion
       ? {
           ...result.motion,

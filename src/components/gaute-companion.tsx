@@ -19,6 +19,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnUI } from 'react-native-worklets';
 import CircleUserRound from 'lucide-react-native/icons/circle-user-round';
 import {
   GAUTE_ACCOUNT_DURATION,
@@ -129,6 +130,7 @@ export function GauteCompanion({
     flightTilt,
     lift: roamLift,
     scrollShift: roamScrollShift,
+    bounds: roamBounds,
   } = useGauteRoaming({
     presence,
     x,
@@ -178,11 +180,8 @@ export function GauteCompanion({
         : {
             x: x.value,
             y: Math.max(
-              insets.top + 48,
-              Math.min(
-                height - keyboard - insets.bottom - (home ? 52 : 8),
-                y.value + roamLift.value - roamScrollShift.value,
-              ),
+              roamBounds.top,
+              Math.min(roamBounds.bottom, y.value + roamLift.value - roamScrollShift.value),
             ),
             scale: 1,
             rotation: 0,
@@ -455,9 +454,12 @@ export function GauteCompanion({
   }, [flight, state.arrival, dockX, dockY, reduced, x, y]);
   useEffect(() => {
     if (flight || interaction) return;
-    x.set(Math.max(24, Math.min(width - 24, x.get())));
-    y.set(Math.max(insets.top + 48, Math.min(height - keyboard - insets.bottom - 24, y.get())));
-  }, [width, height, keyboard, insets.top, insets.bottom, flight, interaction, x, y]);
+    scheduleOnUI(() => {
+      'worklet';
+      x.set(Math.max(roamBounds.left, Math.min(roamBounds.right, x.value)));
+      y.set(Math.max(roamBounds.top, Math.min(roamBounds.bottom, y.value)));
+    });
+  }, [roamBounds, flight, interaction, x, y]);
   useEffect(() => {
     if (layer !== 'app') return;
     if (!flight || !home || !active || reduced || state.paused) {

@@ -2,8 +2,11 @@ import { validRect } from './geometry';
 import type { MeasuredSurface, ScrollSource, SurfaceSource } from './types';
 
 /** Measurements may arrive after their content has scrolled on the UI thread. */
-export function rebaseScrollSurfaces(surfaces: readonly MeasuredSurface[]): MeasuredSurface[] {
-  const offsets = new Map<object, number>();
+export function rebaseScrollSurfaces(
+  surfaces: readonly MeasuredSurface[],
+  snapshotOffsets?: ReadonlyMap<object, number>,
+): MeasuredSurface[] {
+  const offsets = new Map(snapshotOffsets);
   return surfaces.map((surface) => {
     const binding = surface.scroll;
     if (!binding) return surface;
@@ -68,12 +71,30 @@ export class SurfaceRegistry {
     // Virtualized lists already bound mounted views. Insertion-order truncation
     // starves the visible controls near the bottom of a long list.
     const sources = [...this.sources].filter((source) => source.scope() === scope);
+    const batches = new Map<NonNullable<SurfaceSource['batch']>, SurfaceSource[]>();
+    for (const source of sources) {
+      if (!source.batch) continue;
+      const group = batches.get(source.batch) ?? [];
+      group.push(source);
+      batches.set(source.batch, group);
+    }
+    const batchResults = new Map(
+      [...batches].map(([measure, group]) => [
+        measure,
+        Promise.resolve().then(() => measure(group)),
+      ]),
+    );
     const result = await Promise.allSettled(
       sources.map(async (source) => {
+        const batch = source.batch;
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
           const value = await Promise.race([
-            Promise.resolve().then(() => source.measure()),
+            batch
+              ? batchResults
+                  .get(batch)!
+                  .then((values) => values[batches.get(batch)!.indexOf(source)])
+              : Promise.resolve().then(() => source.measure()),
             new Promise<undefined>((resolve) => {
               timer = setTimeout(() => resolve(undefined), timeoutMs);
             }),
