@@ -17,8 +17,8 @@ export function scrollRecoveryRegion(point: Point, bounds: Rect): Rect {
   return {
     left: center - span / 2,
     right: center + span / 2,
-    top: Math.max(bounds.top, point.y - 64),
-    bottom: Math.min(bounds.bottom, point.y + 64),
+    top: bounds.top + (bounds.bottom - bounds.top) * 0.26,
+    bottom: bounds.top + (bounds.bottom - bounds.top) * 0.64,
   };
 }
 

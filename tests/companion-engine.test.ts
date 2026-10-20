@@ -150,17 +150,26 @@ test('delayed scroll measurements share one live baseline without applying movem
   assert.deepEqual(rebaseScrollSurfaces(surfaces), surfaces);
 });
 
-test('page bounds follow the centered content column on wide screens', () => {
+test('page bounds use the full viewport with room for the avatar and system insets', () => {
   const mobile = gauteRoamBounds(390, 844, 60, 60);
   const desktop = gauteRoamBounds(1440, 900, 60, 60);
-  assert.equal(mobile.left, 32);
-  assert.equal(mobile.right, 358);
-  assert.equal(desktop.left, 372);
-  assert.equal(desktop.right, 1068);
-  assert.equal(desktop.right - desktop.left, 696);
+  assert.equal(mobile.left, 24);
+  assert.equal(mobile.right, 366);
+  assert.equal(mobile.top, 148);
+  assert.equal(mobile.bottom, 776);
+  assert.equal(desktop.left, 24);
+  assert.equal(desktop.right, 1416);
+  const outsideCards = { x: 40, y: desktop.bottom };
+  const rest = new CompanionEngine().plan(
+    outsideCards,
+    desktop,
+    [{ id: 'centered-card', rect: { left: 360, right: 1080, top: 300, bottom: 700 } }],
+    { intent: 'rest' },
+  );
+  assert.deepEqual(rest?.leg.to, outsideCards);
 });
 
-test('flight stays near its starting height instead of pulling a low avatar to the top cards', () => {
+test('sustained flight rises from the bottom into a safe middle corridor', () => {
   for (const mode of ['parachute', 'rocket'] as const) {
     for (const startX of [bounds.left, bounds.right]) {
       let point = { x: startX, y: bounds.bottom, vx: 0, vy: mode === 'parachute' ? 18 : -35 };
@@ -172,7 +181,7 @@ test('flight stays near its starting height instead of pulling a low avatar to t
         assert.ok(Math.abs(next.x - point.x) <= 65 * 0.016 + 0.001);
         assert.ok(next.x >= bounds.left && next.x <= bounds.right);
         if (age > 4000) {
-          assert.ok(next.y >= region.top - 32 && next.y <= bounds.bottom);
+          assert.ok(next.y > bounds.top + 40 && next.y < bounds.bottom - 100);
           assert.ok(next.x >= region.left - 24 && next.x <= region.right + 24);
           positions.push(next);
         }
