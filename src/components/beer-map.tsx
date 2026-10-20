@@ -20,7 +20,7 @@ import { useOfflineMapStyle } from '@/lib/map-theme';
 import { GauteMapCompanion, type GauteMapHandle } from './gaute-map-companion';
 import type { CompanionVenue } from '@/lib/map-companion';
 import React, { useMemo, useRef, useEffect, useState } from 'react';
-import { View, StyleSheet, Text, Linking } from 'react-native';
+import { View, StyleSheet, Text, Linking, type ViewInstance } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
 import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
@@ -85,7 +85,9 @@ export default function BeerMap({
   const lastOverview = useRef(0);
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
+  const container = useRef<ViewInstance>(null);
   const companion = useRef<GauteMapHandle>(null);
+  const [mapReady, setMapReady] = useState(false);
   const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
   const [viewport, setViewport] = useState<{ zoom: number; bounds?: Bounds }>({
     zoom: initial?.zoom ?? 6,
@@ -253,6 +255,8 @@ export default function BeerMap({
   }
   return (
     <View
+      ref={container}
+      collapsable={false}
       style={StyleSheet.absoluteFill}
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
@@ -297,17 +301,23 @@ export default function BeerMap({
           companion.current?.moving(event.nativeEvent);
           companion.current?.zooming(event.nativeEvent.zoom);
         }}
-        onDidFinishLoadingMap={() => companion.current?.settled()}
+        onDidFinishLoadingMap={() => {
+          setMapReady(true);
+          companion.current?.settled();
+        }}
       >
-        <GauteMapCompanion
-          ref={companion}
-          map={map}
-          size={mapSize}
-          zoom={viewport.zoom}
-          venues={companionVenues}
-          selected={selected}
-          onSelect={onSelect}
-        />
+        {mapReady && (
+          <GauteMapCompanion
+            ref={companion}
+            map={map}
+            container={container}
+            size={mapSize}
+            zoom={viewport.zoom}
+            venues={companionVenues}
+            selected={selected}
+            onSelect={onSelect}
+          />
+        )}
         <Camera
           ref={camera}
           initialViewState={

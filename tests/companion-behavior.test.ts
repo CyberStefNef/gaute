@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SimulatedClock } from 'xstate';
-import { CompanionBehavior, calmBehavior } from '@gaute/companion-engine';
+import { CompanionBehavior, calmBehavior, livelyBehavior } from '@gaute/companion-engine';
 
 function fixture() {
   const clock = new SimulatedClock();
@@ -215,4 +215,37 @@ test('restored offsets and input on another page cannot activate scroll recovery
   assert.equal(isUserScroll(gesture, 'list', 1100), true);
   assert.equal(isUserScroll(gesture, 'tonight', 1100), false);
   assert.equal(isUserScroll(gesture, 'list', 1400), false);
+});
+
+test('externally completed map navigation retains ownership until a real landing', () => {
+  const f = fixture();
+  f.behavior.navigate('map', 1, null);
+  f.behavior.focus('map', 'selected-bar');
+  f.advance(5000);
+  assert.equal(f.state().phase, 'navigating');
+  assert.equal(f.behavior.beginMotion('map', 'walk'), undefined);
+  f.behavior.finishNavigation(0);
+  assert.equal(f.state().phase, 'navigating');
+  f.behavior.finishNavigation(1);
+  assert.equal(f.state().phase, 'ready');
+  assert.equal(f.state().target, 'selected-bar');
+  f.behavior.navigate('list', 2);
+  f.advance(calmBehavior.navigationMs);
+  assert.equal(f.state().phase, 'settling');
+});
+
+test('lively pacing acts sooner while preserving explicit pause and reduced motion', () => {
+  const clock = new SimulatedClock();
+  const behavior = new CompanionBehavior({ owner: 'map', clock, policy: livelyBehavior });
+  clock.increment(1399);
+  assert.equal(behavior.getSnapshot().phase, 'resting');
+  clock.increment(1);
+  assert.equal(behavior.getSnapshot().phase, 'ready');
+  behavior.configure({ paused: true });
+  clock.increment(10000);
+  assert.equal(behavior.getSnapshot().phase, 'paused');
+  behavior.configure({ paused: false, reduced: true });
+  clock.increment(10000);
+  assert.equal(behavior.getSnapshot().phase, 'reduced');
+  behavior.dispose();
 });

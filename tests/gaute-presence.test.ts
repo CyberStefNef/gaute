@@ -286,10 +286,16 @@ test('rapid switches ignore stale animation completions', () => {
   const gaute = new GautePresence(
     new CompanionBehavior({ owner: 'map', clock: new SimulatedClock() }),
   );
+  gaute.attachPage(() => ({ x: 200, y: 400 }));
   gaute.switchTab('tonight');
   const first = gaute.getSnapshot().flight!.id;
   gaute.switchTab('list');
   const second = gaute.getSnapshot().flight!.id;
+  assert.equal(
+    gaute.getSnapshot().flight?.origin,
+    undefined,
+    'an interrupted flight must continue from its visible pose',
+  );
   gaute.finishFlight(first);
   assert.equal(gaute.getSnapshot().flight?.id, second);
   gaute.finishFlight(second);
@@ -468,4 +474,36 @@ test('queue reactions during a flight wait for the landing, while paused reactio
   assert.equal(gaute.getSnapshot().reaction?.mode, 'flip');
   gaute.finishFlight(gaute.getSnapshot().flight!.id);
   assert.equal(gaute.getSnapshot().reaction?.mode, 'flip');
+});
+
+test('slow map mounting keeps the flight at the dock until its landing is ready', () => {
+  const clock = new SimulatedClock();
+  const gaute = new GautePresence(new CompanionBehavior({ owner: 'list', clock }));
+  gaute.setRoute('/prices');
+  gaute.attachPage(() => ({ x: 230, y: 480 }));
+  gaute.switchTab('map');
+  const id = gaute.getSnapshot().flight!.id;
+  assert.deepEqual(gaute.getSnapshot().flight?.origin?.point, { x: 230, y: 480 });
+  gaute.setRoute('/explore');
+  clock.increment(3000);
+  gaute.finishFlight(id);
+  assert.equal(gaute.getSnapshot().flight?.id, id);
+  assert.equal(gaute.behavior.getSnapshot().phase, 'navigating');
+  assert.equal(gaute.mapVisible(), false);
+  gaute.attachMap(() => pose);
+  assert.equal(gaute.getSnapshot().arrival, pose);
+  gaute.finishFlight(id);
+  assert.equal(gaute.mapVisible(), true);
+  assert.equal(gaute.behavior.getSnapshot().phase, 'settling');
+});
+
+test('map remounts restore the last geographic position without per-frame store notifications', () => {
+  const gaute = new GautePresence(
+    new CompanionBehavior({ owner: 'map', clock: new SimulatedClock() }),
+  );
+  let notifications = 0;
+  gaute.subscribe(() => notifications++);
+  gaute.rememberMapFrame(pose.frame);
+  assert.deepEqual(gaute.getMapCoordinate(), pose.frame.coordinate);
+  assert.equal(notifications, 0);
 });

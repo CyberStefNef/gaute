@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   unpricedMapVenue,
+  mapPointsForResults,
   visibleMapPoints,
   groupMapPoints,
   type Bounds,
@@ -266,4 +267,49 @@ test('both hosted catalogue projections expose a confirmed venue without inventi
     app.close();
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('maps retain observed offers while hiding cheaper preliminary and filtered prices', () => {
+  const estimated = beer({
+    price: 40,
+    ml: 500,
+    priceEstimate: {
+      low: 30,
+      high: 60,
+      confidence: 'low',
+      basis: 'Unconfirmed',
+      sources: ['https://pub.example'],
+    },
+  });
+  const observed = beer({ id: 'observed', price: 80, ml: 500 });
+  const venues = [
+    pub('mixed', { offers: [estimated, observed] }),
+    pub('estimated-only', { offers: [estimated] }),
+  ];
+  const results = searchVenues(venues, { query: '', date });
+  assert.equal(results.find((r) => r.venue.id === 'mixed')?.offer, observed);
+  const points = mapPointsForResults(results, date);
+  assert.equal(points.length, 1);
+  assert.equal(points[0].offer, observed);
+  assert.equal(mapPointsForResults(results, date).length, 1);
+  assert.deepEqual(
+    visibleMapPoints(
+      [{ venue: venues[0], offer: observed, comparisonEligible: false }],
+      [],
+      14,
+      bounds,
+    ),
+    [],
+  );
+  const nearby = visibleMapPoints(points, venues, 18, bounds);
+  assert.equal(nearby.find((point) => point.venue.id === 'estimated-only')?.offer, undefined);
+  assert.deepEqual(visibleMapPoints([{ venue: venues[1], offer: estimated }], [], 14, bounds), []);
+  assert.equal(
+    mapPointsForResults(searchVenues(venues, { query: '', date, max: 60 }), date, false).length,
+    0,
+  );
+  assert.equal(
+    mapPointsForResults(searchVenues(venues, { query: 'different beer', date }), date).length,
+    0,
+  );
 });

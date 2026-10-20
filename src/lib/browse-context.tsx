@@ -102,17 +102,12 @@ function useBrowseModel() {
     [catalogue, date, filters, query, position, sort, city, filterPrice],
   );
   const beers = useMemo(() => beerOptions(catalogue.venues, catalogue.beerTypes), [catalogue]);
-  const points = useMemo(
-    () =>
-      mapPointsForResults(
-        results,
-        date,
-        !filters.budget && !filters.beerId && !filters.regular && filters.time === 'now',
-      ),
-    [results, date, filters.budget, filters.beerId, filters.regular, filters.time],
-  );
+  const points = useMemo(() => mapPointsForResults(results, date, false), [results, date]);
   const unpricedVenues = useMemo(
-    () => results.filter((result) => !result.offer).map((result) => result.venue),
+    () =>
+      results
+        .filter((result) => !result.offer || result.offer.priceEstimate)
+        .map((result) => result.venue),
     [results],
   );
   const matchingOffers = useMemo(

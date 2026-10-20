@@ -134,3 +134,46 @@ an x86 Pixel emulator running an ARM release through translation is limited evid
 
 Physical-device confirmation remains outstanding. The user should verify the new
 update on the affected APK before the reported issue is considered closed.
+
+### Map arrival and pacing follow-up
+
+The map adapter has a separate geographic position. Its former 800 ms navigation
+deadline could expire before Android had mounted and measured the marker, revealing
+a new map actor at its default position. MapLibre 11.5 also initially lays out Android
+marker children in an offscreen annotation container before reparenting them. See
+`MLRNMarkerView.kt` in the installed MapLibre package. Measuring the child during
+this interval is not a valid screen-space landing measurement.
+
+Map entry now retains the shared navigation lease until its animation completes.
+The first leg reaches the destination tab, waits there while the map loads, then
+throws toward a captured destination. Native capture projects the actor's geographic
+coordinate and adds the map container's measured window origin. Empty, offscreen,
+or invalid measurements are retried only during the pending arrival. The avatar is
+mounted after the native map-loaded event. The final overlay pose gets a displayed
+frame before the geographic marker becomes visible. A canceled flight cannot finish
+a newer navigation.
+
+Presence remembers the last geographic position without broadcasting animation
+frames. A new map adapter restores it; if a different viewport places it outside
+the visible map, it chooses an interior landing behind the flight. Normal reentry
+and pin inspection do not compete with the navigation lease.
+
+Gaute uses the package's lively preset: idle 1.4 seconds, inspection 900 ms, recovery
+550 ms. Movement speeds and lifecycle/accessibility gates retain their semantics.
+Estimated and conditional prices no longer receive numeric map bubbles. Eligible observed prices remain;
+estimated-only places remain eligible for existing name-only discovery at close zoom.
+
+Follow-up verification: all 472 tests and lint, format, type and unused-code checks
+passed. The compiled browser map showed no approximate or starred price bubbles.
+Frame sampling confirmed the final overlay feet and first visible marker at the
+same point, including a slow initial mount and rapid tab changes.
+
+On the Pixel 9 / Android 16 emulator, an instrumented native bundle completed two
+Prices-to-Explore returns. Native trace progress waited at 0.5 for the map, then
+advanced through the outward throw to 1 at the captured destination. A screen
+recording confirmed the final overlay feet and marker stayed at that landing,
+then resumed normal movement. The geographic projection/container-origin capture
+was included. The final changes to hide starred bubbles and choose an interior
+landing after a city change were subsequently checked by the full suite and web
+export. This remains an ARM release running through x86 translation, with temporary
+logging only in the emulator copy; physical-device confirmation is outstanding.

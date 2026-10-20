@@ -269,7 +269,10 @@ export class MapCompanion {
     private readonly draw: (frame: CompanionFrame) => void,
     private readonly clock = Date.now,
     behavior?: CompanionBehavior,
+    initialCoordinate?: CompanionCoordinate,
   ) {
+    this.coordinate =
+      initialCoordinate && validCoordinate(initialCoordinate) ? initialCoordinate : undefined;
     this.ownsBehavior = !behavior;
     this.behavior = behavior ?? new CompanionBehavior({ owner: 'map', manualNow: clock() });
   }
@@ -705,7 +708,7 @@ export class MapCompanion {
         });
         if (!this.current(token)) return;
         this.coordinate = at;
-        this.holdUntil = this.clock() + 800;
+        this.holdUntil = this.clock() + 200;
         this.emit(this.clock());
       }
       if (this.journey && !this.needsLanding) {
@@ -723,6 +726,20 @@ export class MapCompanion {
       }
       let point = await this.project(this.coordinate!);
       if (!this.current(token)) return;
+      if (this.behavior.getSnapshot().phase === 'navigating') {
+        // The overlay flies to this exact geographic position. Do not start a
+        // reentry journey or inspect a pin while the map handoff owns motion.
+        if (!companionInside(point, world)) {
+          const at = await this.unproject({
+            x: (rect.left + rect.right) / 2,
+            y: (rect.top + rect.bottom) / 2,
+          });
+          if (!this.current(token)) return;
+          this.coordinate = at;
+        }
+        this.emit(this.clock());
+        return;
+      }
       if (this.selectedPending && !this.paused) {
         // Head straight to the chosen pill instead of landing elsewhere first.
         if (!companionInside(point, world)) {
