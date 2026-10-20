@@ -11,7 +11,11 @@ import { SHARED_BASE_URL } from '@/lib/shared-protocol';
 import { Card } from '@/components/ui/card';
 import { AnalyticsSettings } from '@/lib/analytics';
 import { useAppTheme } from '@/lib/appearance';
+import { useStore } from '@/lib/store';
+import { checkAppUpdate } from '@/lib/app-updates';
+import { restartAfterSaving } from '@/lib/update-controller';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { VenueVisibilitySettings } from '@/components/venue-visibility-settings';
 
 export function AccountSettings() {
   const {
@@ -21,20 +25,20 @@ export function AccountSettings() {
     error: languageError,
   } = useTranslation();
   const { colors, preference, setPreference } = useAppTheme();
+  const { prepareForRestart } = useStore();
   const version = Constants.expoConfig?.version || '1.1.2';
   const [updating, setUpdating] = useState(false),
     [status, setStatus] = useState(''),
     [downloaded, setDownloaded] = useState(false);
   async function check() {
-    if (Platform.OS === 'web' || !Updates.isEnabled) {
+    if (__DEV__ || Platform.OS === 'web' || !Updates.isEnabled) {
       setStatus('App updates are unavailable in this version.');
       return;
     }
     setUpdating(true);
     try {
-      const r = await Updates.checkForUpdateAsync();
-      if (r.isAvailable) {
-        await Updates.fetchUpdateAsync();
+      const result = await checkAppUpdate();
+      if (result !== 'current') {
         setDownloaded(true);
         setStatus('Update ready.');
       } else setStatus('Up to date.');
@@ -44,9 +48,20 @@ export function AccountSettings() {
       setUpdating(false);
     }
   }
+  async function restart() {
+    setUpdating(true);
+    try {
+      await restartAfterSaving(prepareForRestart, Updates.reloadAsync);
+    } catch {
+      setStatus('Could not restart. Try again.');
+    } finally {
+      setUpdating(false);
+    }
+  }
   return (
     <>
       <CurrencySettings />
+      <VenueVisibilitySettings />
       <Card className="mt-5 gap-3 p-5">
         <Text className="text-lg font-bold">{t('Language')}</Text>
         <ToggleGroup
@@ -152,7 +167,7 @@ export function AccountSettings() {
           </Button>
           {!!status && <Text className="mt-3 text-sm">{t(status)}</Text>}
           {downloaded && (
-            <Button className="mt-3" onPress={() => void Updates.reloadAsync()}>
+            <Button className="mt-3" disabled={updating} onPress={() => void restart()}>
               <Text>{t('Restart to update')}</Text>
             </Button>
           )}

@@ -11,10 +11,12 @@ import {
   type QueueSnapshot,
   type SharedSession,
   type SavedGroupRoute,
+  type ContentReport,
 } from './shared-protocol';
 import type { PlannedBeer } from './domain';
 import type { RoutePlan } from './routes';
 import { assertShareableRoute, hasGpsRouteEndpoint } from './route-privacy';
+import { safeSharedText, SHARED_CONTENT_ERROR } from './content-safety';
 export type SharedStatus = 'personal' | 'syncing' | 'synced' | 'offline';
 type GroupIdentity = Pick<
   SharedSession,
@@ -45,6 +47,8 @@ export class SharedQueueSync {
   private writes = Promise.resolve();
   private network = Promise.resolve();
   private identities: Record<string, RememberedGroup> = {};
+  private forgottenIdentities = new Set<string>();
+  private deleting = false;
   private active = false;
   private unsubscribe?: () => void;
   private subscriptionIdentity = '';
@@ -175,9 +179,18 @@ export class SharedQueueSync {
         // Another browser tab may have saved a different group since this controller hydrated.
         const stored =
             await this.deps.readState<Record<string, RememberedGroup>>('convexGroupIdentities'),
-          merged = { ...this.currentIdentities(stored), ...this.currentIdentities(identities) };
+          merged = Object.fromEntries(
+            Object.entries({
+              ...this.currentIdentities(stored),
+              ...this.currentIdentities(identities),
+            }).filter(([key]) => !this.forgottenIdentities.has(key)),
+          );
         await this.deps.writeState('convexGroupIdentities', merged);
-        this.identities = { ...merged, ...this.identities };
+        this.identities = Object.fromEntries(
+          Object.entries({ ...merged, ...this.identities }).filter(
+            ([key]) => !this.forgottenIdentities.has(key),
+          ),
+        );
         await this.deps.writeState('convexSession', state);
       });
     return this.writes;
@@ -429,6 +442,7 @@ export class SharedQueueSync {
       });
     }
     if (s.snapshot.memberId) s.memberId = s.snapshot.memberId;
+    this.forgottenIdentities.delete(this.identityKey(s));
     this.stopLive();
     this.session = s;
     this.status = 'synced';
@@ -447,6 +461,55 @@ export class SharedQueueSync {
     this.error = '';
     await this.save();
     this.emit();
+  }
+  async deleteGroupIdentity(invite: string) {
+    const { token, baseUrl } = parseInvite(invite),
+      key = this.identityKey({ token, baseUrl });
+    const current = this.session && this.identityKey(this.session) === key ? this.session : null;
+    const identity = current || this.identities[key];
+    if (!identity) return;
+    this.deleting = true;
+    if (current) this.stopLive();
+    try {
+      await this.waitForSync;
+      await this.network;
+      if (!isViewToken(token) && identity.memberToken) {
+        const result = await this.request(baseUrl, 'deleteMembership', token, undefined, identity);
+        if (result?.deleted !== true)
+          throw new Error('Deletion could not finish. Please try again.');
+      }
+      this.forgottenIdentities.add(key);
+      delete this.identities[key];
+      if (current) {
+        this.abortRequests();
+        this.session = null;
+        this.status = 'personal';
+        this.error = '';
+      }
+      await this.save();
+      this.emit();
+    } finally {
+      this.deleting = false;
+      if (this.session) this.connect();
+    }
+  }
+  async deleteAllMemberships() {
+    if (this.session) this.remember(this.session);
+    for (const group of this.savedGroups) await this.deleteGroupIdentity(group.invite);
+  }
+  async flushForRestart() {
+    await this.save();
+  }
+  async reportContent(report: ContentReport): Promise<string> {
+    const s = this.session;
+    if (!s) throw new Error('Open a group first.');
+    const result = await this.api(s, 'safety', { action: 'report', ...report });
+    if (typeof result?.reportId !== 'string')
+      throw new Error('Could not send the report. Try again.');
+    return result.reportId as string;
+  }
+  async memberSafety(action: 'block' | 'unblock' | 'remove-member', memberId: string) {
+    await this.groupAction('safety', { action, memberId });
   }
   get shareUrl() {
     const s = this.session;
@@ -542,6 +605,7 @@ export class SharedQueueSync {
     const s = this.editableSession();
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 40) throw new Error('Use a name between 1 and 40 characters.');
+    if (!safeSharedText(trimmed)) throw new Error(SHARED_CONTENT_ERROR);
     const r = (await this.api(s, 'member', {
       name: trimmed,
       installationId: s.installationId,
@@ -644,6 +708,11 @@ export class SharedQueueSync {
       this.emit();
       return;
     }
+    if (patch?.note && !safeSharedText(patch.note)) {
+      this.error = SHARED_CONTENT_ERROR;
+      this.emit();
+      return;
+    }
     this.operation({ type: 'patch', itemId: id, patch });
   }
   remove(id: string) {
@@ -678,7 +747,8 @@ export class SharedQueueSync {
     });
   }
   async sync(): Promise<void> {
-    if (!this.active || !this.session || this.session.baseUrl !== SHARED_BASE_URL) return;
+    if (this.deleting || !this.active || !this.session || this.session.baseUrl !== SHARED_BASE_URL)
+      return;
     if (this.running) {
       await this.waitForSync;
       return;

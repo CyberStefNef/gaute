@@ -13,7 +13,13 @@ export function getPosition(): Promise<Position> {
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
+        ({ coords, timestamp }) =>
+          resolve({
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            accuracy: coords.accuracy ?? null,
+            timestamp,
+          }),
         (error) =>
           reject(
             new Error(

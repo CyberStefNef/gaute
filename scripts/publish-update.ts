@@ -9,10 +9,24 @@ import {
 } from 'node:fs';
 import { createHash, randomUUID, sign, createPublicKey, X509Certificate } from 'node:crypto';
 import path from 'node:path';
+const platformArgument = process.argv.indexOf('--platform');
+const selected = platformArgument < 0 ? 'all' : process.argv[platformArgument + 1];
+if (!['all', 'android', 'ios'].includes(selected))
+  throw new Error('Use --platform android, ios or all');
+const platforms = selected === 'all' ? ['android', 'ios'] : [selected];
 if (!process.argv.includes('--skip-export'))
   execFileSync(
     'npx',
-    ['expo', 'export', '--clear', '--platform', 'android', '--output-dir', 'dist-update'],
+    [
+      'expo',
+      'export',
+      '--clear',
+      ...platforms.flatMap((platform) => ['--platform', platform]),
+      '--max-workers',
+      '2',
+      '--output-dir',
+      'dist-update',
+    ],
     { stdio: 'inherit', env: { ...process.env, CI: '1', NODE_ENV: 'production' } },
   );
 const expoClient = JSON.parse(
@@ -22,18 +36,6 @@ const expoClient = JSON.parse(
   }),
 );
 const metadata = JSON.parse(readFileSync('dist-update/metadata.json', 'utf8'));
-const platform = metadata.fileMetadata.android;
-// Check the compiled Uniwind utilities and both palettes in the actual bundle
-// before signing; a successful Metro export alone does not prove styles exist.
-const bundleBytes = readFileSync(path.join('dist-update', platform.bundle));
-if (
-  !['--color-background', 'bg-background', '#FAF8FC', '#151019'].every((value) =>
-    bundleBytes.includes(Buffer.from(value)),
-  )
-)
-  throw new Error(
-    'Native theme styles are missing from the Android bundle; update was not signed.',
-  );
 mkdirSync('updates/assets', { recursive: true });
 const origin = 'https://gaute.beer';
 function asset(p: string, ext?: string, launch = false) {
@@ -57,51 +59,80 @@ function asset(p: string, ext?: string, launch = false) {
     url: origin + '/assets/' + name,
   };
 }
-// Use the same SDK resolver as prebuild; never put a policy object in a manifest.
-const { runtimeVersion } = JSON.parse(
-  execFileSync(
-    'npx',
-    ['expo-updates', 'runtimeversion:resolve', '--platform', 'android', '--workflow', 'managed'],
-    { encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production' } },
-  ),
-);
-if (process.env.GAUTE_RUNTIME_VERSION && runtimeVersion !== process.env.GAUTE_RUNTIME_VERSION)
-  throw new Error('Native fingerprint changed while preparing the update');
-expoClient.runtimeVersion = runtimeVersion;
-if (typeof runtimeVersion !== 'string' || !/^[-a-zA-Z0-9_.]+$/.test(runtimeVersion))
-  throw new Error('A concrete runtime version is required');
-const manifest = JSON.stringify({
-  id: randomUUID(),
-  createdAt: new Date().toISOString(),
-  runtimeVersion,
-  launchAsset: asset(platform.bundle, undefined, true),
-  assets: platform.assets.map((a: { path: string; ext: string }) => asset(a.path, a.ext)),
-  metadata: { channel: 'personal' },
-  extra: { expoClient },
-});
-const key = readFileSync(
-  process.env.GAUTE_UPDATE_KEY ||
-    (() => {
-      throw new Error('Set GAUTE_UPDATE_KEY to the update signing key file');
-    })(),
-);
-const certificate = new X509Certificate(readFileSync('certificates/update-certificate.pem'));
-if (!certificate.publicKey.equals(createPublicKey(key)))
-  throw new Error('Update key does not match the trusted certificate');
-const signature = sign('RSA-SHA256', Buffer.from(manifest), key).toString('base64');
-mkdirSync('updates/runtimes', { recursive: true });
-if (existsSync('updates/current.json')) {
-  const previous = JSON.parse(readFileSync('updates/current.json', 'utf8'));
-  const previousRuntime = JSON.parse(previous.manifest).runtimeVersion;
-  if (typeof previousRuntime === 'string' && /^[-a-zA-Z0-9_.]+$/.test(previousRuntime))
-    writeFileSync('updates/runtimes/' + previousRuntime + '.json', JSON.stringify(previous));
+for (const platformName of platforms) {
+  const platform = metadata.fileMetadata?.[platformName];
+  if (!platform?.bundle || !Array.isArray(platform.assets))
+    throw new Error(`Missing ${platformName} export metadata`);
+  // Check native utilities and both palettes before signing either platform.
+  const bundleBytes = readFileSync(path.join('dist-update', platform.bundle));
+  if (
+    !['--color-background', 'bg-background', '#FAF8FC', '#151019'].every((value) =>
+      bundleBytes.includes(Buffer.from(value)),
+    )
+  )
+    throw new Error(
+      `Native theme styles are missing from the ${platformName} bundle; update was not signed.`,
+    );
+  const platformRoot = platformName === 'ios' ? 'updates/ios' : 'updates';
+  // Use the same SDK resolver as prebuild; never put a policy object in a manifest.
+  const { runtimeVersion } = JSON.parse(
+    execFileSync(
+      'npx',
+      [
+        'expo-updates',
+        'runtimeversion:resolve',
+        '--platform',
+        platformName,
+        '--workflow',
+        'managed',
+      ],
+      { encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production' } },
+    ),
+  );
+  const expectedRuntime =
+    platformName === 'ios'
+      ? process.env.GAUTE_IOS_RUNTIME_VERSION
+      : process.env.GAUTE_RUNTIME_VERSION;
+  if (expectedRuntime && runtimeVersion !== expectedRuntime)
+    throw new Error(`${platformName} native fingerprint changed while preparing the update`);
+  if (typeof runtimeVersion !== 'string' || !/^[-a-zA-Z0-9_.]+$/.test(runtimeVersion))
+    throw new Error('A concrete runtime version is required');
+  const manifest = JSON.stringify({
+    id: randomUUID(),
+    createdAt: new Date().toISOString(),
+    runtimeVersion,
+    launchAsset: asset(platform.bundle, undefined, true),
+    assets: platform.assets.map((a: { path: string; ext: string }) => asset(a.path, a.ext)),
+    metadata: { channel: 'production', platform: platformName },
+    extra: { expoClient: { ...expoClient, runtimeVersion } },
+  });
+  const key = readFileSync(
+    process.env.GAUTE_UPDATE_KEY ||
+      (() => {
+        throw new Error('Set GAUTE_UPDATE_KEY to the update signing key file');
+      })(),
+  );
+  const certificate = new X509Certificate(readFileSync('certificates/update-certificate.pem'));
+  if (!certificate.publicKey.equals(createPublicKey(key)))
+    throw new Error('Update key does not match the trusted certificate');
+  const signature = sign('RSA-SHA256', Buffer.from(manifest), key).toString('base64');
+  mkdirSync(path.join(platformRoot, 'runtimes'), { recursive: true });
+  if (existsSync(path.join(platformRoot, 'current.json'))) {
+    const previous = JSON.parse(readFileSync(path.join(platformRoot, 'current.json'), 'utf8'));
+    const previousRuntime = JSON.parse(previous.manifest).runtimeVersion;
+    if (typeof previousRuntime === 'string' && /^[-a-zA-Z0-9_.]+$/.test(previousRuntime))
+      writeFileSync(
+        path.join(platformRoot, 'runtimes', previousRuntime + '.json'),
+        JSON.stringify(previous),
+      );
+  }
+  const payload = JSON.stringify({ manifest, signature });
+  writeFileSync(path.join(platformRoot, 'runtimes', runtimeVersion + '.tmp'), payload);
+  renameSync(
+    path.join(platformRoot, 'runtimes', runtimeVersion + '.tmp'),
+    path.join(platformRoot, 'runtimes', runtimeVersion + '.json'),
+  );
+  writeFileSync(path.join(platformRoot, 'current.tmp'), payload);
+  renameSync(path.join(platformRoot, 'current.tmp'), path.join(platformRoot, 'current.json'));
+  console.log(`Signed ${platformName} OTA prepared:`, JSON.parse(manifest).id);
 }
-const payload = JSON.stringify({ manifest, signature });
-writeFileSync('updates/runtimes/' + runtimeVersion + '.tmp', payload);
-renameSync(
-  'updates/runtimes/' + runtimeVersion + '.tmp',
-  'updates/runtimes/' + runtimeVersion + '.json',
-);
-writeFileSync('updates/current.tmp', payload);
-renameSync('updates/current.tmp', 'updates/current.json');
-console.log('Signed OTA prepared:', JSON.parse(manifest).id);

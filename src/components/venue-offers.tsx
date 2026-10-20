@@ -13,7 +13,7 @@ import { authoritativeOffers, perHalf, type Venue } from '@/lib/domain';
 import { priceAvailabilityLabel } from '@/lib/price-display';
 import { cityForVenue } from '@/lib/cities';
 import { conditionLabel } from '@/lib/copy';
-import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { priceLabel, comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
 
 export function VenueOffers({
@@ -69,6 +69,7 @@ export function VenueOffers({
                       v3: price(offer.price, offer.currency || currency).currency,
                     }),
                     t('Estimated price'),
+                    t('Estimated serving size'),
                   )}
                   className={
                     'min-h-11 flex-row items-center gap-3 rounded-lg border-b border-border px-2 py-3 ' +
@@ -99,7 +100,10 @@ export function VenueOffers({
                   </View>
                   <View className="items-end gap-1">
                     <Text className="text-sm font-semibold text-primary">
-                      {priceLabel(offer, format(perHalf(offer), offer.currency || currency))}
+                      {comparisonPriceLabel(
+                        offer,
+                        format(perHalf(offer), offer.currency || currency),
+                      )}
                     </Text>
                     <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
                   </View>

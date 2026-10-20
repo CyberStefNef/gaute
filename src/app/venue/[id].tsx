@@ -21,8 +21,12 @@ import { conditionLabel } from '@/lib/copy';
 import { cityForVenue } from '@/lib/cities';
 import { VenueOffers } from '@/components/venue-offers';
 import { VenueDirections } from '@/components/venue-directions';
-import { priceLabel } from '@/lib/price-estimates';
+import { priceLabel, comparisonPriceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from '@/components/price-estimate-note';
+import { VenueAccessNote } from '@/components/venue-access-note';
+import { restrictedVenue } from '@/lib/venue-access';
+import { UnsizedPrices } from '@/components/unsized-prices';
+import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
 export default function VenueDetail() {
   const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
@@ -77,7 +81,11 @@ export default function VenueDetail() {
   const city = cityForVenue(venue);
   const offer =
     authoritativeOffers(venue).find((o) => o.id === offerId) ?? offerForDisplay(venue, now);
-  const priceStatus = offer ? priceAvailabilityLabel(offer, now) : undefined;
+  const priceStatus = restrictedVenue(venue)
+    ? 'Check access and availability'
+    : offer
+      ? priceAvailabilityLabel(offer, now)
+      : undefined;
   const condition = offer ? conditionLabel(offer.condition) : '';
   const hasLocation = venue.latitude !== null && venue.longitude !== null;
   const website = venue.website || venue.discoveryWebsite;
@@ -96,6 +104,12 @@ export default function VenueDetail() {
           <Text className="mt-2 text-muted-foreground">
             {venue.address} · {t(city.name)}
           </Text>
+        )}
+        {!!venue.access && (
+          <Card className="mt-4 gap-2 p-4">
+            <Text className="text-lg font-bold">{t('Venue access')}</Text>
+            <VenueAccessNote venue={venue} details />
+          </Card>
         )}
         <View className="mb-6 mt-4 flex-row flex-wrap gap-2">
           {hasLocation && (
@@ -121,7 +135,10 @@ export default function VenueDetail() {
               <Text className="flex-1 text-lg font-bold">{offer.beer}</Text>
               <View className="items-end">
                 <Text className="text-3xl font-bold">
-                  {priceLabel(offer, format(perHalf(offer), offer.currency || city.currency))}
+                  {comparisonPriceLabel(
+                    offer,
+                    format(perHalf(offer), offer.currency || city.currency),
+                  )}
                 </Text>
                 <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
               </View>
@@ -170,8 +187,16 @@ export default function VenueDetail() {
         ) : (
           <EmptyState
             className="mb-5"
-            title={t('No price yet')}
-            description={t('No beer prices available yet.')}
+            title={t(
+              unsizedPricesForDisplay(venue).length
+                ? 'Price comparison unavailable'
+                : 'No price yet',
+            )}
+            description={t(
+              unsizedPricesForDisplay(venue).length
+                ? 'Published prices are listed below. A serving size is needed for comparisons.'
+                : 'No beer prices available yet.',
+            )}
           />
         )}
         {!offer && !closed && !readonly && (
@@ -195,6 +220,14 @@ export default function VenueDetail() {
             router.setParams({ offer: id });
           }}
         />
+        {!!unsizedPricesForDisplay(venue).length && (
+          <Card className="mb-5 gap-3 p-5">
+            <Text className="text-lg font-bold">
+              {t('Prices without a confirmed serving size')}
+            </Text>
+            <UnsizedPrices venue={venue} details />
+          </Card>
+        )}
         {!!sharedError && (
           <Text accessibilityRole="alert" className="mb-4 text-sm text-destructive">
             {t(sharedError)}

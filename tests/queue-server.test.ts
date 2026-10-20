@@ -19,25 +19,41 @@ test('Convex transactions merges racing fields, retries idempotently and never r
   const { queue, close, stored } = database();
   try {
     const c = await queue.create('Gaute');
-    await queue.apply(c.token, [{ id: 'add', itemId: item.id, type: 'add', item }]);
+    await queue.apply(c.token, [{ id: 'add', itemId: item.id, type: 'add', item }], {
+      memberToken: c.memberToken,
+    });
     await Promise.all([
-      queue.apply(c.token, [
-        { id: 'note', itemId: item.id, type: 'patch', patch: { note: 'Outside' } },
-      ]),
-      queue.apply(c.token, [{ id: 'done', itemId: item.id, type: 'patch', patch: { done: true } }]),
+      queue.apply(
+        c.token,
+        [{ id: 'note', itemId: item.id, type: 'patch', patch: { note: 'Outside' } }],
+        { memberToken: c.memberToken },
+      ),
+      queue.apply(
+        c.token,
+        [{ id: 'done', itemId: item.id, type: 'patch', patch: { done: true } }],
+        { memberToken: c.memberToken },
+      ),
     ]);
     const merged = await queue.get(c.token);
     assert.equal(merged.items[0].note, 'Outside');
     assert.equal(merged.items[0].done, true);
-    const retry = await queue.apply(c.token, [
-      { id: 'note', itemId: item.id, type: 'patch', patch: { note: 'Outside' } },
-    ]);
+    const retry = await queue.apply(
+      c.token,
+      [{ id: 'note', itemId: item.id, type: 'patch', patch: { note: 'Outside' } }],
+      { memberToken: c.memberToken },
+    );
     assert.equal(retry.revision, merged.revision);
-    await queue.apply(c.token, [{ id: 'remove', itemId: item.id, type: 'remove' }]);
-    const stale = await queue.apply(c.token, [
-      { id: 'late', itemId: item.id, type: 'patch', patch: { note: 'late' } },
-      { id: 'retry-add', itemId: item.id, type: 'add', item },
-    ]);
+    await queue.apply(c.token, [{ id: 'remove', itemId: item.id, type: 'remove' }], {
+      memberToken: c.memberToken,
+    });
+    const stale = await queue.apply(
+      c.token,
+      [
+        { id: 'late', itemId: item.id, type: 'patch', patch: { note: 'late' } },
+        { id: 'retry-add', itemId: item.id, type: 'add', item },
+      ],
+      { memberToken: c.memberToken },
+    );
     assert.equal(stale.items[0].deleted, true);
     assert.equal(JSON.stringify(await stored()).includes(c.token), false);
   } finally {
@@ -200,7 +216,9 @@ test('current bar requires membership and a live queue venue, derives its name, 
   try {
     const c = await queue.create(),
       auth = { memberToken: c.memberToken, adminToken: c.adminToken };
-    await queue.apply(c.token, [{ id: 'add-current', itemId: item.id, type: 'add', item }]);
+    await queue.apply(c.token, [{ id: 'add-current', itemId: item.id, type: 'add', item }], {
+      memberToken: c.memberToken,
+    });
     await assert.rejects(() => queue.presence(c.token, { venueId: 'bar' }), { status: 403 });
     for (const venueId of ['missing', '', undefined])
       await assert.rejects(() => queue.presence(c.token, { venueId }, auth), { status: 400 });
@@ -227,7 +245,9 @@ test('current bar requires membership and a live queue venue, derives its name, 
     assert.equal(rating.metadata.currentVenueId, 'bar');
     assert.equal(rating.metadata.currentVenueName, 'Bar');
     assert.equal(rating.metadata.rounds[0].venueId, 'other-bar');
-    await queue.apply(c.token, [{ id: 'remove-current', itemId: item.id, type: 'remove' }]);
+    await queue.apply(c.token, [{ id: 'remove-current', itemId: item.id, type: 'remove' }], {
+      memberToken: c.memberToken,
+    });
     await assert.rejects(() => queue.presence(c.token, { venueId: 'bar' }, auth), { status: 400 });
   } finally {
     close();
@@ -276,7 +296,9 @@ test('beer counters authenticate each person, merge concurrently and deduplicate
     const host = await queue.create('Host'),
       friend = await queue.member(host.token, { name: 'Friend' });
     const bar = { ...item, kind: 'bar', beer: '', price: 0, ml: 0 };
-    await queue.apply(host.token, [{ id: 'bar', type: 'add', itemId: bar.id, item: bar }]);
+    await queue.apply(host.token, [{ id: 'bar', type: 'add', itemId: bar.id, item: bar }], {
+      memberToken: host.memberToken,
+    });
     const mine = { id: 'mine', type: 'drink', itemId: bar.id, memberId: host.memberId, delta: 1 };
     const theirs = {
       id: 'theirs',
@@ -300,7 +322,7 @@ test('beer counters authenticate each person, merge concurrently and deduplicate
     );
     await assert.rejects(
       () => queue.apply(host.token, [{ ...mine, id: 'public-id' }], { memberToken: host.memberId }),
-      /own beer count/,
+      /membership is unavailable/,
     );
     const view = await queue.viewShare(host.token, { memberToken: host.memberToken });
     await assert.rejects(

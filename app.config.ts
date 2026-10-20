@@ -1,4 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
+import { appleTeamId } from './scripts/apple-app-links.cjs';
+import { version } from './package.json';
 const isDevelopment = process.env.APP_VARIANT === 'development';
 const applicationId = isDevelopment ? 'dev.stef.gaute.dev' : 'dev.stef.gaute';
 const androidVersionCode = Number(process.env.GAUTE_ANDROID_VERSION_CODE || 16);
@@ -16,7 +18,7 @@ const config: ExpoConfig = {
   slug: 'gaute',
   owner: 'stefnef',
   scheme: isDevelopment ? 'gaute-dev' : 'gaute',
-  version: '0.1.0',
+  version,
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
@@ -51,8 +53,33 @@ const config: ExpoConfig = {
   },
   ios: {
     bundleIdentifier: applicationId,
+    ...(appleTeamId(process.env.GAUTE_APPLE_TEAM_ID)
+      ? { appleTeamId: appleTeamId(process.env.GAUTE_APPLE_TEAM_ID) }
+      : {}),
+    associatedDomains: isDevelopment ? [] : ['applinks:gaute.beer'],
     supportsTablet: true,
+    // HTTPS, Keychain, update signatures and file-integrity hashes use system
+    // cryptography; Gaute does not implement non-exempt content encryption.
+    config: { usesNonExemptEncryption: false },
     infoPlist: { CFBundleAllowMixedLocalizations: true },
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyCollectedDataTypes: [
+        'NSPrivacyCollectedDataTypeUserID',
+        'NSPrivacyCollectedDataTypeDeviceID',
+        'NSPrivacyCollectedDataTypeOtherUserContent',
+        'NSPrivacyCollectedDataTypeCustomerSupport',
+        // A voluntary venue check-in reveals a particular place even though it
+        // is manually selected and never comes from background GPS tracking.
+        'NSPrivacyCollectedDataTypePreciseLocation',
+      ].map((NSPrivacyCollectedDataType) => ({
+        NSPrivacyCollectedDataType,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+      })),
+    },
   },
   web: { bundler: 'metro', output: 'single', favicon: './assets/favicon.png' },
   locales: { en: './src/locales/native-en.json', nb: './src/locales/native-nb.json' },
@@ -83,7 +110,14 @@ const config: ExpoConfig = {
     '@maplibre/maplibre-react-native',
     [
       'expo-location',
-      { locationWhenInUsePermission: 'Show your distance to nearby bars when you tap Near me.' },
+      {
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        locationFullAccuracyPermission: false,
+        motionUsagePermission: false,
+        locationWhenInUsePermission:
+          'Show nearby venues and distances, choose your map city when location access is already allowed, and use your position for a walking route when you choose it. GPS route endpoints are sent to the directions provider, not shared with your group.',
+      },
     ],
     [
       'expo-splash-screen',
@@ -91,6 +125,7 @@ const config: ExpoConfig = {
     ],
     './scripts/with-release-signing.cjs',
     './scripts/with-optional-camera.cjs',
+    './scripts/with-ios-permissions.cjs',
   ],
   extra: {
     apiUrl: 'https://gaute.beer',

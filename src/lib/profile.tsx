@@ -15,6 +15,7 @@ const ProfileContext = createContext<{
   profile: LocalProfile;
   error: string;
   saveName: (name: string) => Promise<void>;
+  clearProfile: () => Promise<void>;
 } | null>(null);
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
@@ -60,7 +61,17 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     setProfile(next);
     setError('');
   }, []);
-  const value = useMemo(() => ({ profile, error, saveName }), [profile, error, saveName]);
+  const clearProfile = useCallback(async () => {
+    const write = writes.current.catch(() => {}).then(() => writeState('profile', EMPTY_PROFILE));
+    writes.current = write;
+    await write;
+    setProfile(EMPTY_PROFILE);
+    setError('');
+  }, []);
+  const value = useMemo(
+    () => ({ profile, error, saveName, clearProfile }),
+    [profile, error, saveName, clearProfile],
+  );
   return <ProfileContext.Provider value={value}>{ready ? children : null}</ProfileContext.Provider>;
 }
 

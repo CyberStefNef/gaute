@@ -75,3 +75,16 @@ test('repeated native asset references move one file and retain the SDK metadata
     f.metadata,
   );
 });
+test('a combined export separates iOS and Android bundles and moves shared assets once', async (t) => {
+  const f = await fixture(t);
+  const ios = { bundle: '_expo/static/js/ios/entry.hbc', assets: [{ path: f.asset, ext: 'png' }] };
+  const metadata = { fileMetadata: { ...f.metadata.fileMetadata, ios } };
+  await f.write(path.join(f.web, ios.bundle), Buffer.from([1, 2, 3]));
+  await f.write(path.join(f.web, 'metadata.json'), JSON.stringify(metadata));
+  await splitNativeExport(f.web, f.native);
+  assert.deepEqual(await readFile(path.join(f.native, ios.bundle)), Buffer.from([1, 2, 3]));
+  await access(path.join(f.native, f.bundle));
+  assert.equal(await readFile(path.join(f.native, f.asset), 'utf8'), 'native bitmap');
+  await assert.rejects(access(path.join(f.web, ios.bundle)), { code: 'ENOENT' });
+  for (const file of f.webFiles) await access(path.join(f.web, file));
+});

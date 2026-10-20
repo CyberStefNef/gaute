@@ -4,6 +4,14 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "ios-simulator": {
+      "extends": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "ios": {
+        "simulator": true
+      }
+    },
     "development": {
       "extends": "production",
       "credentialsSource": "local",
@@ -52,6 +60,12 @@
       "android": {
         "track": "production",
         "releaseStatus": "completed"
+      },
+      "ios": {
+        "ascAppId": "6824974588",
+        "appleTeamId": "9Z6Y9X5J88",
+        "appName": "gaute",
+        "language": "sv"
       }
     },
     "internal": {

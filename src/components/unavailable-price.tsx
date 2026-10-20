@@ -6,10 +6,13 @@ import { cityForVenue } from '@/lib/cities';
 import { useTranslation } from '@/lib/language';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
-import { priceLabel } from '@/lib/price-estimates';
+import { priceLabel, comparisonPriceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
 import { offerForDisplay, priceAvailabilityLabel } from '@/lib/price-display';
 import { conditionLabel } from '@/lib/copy';
+import { VenueAccessNote } from './venue-access-note';
+import { UnsizedPrices } from './unsized-prices';
+import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
 
 // A named venue can be found even when none of its prices match the filters.
 // Keep that distinct from missing data and from a deal that is not valid now.
@@ -32,11 +35,12 @@ export function UnavailablePrice({
   const currency = cityForVenue(venue).currency;
   return (
     <View className="gap-1">
+      <VenueAccessNote venue={venue} />
       {offer ? (
         <>
           <Text className="text-sm font-medium">
             {offer.beer} ·{' '}
-            {priceLabel(
+            {(comparable ? comparisonPriceLabel : priceLabel)(
               offer,
               format(comparable ? perHalf(offer) : offer.price, offer.currency || currency),
             )}{' '}
@@ -74,6 +78,8 @@ export function UnavailablePrice({
             </Button>
           )}
         </>
+      ) : unsizedPricesForDisplay(venue).length ? (
+        <UnsizedPrices venue={venue} />
       ) : (
         <Text className="text-sm text-muted-foreground">
           {t(venue.offers.length ? 'No eligible price at this time' : 'No price yet')}

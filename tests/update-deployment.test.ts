@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  symlinkSync,
+  readlinkSync,
+  chmodSync,
+  readdirSync,
+  existsSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+
+test('activation publishes both OTA platforms and rollback restores both after a partial failure', (t) => {
+  for (const failIos of [false, true]) {
+    const root = mkdtempSync(path.join(tmpdir(), 'gaute-ota-deploy-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const app = path.join(root, 'app'),
+      state = path.join(root, 'state');
+    mkdirSync(path.join(state, 'backups'), { recursive: true });
+    const old = path.join(app, 'releases/github-1-1-' + 'a'.repeat(40));
+    const next = path.join(app, 'releases/github-2-1-' + 'b'.repeat(40));
+    const write = (file: string, value: string) => {
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, value);
+    };
+    write(path.join(old, 'release.json'), JSON.stringify({ runNumber: 1, runAttempt: 1 }));
+    write(path.join(next, 'release.json'), JSON.stringify({ runNumber: 2, runAttempt: 1 }));
+    write(path.join(next, 'web/index.html'), 'Gaute');
+    write(path.join(next, 'updates/assets/asset'), 'content addressed');
+    mkdirSync(path.join(state, 'updates/assets'), { recursive: true });
+    const previous: Record<string, string> = {};
+    for (const platform of ['android', 'ios']) {
+      const prefix = platform === 'ios' ? 'updates/ios' : 'updates';
+      const payload = (id: string) =>
+        JSON.stringify({
+          manifest: JSON.stringify({ id, runtimeVersion: platform + '-runtime' }),
+          signature: 'signed',
+        });
+      previous[platform] = payload('old-' + platform);
+      for (const relative of ['current.json', 'runtimes/' + platform + '-runtime.json']) {
+        write(path.join(state, prefix, relative), previous[platform]);
+        write(path.join(next, prefix, relative), payload('new-' + platform));
+      }
+    }
+    write(path.join(root, 'service.env'), 'GAUTE_WEB_DIR=previous\nGAUTE_APK_FILE=previous\n');
+    mkdirSync(path.join(root, 'systemd'));
+    symlinkSync(old, path.join(app, 'current'));
+    for (const name of [
+      'prune-releases.mjs',
+      'gaute-release-cleanup.service',
+      'gaute-release-cleanup.timer',
+    ])
+      write(path.join(next, 'scripts/deploy', name), 'fixture');
+    const files: string[] = [];
+    function collect(directory: string) {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const file = path.join(directory, entry.name);
+        if (entry.isDirectory()) collect(file);
+        else files.push(file);
+      }
+    }
+    collect(next);
+    write(
+      path.join(next, 'SHA256SUMS'),
+      files
+        .map(
+          (file) =>
+            createHash('sha256').update(readFileSync(file)).digest('hex') +
+            '  ' +
+            path.relative(next, file),
+        )
+        .join('\n') + '\n',
+    );
+    const script = readFileSync('scripts/deploy/install-release.sh', 'utf8')
+      .replaceAll('/opt/gaute', app)
+      .replaceAll('/var/lib/gaute', state)
+      .replaceAll('/etc/gaute/gaute.env', path.join(root, 'service.env'))
+      .replaceAll('/etc/systemd/system/', path.join(root, 'systemd/'))
+      .replaceAll('/usr/local/bin/node', process.execPath);
+    assert.equal(script.includes('/opt/gaute'), false);
+    write(path.join(root, 'activate.sh'), script);
+    for (const [name, body] of Object.entries({
+      sudo: '#!/bin/sh\nif [ "$1" = -n ]; then shift; fi\nexec "$@"\n',
+      systemctl: '#!/bin/sh\nexit 0\n',
+      curl: '#!/bin/sh\nexit 0\n',
+      install:
+        '#!/bin/sh\nif [ "$GAUTE_TEST_FAIL_IOS" = 1 ]; then case "$*" in *updates/ios/runtimes*) exit 23;; esac; fi\nexec /usr/bin/install "$@"\n',
+    })) {
+      const file = path.join(root, 'bin', name);
+      write(file, body);
+      chmodSync(file, 0o755);
+    }
+    const result = spawnSync('bash', [path.join(root, 'activate.sh'), next], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: path.join(root, 'bin') + path.delimiter + process.env.PATH,
+        GAUTE_TEST_FAIL_IOS: failIos ? '1' : '0',
+      },
+    });
+    assert.equal(result.status, failIos ? 1 : 0, result.stdout + result.stderr);
+    assert.equal(readlinkSync(path.join(app, 'current')), failIos ? old : next);
+    for (const platform of ['android', 'ios']) {
+      const prefix = platform === 'ios' ? 'updates/ios' : 'updates';
+      const current = readFileSync(path.join(state, prefix, 'current.json'), 'utf8');
+      assert.equal(
+        JSON.parse(JSON.parse(current).manifest).id,
+        (failIos ? 'old-' : 'new-') + platform,
+      );
+      assert.equal(
+        readFileSync(path.join(state, prefix, 'runtimes/' + platform + '-runtime.json'), 'utf8'),
+        current,
+      );
+    }
+    assert.equal(existsSync(path.join(next, '.activated')), !failIos);
+  }
+});

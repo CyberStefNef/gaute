@@ -3,9 +3,17 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { publicPages, serviceWorkerSource, escapeHtml } from './web-public';
 import { clientCatalogue } from '../src/lib/client-catalogue';
+import { appleAppAssociation } from './apple-app-links.cjs';
 
 async function main() {
   const root = path.resolve(process.env.GAUTE_WEB_OUTPUT || 'web-build');
+  await mkdir(path.join(root, '.well-known'), { recursive: true });
+  await writeFile(
+    path.join(root, '.well-known/apple-app-site-association'),
+    JSON.stringify(
+      appleAppAssociation(process.env.GAUTE_APPLE_TEAM_ID, process.env.GAUTE_APPLE_APP_ID_PREFIX),
+    ),
+  );
   const template = await readFile(path.join(root, 'index.html'), 'utf8');
   const catalogue = clientCatalogue(JSON.parse(await readFile('src/data/catalogue.json', 'utf8')));
   const pages = publicPages(template, catalogue);
@@ -18,7 +26,10 @@ async function main() {
     path.join(root, 'sitemap.xml'),
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
       [...pages.keys()]
-        .filter((p) => !['/account', '/join', '/queue-map', '/notifications'].includes(p))
+        .filter(
+          (p) =>
+            !['/account', '/join', '/queue-map', '/notifications', '/group-safety'].includes(p),
+        )
         .map((p) => '<url><loc>' + escapeHtml('https://gaute.beer' + p) + '</loc></url>')
         .join('') +
       '</urlset>\n',

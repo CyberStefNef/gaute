@@ -29,31 +29,13 @@ export function savedMapView(value: unknown): MapView | null {
 export function rememberedMapView(view: unknown, city: unknown): MapView | null {
   return savedMapView(view) || (isCityId(city) ? cityMapView(city) : null);
 }
-export function ipHintCity(value: unknown): CityId | null {
-  if (!value || typeof value !== 'object') return null;
-  const hint = value as {
-    success?: boolean;
-    latitude?: unknown;
-    longitude?: unknown;
-    country_code?: unknown;
-  };
-  if (
-    hint.success !== true ||
-    typeof hint.latitude !== 'number' ||
-    typeof hint.longitude !== 'number'
-  )
-    return null;
-  const city = cityAtPosition({ latitude: hint.latitude, longitude: hint.longitude });
-  return city && hint.country_code === city.countryCode ? city.id : null;
-}
-
 // Higher-quality results may replace earlier guesses only before the user acts.
 // This also protects search, deep links and manual navigation from late fixes.
 export class MapStartupPriority {
   private priority = 0;
   interacted = false;
-  accept(source: 'saved' | 'ip' | 'location'): boolean {
-    const priority = { ip: 1, saved: 2, location: 3 }[source];
+  accept(source: 'saved' | 'location'): boolean {
+    const priority = { saved: 1, location: 2 }[source];
     if (this.interacted || priority <= this.priority) return false;
     this.priority = priority;
     return true;

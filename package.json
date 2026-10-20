@@ -18,6 +18,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "data:assemble": "node --import tsx scripts/assemble-catalogue.ts",
     "update:publish": "node --import tsx scripts/publish-update.ts",
+    "update:rollback": "node --import tsx scripts/rollback-update.ts",
     "play:build": "npx eas-cli@latest build --platform android --profile production",
     "play:submit:internal": "npx eas-cli@latest submit --platform android --profile internal",
     "play:submit:closed": "npx eas-cli@latest submit --platform android --profile closed",
@@ -34,7 +35,9 @@
     "check:unused": "knip",
     "companion:sprite": "node --import tsx scripts/generate-gaute-map-sprite.ts",
     "postinstall": "node scripts/prepare-map-worker.mjs",
-    "maps:prepare": "node --import tsx scripts/prepare-maps.ts"
+    "maps:prepare": "node --import tsx scripts/prepare-maps.ts",
+    "appstore:build": "npx eas-cli@latest build --platform ios --profile production",
+    "appstore:submit": "npx eas-cli@latest submit --platform ios --profile production"
   },
   "dependencies": {
     "@gaute/companion-engine": "0.1.0",

@@ -9,7 +9,12 @@ import {
   withinCity,
   type CityId,
 } from '../src/lib/cities';
-import { publicOffer, publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
+import {
+  publicationDate,
+  publicOffer,
+  publicPlannedBeer,
+  publicSavedPlan,
+} from '../src/lib/public-prices';
 import { searchVenues } from '../src/lib/venue-search';
 import { eligible, type Offer, type PlannedBeer, type Venue } from '../src/lib/domain';
 
@@ -94,9 +99,14 @@ test('bundled research contains discoverable venues and comparable local-currenc
         offer.sourceKind === 'menu' || offer.sourceKind === 'guide',
         `${offer.id} must retain its actual observation kind`,
       );
-      if (offer.sourceKind === 'guide')
+      if (offer.sourceKind === 'guide' && offer.sourceDateUnknown) {
+        assert.equal(offer.sourcePublishedAt, undefined);
+        assert.equal(offer.sourceObservedAt, undefined);
+        assert.match(offer.condition, /undated|source date unknown/i);
+        assert.equal(eligible(offer, observed, true), false);
+      } else if (offer.sourceKind === 'guide')
         assert.match(
-          offer.sourcePublishedAt || offer.sourceObservedAt || '',
+          publicationDate(offer.sourcePublishedAt) || publicationDate(offer.sourceObservedAt) || '',
           /^\d{4}-\d{2}-\d{2}$/,
           `${offer.id} needs its guide publication or visit date`,
         );
@@ -166,7 +176,11 @@ test('city discovery accepts English, local and user-requested spellings while r
   ] as const) {
     const venues = expansionVenues.filter((venue) => cityForVenue(venue).id === city);
     for (const query of aliases) {
-      const result = searchVenues(expansionVenues, { query, date: observed });
+      const result = searchVenues(expansionVenues, {
+        query,
+        date: observed,
+        showRestrictedVenues: true,
+      });
       const destinationResults = result.filter((item) => cityForVenue(item.venue).id === city);
       assert.equal(destinationResults.length, venues.length, `Incomplete discovery for ${query}`);
       // Street/venue names in another city may also contain this city's name.

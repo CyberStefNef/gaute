@@ -63,3 +63,11 @@ export const viewShare = mutation({
   args: credentials,
   handler: (ctx, args) => call(() => new SharedQueue(ctx).viewShare(args.token, args)),
 });
+export const safety = mutation({
+  args: { ...credentials, input: v.any() },
+  handler: (ctx, args) => call(() => new SharedQueue(ctx).safety(args.token, args.input, args)),
+});
+export const deleteMembership = mutation({
+  args: credentials,
+  handler: (ctx, args) => call(() => new SharedQueue(ctx).deleteMembership(args.token, args)),
+});

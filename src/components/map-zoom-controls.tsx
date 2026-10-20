@@ -29,7 +29,7 @@ export function MapZoomControls({
       <Button
         variant="ghost"
         size="icon"
-        className="h-10 w-10 rounded-b-none"
+        className="rounded-b-none"
         accessibilityLabel={t('Zoom in')}
         disabled={!canZoomIn}
         onPress={onZoomIn}
@@ -40,7 +40,7 @@ export function MapZoomControls({
       <Button
         variant="ghost"
         size="icon"
-        className="h-10 w-10 rounded-t-none"
+        className="rounded-t-none"
         accessibilityLabel={t('Zoom out')}
         disabled={!canZoomOut}
         onPress={onZoomOut}

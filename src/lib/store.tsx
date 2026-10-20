@@ -10,6 +10,7 @@ import { catalogueOptions, catalogueQueryKey } from './catalogue-query';
 import type { Catalogue, Venue, Offer, PlannedBeer } from './domain';
 import { restoreState } from './restore-state';
 import { readState, writeState } from './storage';
+import { GROUP_ACCESS_RECOVERY } from './credential-storage';
 import { clientCatalogue, emptyCatalogue } from './client-catalogue';
 import { PRICE_REFRESH_FAILED } from './copy';
 import { cityForVenue, isCityId, type CityId } from './cities';
@@ -24,11 +25,17 @@ import type {
 } from './shared-protocol';
 import type { RoutePlan } from './routes';
 import { assertShareableRoute } from './route-privacy';
+import { useVenueVisibility } from './use-venue-visibility';
+import { visibleVenue } from './venue-access';
 
 type Store = {
   city: CityId;
   setCity: (city: CityId) => void;
   cityVenues: Venue[];
+  visibleVenues: Venue[];
+  showRestrictedVenues: boolean;
+  setShowRestrictedVenues: (value: boolean) => void;
+  venueVisibilityError: string;
   catalogue: Catalogue;
   plan: PlannedBeer[];
   ready: boolean;
@@ -60,6 +67,7 @@ type Store = {
   onMyWay: (venueId: string | null, etaMinutes?: number) => Promise<void>;
   checkIn: (venueId: string | null) => Promise<void>;
   groupNotifications: GroupNotification[];
+  notificationGroupId?: string;
   notificationsReadRevision: number;
   pushEnabled: boolean;
   enablePush: (token: string, language: string) => Promise<void>;
@@ -75,6 +83,12 @@ type Store = {
   createShared: (name?: string) => Promise<string>;
   joinShared: (invite: string, name?: string) => Promise<void>;
   leaveShared: () => Promise<void>;
+  deleteGroupIdentity: (invite: string) => Promise<void>;
+  deleteAllGroupData: () => Promise<void>;
+  prepareForRestart: () => Promise<void>;
+  reportContent: (report: import('./shared-protocol').ContentReport) => Promise<string>;
+  memberSafety: (action: 'block' | 'unblock' | 'remove-member', memberId: string) => Promise<void>;
+  blockedMemberIds: string[];
   syncShared: () => Promise<void>;
   groupMembers: GroupMember[];
   groupRounds: GroupRatingRound[];
@@ -97,6 +111,7 @@ const C = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const usage = useLocalUsage();
   const { profile } = useProfile();
+  const venueVisibility = useVenueVisibility();
   const [plan, setPlan] = useState<PlannedBeer[]>([]),
     [ready, setReady] = useState(false),
     [storageMessage, setStorageMessage] = useState('');
@@ -121,6 +136,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     enabled: ready,
   });
   const catalogue = query.data ?? emptyCatalogue;
+  const visibleVenues = React.useMemo(
+    () =>
+      catalogue.venues.filter((venue) => visibleVenue(venue, venueVisibility.showRestrictedVenues)),
+    [catalogue.venues, venueVisibility.showRestrictedVenues],
+  );
   const message = query.isError
     ? PRICE_REFRESH_FAILED
     : query.dataUpdatedAt > 0
@@ -186,6 +206,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (local.plan) setPlan(local.plan.map(publicPlannedBeer));
       try {
         await shared.hydrate();
+        if (live && (await readState<unknown[]>(GROUP_ACCESS_RECOVERY))?.length)
+          setStorageMessage(
+            'Some saved group access could not be restored. Your saved plan is kept on this device. Reopen an invite to join again.',
+          );
       } catch {
         if (live)
           setStorageMessage(
@@ -268,8 +292,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         source: o?.source,
         sourceKind: o?.sourceKind,
         ...(o?.priceEstimate ? { priceEstimate: o.priceEstimate } : {}),
+        ...(o?.volumeEstimate ? { volumeEstimate: o.volumeEstimate } : {}),
         ...(o?.sourcePublishedAt ? { sourcePublishedAt: o.sourcePublishedAt } : {}),
         ...(o?.sourceObservedAt ? { sourceObservedAt: o.sourceObservedAt } : {}),
+        ...(o?.sourceDateUnknown ? { sourceDateUnknown: true as const } : {}),
         addedAt: new Date().toISOString(),
       });
       if (shared.session && !shared.add(item)) return false;
@@ -284,7 +310,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value: Store = {
     city,
     setCity,
-    cityVenues: catalogue.venues.filter((venue) => cityForVenue(venue).id === city),
+    cityVenues: visibleVenues.filter((venue) => cityForVenue(venue).id === city),
+    visibleVenues,
+    ...venueVisibility,
     catalogue,
     plan,
     ready,
@@ -366,6 +394,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     onMyWay: (venueId, etaMinutes) => shared.onMyWay(venueId, etaMinutes),
     checkIn: (venueId) => shared.checkIn(venueId),
     groupNotifications: shared.session?.snapshot.metadata?.notifications || [],
+    notificationGroupId: shared.session?.snapshot.metadata?.notificationGroupId,
     notificationsReadRevision: shared.session?.snapshot.metadata?.notificationsReadRevision || 0,
     pushEnabled: !!shared.session?.pushToken,
     enablePush: (token, language) => shared.enablePush(token, language),
@@ -394,6 +423,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await shared.leave();
       setPlan((personal || []).map(publicPlannedBeer));
     },
+    deleteGroupIdentity: async (invite) => {
+      const wasShared = !!shared.session;
+      await shared.deleteGroupIdentity(invite);
+      if (wasShared && !shared.session)
+        setPlan(((await readState<PlannedBeer[]>('personalPlan')) || []).map(publicPlannedBeer));
+    },
+    deleteAllGroupData: async () => {
+      await shared.deleteAllMemberships();
+      await writeState('personalPlan', []);
+      await writeState('installationId', null);
+      await writeState(GROUP_ACCESS_RECOVERY, null);
+      setPlan([]);
+    },
+    reportContent: (report) => shared.reportContent(report),
+    prepareForRestart: async () => {
+      if (!ready || !planReadable.current)
+        throw new Error('Could not save your plan. Try again before restarting.');
+      await writes.current;
+      await venueVisibility.flushVenueVisibility();
+      await writeState('plan', plan);
+      await shared.flushForRestart();
+    },
+    memberSafety: (action, memberId) => shared.memberSafety(action, memberId),
+    blockedMemberIds: shared.session?.snapshot.metadata?.blockedMemberIds || [],
     syncShared: async () => {
       shared.recover();
       await shared.sync();
@@ -408,7 +461,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     memberName: shared.session?.memberName || '',
     isGroupAdmin:
       !shared.readonly &&
-      !!shared.session?.adminToken &&
+      !!shared.session?.memberToken &&
       shared.session.memberId === shared.session.snapshot.metadata?.adminMemberId,
     renameMember: (name) => shared.renameMember(name),
     startRatingRound: (venueId, venueName) => shared.startRatingRound(venueId, venueName),

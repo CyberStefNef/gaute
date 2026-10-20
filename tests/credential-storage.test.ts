@@ -1,20 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCredentialStorage } from '../src/lib/credential-storage';
+import {
+  createCredentialStorage,
+  GROUP_ACCESS_RECOVERY,
+  isCredentialState,
+} from '../src/lib/credential-storage';
+import { SharedQueueSync } from '../src/lib/shared-queue';
 function harness() {
   const raw = new Map<string, unknown>(),
     vault = new Map<string, string>();
   let next = 0,
     failVault = false,
     failRaw = false,
-    failDelete = false;
+    failDelete = false,
+    failRead = false;
   const storage = createCredentialStorage({
     readRaw: async (key) => structuredClone(raw.get(key) ?? null),
     writeRaw: async (key, value) => {
       if (failRaw) throw Error('disk full');
       raw.set(key, structuredClone(value));
     },
-    readSecret: async (key) => vault.get(key) ?? null,
+    readSecret: async (key) => {
+      if (failRead) throw Error('vault locked');
+      return vault.get(key) ?? null;
+    },
     writeSecret: async (key, value) => {
       if (failVault) throw Error('vault locked');
       vault.set(key, value);
@@ -32,6 +41,7 @@ function harness() {
     failVault: (value: boolean) => (failVault = value),
     failRaw: (value: boolean) => (failRaw = value),
     failDelete: (value: boolean) => (failDelete = value),
+    failRead: (value: boolean) => (failRead = value),
   };
 }
 const session = {
@@ -73,7 +83,7 @@ test('serialized concurrent writes keep the last state and clean superseded cred
   assert.equal(h.vault.size, 0);
   assert.equal(await h.storage.read('convexSession'), null);
 });
-test('missing vault entries fail without overwriting stored references, and cleanup failure does not fail a commit', async () => {
+test('missing vault entries preserve snapshots and pending changes without blocking fresh access', async () => {
   const h = harness();
   await h.storage.write('convexSession', session);
   h.failDelete(true);
@@ -81,8 +91,70 @@ test('missing vault entries fail without overwriting stored references, and clea
   assert.equal((await h.storage.read<typeof session>('convexSession'))?.memberToken, 'replacement');
   const row = structuredClone(h.raw.get('convexSession'));
   h.vault.clear();
-  await assert.rejects(h.storage.read('convexSession'), /credentials are unavailable/);
+  assert.equal(await h.storage.read('convexSession'), null);
   assert.deepEqual(h.raw.get('convexSession'), row);
+  const recovery = h.raw.get(GROUP_ACCESS_RECOVERY) as { publicValue: typeof session }[];
+  assert.deepEqual(recovery[0].publicValue.outbox, session.outbox);
+  assert.deepEqual(recovery[0].publicValue.snapshot, session.snapshot);
+  await h.storage.read('convexSession');
+  assert.equal((h.raw.get(GROUP_ACCESS_RECOVERY) as unknown[]).length, 1);
+});
+
+test('locked Keychain errors and failed recovery writes preserve the original credentials', async () => {
+  const h = harness();
+  await h.storage.write('convexSession', session);
+  const original = structuredClone(h.raw.get('convexSession'));
+  h.failRead(true);
+  await assert.rejects(h.storage.read('convexSession'), /vault locked/);
+  assert.equal(h.raw.has(GROUP_ACCESS_RECOVERY), false);
+  h.failRead(false);
+  h.vault.clear();
+  h.failRaw(true);
+  await assert.rejects(h.storage.read('convexSession'), /disk full/);
+  assert.deepEqual(h.raw.get('convexSession'), original);
+});
+
+test('a restored database with missing Keychain items can hydrate and join again', async () => {
+  const h = harness();
+  const token = 'a'.repeat(43),
+    invite = 'https://gaute.beer/join#session=' + token;
+  await h.storage.write('convexSession', { ...session, token });
+  await h.storage.write('convexGroupIdentities', {
+    ['https://gaute.beer#' + token]: { memberToken: 'old-member', memberName: 'Stef' },
+  });
+  h.raw.set('plan', [{ id: 'personal-edit' }]);
+  h.vault.clear();
+  const sync = new SharedQueueSync(() => {}, {
+    readState: async <T>(key: string) =>
+      isCredentialState(key) ? h.storage.read<T>(key) : ((h.raw.get(key) ?? null) as T | null),
+    writeState: async (key, value) => {
+      if (isCredentialState(key)) await h.storage.write(key, value);
+      else h.raw.set(key, value);
+    },
+    request: async () => ({
+      memberToken: 'new-member',
+      memberId: 'new-member-id',
+      snapshot: { revision: 1, items: [] },
+    }),
+    subscribe: () => () => {},
+    close() {},
+  });
+  await sync.hydrate();
+  assert.equal(Boolean(sync.session), false);
+  await sync.join(invite, 'Stef');
+  assert.equal(sync.session?.memberToken, 'new-member');
+  assert.deepEqual(sync.session?.outbox, []);
+  assert.deepEqual(h.raw.get('plan'), [{ id: 'personal-edit' }]);
+  assert.ok((h.raw.get(GROUP_ACCESS_RECOVERY) as unknown[]).length >= 1);
+});
+
+test('one unavailable remembered group does not hide another valid membership', async () => {
+  const h = harness();
+  const groups = { first: { memberToken: 'one' }, second: { memberToken: 'two' } };
+  await h.storage.write('convexGroupIdentities', groups);
+  const saved = h.raw.get('convexGroupIdentities') as { rows: { ref: string }[] };
+  h.vault.delete(saved.rows[0].ref);
+  assert.deepEqual(await h.storage.read('convexGroupIdentities'), { second: groups.second });
 });
 
 test('queue-only changes reuse the existing credential reference', async () => {

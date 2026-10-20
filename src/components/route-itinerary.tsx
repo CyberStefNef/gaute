@@ -5,8 +5,9 @@ import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { conditionLabel } from '@/lib/copy';
 import { perHalf } from '@/lib/domain';
-import { isEstimatedPrice, priceLabel } from '@/lib/price-estimates';
+import { isEstimatedPrice, priceLabel, comparisonPriceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
+import { VenueAccessNote } from './venue-access-note';
 import { useTranslation } from '@/lib/language';
 import type { RoutePlace, RoutePlan } from '@/lib/routes';
 import { Pressable, View } from 'react-native';
@@ -111,6 +112,7 @@ export function RouteItinerary({
                   </Text>
                 )}
                 <PriceEstimateNote offer={stop.offer} currency={currency} />
+                <VenueAccessNote venue={stop.venue} />
                 {!!conditionLabel(stop.offer.condition) && (
                   <Text className="text-xs text-muted-foreground">
                     {t(conditionLabel(stop.offer.condition))}
@@ -122,7 +124,7 @@ export function RouteItinerary({
               </View>
               <View className="items-end gap-1">
                 <Text className="text-sm font-semibold">
-                  {priceLabel(
+                  {comparisonPriceLabel(
                     stop.offer,
                     format(perHalf(stop.offer), stop.offer.currency || currency),
                   )}

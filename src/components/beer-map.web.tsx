@@ -1,5 +1,6 @@
 import { CITY_AGGREGATE_ZOOM, SUPPORTED_MAP_BOUNDS, cityAggregates } from '@/lib/map-startup';
 import { createMapPriceFormatter } from '@/lib/currency';
+import { approximatePosition } from '@/lib/location-accuracy';
 import { useCurrency } from '@/lib/currency-context';
 import {
   mapMarkerLayout,
@@ -20,7 +21,7 @@ import { GauteMapCompanion } from './gaute-map-companion.web';
 import type { CompanionVenue } from '@/lib/map-companion';
 import type { MapProps } from './beer-map';
 import { perHalf } from '@/lib/domain';
-import { priceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { conditionLabel } from '@/lib/copy';
 import { CITIES, cityForVenue } from '@/lib/cities';
 import {
@@ -75,7 +76,7 @@ export default function BeerMap({
   const markerLabels = useMemo(
     () =>
       points.map((point) =>
-        priceLabel(
+        comparisonPriceLabel(
           point.offer,
           mapPrice(
             price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
@@ -137,7 +138,7 @@ export default function BeerMap({
         marker:
           value && point.offer
             ? mapMarkerBounds(
-                priceLabel(
+                comparisonPriceLabel(
                   point.offer,
                   mapPrice(value.amount, value.currency),
                   point.comparisonEligible !== false,
@@ -308,7 +309,11 @@ export default function BeerMap({
         : undefined;
       const label =
         value && offer
-          ? priceLabel(offer, mapPrice(value.amount, value.currency), comparisonEligible !== false)
+          ? comparisonPriceLabel(
+              offer,
+              mapPrice(value.amount, value.currency),
+              comparisonEligible !== false,
+            )
           : venue.name;
       return {
         id: venue.id,
@@ -392,7 +397,12 @@ export default function BeerMap({
               venue.name +
               ', ' +
               (value
-                ? priceAccessibilityLabel(offer, label, t('Estimated price')) +
+                ? priceAccessibilityLabel(
+                    offer,
+                    label,
+                    t('Estimated price'),
+                    t('Estimated serving size'),
+                  ) +
                   ' ' +
                   value.currency +
                   t(' per half litre') +
@@ -405,8 +415,12 @@ export default function BeerMap({
                 : t('No price yet')),
           );
           button.title =
-            priceAccessibilityLabel(offer, venue.name, t('Estimated price')) +
-            (comparisonEligible === false ? ', ' + t('Check access and availability') : '');
+            priceAccessibilityLabel(
+              offer,
+              venue.name,
+              t('Estimated price'),
+              t('Estimated serving size'),
+            ) + (comparisonEligible === false ? ', ' + t('Check access and availability') : '');
           Object.assign(button.style, {
             position: 'absolute',
             display: 'block',
@@ -500,7 +514,7 @@ export default function BeerMap({
   }, [focus]);
   useEffect(() => {
     userMarker.current?.remove();
-    if (location && map.current) {
+    if (location && !approximatePosition(location) && map.current) {
       const dot = document.createElement('div');
       dot.setAttribute('aria-label', t('Your position'));
       Object.assign(dot.style, {

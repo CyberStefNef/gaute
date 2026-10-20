@@ -7,7 +7,7 @@ exec 9>/var/lib/gaute/deploy.lock
 flock -w 60 9 || { echo 'Another release is being activated' >&2; exit 1; }
 cd "$release_dir"
 sha256sum --check --quiet SHA256SUMS
-[[ -s updates/current.json && -s web/index.html ]]
+[[ -s updates/current.json && -s updates/ios/current.json && -s web/index.html ]]
 previous=$(readlink -f /opt/gaute/current)
 run=$(/usr/local/bin/node -p "require('./release.json').runNumber")
 previous_run=$(/usr/local/bin/node -p "require('$previous/release.json').runNumber || 0")
@@ -22,23 +22,39 @@ fi
 backup=/var/lib/gaute/backups/$(basename "$release_dir")
 mkdir -m 700 "$backup"
 sudo -n cp -p /etc/gaute/gaute.env "$backup/service.env"
-cp -a /var/lib/gaute/updates/current.json "$backup/update.json"
-runtime=$(/usr/local/bin/node -p "JSON.parse(JSON.parse(require('fs').readFileSync('updates/current.json','utf8')).manifest).runtimeVersion")
-[[ "$runtime" =~ ^[-a-zA-Z0-9_.]+$ ]]
-if [[ -f "/var/lib/gaute/updates/runtimes/$runtime.json" ]]; then
-  cp -a "/var/lib/gaute/updates/runtimes/$runtime.json" "$backup/runtime.json"
-fi
+declare -A update_roots runtimes
+update_roots[android]=/var/lib/gaute/updates
+update_roots[ios]=/var/lib/gaute/updates/ios
+for platform in android ios; do
+  source_root=updates
+  [[ "$platform" == ios ]] && source_root=updates/ios
+  runtimes[$platform]=$(/usr/local/bin/node -p "JSON.parse(JSON.parse(require('fs').readFileSync('$source_root/current.json','utf8')).manifest).runtimeVersion")
+  [[ "${runtimes[$platform]}" =~ ^[-a-zA-Z0-9_.]+$ ]]
+  mkdir -p "$backup/$platform" "${update_roots[$platform]}/runtimes"
+  if [[ -f "${update_roots[$platform]}/current.json" ]]; then
+    cp -a "${update_roots[$platform]}/current.json" "$backup/$platform/current.json"
+  fi
+  if [[ -f "${update_roots[$platform]}/runtimes/${runtimes[$platform]}.json" ]]; then
+    cp -a "${update_roots[$platform]}/runtimes/${runtimes[$platform]}.json" "$backup/$platform/runtime.json"
+  fi
+done
 rollback() {
   trap - ERR INT TERM
   sudo -n cp -p "$backup/service.env" /etc/gaute/gaute.env
   sudo -n ln -sfn "$previous" /opt/gaute/.current-next
   sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current
-  cp "$backup/update.json" /var/lib/gaute/updates/current.json
-  if [[ -f "$backup/runtime.json" ]]; then
-    cp "$backup/runtime.json" "/var/lib/gaute/updates/runtimes/$runtime.json"
-  else
-    rm -f "/var/lib/gaute/updates/runtimes/$runtime.json"
-  fi
+  for platform in android ios; do
+    if [[ -f "$backup/$platform/current.json" ]]; then
+      cp "$backup/$platform/current.json" "${update_roots[$platform]}/current.json"
+    else
+      rm -f "${update_roots[$platform]}/current.json"
+    fi
+    if [[ -f "$backup/$platform/runtime.json" ]]; then
+      cp "$backup/$platform/runtime.json" "${update_roots[$platform]}/runtimes/${runtimes[$platform]}.json"
+    else
+      rm -f "${update_roots[$platform]}/runtimes/${runtimes[$platform]}.json"
+    fi
+  done
   sudo -n systemctl restart gaute.service
   echo 'Deployment failed; restored the previous application and update manifests.' >&2
   exit 1
@@ -52,10 +68,16 @@ sudo -n systemctl restart gaute.service
 curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused --retry-all-errors --max-time 5 http://172.19.0.1:4790/health
 # Content-addressed assets arrive before manifests. Keep all older runtimes.
 cp -an updates/assets/. /var/lib/gaute/updates/assets/
-install -m 644 "updates/runtimes/$runtime.json" "/var/lib/gaute/updates/runtimes/$runtime.tmp"
-mv "/var/lib/gaute/updates/runtimes/$runtime.tmp" "/var/lib/gaute/updates/runtimes/$runtime.json"
-install -m 644 updates/current.json /var/lib/gaute/updates/current.tmp
-mv /var/lib/gaute/updates/current.tmp /var/lib/gaute/updates/current.json
+for platform in android ios; do
+  source_root=updates
+  [[ "$platform" == ios ]] && source_root=updates/ios
+  target_root=${update_roots[$platform]}
+  runtime=${runtimes[$platform]}
+  install -m 644 "$source_root/runtimes/$runtime.json" "$target_root/runtimes/$runtime.tmp"
+  mv "$target_root/runtimes/$runtime.tmp" "$target_root/runtimes/$runtime.json"
+  install -m 644 "$source_root/current.json" "$target_root/current.tmp"
+  mv "$target_root/current.tmp" "$target_root/current.json"
+done
 trap - ERR INT TERM
 touch "$release_dir/.activated"
 if [[ "$previous" != "$release_dir" ]]; then

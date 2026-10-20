@@ -24,6 +24,7 @@ import {
   type QueueOperation,
   type QueueSnapshot,
   type SharedItem,
+  type ContentReport,
 } from '../src/lib/shared-protocol';
 import {
   startRoundPayments,
@@ -34,6 +35,7 @@ import {
 } from '../src/lib/round-payments';
 import { conditionLabel } from '../src/lib/copy';
 import { publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
+import { visibleSharedText } from '../src/lib/content-safety';
 export type QueueHeaders = { memberToken?: string; adminToken?: string };
 type Member = {
   id: string;
@@ -45,6 +47,8 @@ type Member = {
   travel?: TravelStatus;
   notificationsReadRevision?: number;
   lastInviteAt?: number;
+  blockedMemberIds?: string[];
+  suspended?: boolean;
 };
 type RatingRound = {
   id: string;
@@ -54,7 +58,13 @@ type RatingRound = {
   eligibleMemberIds: string[];
   scores: Record<string, number>;
 };
-type SavedRoute = { id: string; name: string; plan: RoutePlan; createdAt: string };
+type SavedRoute = {
+  id: string;
+  name: string;
+  plan: RoutePlan;
+  createdAt: string;
+  createdByMemberId?: string;
+};
 type StoredNotification = GroupNotification & { recipientIds: string[] };
 export type Metadata = {
   travel?: TravelStatus;
@@ -105,63 +115,107 @@ function memberForHash(state: InternalState, hash: string) {
 }
 function project(state: InternalState, memberHash: string, access: 'view' | 'edit' = 'edit') {
   const me = memberForHash(state, memberHash);
+  const blocked = new Set([
+    ...(me?.blockedMemberIds || []),
+    ...state.metadata.members.filter((m) => m.suspended).map((m) => m.id),
+  ]);
+  const visibleMember = (id: string | undefined) => !id || !blocked.has(id);
+  const payments = state.metadata.paymentRounds;
+  const paymentOrder = payments?.order.filter(visibleMember) || [];
   return {
     access,
     ...(me ? { memberId: me.id } : {}),
     revision: state.group.revision,
-    items: state.items.map((x) => ({
-      ...publicPlannedBeer(x),
-      displayCondition: conditionLabel(x.condition),
-    })),
+    items: state.items
+      .filter((x) => visibleMember(x.createdByMemberId))
+      .map((x) => ({
+        ...publicPlannedBeer(x),
+        venue: visibleSharedText(x.venue),
+        beer: visibleSharedText(x.beer),
+        note: visibleMember(x.noteByMemberId) ? visibleSharedText(x.note, '') : '',
+        beerCounts: Object.fromEntries(
+          Object.entries(x.beerCounts || {}).filter(([id]) => visibleMember(id)),
+        ),
+        displayCondition: conditionLabel(x.condition),
+      })),
     metadata: {
       travel: state.metadata.travel,
       notificationGroupId: state.group.key,
       notifications:
         access === 'edit' && me
           ? (state.metadata.notifications || [])
-              .filter((n) => n.recipientIds.includes(me.id))
-              .map(({ recipientIds: _, ...event }) => event)
+              .filter((n) => n.recipientIds.includes(me.id) && visibleMember(n.memberId))
+              .map(({ recipientIds: _, ...event }) => ({
+                ...event,
+                memberName: visibleSharedText(event.memberName),
+                venueName: visibleSharedText(event.venueName),
+              }))
           : [],
       notificationsReadRevision: me?.notificationsReadRevision || 0,
-      paymentRounds: state.metadata.paymentRounds,
-      members: state.metadata.members.map(
-        ({ id, name, checkedInVenueId, checkedInVenueName, checkedInAt, travel }) => ({
+      paymentRounds:
+        payments && paymentOrder.length
+          ? {
+              ...payments,
+              order: paymentOrder,
+              nextIndex: Math.max(0, paymentOrder.indexOf(payments.order[payments.nextIndex])),
+              counts: Object.fromEntries(
+                Object.entries(payments.counts).filter(([id]) => visibleMember(id)),
+              ),
+              lastPayment:
+                payments.lastPayment && visibleMember(payments.lastPayment.memberId)
+                  ? payments.lastPayment
+                  : undefined,
+            }
+          : undefined,
+      blockedMemberIds: me?.blockedMemberIds || [],
+      members: state.metadata.members
+        .filter((m) => visibleMember(m.id))
+        .map(({ id, name, checkedInVenueId, checkedInVenueName, checkedInAt, travel }) => ({
           id,
-          name,
+          name: visibleSharedText(name),
           checkedInVenueId,
           checkedInVenueName,
           checkedInAt,
           travel,
-        }),
-      ),
+        })),
       adminMemberId: state.metadata.adminMemberId,
       currentVenueId: state.metadata.currentVenueId,
-      currentVenueName:
-        state.metadata.currentVenueName ||
-        state.items.find((x) => !x.deleted && x.venueId === state.metadata.currentVenueId)?.venue,
+      currentVenueName: state.metadata.currentVenueId
+        ? visibleSharedText(
+            state.metadata.currentVenueName ||
+              state.items.find((x) => !x.deleted && x.venueId === state.metadata.currentVenueId)
+                ?.venue ||
+              '',
+          )
+        : undefined,
       currentRoundId: state.metadata.currentRoundId,
       rounds: state.metadata.rounds.map((round) => ({
         id: round.id,
         venueId: round.venueId,
-        venueName: round.venueName,
+        venueName: visibleSharedText(round.venueName),
         status: round.status,
-        eligibleMemberIds: round.eligibleMemberIds,
-        submittedMemberIds: Object.keys(round.scores),
+        eligibleMemberIds: round.eligibleMemberIds.filter(visibleMember),
+        submittedMemberIds: Object.keys(round.scores).filter(visibleMember),
         ...(me && round.scores[me.id] !== undefined ? { myScore: round.scores[me.id] } : {}),
         ...(round.status === 'revealed'
           ? {
-              ratings: Object.entries(round.scores).map(([memberId, score]) => ({
-                memberId,
-                score,
-              })),
+              ratings: Object.entries(round.scores)
+                .filter(([id]) => visibleMember(id))
+                .map(([memberId, score]) => ({
+                  memberId,
+                  score,
+                })),
             }
           : {}),
       })),
       // Legacy GPS routes must not be returned to members or view-only links.
       routes: state.metadata.routes
-        .filter((route) => !hasGpsRouteEndpoint(route.plan))
+        .filter(
+          (route) => !hasGpsRouteEndpoint(route.plan) && visibleMember(route.createdByMemberId),
+        )
         .map((route) => ({
           ...route,
+          name: visibleSharedText(route.name),
           plan: publicSavedPlan(route.plan),
         })),
     },
@@ -169,11 +223,15 @@ function project(state: InternalState, memberHash: string, access: 'view' | 'edi
 }
 function requireMember(state: InternalState, memberHash: string) {
   const member = memberForHash(state, memberHash);
-  if (!member) throw new QueueError(403, 'Join this group before making this change');
+  if (!member || member.suspended)
+    throw new QueueError(403, 'This group membership is unavailable.');
   return member;
 }
-function requireAdmin(state: InternalState, adminHash: string) {
-  if (!adminHash || adminHash !== state.group.adminHash)
+function requireAdmin(state: InternalState, adminHash: string, memberHash = '') {
+  if (
+    (!adminHash || adminHash !== state.group.adminHash) &&
+    memberForHash(state, memberHash)?.id !== state.metadata.adminMemberId
+  )
     throw new QueueError(403, 'Only the queue creator can do this');
 }
 export class SharedQueue {
@@ -291,7 +349,9 @@ export class SharedQueue {
       (!state.metadata.viewTokenHash || state.metadata.viewTokenHash !== (await digest(token)))
     )
       throw new QueueError(403, 'This view invite is no longer valid');
-    return this.snapshot(state, view ? '' : await digest(auth.memberToken), view ? 'view' : 'edit');
+    const memberHash = view ? '' : await digest(auth.memberToken);
+    if (auth.memberToken && !view) requireMember(state, memberHash);
+    return this.snapshot(state, memberHash, view ? 'view' : 'edit');
   }
   private async mutate(
     token: string,
@@ -311,7 +371,16 @@ export class SharedQueue {
     const memberHash = await digest(auth.memberToken),
       adminHash = await digest(auth.adminToken);
     const state = await this.load(await this.resolveId(token), tables);
+    if (auth.memberToken) requireMember(state, memberHash);
     const result = (await change(state, memberHash, adminHash)) || {};
+    return this.commit(state, tables, result, memberHash);
+  }
+  private async commit(
+    state: InternalState,
+    tables: readonly RecordTable[],
+    result: { operations?: QueueOperation[]; count?: number; notification?: StoredNotification },
+    memberHash = '',
+  ) {
     const count = result.count ?? 1;
     if (!count) return { revision: state.group.revision };
     const { members, rounds, routes, notifications = [], ...metadata } = state.metadata;
@@ -381,6 +450,7 @@ export class SharedQueue {
     assertEditable(token);
     const changes: QueueOperation[] = parseInput(operationsSchema, operations);
     return this.mutate(token, auth, ['members', 'items'], async (state, memberHash) => {
+      const member = requireMember(state, memberHash);
       const requested = changes,
         already = await Promise.all(
           requested.map((op) =>
@@ -397,7 +467,6 @@ export class SharedQueue {
           return true;
         });
       if (!fresh.length) return { count: 0 };
-      const member = memberForHash(state, memberHash);
       for (const op of fresh) {
         if (op.type === 'drink' && (!member || op.memberId !== member.id))
           throw new QueueError(403, 'You can only change your own beer count.');
@@ -412,6 +481,15 @@ export class SharedQueue {
         { revision: state.group.revision, items: state.items } as QueueSnapshot,
         fresh,
       );
+      for (const op of fresh) {
+        const target = merged.items.find((item) => item.id === op.itemId);
+        if (!target) continue;
+        if (op.type === 'add' && !state.items.some((item) => item.id === op.itemId)) {
+          target.createdByMemberId = member.id;
+          target.noteByMemberId = member.id;
+        }
+        if (op.type === 'patch' && op.patch?.note !== undefined) target.noteByMemberId = member.id;
+      }
       if (merged.items.length > 300)
         throw new QueueError(
           400,
@@ -481,7 +559,7 @@ export class SharedQueue {
     return this.mutate(token, auth, ['members', 'rounds'], async (state, memberHash, adminHash) => {
       const input = parseInput(ratingSchema, data);
       if (input.action === 'start') {
-        requireAdmin(state, adminHash);
+        requireAdmin(state, adminHash, memberHash);
         if (state.metadata.rounds.length >= 30)
           throw new QueueError(400, 'Rating-round limit reached');
         const round: RatingRound = {
@@ -499,7 +577,7 @@ export class SharedQueue {
       const round = state.metadata.rounds.find((x) => x.id === input.roundId);
       if (!round) throw new QueueError(404, 'Rating round not found');
       if (input.action === 'reveal') {
-        requireAdmin(state, adminHash);
+        requireAdmin(state, adminHash, memberHash);
         round.status = 'revealed';
         return;
       }
@@ -514,7 +592,7 @@ export class SharedQueue {
   }
   async routes(token: string, data: unknown, auth: QueueHeaders = {}) {
     return this.mutate(token, auth, ['members', 'routes'], async (state, memberHash) => {
-      requireMember(state, memberHash);
+      const member = requireMember(state, memberHash);
       const input = parseInput(routeSchema, data);
       if (input.action === 'remove') {
         state.metadata.routes = state.metadata.routes.filter((x) => x.id !== input.id);
@@ -529,6 +607,7 @@ export class SharedQueue {
         name: input.name,
         plan: input.plan as unknown as RoutePlan,
         createdAt: existing?.createdAt || new Date().toISOString(),
+        createdByMemberId: member.id,
       };
       state.metadata.routes = [...state.metadata.routes.filter((x) => x.id !== input.id), route];
     });
@@ -555,6 +634,261 @@ export class SharedQueue {
     });
     return { viewToken };
   }
+  async safety(token: string, data: unknown, auth: QueueHeaders = {}) {
+    const input = parseInput(
+      v.variant('action', [
+        v.object({
+          action: v.literal('report'),
+          target: v.picklist(['member', 'route', 'item', 'group']),
+          targetId: v.pipe(v.string(), v.maxLength(160)),
+          reason: v.picklist(['abuse', 'sexual', 'hate', 'spam', 'other']),
+          details: v.optional(v.pipe(v.string(), v.maxLength(1000))),
+        }),
+        v.object({
+          action: v.picklist(['block', 'unblock', 'remove-member']),
+          memberId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(160)),
+        }),
+      ]),
+      data,
+    );
+    if (input.action === 'report') return this.report(token, input, auth);
+    return this.mutate(token, auth, RECORD_TABLES, async (state, memberHash, adminHash) => {
+      const me = requireMember(state, memberHash);
+      if (input.memberId === me.id) throw new QueueError(400, 'You cannot block yourself.');
+      if (input.action === 'remove-member') {
+        requireAdmin(state, adminHash, memberHash);
+        await this.suspendMember(state, input.memberId);
+      } else if (input.action === 'block') {
+        if (!state.metadata.members.some((m) => m.id === input.memberId && !m.suspended))
+          throw new QueueError(404, 'Member not found');
+        me.blockedMemberIds = [...new Set([...(me.blockedMemberIds || []), input.memberId])];
+        await this.removePushDeliveries(
+          state,
+          (job) =>
+            (job.memberId === me.id && job.event.memberId === input.memberId) ||
+            (job.memberId === input.memberId && job.event.memberId === me.id),
+        );
+      } else
+        me.blockedMemberIds = (me.blockedMemberIds || []).filter((id) => id !== input.memberId);
+    });
+  }
+  private async report(token: string, input: ContentReport, auth: QueueHeaders) {
+    // View-only invite holders can report content without creating a membership.
+    await this.get(token, auth);
+    const state = await this.load(await this.resolveId(token));
+    const member =
+      auth.memberToken && !VIEW_TOKEN.test(token)
+        ? requireMember(state, await digest(auth.memberToken))
+        : undefined;
+    const reporterHash = await digest(member ? auth.memberToken : token);
+    const recent = await this.writer.db
+      .query('contentReports')
+      .withIndex('group', (q) =>
+        q.eq('groupId', state.group._id).gt('createdAt', Date.now() - 86400000),
+      )
+      .collect();
+    if (recent.filter((r) => r.reporterHash === reporterHash).length >= 10)
+      throw new QueueError(429, 'Report limit reached. Contact support for urgent concerns.');
+    const target =
+      input.target === 'member'
+        ? state.metadata.members.find((m) => m.id === input.targetId)
+        : input.target === 'route'
+          ? state.metadata.routes.find((r) => r.id === input.targetId)
+          : input.target === 'item'
+            ? state.items.find((i) => i.id === input.targetId && !i.deleted)
+            : { name: 'Group content' };
+    if (!target) throw new QueueError(404, 'Reported content not found');
+    // Keep bounded evidence, never tokens, IP addresses or the complete group.
+    const evidence =
+      input.target === 'member'
+        ? (target as Member).name
+        : input.target === 'route'
+          ? (target as SavedRoute).name
+          : input.target === 'item'
+            ? [
+                (target as SharedItem).venue,
+                (target as SharedItem).beer,
+                (target as SharedItem).note,
+              ].join('\n')
+            : 'Group content';
+    const id = await this.writer.db.insert(
+      'contentReports',
+      clean({
+        groupId: state.group._id,
+        reporterId: member?.id,
+        reporterHash,
+        target: input.target,
+        targetId: input.target === 'group' ? '' : input.targetId,
+        reason: input.reason,
+        details: input.details || '',
+        evidence: evidence.slice(0, 6000),
+        status: 'open',
+        createdAt: Date.now(),
+      }),
+    );
+    return { reportId: id };
+  }
+  private async removePushDeliveries(
+    state: InternalState,
+    match: (job: Doc<'pushDeliveries'>) => boolean,
+  ) {
+    const deliveries = await this.writer.db
+      .query('pushDeliveries')
+      .withIndex('group', (q) => q.eq('groupId', state.group._id))
+      .collect();
+    for (const delivery of deliveries)
+      if (match(delivery)) await this.writer.db.delete(delivery._id);
+  }
+  private async suspendMember(state: InternalState, memberId: string) {
+    const member = state.metadata.members.find((m) => m.id === memberId);
+    if (!member) throw new QueueError(404, 'Member not found');
+    member.suspended = true;
+    delete state.metadata.paymentRounds;
+    delete member.checkedInVenueId;
+    delete member.checkedInVenueName;
+    delete member.checkedInAt;
+    delete member.travel;
+    await this.removeMemberPush(state, memberId);
+    if (state.metadata.adminMemberId === memberId) {
+      state.metadata.adminMemberId =
+        state.metadata.members.find((m) => m.id !== memberId && !m.suspended)?.id || '';
+      await this.writer.db.patch(state.group._id, { adminHash: '' });
+    }
+  }
+  private async removeMemberPush(state: InternalState, memberId: string) {
+    const subscriptions = await this.writer.db
+      .query('pushSubscriptions')
+      .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', memberId))
+      .collect();
+    for (const subscription of subscriptions) await this.writer.db.delete(subscription._id);
+    await this.removePushDeliveries(
+      state,
+      (job) => job.memberId === memberId || job.event.memberId === memberId,
+    );
+  }
+  async deleteMembership(token: string, auth: QueueHeaders = {}) {
+    assertEditable(token);
+    if (!auth.memberToken) throw new QueueError(403, 'Member identity required');
+    let state: InternalState;
+    try {
+      state = await this.load(await this.resolveId(token));
+    } catch (error) {
+      if (error instanceof QueueError && error.status === 404) return { deleted: true };
+      throw error;
+    }
+    const hash = await digest(auth.memberToken),
+      member = memberForHash(state, hash);
+    // A retry after a lost successful response is safe and idempotent.
+    if (!member) return { deleted: true };
+    const id = member.id;
+    const authoredItemIds = new Set(
+      state.items
+        .filter((item) => item.createdByMemberId === id || item.noteByMemberId === id)
+        .map((item) => item.id),
+    );
+    const authoredRouteIds = new Set(
+      state.metadata.routes
+        .filter((route) => route.createdByMemberId === id)
+        .map((route) => route.id),
+    );
+    await this.removeMemberPush(state, id);
+    const operations = await this.writer.db
+      .query('operations')
+      .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', id))
+      .collect();
+    for (const operation of operations) await this.writer.db.delete(operation._id);
+    const reports = await this.writer.db
+      .query('contentReports')
+      .withIndex('group', (q) => q.eq('groupId', state.group._id))
+      .collect();
+    const relatedReport = (report: Doc<'contentReports'>) =>
+      report.reporterId === id ||
+      (report.target === 'member' && report.targetId === id) ||
+      (report.target === 'route' && authoredRouteIds.has(report.targetId)) ||
+      (report.target === 'item' && authoredItemIds.has(report.targetId));
+    for (const report of reports)
+      if (relatedReport(report)) await this.writer.db.delete(report._id);
+    state.metadata.members = state.metadata.members
+      .filter((m) => m.id !== id)
+      .map((m) => ({
+        ...m,
+        blockedMemberIds: m.blockedMemberIds?.filter((blockedId) => blockedId !== id),
+      }));
+    state.items = state.items
+      .filter((item) => item.createdByMemberId !== id)
+      .map((item) => {
+        const counts = { ...item.beerCounts };
+        delete counts[id];
+        return {
+          ...item,
+          beerCounts: counts,
+          ...(item.noteByMemberId === id ? { note: '', noteByMemberId: undefined } : {}),
+        };
+      });
+    state.metadata.routes = state.metadata.routes.filter((route) => route.createdByMemberId !== id);
+    state.metadata.notifications = (state.metadata.notifications || [])
+      .filter((event) => event.memberId !== id)
+      .map((event) => ({
+        ...event,
+        recipientIds: event.recipientIds.filter((recipient) => recipient !== id),
+      }));
+    for (const round of state.metadata.rounds) {
+      delete round.scores[id];
+      round.eligibleMemberIds = round.eligibleMemberIds.filter((memberId) => memberId !== id);
+      if (round.eligibleMemberIds.every((memberId) => round.scores[memberId] !== undefined))
+        round.status = 'revealed';
+    }
+    // Reset the rotation rather than retaining a deleted identity in its history.
+    delete state.metadata.paymentRounds;
+    if (state.metadata.adminMemberId === id) {
+      state.metadata.adminMemberId = state.metadata.members.find((m) => !m.suspended)?.id || '';
+      await this.writer.db.patch(state.group._id, { adminHash: '' });
+    }
+    if (!state.metadata.members.length) {
+      for (const table of RECORD_TABLES)
+        for (const row of state.records[table] || []) await this.writer.db.delete(row._id);
+      for (const operation of await this.writer.db
+        .query('operations')
+        .withIndex('groupKey', (q) => q.eq('groupId', state.group._id))
+        .collect())
+        await this.writer.db.delete(operation._id);
+      for (const report of reports)
+        if (!relatedReport(report)) await this.writer.db.delete(report._id);
+      await this.writer.db.delete(state.group._id);
+    } else await this.commit(state, RECORD_TABLES, {});
+    return { deleted: true };
+  }
+  // Called only by an internal Convex mutation, never by the public group API.
+  async resolveReport(
+    reportId: Doc<'contentReports'>['_id'],
+    resolution: 'dismiss' | 'remove' | 'suspend',
+  ) {
+    const report = await this.writer.db.get(reportId);
+    if (!report || report.status !== 'open') throw new QueueError(404, 'Open report not found');
+    const group = await this.writer.db.get(report.groupId);
+    if (group && resolution !== 'dismiss') {
+      const state = await this.load(group.key);
+      if (report.target === 'member') {
+        if (state.metadata.members.some((m) => m.id === report.targetId)) {
+          await this.suspendMember(state, report.targetId);
+        }
+      } else if (report.target === 'route')
+        state.metadata.routes = state.metadata.routes.filter((r) => r.id !== report.targetId);
+      else if (report.target === 'item')
+        state.items = state.items.filter((i) => i.id !== report.targetId);
+      else
+        throw new QueueError(
+          400,
+          'Report a specific member or item before removing group content.',
+        );
+      await this.commit(state, RECORD_TABLES, {});
+    }
+    await this.writer.db.patch(reportId, {
+      status: 'resolved',
+      resolution,
+      resolvedAt: Date.now(),
+    });
+  }
   private activeMember(state: InternalState, hash: string) {
     const member = requireMember(state, hash);
     if (!state.metadata.members.some((m) => m.id === member.id))
@@ -577,7 +911,15 @@ export class SharedQueue {
       venueId,
       venueName,
       createdAt: new Date().toISOString(),
-      recipientIds: state.metadata.members.filter((m) => m.id !== member.id).map((m) => m.id),
+      recipientIds: state.metadata.members
+        .filter(
+          (m) =>
+            m.id !== member.id &&
+            !m.suspended &&
+            !m.blockedMemberIds?.includes(member.id) &&
+            !member.blockedMemberIds?.includes(m.id),
+        )
+        .map((m) => m.id),
     };
     state.metadata.notifications = [...(state.metadata.notifications || []), notification].slice(
       -50,
