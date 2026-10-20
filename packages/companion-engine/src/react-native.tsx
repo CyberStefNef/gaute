@@ -347,8 +347,9 @@ export function useCompanionMotion({
       const epoch = scrollEpoch.get();
       void readSurfaces()
         .catch(() => [])
-        .then((surfaces) => {
+        .then((measured) => {
           if (!rescueActive.get() || scrollEpoch.get() !== epoch) return;
+          const surfaces = rebaseScrollSurfaces(measured);
           const origin = y.get();
           const target = scrollLandingSurface({ x: x.get(), y: origin }, bounds, surfaces, mode);
           const point = clampPoint(
@@ -357,7 +358,7 @@ export function useCompanionMotion({
                   x: Math.max(target.rect.left + 18, Math.min(target.rect.right - 18, x.get())),
                   y: target.rect.top,
                 }
-              : { x: x.get(), y: mode === 'parachute' ? bounds.bottom : origin },
+              : { x: x.get(), y: bounds.bottom },
             bounds,
           );
           rescueX.set(point.x);
@@ -477,13 +478,7 @@ export function useCompanionMotion({
         x.set(point.x);
         y.set(point.y);
         flightVelocity.set({ vx: point.vx, vy: point.vy });
-        if (
-          scrollQuiet.value > 350 &&
-          rescueAge.value > 650 &&
-          point.y >= flightRegion.value.top - 16 &&
-          point.y <= flightRegion.value.bottom + 16 &&
-          !landingRequested.value
-        ) {
+        if (scrollQuiet.value > 200 && rescueAge.value > 350 && !landingRequested.value) {
           landingRequested.set(true);
           scheduleOnRN(landRescue, rescueDirection.value < 0 ? 'rocket' : 'parachute');
         }

@@ -17,8 +17,8 @@ export function scrollRecoveryRegion(point: Point, bounds: Rect): Rect {
   return {
     left: center - span / 2,
     right: center + span / 2,
-    top: bounds.top + (bounds.bottom - bounds.top) * 0.26,
-    bottom: bounds.top + (bounds.bottom - bounds.top) * 0.64,
+    top: Math.max(bounds.top, point.y - 64),
+    bottom: Math.min(bounds.bottom, point.y + 64),
   };
 }
 
@@ -85,7 +85,7 @@ export function scrollLandingSurface(
   point: Point,
   bounds: Rect,
   surfaces: MeasuredSurface[],
-  mode: ScrollRescue,
+  _mode: ScrollRescue,
 ): MeasuredSurface | undefined {
   return surfaces
     .filter(({ rect }) => {
@@ -97,7 +97,7 @@ export function scrollLandingSurface(
         point.x <= right + 24 &&
         rect.top >= bounds.top &&
         rect.top <= bounds.bottom &&
-        (mode === 'rocket' ? rect.top < point.y + 8 : rect.top > point.y - 8)
+        rect.top >= point.y - 2
       );
     })
     .sort((a, b) => Math.abs(a.rect.top - point.y) - Math.abs(b.rect.top - point.y))[0];
