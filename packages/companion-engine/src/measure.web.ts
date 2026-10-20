@@ -5,6 +5,7 @@ import type { SurfaceMeasurement } from './measure';
 export function measureSurface(
   ref: AnimatedRef<ViewInstance>,
   scroll: SharedValue<number> | null,
+  _readOffset?: () => number,
 ): Promise<SurfaceMeasurement | undefined> {
   const node = ref.current as unknown as HTMLElement | null;
   if (!node?.isConnected) return Promise.resolve(undefined);

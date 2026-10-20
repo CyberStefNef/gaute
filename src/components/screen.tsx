@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, View, type ScrollViewProps } from 'reac
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { usePathname, type Href } from 'expo-router';
 import { useAppNavigation } from '@/lib/use-app-navigation';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import {
   CompanionSurfaceScope,
   CompanionScrollProvider,
@@ -106,9 +106,11 @@ export function ScreenScroll({
 }: ScrollViewProps & { companionScope?: string }) {
   const gaute = useGaute();
   const path = usePathname();
-  const scroll = useCompanionScroll(companionScope ?? path);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scroll = useCompanionScroll(companionScope ?? path, scrollRef);
   return (
     <Animated.ScrollView
+      ref={scrollRef}
       className="flex-1"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -142,7 +144,11 @@ export function ScreenScroll({
       }}
       {...props}
     >
-      <CompanionScrollProvider offset={scroll.offset} activity={scroll.activity}>
+      <CompanionScrollProvider
+        offset={scroll.offset}
+        activity={scroll.activity}
+        readOffset={scroll.readOffset}
+      >
         {children}
       </CompanionScrollProvider>
     </Animated.ScrollView>
