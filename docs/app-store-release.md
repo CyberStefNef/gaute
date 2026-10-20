@@ -4,6 +4,8 @@ Apple Developer team: `9Z6Y9X5J88`. Bundle identifier: `dev.stef.gaute`. App Sto
 
 The App Store name is exactly **Gaute**. Apple rejected the English (U.S.) name. The English (U.K.) localization accepted capitalized Gaute and is the final primary localization. Store text lives in `store/apple/en-GB/` and `store/apple/sv/`. The app interface remains English and Norwegian. Do not change the listing name to Gaute Beer or Gaute Beer Corner.
 
+Apple rejected adding Norwegian metadata because the name is reserved by another app in that localization; the in-app Norwegian interface remains available. Do not add a Norwegian listing with a different name without the owner's instruction.
+
 The account's Free Apps Agreement is active, and the account holder declared non-trader status for this personal, non-commercial project. Pricing is free. The age questionnaire declares frequent alcohol references and guest user content, with an 18+ override. Privacy labels declare linked user identifiers, push identifiers, shared content, support reports and voluntary venue check-ins, solely for app functionality and without tracking.
 
 ## Signed build
@@ -24,5 +26,7 @@ npm run appstore:submit -- --id <successful-build-id>
 ```
 
 The submission profile supplies the existing App Store app ID and team ID. Its initial app-creation name and language are unused because `ascAppId` selects the existing app; App Store Connect controls the final English (U.K.) primary localization. EAS Submit uploads to App Store Connect; it does not itself submit an app for App Review or make it public.
+
+The first upload used Apple's [Build Upload API](https://developer.apple.com/documentation/appstoreconnectapi/build-uploads) with the same signed archive after canceling an EAS submission that remained queued. Apple accepted upload `1e0ee0e8-bf1e-4de1-b090-c2994d419e9b`; no second binary was built.
 
 Use the exact successful build ID, verify Apple processing and the selected version/build, then complete the App Review submission in App Store Connect. Validate invitation links, APNs delivery, camera scanning and release OTA behavior on a physical device before relying on those paths. Cloud simulator screenshots and smoke checks cannot verify physical camera, APNs or universal-link association.
