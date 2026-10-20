@@ -1,4 +1,4 @@
-gaute helps you explore venues and organise an evening with friends in Oslo, Gothenburg, Copenhagen and Ålesund.
+Gaute helps you explore venues and organise an evening with friends in Oslo, Gothenburg, Copenhagen and Ålesund.
 
 Explore bars on the map and search for venues or beers. Compare beer menu prices in each venue's local currency: NOK, SEK or DKK. See the serving size and listed price alongside the equivalent price per 0.5 L. Estimates are labelled where used. Coverage and prices may be incomplete or change; confirm with the venue.
 
@@ -8,7 +8,7 @@ Keep your evening in Tonight: organise venue stops and keep personal beer and ro
 
 Download the venue catalogue once, then browse cached venues and prices and keep a personal plan offline. The first catalogue download, fresh maps, walking routes, price refreshes and shared groups need an internet connection.
 
-No account is required. Location access is optional. gaute is free and contains no advertising or in-app purchases. It does not sell or deliver alcohol. Its beer-related features are intended for adults of legal drinking age.
+No account is required. Location access is optional. Gaute is free and contains no advertising or in-app purchases. It does not sell or deliver alcohol. Its beer-related features are intended for adults of legal drinking age.
 
 The interface supports English and Norwegian.
 
