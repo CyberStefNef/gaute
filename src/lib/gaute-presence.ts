@@ -1,4 +1,4 @@
-import { tabForPath, sheetForPath } from './navigation';
+import { tabForPath, sheetForPath, type SheetRoute } from './navigation';
 import type {
   CompanionFrame,
   CompanionPixel,
@@ -6,7 +6,7 @@ import type {
   CompanionCoordinate,
 } from './map-companion';
 import { SurfaceRegistry, CompanionBehavior, livelyBehavior } from '@gaute/companion-engine';
-import { GAUTE_ACCOUNT_DURATION, GAUTE_SHEET_DURATION } from './gaute-interactions';
+import { GAUTE_ACCOUNT_DURATION } from './gaute-interactions';
 
 export type GauteTab = 'map' | 'list' | 'tonight';
 export type GauteMapPose = { point: CompanionPixel; frame: CompanionFrame };
@@ -30,7 +30,8 @@ export type GautePresenceState = {
   mapAttached: boolean;
   flight?: GauteFlight;
   interaction?: GauteInteraction;
-  overlay?: 'filters' | 'route' | 'invite';
+  overlay?: SheetRoute;
+  sheetHost?: SheetRoute;
   profileIcon?: CompanionRect;
   arrival?: GauteMapPose;
   reaction?: { id: number; mode: GauteReaction };
@@ -86,7 +87,22 @@ export class GautePresence {
   getSnapshot = () => this.state;
   mapActive = () =>
     !!tabForPath(this.state.route) && this.state.tab === 'map' && !this.state.overlay;
-  mapVisible = () => this.mapActive() && !this.state.flight && !this.state.interaction;
+  companionLayer = () => this.state.sheetHost ?? 'app';
+  mapVisible = () => {
+    // A requested sheet has no renderer until its layout and bitmap are ready.
+    if (this.state.overlay && !this.state.sheetHost)
+      return this.state.mapAttached && this.state.tab === 'map' && !this.state.flight;
+    return this.mapActive() && !this.state.flight && !this.state.interaction;
+  };
+  mountSheet(layer: SheetRoute, interactionId?: number) {
+    if (
+      this.state.overlay !== layer ||
+      this.state.interaction?.id !== interactionId ||
+      this.state.sheetHost === layer
+    )
+      return;
+    this.update({ sheetHost: layer });
+  }
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => {
@@ -112,6 +128,7 @@ export class GautePresence {
       flight,
       arrival: flight ? this.state.arrival : undefined,
       overlay: sheet,
+      sheetHost: this.state.sheetHost === sheet ? sheet : undefined,
       profileIcon: route === '/account' ? this.state.profileIcon : undefined,
       interaction: enteringInteraction ? this.state.interaction : undefined,
     });
@@ -150,6 +167,7 @@ export class GautePresence {
     this.update({
       interaction,
       overlay: kind === 'account' ? undefined : kind,
+      sheetHost: undefined,
       flight: undefined,
       arrival: undefined,
       reaction: undefined,
@@ -157,7 +175,7 @@ export class GautePresence {
     this.behavior.navigate(
       '/' + kind,
       interaction.id,
-      kind === 'account' ? GAUTE_ACCOUNT_DURATION : GAUTE_SHEET_DURATION,
+      kind === 'account' ? GAUTE_ACCOUNT_DURATION : null,
     );
   }
   finishInteraction(id: number) {
@@ -225,6 +243,7 @@ export class GautePresence {
       reaction: undefined,
       interaction: undefined,
       overlay: undefined,
+      sheetHost: undefined,
     });
     this.behavior.navigate(to, flight.id, to === 'map' ? null : undefined);
     this.captureArrival();

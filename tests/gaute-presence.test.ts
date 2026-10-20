@@ -37,11 +37,27 @@ test('the route sheet keeps its capture and navigation lease through the route c
   const sheet = gaute.getSnapshot().interaction!;
   assert.deepEqual(sheet.origin, pose.point);
   assert.equal(gaute.getSnapshot().overlay, 'route');
-  assert.equal(gaute.mapVisible(), false);
+  assert.equal(gaute.mapVisible(), true);
+  assert.equal(gaute.companionLayer(), 'app');
   gaute.setRoute('/route');
   assert.equal(gaute.getSnapshot().interaction, sheet);
   assert.equal(gaute.behavior.getSnapshot().owner, '/route');
+  clock.increment(GAUTE_SHEET_DURATION * 2);
+  assert.equal(
+    gaute.getSnapshot().interaction,
+    sheet,
+    'loading the sheet must not consume its animation',
+  );
+  gaute.mountSheet('route', sheet.id);
+  assert.equal(gaute.mapVisible(), false);
+  assert.equal(gaute.companionLayer(), 'route');
   clock.increment(GAUTE_SHEET_DURATION);
+  assert.equal(
+    gaute.getSnapshot().interaction,
+    sheet,
+    'only the displayed animation completes the handoff',
+  );
+  gaute.finishInteraction(sheet.id);
   assert.equal(gaute.getSnapshot().interaction, undefined);
   assert.equal(gaute.getSnapshot().overlay, 'route');
   gaute.setRoute('/explore');
@@ -121,11 +137,15 @@ test('filter opening never waits for map measurement and retains a single modal 
   gaute.setRoute('/filters');
   assert.equal(gaute.getSnapshot().overlay, 'filters');
   assert.equal(gaute.mapActive(), false);
+  assert.equal(gaute.mapVisible(), true);
+  gaute.mountSheet('filters', gaute.getSnapshot().interaction!.id);
   assert.equal(gaute.mapVisible(), false);
   assert.equal(gaute.behavior.getSnapshot().owner, '/filters');
   clock.increment(GAUTE_SHEET_DURATION - 1);
   assert.equal(gaute.getSnapshot().interaction?.kind, 'filters');
   clock.increment(1);
+  assert.equal(gaute.getSnapshot().interaction?.kind, 'filters');
+  gaute.finishInteraction(gaute.getSnapshot().interaction!.id);
   assert.equal(gaute.getSnapshot().interaction, undefined);
   assert.equal(gaute.getSnapshot().overlay, 'filters');
   gaute.setRoute('/explore');
@@ -506,4 +526,29 @@ test('map remounts restore the last geographic position without per-frame store 
   gaute.rememberMapFrame(pose.frame);
   assert.deepEqual(gaute.getMapCoordinate(), pose.frame.coordinate);
   assert.equal(notifications, 0);
+});
+
+test('a delayed or superseded sheet host cannot hide the current renderer', () => {
+  const gaute = new GautePresence(
+    new CompanionBehavior({ owner: 'map', clock: new SimulatedClock() }),
+  );
+  gaute.attachMap(() => pose);
+  gaute.interactWith('filters');
+  const oldId = gaute.getSnapshot().interaction!.id;
+  gaute.setRoute('/filters');
+  gaute.setRoute('/explore');
+  gaute.interactWith('route');
+  gaute.setRoute('/route');
+  const id = gaute.getSnapshot().interaction!.id;
+  gaute.mountSheet('filters', oldId);
+  gaute.mountSheet('route', oldId);
+  assert.equal(gaute.mapVisible(), true);
+  assert.equal(gaute.companionLayer(), 'app');
+  gaute.mountSheet('route', id);
+  assert.equal(gaute.companionLayer(), 'route');
+  assert.equal(gaute.mapVisible(), false);
+  gaute.setRoute('/prices');
+  assert.equal(gaute.companionLayer(), 'app');
+  gaute.mountSheet('route', id);
+  assert.equal(gaute.companionLayer(), 'app');
 });

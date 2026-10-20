@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -14,6 +15,7 @@ import {
   Pressable,
   View,
   useWindowDimensions,
+  type ViewInstance,
 } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,7 +46,7 @@ import { Text } from './ui/text';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useGauteRoaming } from './use-gaute-roaming';
 import { webAttributes } from '@/lib/web-attributes';
-import { tabForPath, sheetForPath } from '@/lib/navigation';
+import { tabForPath } from '@/lib/navigation';
 import { readGauteSurfaces } from '@/lib/gaute-world';
 
 function Host({ children }: { children: ReactNode }) {
@@ -94,8 +96,32 @@ export function GauteCompanion({
     [presence],
   );
   const interaction = state.interaction;
-  const layerVisible = (state.overlay ?? sheetForPath(path) ?? 'app') === layer;
-  const visible = ready && layerVisible && (!home || !presence.mapVisible());
+  const layerVisible = presence.companionLayer() === layer;
+  const preparingSheet = layer !== 'app' && state.overlay === layer && !layerVisible;
+  const sheetReady = useRef({ layout: false, sprite: false });
+  const claimSheet = useCallback(() => {
+    if (layer !== 'app' && sheetReady.current.layout && sheetReady.current.sprite)
+      presence.mountSheet(layer, interaction?.id);
+  }, [presence, layer, interaction?.id]);
+  const sheetHostRef = useCallback((node: ViewInstance | null) => {
+    if (!node) sheetReady.current = { layout: false, sprite: false };
+  }, []);
+  const spriteReady = useCallback(() => {
+    sheetReady.current.sprite = true;
+    claimSheet();
+  }, [claimSheet]);
+  const layoutReady = useCallback(() => {
+    sheetReady.current.layout = true;
+    claimSheet();
+  }, [claimSheet]);
+  const finishInteraction = useCallback(
+    (id: number) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => presence.finishInteraction(id)));
+    },
+    [presence],
+  );
+  useLayoutEffect(claimSheet, [claimSheet, interaction?.id, state.overlay]);
+  const visible = ready && layerVisible && (layer !== 'app' || !presence.mapVisible());
   const tabPoint = gauteTabPoint(
     state.tab,
     width,
@@ -243,7 +269,7 @@ export function GauteCompanion({
         ? Math.max(0, 1 - Math.max(0, sceneProgress.value - 0.4) * 10)
         : 0,
   }));
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (layer === 'app') presence.setRoute(path);
   }, [presence, path, layer]);
   useEffect(() => {
@@ -281,8 +307,8 @@ export function GauteCompanion({
     roamLift,
     roamScrollShift,
   ]);
-  useEffect(() => {
-    if (!layerVisible) return;
+  useLayoutEffect(() => {
+    if (!layerVisible && !preparingSheet) return;
     if (!interaction || !active || reduced || state.paused) {
       sceneProgress.set(1);
       if (interaction) presence.finishInteraction(interaction.id);
@@ -311,16 +337,28 @@ export function GauteCompanion({
     x.set(destination.x);
     y.set(destination.y);
     sceneProgress.set(0);
+    const owner = interaction.kind === 'account' ? 'app' : interaction.kind;
+    if (!layerVisible || owner !== layer) return;
+    const id = interaction.id;
     sceneProgress.set(
-      withTiming(1, {
-        duration: interaction.kind === 'account' ? GAUTE_ACCOUNT_DURATION : GAUTE_SHEET_DURATION,
-        easing: Easing.linear,
-      }),
+      withTiming(
+        1,
+        {
+          duration: interaction.kind === 'account' ? GAUTE_ACCOUNT_DURATION : GAUTE_SHEET_DURATION,
+          easing: Easing.linear,
+        },
+        (finished) => {
+          if (finished && owner !== 'app') scheduleOnRN(finishInteraction, id);
+        },
+      ),
     );
     return () => cancelAnimation(sceneProgress);
   }, [
     interaction,
     layerVisible,
+    preparingSheet,
+    layer,
+    finishInteraction,
     active,
     reduced,
     state.paused,
@@ -585,7 +623,7 @@ export function GauteCompanion({
     progress,
     finishFlight,
   ]);
-  if (!visible || !active) return null;
+  if ((!visible && !preparingSheet) || !active || !ready) return null;
   const mode =
     reduced || state.paused
       ? 'idle'
@@ -604,8 +642,11 @@ export function GauteCompanion({
     <Host>
       <View
         {...webAttributes({ companionIgnore: 'true' })}
-        pointerEvents={inFlight ? 'none' : 'box-none'}
+        pointerEvents={!visible || inFlight ? 'none' : 'box-none'}
+        ref={layer === 'app' ? undefined : sheetHostRef}
+        onLayout={layer === 'app' ? undefined : layoutReady}
         style={{
+          opacity: visible ? 1 : 0,
           position: 'absolute',
           top: 0,
           left: 0,
@@ -643,6 +684,7 @@ export function GauteCompanion({
                 gauteOwner: behavior.owner,
                 gauteToken: String(behavior.token),
                 gauteInteraction: interaction?.kind ?? '',
+                gauteLayer: layer,
               })}
               disabled={inFlight}
               pointerEvents={inFlight ? 'none' : 'auto'}
@@ -680,6 +722,7 @@ export function GauteCompanion({
                   }
                   facing={roamFacing}
                   spriteSize={42}
+                  onLoad={layer === 'app' ? undefined : spriteReady}
                 />
               </Animated.View>
               {interaction && interaction.kind !== 'account' && (
