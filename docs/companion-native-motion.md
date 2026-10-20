@@ -1,0 +1,136 @@
+# Companion native motion investigation
+
+Investigated on 2026-10-20 against Expo 58.0.16, React Native 0.88.0,
+Reanimated 4.7.1 and Worklets 0.13.0. The report concerns page platforms,
+including Prices, Tonight and shared screens; geographic map coordinates use a
+separate adapter.
+
+## Findings in our implementation
+
+The avatar's transform and flight integrators already ran on the UI runtime.
+Moving the same code into Kotlin would not by itself correct its coordinate model.
+The remaining adapter crossed JS, React state and UI ownership at physical handoffs:
+
+- A React attachment object supplied a baseline while a separate UI shared value
+  supplied its identity. They could become visible at different times.
+- The destination surface's scroll binding applied to an entire journey, including
+  a starting point on the viewport floor. Scrolling a card could therefore move a
+  floor origin. Plans also contained viewport positions captured before delivery.
+- Cancellation read position, jump lift and scroll displacement separately on JS,
+  then wrote a baked position and detached through separate asynchronous commands.
+- Flight landing checked its scroll epoch on JS, then installed the target through
+  several UI writes, leaving a gap between validation and application.
+- The app's final visual clamp allowed feet at `insets.top + 48`, inside the search
+  header. An invalid content coordinate could therefore look like an intentional
+  standing position. A correct physical position must stay in the content plane
+  supplied by `gauteRoamBounds`, rather than rely on that display clamp.
+
+These are concrete unsafe paths in the source, not proof that every physical-device
+report has one cause. Earlier passing emulator runs did not establish that the
+physical APK defect was resolved.
+
+## Research and choice
+
+Reanimated documents that shared-value writes from JS are asynchronous, while
+writes on UI are synchronous. Separate JS reads/writes are consequently unsuitable
+as a physical state transaction. [Shared values](https://docs.swmansion.com/react-native-reanimated/docs/core/useSharedValue/)
+
+Native view measurement is synchronous on UI and can return null for detached or
+virtualized items. We keep measurements with their own offset baseline and discard
+unavailable sources. [Measurement](https://docs.swmansion.com/react-native-reanimated/docs/advanced/measure/)
+
+`useFrameCallback` is a supported UI-runtime worklet. This is sufficient for one
+companion's frame integration without React renders or per-frame JS commands.
+[Frame callbacks](https://docs.swmansion.com/react-native-reanimated/docs/advanced/useFrameCallback/)
+
+`scheduleOnUI` schedules asynchronously. It is used to install a complete command;
+acceptance and generation checks run inside that same UI callback, rather than
+assuming the JS-side check is still current when UI applies it.
+[Scheduling](https://docs.swmansion.com/react-native-worklets/docs/threading/scheduleOnUI/)
+
+The recommendation is a single native UI motion runtime inside
+`@gaute/companion-engine`, retaining the shared TypeScript geometry/planner and
+XState behavior policy. It uses the existing native dependencies and can ship as
+compatible JS/asset updates. This is native UI execution through Reanimated, not a
+new Kotlin/Swift module or a separate worker thread.
+
+A custom Expo Module remains an option if native profiling shows a specific missing
+capability. Expo supports Kotlin/Swift views and modules and documents integration
+into an existing library. That route adds platform implementations and a new APK;
+it should solve a demonstrated native limitation rather than duplicate this
+coordinate state machine. [Expo Modules](https://docs.expo.dev/modules/overview/),
+[existing libraries](https://docs.expo.dev/modules/existing-library/),
+[adding native code](https://docs.expo.dev/workflow/customizing/)
+
+Skia could change drawing, but would not correct attachment ownership. Reanimated's
+performance guidance recommends it for complex/many animated components; one
+sprite does not justify another renderer for this defect.
+[Performance](https://docs.swmansion.com/react-native-reanimated/docs/guides/performance/)
+
+## Package integration
+
+`src/motion-runtime.ts` is a renderer-independent, worklet-safe module. A motion
+anchor explicitly belongs to viewport space or to content at a measured baseline.
+The native adapter stores playback, support, recovery and generation together:
+
+1. JS asks for an atomic native pose/offset/generation snapshot and plans a journey.
+2. Each leg carries independent origin/destination anchors and that generation.
+3. UI accepts the complete command only if the generation and lifecycle gates match.
+4. Each frame resolves anchors, jump arc, position and completion together.
+5. Completion retains support before notifying JS; no React attachment rebind occurs.
+6. Support loss invalidates the old command and falls natively onto a cached ledge
+   or viewport floor. The search header is outside the physical bounds.
+7. Flight landing rebases candidate geometry and validates its scroll epoch on UI.
+8. Mounted native platform measurements run as a batch: one UI callback, one offset
+   sample per scroll source, and one JS completion. The registry still bounds reads
+   and discards sources that unmounted while their batch was pending.
+
+JS owns decisions and semantic metadata; UI owns physical frames. Native x/y always
+mean visible feet. The hook keeps its old `lift` and `scrollShift` return values at
+zero for renderer compatibility. Other renderers can consume the core exports.
+No generated Android/iOS project files or additional dependencies are required.
+
+## Verification
+
+`tests/companion-motion-runtime.test.ts` covers floor-to-card scrolling, delayed
+commands after cancellation, repeated cancellations, native support-loss recovery
+without JS, completion-to-inspection continuity, native batching and unmounted/timed-out
+batches. Existing planner, behavior,
+scroll-input and geometry tests remain required.
+
+Compiled web and Android checks are required in addition to these pure tests. One
+initial compiled check exposed a worklet dependency initialization problem that
+plain TypeScript tests could not detect; it was corrected before continuing.
+
+Native device results and release status are recorded below after validation.
+An instrumented Pixel 9 / Android 16 emulator build completed both flight modes.
+During a deliberate 1.5-second JS stall, UI samples continued advancing the
+parachute and the subsequent landing retained its native support baseline. These
+checks exercised the runtime before the final batching optimization. Final build
+results follow below.
+
+A physical Android device is still required to close the user's reported APK issue;
+an x86 Pixel emulator running an ARM release through translation is limited evidence.
+
+### Final integration checks
+
+- All 465 tests, lint, format check, typecheck and unused-code checks passed.
+- The compiled browser build completed downward/upward flight, ordinary small
+  scrolling and a 3,000-pixel offset change after landing. It recovered and resumed
+  normal behavior without entering the header.
+- The final Android test bundle included batching and the host clamp correction.
+  Pixel 9 / Android 16 traces captured 777 valid native samples in the final
+  window, both rocket/parachute directions, and zero feet above the content-plane
+  ceiling. Landing retained support and normal walking/inspection resumed.
+- The emulator-only bundle deliberately blocked JS for 1.5 seconds during its first
+  flight. UI timestamps and positions continued advancing; landing completed after
+  the stall. Diagnostics and the deliberate stall are absent from release source.
+- The ARM64 release was re-signed/repacked for the x86 emulator's ARM translation
+  and had OTA temporarily disabled to retain the instrumented JS. This is a native
+  integration test, not validation of an untouched production APK on physical ARM.
+  The emulator is restored to its normal OTA-enabled copy after the check.
+- No dependencies or native configuration changed. A compatible signed OTA can
+  deliver this implementation; a Kotlin/Swift module would require a new binary.
+
+Physical-device confirmation remains outstanding. The user should verify the new
+update on the affected APK before the reported issue is considered closed.

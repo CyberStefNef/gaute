@@ -1,8 +1,12 @@
 import type { ViewInstance } from 'react-native';
 import type { AnimatedRef, SharedValue } from 'react-native-reanimated';
-import type { SurfaceMeasurement } from './measure';
+import type { NativeSurfaceRef, SurfaceMeasurement } from './measure';
 
-export function measureSurface(
+export function measureSurfaceBatch(sources: readonly NativeSurfaceRef[]) {
+  return Promise.all(sources.map(({ ref, scroll }) => measureSurface(ref, scroll)));
+}
+
+function measureSurface(
   ref: AnimatedRef<ViewInstance>,
   scroll: SharedValue<number> | null,
   _readOffset?: () => number,

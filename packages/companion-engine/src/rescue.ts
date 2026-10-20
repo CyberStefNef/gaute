@@ -1,4 +1,4 @@
-import type { MeasuredSurface, Point, Rect } from './types';
+import type { Point, Rect } from './types';
 import type { ScrollGesture } from './scroll-activity';
 
 export type ScrollRescue = 'rocket' | 'parachute';
@@ -81,12 +81,13 @@ export function stepScrollLanding(
 }
 
 /** Only a nearby ledge can end recovery; a distant pill must not pull the actor across the page. */
-export function scrollLandingSurface(
+export function scrollLandingSurface<T extends { rect: Rect }>(
   point: Point,
   bounds: Rect,
-  surfaces: MeasuredSurface[],
+  surfaces: T[],
   _mode: ScrollRescue,
-): MeasuredSurface | undefined {
+): T | undefined {
+  'worklet';
   return surfaces
     .filter(({ rect }) => {
       const left = Math.max(bounds.left, rect.left + 18);

@@ -18,7 +18,6 @@ import { Platform } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
   cancelAnimation,
-  Easing,
   useDerivedValue,
   useSharedValue,
   useAnimatedScrollHandler,
@@ -26,18 +25,16 @@ import {
   useAnimatedReaction,
   measure,
   useFrameCallback,
-  withTiming,
   type SharedValue,
   type AnimatedRef,
 } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { CompanionEngine } from './engine';
 import type { CompanionBehavior } from './behavior';
 import {
   armUserScroll,
   createScrollHandlers,
   isUserScroll,
-  scrollAttachmentShift,
   idleScrollGesture,
   stepScrollGesture,
   type ScrollActivity,
@@ -45,7 +42,6 @@ import {
 import { useScrollInput } from './scroll-input';
 import { launchThrow, stepThrow } from './physics';
 import {
-  scrollRescueMode,
   scrollGestureAction,
   scrollRecoveryRegion,
   stepScrollRecovery,
@@ -54,10 +50,19 @@ import {
   type ScrollRescue,
 } from './rescue';
 import { usePointerDrag } from './pointer';
-import { clampPoint } from './geometry';
+import { clampPoint, isOnTop } from './geometry';
+import {
+  cancelMotion,
+  installMotion,
+  motionPlatformRect,
+  stepMotion,
+  type MotionAnchor,
+  type MotionPlatform,
+  type MotionRuntime,
+} from './motion-runtime';
 import { rebaseScrollSurfaces, SurfaceRegistry } from './registry';
-import { measureSurface } from './measure';
-import type { MeasuredSurface, Rect, Leg, ScrollBinding, ScrollSource } from './types';
+import { measureSurfaceBatch, type NativeSurfaceRef } from './measure';
+import type { MeasuredSurface, Rect, Leg, ScrollSource, SurfaceSource } from './types';
 
 const WorldContext = createContext<SurfaceRegistry | null>(null);
 const ScopeContext = createContext<string | undefined>(undefined);
@@ -67,6 +72,34 @@ const ScrollContext = createContext<{
   readOffset: () => number;
 } | null>(null);
 let nextSurface = 0;
+type NativeSurface = NativeSurfaceRef & {
+  id: string;
+  latest: { current: { label?: string; action?: () => void } };
+  activity?: SharedValue<ScrollActivity>;
+};
+const nativeSurfaces = new WeakMap<SurfaceSource, NativeSurface>();
+const readNativeSurfaceBatch = async (sources: readonly SurfaceSource[]) => {
+  const descriptors = sources.map((source) => nativeSurfaces.get(source)!);
+  const values = await measureSurfaceBatch(
+    descriptors.map(({ ref, scroll, readOffset }) => ({
+      ref,
+      scroll,
+      readOffset,
+    })),
+  );
+  return values.map((value, index): MeasuredSurface | undefined => {
+    if (!value) return undefined;
+    const { id, latest, scroll, activity, readOffset } = descriptors[index];
+    return {
+      id,
+      ...latest.current,
+      rect: value.rect,
+      scroll: scroll
+        ? { offset: scroll, baseline: value.baseline, activity, readOffset }
+        : undefined,
+    };
+  });
+};
 function pressSuppressionDeadline() {
   'worklet';
   return Date.now() + 600;
@@ -194,28 +227,22 @@ export function useCompanionSurface({
   useEffect(() => {
     const scene = explicitScope ?? scope;
     if (!registry || scene === undefined) return;
-    return registry.register({
+    const source: SurfaceSource = {
       scope: () => scene,
-      measure: async () => {
-        if (!ref.current) return undefined;
-        const result = await measureSurface(ref, scroll, scrollContext?.readOffset);
-        return result
-          ? {
-              id,
-              ...latest.current,
-              rect: result.rect,
-              scroll: scroll
-                ? {
-                    offset: scroll,
-                    baseline: result.baseline,
-                    activity,
-                    readOffset: scrollContext?.readOffset,
-                  }
-                : undefined,
-            }
-          : undefined;
-      },
+      batch: readNativeSurfaceBatch,
+      measure: async () => (await readNativeSurfaceBatch([source]))[0],
+    };
+    nativeSurfaces.set(source, {
+      id,
+      ref,
+      latest,
+      scroll,
+      activity,
+      readOffset: scrollContext?.readOffset,
     });
+    // Keep the descriptor until any in-flight batch releases its source. The
+    // weak key is collected after unregistering and pending reads finish.
+    return registry.register(source);
   }, [registry, scope, explicitScope, scroll, activity, scrollContext?.readOffset, id, ref]);
   useImperativeHandle(forwardedRef, () => ref.current!);
   return ref;
@@ -279,38 +306,44 @@ export function useCompanionMotion({
   // on UI when a delayed drag release runs immediately after its start.
   const controlToken = useRef(-1);
   const sequence = useRef(0);
-  const liftProgress = useSharedValue(1),
-    arc = useSharedValue(0);
-  const [attachment, setAttachment] = useState<{ id: number; binding: ScrollBinding }>();
-  const attached = useSharedValue(0);
-  // Capture the actual shared value as a worklet dependency. A shared value
-  // containing another shared value does not subscribe to the inner value.
-  const scrollOffset = (scrollSource?.offset ?? attachment?.binding.offset) as
-    | SharedValue<number>
-    | undefined;
-  const scrollActivity = (scrollSource?.activity ?? attachment?.binding.activity) as
-    | SharedValue<ScrollActivity>
-    | undefined;
-  const readScrollOffset = scrollSource?.readOffset ?? attachment?.binding.readOffset;
-  const baseline = attachment?.binding.baseline ?? 0,
-    attachmentToken = attachment?.id ?? 0;
-  const lift = useDerivedValue(() => -Math.sin(Math.PI * liftProgress.value) * arc.value);
-  const scrollShift = useDerivedValue(() => {
-    return scrollAttachmentShift(
-      attached.value,
-      attachmentToken,
-      scrollOffset?.value ?? 0,
-      baseline,
-    );
-  });
+  const motionRuntime = useSharedValue<MotionRuntime>({ generation: 0 });
+  const motionPlatforms = useSharedValue<MotionPlatform[]>([]);
+  const completions = useRef(new Map<number, () => void>());
+  const finishNativeLeg = useCallback((id: number) => {
+    const complete = completions.current.get(id);
+    completions.current.delete(id);
+    complete?.();
+  }, []);
+  const scrollOffset = scrollSource?.offset as SharedValue<number> | undefined;
+  const scrollActivity = scrollSource?.activity as SharedValue<ScrollActivity> | undefined;
+  const readScrollOffset = scrollSource?.readOffset;
+  // Public compatibility values: native x/y now always represent visible feet.
+  // Jump lift and content attachment are sampled together inside stepMotion.
+  const lift = useSharedValue(0);
+  const scrollShift = useSharedValue(0);
+  const readMotion = useCallback(
+    () =>
+      new Promise<{ point: { x: number; y: number }; offset: number; runtime: MotionRuntime }>(
+        (resolve) => {
+          scheduleOnUI(() => {
+            'worklet';
+            const offset = readScrollOffset?.() ?? scrollOffset?.value ?? 0;
+            scheduleOnRN(resolve, {
+              point: { x: x.value, y: y.value },
+              offset,
+              runtime: motionRuntime.value,
+            });
+          });
+        },
+      ),
+    [readScrollOffset, scrollOffset, x, y, motionRuntime],
+  );
   const startX = useSharedValue(0),
     startY = useSharedValue(0),
     held = useSharedValue(false);
   const throwActive = useSharedValue(false),
     velocityX = useSharedValue(0),
     velocityY = useSharedValue(0);
-  const throwSurfaces = useSharedValue<Rect[]>([]),
-    throwBaseline = useSharedValue(0);
   const rescueActive = useSharedValue(false),
     rescueAge = useSharedValue(0);
   const rescueX = useSharedValue(0),
@@ -325,8 +358,7 @@ export function useCompanionMotion({
     lastVisibleY = useSharedValue(bounds.bottom);
   const scrollGesture = useSharedValue({ ...idleScrollGesture });
   const descentRequested = useSharedValue(-1);
-  const observedAttachment = useSharedValue(-1),
-    observedOwner = useSharedValue('');
+  const observedOwner = useSharedValue('');
   const rescueDirection = useSharedValue(1),
     scrollQuiet = useSharedValue(0),
     scrollEpoch = useSharedValue(0);
@@ -365,11 +397,9 @@ export function useCompanionMotion({
       'worklet';
       cancelAnimation(x);
       cancelAnimation(y);
-      cancelAnimation(liftProgress);
       x.set(point.x);
       y.set(point.y);
-      arc.set(0);
-      attached.set(0);
+      motionRuntime.set(cancelMotion(motionRuntime.value));
       rescueAge.set(0);
       flightRegion.set(scrollRecoveryRegion(point, bounds));
       flightVelocity.set({ vx: 0, vy: mode === 'parachute' ? 18 : -35 });
@@ -385,9 +415,7 @@ export function useCompanionMotion({
     [
       x,
       y,
-      liftProgress,
-      arc,
-      attached,
+      motionRuntime,
       rescueAge,
       flightRegion,
       flightVelocity,
@@ -408,26 +436,39 @@ export function useCompanionMotion({
       void readSurfaces()
         .catch(() => [])
         .then((measured) => {
-          if (!rescueActive.get() || scrollEpoch.get() !== epoch) return;
-          const surfaces = rebaseScrollSurfaces(measured);
-          const origin = y.get();
-          const target = scrollLandingSurface({ x: x.get(), y: origin }, bounds, surfaces, mode);
-          const point = clampPoint(
-            target
-              ? {
-                  x: Math.max(target.rect.left + 18, Math.min(target.rect.right - 18, x.get())),
-                  y: target.rect.top,
-                }
-              : { x: x.get(), y: bounds.bottom },
-            bounds,
-          );
-          rescueX.set(point.x);
-          rescueY.set(point.y);
-          landingAge.set(0);
-          landingBaseline.set(target?.scroll?.baseline ?? 0);
-          landingFollowsScroll.set(!!target?.scroll);
-          behavior.land(owner, controlToken.current);
-          landing.set(true);
+          const platforms = measured.map((surface) => ({
+            id: surface.id,
+            rect: surface.rect,
+            baseline: surface.scroll?.baseline,
+          }));
+          const notifyLanding = () => behavior.land(owner, controlToken.current);
+          scheduleOnUI(() => {
+            'worklet';
+            if (!rescueActive.value || scrollEpoch.value !== epoch) return;
+            const offset = readScrollOffset?.() ?? scrollOffset?.value ?? 0;
+            const surfaces = platforms.map((platform) => ({
+              ...platform,
+              rect: motionPlatformRect(platform, offset),
+            }));
+            const target = scrollLandingSurface({ x: x.value, y: y.value }, bounds, surfaces, mode);
+            const point = clampPoint(
+              target
+                ? {
+                    x: Math.max(target.rect.left + 18, Math.min(target.rect.right - 18, x.value)),
+                    y: target.rect.top,
+                  }
+                : { x: x.value, y: bounds.bottom },
+              bounds,
+            );
+            motionPlatforms.set(platforms);
+            rescueX.set(point.x);
+            rescueY.set(point.y);
+            landingAge.set(0);
+            landingBaseline.set(offset);
+            landingFollowsScroll.set(target?.baseline !== undefined);
+            landing.set(true);
+            scheduleOnRN(notifyLanding);
+          });
         });
     },
     [
@@ -446,6 +487,9 @@ export function useCompanionMotion({
       behavior,
       owner,
       controlToken,
+      readScrollOffset,
+      scrollOffset,
+      motionPlatforms,
     ],
   );
   const finishThrow = useCallback(
@@ -455,6 +499,9 @@ export function useCompanionMotion({
     },
     [onRelease, behavior, owner, controlToken],
   );
+  const finishNativeRecovery = useCallback(() => {
+    behavior.focus(owner, undefined, 'recover');
+  }, [behavior, owner]);
   const allowed = useSharedValue(enabled);
   const physicsFrame = useFrameCallback((frame) => {
     if (!allowed.value && rescueActive.value) {
@@ -463,18 +510,16 @@ export function useCompanionMotion({
     }
     const dt = Math.max(1, Math.min(40, frame.timeSincePreviousFrame ?? 16));
     const scroll = readScrollOffset?.() ?? scrollOffset?.value ?? lastScroll.value;
-    // Changing pages or measured bindings is not a user scroll. Prime on UI,
-    // before the first frame can compare unrelated containers' offsets.
+    // Changing pages is not a scroll. Platform attachment no longer changes
+    // this clock: it lives in the same native runtime as the position.
     const changedOwner = observedOwner.value !== owner;
-    const changedContainer = observedAttachment.value !== attachmentToken || changedOwner;
-    if (changedContainer) {
-      observedAttachment.set(attachmentToken);
+    if (changedOwner) {
       observedOwner.set(owner);
       lastVisibleY.set(
         Math.max(bounds.top, Math.min(bounds.bottom, y.value + lift.value - scrollShift.value)),
       );
     }
-    const delta = changedContainer ? 0 : scroll - lastScroll.value;
+    const delta = changedOwner ? 0 : scroll - lastScroll.value;
     const userScrolling = isUserScroll(scrollActivity?.value, owner);
     const gestureIntent = stepScrollGesture(
       changedOwner
@@ -566,24 +611,43 @@ export function useCompanionMotion({
         ) {
           x.set(rescueX.value);
           y.set(targetY);
+          motionRuntime.set({
+            generation: motionRuntime.value.generation + 1,
+            support: {
+              point: { x: rescueX.value, y: targetY },
+              baseline: landingFollowsScroll.value ? scroll : undefined,
+            },
+          });
           rescueActive.set(false);
           scheduleOnRN(finishRescue);
         }
       }
       return;
     }
-    if (!throwActive.value) return;
+    if (!throwActive.value) {
+      if (!allowed.value || held.value) return;
+      const sample = stepMotion(
+        motionRuntime.value,
+        { x: x.value, y: y.value },
+        scroll,
+        dt,
+        bounds,
+        motionPlatforms.value,
+      );
+      motionRuntime.set(sample.runtime);
+      x.set(sample.point.x);
+      y.set(sample.point.y);
+      lastVisibleY.set(sample.point.y);
+      if (sample.completed !== undefined) scheduleOnRN(finishNativeLeg, sample.completed);
+      if (sample.recovered) scheduleOnRN(finishNativeRecovery);
+      return;
+    }
     if (!allowed.value) {
       throwActive.set(false);
       scheduleOnRN(finishThrow, false);
       return;
     }
-    const shift = scrollOffset ? scrollOffset.value - throwBaseline.value : 0;
-    const surfaces = throwSurfaces.value.map((rect) => ({
-      ...rect,
-      top: rect.top - shift,
-      bottom: rect.bottom - shift,
-    }));
+    const surfaces = motionPlatforms.value.map((platform) => motionPlatformRect(platform, scroll));
     const body = stepThrow(
       { x: x.value, y: y.value, vx: velocityX.value, vy: velocityY.value, settled: false },
       bounds,
@@ -595,33 +659,47 @@ export function useCompanionMotion({
     velocityX.set(body.vx);
     velocityY.set(body.vy);
     if (body.settled) {
+      const index = surfaces.findIndex((rect) => isOnTop(body, rect, 1));
+      motionRuntime.set({
+        generation: motionRuntime.value.generation + 1,
+        support:
+          index < 0
+            ? undefined
+            : {
+                point: { x: body.x, y: body.y },
+                baseline: motionPlatforms.value[index].baseline === undefined ? undefined : scroll,
+              },
+      });
       throwActive.set(false);
       scheduleOnRN(finishThrow, true);
     }
   }, false);
   useEffect(() => {
-    allowed.set(enabled && owned);
-    if (!enabled || !owned) {
-      // A hidden renderer's frame callback may be stopped before it observes
-      // the gate. Clear transport flags now so an old throw cannot resume later.
-      throwActive.set(false);
-      rescueActive.set(false);
-      held.set(false);
-    }
-  }, [allowed, enabled, owned, throwActive, rescueActive, held]);
+    scheduleOnUI(() => {
+      'worklet';
+      allowed.set(enabled && owned);
+      if (!enabled || !owned) {
+        motionRuntime.set(cancelMotion(motionRuntime.value));
+        throwActive.set(false);
+        rescueActive.set(false);
+        held.set(false);
+      }
+    });
+  }, [allowed, enabled, owned, throwActive, rescueActive, held, motionRuntime]);
   useEffect(() => {
-    physicsFrame.setActive(throwing || !!rescue || (enabled && !!scrollOffset));
+    physicsFrame.setActive(throwing || !!rescue || (enabled && owned));
     return () => physicsFrame.setActive(false);
-  }, [physicsFrame, throwing, rescue, enabled, scrollOffset]);
+  }, [physicsFrame, throwing, rescue, enabled, owned]);
   useEffect(() => {
-    lastScroll.set(scrollOffset?.get() ?? 0);
-    lastVisibleY.set(
-      Math.max(bounds.top, Math.min(bounds.bottom, y.get() + lift.get() - scrollShift.get())),
-    );
+    scheduleOnUI(() => {
+      'worklet';
+      lastScroll.set(readScrollOffset?.() ?? scrollOffset?.value ?? 0);
+      lastVisibleY.set(Math.max(bounds.top, Math.min(bounds.bottom, y.value)));
+    });
   }, [
-    attachmentToken,
     enabled,
     scrollOffset,
+    readScrollOffset,
     lastScroll,
     lastVisibleY,
     bounds.top,
@@ -636,14 +714,19 @@ export function useCompanionMotion({
     void readSurfaces()
       .then((surfaces) => {
         if (!alive) return;
-        throwSurfaces.set(surfaces.map(({ rect }) => rect));
-        throwBaseline.set(scrollOffset?.get() ?? 0);
+        motionPlatforms.set(
+          surfaces.map((surface) => ({
+            id: surface.id,
+            rect: surface.rect,
+            baseline: surface.scroll?.baseline,
+          })),
+        );
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [throwing, revision, readSurfaces, throwSurfaces, throwBaseline, scrollOffset]);
+  }, [throwing, revision, readSurfaces, motionPlatforms]);
   const finishDrag = useCallback(() => {
     behavior.release(owner, controlToken.current);
   }, [behavior, owner, controlToken]);
@@ -666,10 +749,8 @@ export function useCompanionMotion({
         suppressPressUntil.set(pressSuppressionDeadline());
         cancelAnimation(x);
         cancelAnimation(y);
-        cancelAnimation(liftProgress);
         y.set(y.get() + lift.get() - scrollShift.get());
-        arc.set(0);
-        attached.set(0);
+        motionRuntime.set(cancelMotion(motionRuntime.get()));
         beginDrag();
       },
       move: (point: { x: number; y: number }) => {
@@ -702,9 +783,7 @@ export function useCompanionMotion({
       bounds,
       lift,
       scrollShift,
-      liftProgress,
-      arc,
-      attached,
+      motionRuntime,
       startX,
       startY,
       throwActive,
@@ -741,10 +820,8 @@ export function useCompanionMotion({
         .onStart(() => {
           cancelAnimation(x);
           cancelAnimation(y);
-          cancelAnimation(liftProgress);
           y.set(y.value + lift.value - scrollShift.value);
-          arc.set(0);
-          attached.set(0);
+          motionRuntime.set(cancelMotion(motionRuntime.value));
           held.set(true);
           scheduleOnRN(beginDrag);
         })
@@ -787,9 +864,7 @@ export function useCompanionMotion({
       startY,
       held,
       lift,
-      liftProgress,
-      arc,
-      attached,
+      motionRuntime,
       scrollShift,
       finishDrag,
       throwActive,
@@ -805,30 +880,31 @@ export function useCompanionMotion({
 
   /* oxlint-enable react/refs */
   useEffect(() => {
-    if (!enabled || dragging || throwing || rescue) return;
-    let alive = true,
-      timer: ReturnType<typeof setTimeout>;
+    if (!enabled || !owned || dragging || throwing || rescue) return;
+    const callbacks = completions.current;
+    let alive = true;
+    const pending = new Set<number>();
+    let timer: ReturnType<typeof setTimeout>;
     const execute = (
       plan: NonNullable<ReturnType<CompanionEngine['plan']>>,
       surfaces: MeasuredSurface[],
+      generation: number,
+      from: MotionAnchor,
     ) => {
       if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken) return;
       const { leg, token } = plan;
       const surface = surfaces.find((item) => item.id === leg.surfaceId);
+      const to: MotionAnchor = { point: leg.to, baseline: surface?.scroll?.baseline };
+      const id = ++sequence.current;
       behavior.updateMotion(owner, behaviorToken, leg.mode, surface?.id);
-      setMotion({ id: ++sequence.current, mode: leg.mode, facing: leg.facing, surface, revision });
-      // Each leg starts only after the preceding UI animation has finished.
-      x.set(leg.from.x);
-      y.set(leg.from.y);
-      x.set(withTiming(leg.to.x, { duration: leg.duration, easing: Easing.linear }));
-      y.set(withTiming(leg.to.y, { duration: leg.duration, easing: Easing.linear }));
-      arc.set(leg.arc);
-      liftProgress.set(0);
-      const finishLeg = () => {
+      setMotion({ id, mode: leg.mode, facing: leg.facing, surface, revision });
+      pending.add(id);
+      callbacks.set(id, () => {
+        pending.delete(id);
         if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken)
           return;
         const next = engine.advance(token);
-        if (next) execute(next, surfaces);
+        if (next) execute(next, surfaces, generation, { ...to, point: next.leg.from });
         else {
           setMotion({
             id: ++sequence.current,
@@ -839,36 +915,45 @@ export function useCompanionMotion({
           });
           behavior.complete(owner, behaviorToken, surface?.label ? surface.id : undefined);
         }
+      });
+      const command = { id, generation, leg, from, to };
+      const rejected = () => {
+        callbacks.delete(id);
+        pending.delete(id);
+        if (alive) behavior.cancel(owner, behaviorToken);
       };
-      liftProgress.set(
-        withTiming(1, { duration: leg.duration, easing: Easing.linear }, (finished) => {
-          if (finished) scheduleOnRN(finishLeg);
-        }),
-      );
+      scheduleOnUI(() => {
+        'worklet';
+        if (!allowed.value || held.value || throwActive.value || rescueActive.value) {
+          scheduleOnRN(rejected);
+          return;
+        }
+        const installed = installMotion(motionRuntime.value, command);
+        if (installed === motionRuntime.value) scheduleOnRN(rejected);
+        else motionRuntime.set(installed);
+      });
     };
     const step = async () => {
       const measured = await readSurfaces().catch(() => []);
+      const snapshot = await readMotion();
       if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken) return;
-      const surfaces = rebaseScrollSurfaces(measured);
-      throwSurfaces.set(surfaces.map(({ rect }) => rect));
-      const rawY = y.get() + lift.get() - scrollShift.get();
-      const recentScroll = scrollGesture.get();
-      const recovery = scrollRescueMode(recentScroll.velocity, recentScroll.distance);
-      if (recovery && isUserScroll(scrollActivity?.get(), owner)) {
-        // A virtualized list may invalidate its layout before the next UI frame
-        // observes the scroll. Preserve that exit across cleanup and rescue here.
-        const point = clampPoint({ x: x.get(), y: lastVisibleY.get() }, bounds);
-        startRescue(recovery, point);
-        return;
-      }
-      const current = clampPoint({ x: x.get(), y: rawY }, bounds);
-      cancelAnimation(x);
-      cancelAnimation(y);
-      cancelAnimation(liftProgress);
-      x.set(current.x);
-      y.set(current.y);
-      arc.set(0);
-      attached.set(0);
+      // Pose and surface rebasing use one native snapshot. A delayed JS plan
+      // retains content anchors until UI accepts and samples it.
+      const surfaces = rebaseScrollSurfaces(
+        measured,
+        scrollOffset ? new Map([[scrollOffset, snapshot.offset]]) : undefined,
+      );
+      const platforms = surfaces.map((surface) => ({
+        id: surface.id,
+        rect: surface.rect,
+        baseline: surface.scroll?.baseline,
+      }));
+      scheduleOnUI(() => {
+        'worklet';
+        if (motionRuntime.value.generation === snapshot.runtime.generation)
+          motionPlatforms.set(platforms);
+      });
+      const current = clampPoint(snapshot.point, bounds);
       const command = behavior.getSnapshot();
       const plan = engine.plan(current, bounds, surfaces, {
         intent: command.phase === 'ready' ? command.intent : 'rest',
@@ -876,30 +961,42 @@ export function useCompanionMotion({
         strollDistance: behavior.policy.strollDistance,
       });
       if (!plan) return;
-      // A journey stays in one scroll coordinate system, including its inspection.
-      const platformBinding = surfaces.find((item) => item.id === plan.surface?.id)?.scroll;
-      // Observe the active scroll container even while standing on the viewport
-      // floor, but only carry the actor with content when supported by a platform.
-      const binding = platformBinding ?? surfaces.find((item) => item.scroll)?.scroll;
-      if (binding) {
-        const id = ++sequence.current;
-        setAttachment({ id, binding });
-        attached.set(platformBinding ? id : 0);
-      } else setAttachment(undefined);
+      const surface = surfaces.find((item) => item.id === plan.surface?.id);
       if (command.phase !== 'ready') {
         if (plan.leg.mode === 'fall') behavior.focus(owner, undefined, 'recover');
-        else
+        else {
           setMotion({
             id: ++sequence.current,
             mode: 'idle',
             facing: plan.leg.facing,
-            surface: surfaces.find((item) => item.id === plan.surface?.id),
+            surface,
             revision,
           });
+          // An inspection updates support without a React-driven attachment
+          // handoff or writing an older viewport position back into native UI.
+          const baseline = surface?.scroll?.baseline;
+          const support = surface
+            ? { point: { x: current.x, y: surface.rect.top }, baseline }
+            : undefined;
+          scheduleOnUI(() => {
+            'worklet';
+            const runtime = motionRuntime.value;
+            if (
+              runtime.generation !== snapshot.runtime.generation ||
+              runtime.playback ||
+              runtime.falling
+            )
+              return;
+            motionRuntime.set({ ...runtime, support });
+          });
+        }
         return;
       }
       if (behavior.beginMotion(owner, plan.leg.mode, plan.surface?.id) === undefined) return;
-      execute(plan, surfaces);
+      execute(plan, surfaces, snapshot.runtime.generation, {
+        point: plan.leg.from,
+        baseline: snapshot.runtime.support?.baseline === undefined ? undefined : snapshot.offset,
+      });
     };
     timer = setTimeout(() => {
       void step();
@@ -907,43 +1004,43 @@ export function useCompanionMotion({
     return () => {
       alive = false;
       clearTimeout(timer);
+      for (const id of pending) callbacks.delete(id);
       engine.cancel();
       behavior.cancel(owner, behaviorToken);
-      if (rescueActive.get()) return;
-      cancelAnimation(x);
-      cancelAnimation(y);
-      cancelAnimation(liftProgress);
-      // Keep the raw scroll displacement so a new layout cannot silently turn
-      // an offscreen exit into an ordinary edge landing. The host clips display.
-      y.set(y.get() + lift.get() - scrollShift.get());
-      arc.set(0);
-      attached.set(0);
+      scheduleOnUI(() => {
+        'worklet';
+        if (rescueActive.value || held.value || throwActive.value) return;
+        const runtime = motionRuntime.value;
+        // Invalidate pending commands atomically. Native x/y are already the
+        // displayed feet, so cancellation never subtracts a scroll shift.
+        motionRuntime.set({
+          ...cancelMotion(runtime),
+          support: runtime.support,
+          falling: runtime.falling,
+        });
+      });
     };
   }, [
     engine,
     enabled,
+    owned,
     dragging,
     throwing,
     rescue,
     bounds,
     readSurfaces,
+    readMotion,
     revision,
-    x,
-    y,
-    lift,
-    scrollShift,
-    arc,
-    liftProgress,
-    attached,
-    throwSurfaces,
+    motionRuntime,
+    motionPlatforms,
+    scrollOffset,
+    allowed,
+    held,
+    throwActive,
     rescueActive,
-    lastVisibleY,
-    startRescue,
     behavior,
     owner,
     behaviorToken,
-    scrollActivity,
-    scrollGesture,
   ]);
   // Pressable retains the pointer-down closure until its hold timer fires.
   const isManipulating = useCallback(

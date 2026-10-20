@@ -25,4 +25,9 @@ export type ScrollSource = Pick<ScrollBinding, 'offset' | 'activity' | 'readOffs
 export type SurfaceSource = {
   scope: () => string;
   measure: () => MeasuredSurface | undefined | Promise<MeasuredSurface | undefined>;
+  batch?: SurfaceBatch;
 };
+/** A renderer may measure a mounted group in one native frame/round trip. */
+export type SurfaceBatch = (
+  sources: readonly SurfaceSource[],
+) => Promise<(MeasuredSurface | undefined)[]>;
