@@ -36,6 +36,7 @@ await writeFile(
       runNumber: Number(process.env.GITHUB_RUN_NUMBER || 0),
       runAttempt: Number(process.env.GITHUB_RUN_ATTEMPT || 0),
       runtimeVersion: process.env.GAUTE_RUNTIME_VERSION || null,
+      iosRuntimeVersion: process.env.GAUTE_IOS_RUNTIME_VERSION || null,
     },
     null,
     2,

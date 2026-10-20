@@ -1,0 +1,24 @@
+{
+  "app": "Gaute",
+  "bundleIdentifier": "dev.stef.gaute",
+  "status": "Published in App Store Connect on 2026-10-20",
+  "tracking": false,
+  "dataCollected": true,
+  "purpose": "App Functionality",
+  "linkedToUser": true,
+  "categories": {
+    "User ID": "Chosen group display name and persistent guest membership identifiers.",
+    "Device ID": "Device push tokens linked to group memberships when notifications are enabled.",
+    "Other User Content": "Shared plans, notes, counters, ratings, selected meeting venues and saved routes.",
+    "Customer Support": "Group safety reports, optional details and reported content evidence.",
+    "Precise Location": "Voluntary check-ins at identifiable venues linked to the membership. These are manually selected places, not live GPS tracking."
+  },
+  "notCollectedByGauteBackend": {
+    "cameraImages": "QR scanning happens on the device; the app does not upload camera frames.",
+    "gpsRouteEndpoints": "Personal GPS route endpoints go to the routing provider and cannot be shared with groups. Review that provider's retention when finalizing Apple answers.",
+    "analyticsEvents": "PostHog is disabled in the production native build."
+  },
+  "privacyPolicyUrl": "https://gaute.beer/privacy.html",
+  "source": "https://developer.apple.com/app-store/app-privacy-details/",
+  "appStoreConnectAppId": "6824974588"
+}

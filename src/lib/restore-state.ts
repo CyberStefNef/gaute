@@ -1,6 +1,7 @@
 import type { Catalogue, PlannedBeer } from './domain';
 import { validBeerCounts } from './tonight';
 import { validPriceEstimate } from './price-estimates';
+import { validUndatedPrice, validVolumeEstimate } from './serving-evidence';
 
 function validBeer(value: unknown): value is PlannedBeer {
   if (!value || typeof value !== 'object') return false;
@@ -13,6 +14,8 @@ function validBeer(value: unknown): value is PlannedBeer {
     Number.isFinite(beer.price) &&
     (beer.price > 0 || (beer.kind === 'bar' && beer.price === 0)) &&
     validPriceEstimate(beer.priceEstimate, beer.price) &&
+    validVolumeEstimate(beer.volumeEstimate) &&
+    validUndatedPrice(beer) &&
     Number.isFinite(beer.ml) &&
     (beer.ml > 0 || (beer.kind === 'bar' && beer.ml === 0)) &&
     validBeerCounts(beer.beerCounts)

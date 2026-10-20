@@ -53,6 +53,11 @@ const response = (offers: Offer[]) => ({
 });
 const date = new Date('2026-10-19T18:00:00Z');
 
+test('assumed 500 ml price models cannot pass the verified half-litre filter', () => {
+  assert.equal(cheapest(venue, date, false, true), undefined);
+  assert.equal(searchVenues([venue], { query: '', date, exact: true })[0]?.offer, undefined);
+});
+
 test('estimates remain explicit through catalogue, offline, saved-route and personal-plan projections', async () => {
   const misleading = {
     ...estimated,
@@ -245,7 +250,9 @@ test('estimate details render the range, warning and precise actual-serving quan
   };
   const mocks: Record<string, unknown> = {
     'react-native': { View: 'View' },
+    'expo-linking': { openURL: () => assert.fail('Rendering must not open external links') },
     './ui/text': { Text: 'Text' },
+    './ui/button': { Button: 'Button' },
     '@/lib/currency-context': {
       useCurrency: () => ({ format: (amount: number) => amount + ' NOK' }),
     },

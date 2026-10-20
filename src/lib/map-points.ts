@@ -1,6 +1,7 @@
-import { eligible, perHalf, type Venue, type Offer } from './domain';
+import { authoritativeOffers, eligible, perHalf, type Venue, type Offer } from './domain';
 import { cityForVenue } from './cities';
 import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP } from './map-markers';
+import { restrictedVenue } from './venue-access';
 export type MapPoint = { venue: Venue; offer: Offer; comparisonEligible?: boolean };
 export type MapVenuePoint = { venue: Venue; offer?: Offer; comparisonEligible?: boolean };
 export type Bounds = [number, number, number, number];
@@ -30,7 +31,7 @@ export const MAP_PLACE_HIT_SIZE = 44;
 /** A place marker identifies a catalogued place; it makes no price or opening claim. */
 export function unpricedMapVenue(venue: Venue): boolean {
   if (
-    venue.offers.some((offer) => !offer.priceEstimate) ||
+    (!restrictedVenue(venue) && authoritativeOffers(venue).some((offer) => !offer.priceEstimate)) ||
     venue.availability?.status === 'temporarily-closed' ||
     venue.availability?.status === 'permanently-closed' ||
     venue.latitude == null ||

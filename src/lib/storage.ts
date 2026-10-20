@@ -33,7 +33,9 @@ const credentials = createCredentialStorage({
   readSecret: (key) => SecureStore.getItemAsync(key),
   writeSecret: (key, value) =>
     SecureStore.setItemAsync(key, value, {
-      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      // Stay foreground-only, while allowing encrypted backups to restore group
+      // access alongside the SQLite snapshots on a replacement iPhone.
+      keychainAccessible: SecureStore.WHEN_UNLOCKED,
     }),
   deleteSecret: (key) => SecureStore.deleteItemAsync(key),
   unique: () =>

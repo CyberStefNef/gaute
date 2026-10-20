@@ -44,3 +44,29 @@ test('backgrounding cancels active HTTP requests and leaves durable replay to th
   await assert.rejects(request, /Connection unavailable/);
   assert.equal(signal.aborted, true);
 });
+test('deletion and report responses do not query a deleted identity or discard the report reference', async () => {
+  const paths: string[] = [];
+  const backend = createGroupBackend('https://gaute.test', (async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    paths.push(body.path);
+    return Response.json({
+      status: 'success',
+      value:
+        body.path === 'groups:deleteMembership' ? { deleted: true } : { reportId: 'reference' },
+    });
+  }) as typeof fetch);
+  assert.deepEqual(
+    await backend.request('deleteMembership', { token: 'invite', memberToken: 'identity' }),
+    { deleted: true },
+  );
+  assert.deepEqual(
+    await backend.request(
+      'safety',
+      { token: 'invite' },
+      { action: 'report', target: 'group', targetId: '', reason: 'other' },
+    ),
+    { reportId: 'reference' },
+  );
+  assert.deepEqual(paths, ['groups:deleteMembership', 'groups:safety']);
+  backend.close();
+});

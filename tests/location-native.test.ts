@@ -8,7 +8,12 @@ function nativeLocation(location: object) {
     loader: 'ts',
     format: 'cjs',
   }).code;
-  const module = { exports: {} as { getPositionIfGranted: () => Promise<unknown> } };
+  const module = {
+    exports: {} as {
+      getPositionIfGranted: () => Promise<any>;
+      getPosition: () => Promise<any>;
+    },
+  };
   new Function('require', 'module', 'exports', code)(
     (id: string) => {
       assert.equal(id, 'expo-location');
@@ -33,16 +38,24 @@ test('native startup checks an existing grant without asking for location permis
 
 test('native startup accepts a recent approximate cached position without activating GPS', async () => {
   const coords = { latitude: 57.7, longitude: 11.96, accuracy: 10000 };
+  const timestamp = Date.now();
   const location = nativeLocation({
-    getForegroundPermissionsAsync: async () => ({ status: 'granted' }),
+    getForegroundPermissionsAsync: async () => ({
+      status: 'granted',
+      ios: { accuracy: 'reduced' },
+    }),
     getLastKnownPositionAsync: async (options: { maxAge: number; requiredAccuracy: number }) => {
       assert.ok(options.maxAge <= 300000);
       assert.ok(options.requiredAccuracy >= coords.accuracy);
-      return { coords, timestamp: Date.now() };
+      return { coords, timestamp };
     },
     getCurrentPositionAsync: () => assert.fail('A valid approximate cache is sufficient'),
   });
-  assert.deepEqual(await location.getPositionIfGranted(), coords);
+  assert.deepEqual(await location.getPositionIfGranted(), {
+    ...coords,
+    timestamp,
+    approximate: true,
+  });
 });
 
 test('native startup uses low-power accuracy and ignores stale or unusably broad fixes', async () => {
@@ -52,6 +65,7 @@ test('native startup uses low-power accuracy and ignores stale or unusably broad
     [0, 100000, false],
   ] as const) {
     const coords = { latitude: 55.68, longitude: 12.56, accuracy };
+    const timestamp = Date.now() - age;
     const location = nativeLocation({
       Accuracy: { Low: 2 },
       getForegroundPermissionsAsync: async () => ({ status: 'granted' }),
@@ -62,9 +76,34 @@ test('native startup uses low-power accuracy and ignores stale or unusably broad
       }) => {
         assert.equal(options.accuracy, 2);
         assert.equal(options.mayShowUserSettingsDialog, false);
-        return { coords, timestamp: Date.now() - age };
+        return { coords, timestamp };
       },
     });
-    assert.deepEqual(await location.getPositionIfGranted(), valid ? coords : null);
+    assert.deepEqual(
+      await location.getPositionIfGranted(),
+      valid ? { ...coords, timestamp, approximate: false } : null,
+    );
+  }
+});
+
+test('an explicit approximate grant uses a cached area without escalating permission or activating GPS', async () => {
+  for (const details of [{ ios: { accuracy: 'reduced' } }, { android: { accuracy: 'coarse' } }]) {
+    const timestamp = Date.now();
+    const location = nativeLocation({
+      getForegroundPermissionsAsync: async () => ({ status: 'granted', ...details }),
+      requestForegroundPermissionsAsync: () => assert.fail('Do not escalate an existing grant'),
+      getLastKnownPositionAsync: async () => ({
+        coords: { latitude: 59.91, longitude: 10.75, accuracy: 5000 },
+        timestamp,
+      }),
+      getCurrentPositionAsync: () => assert.fail('An approximate cached fix is sufficient'),
+    });
+    assert.deepEqual(await location.getPosition(), {
+      latitude: 59.91,
+      longitude: 10.75,
+      accuracy: 5000,
+      approximate: true,
+      timestamp,
+    });
   }
 });

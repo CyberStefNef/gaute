@@ -1,4 +1,5 @@
 import { useAppNavigation } from '@/lib/use-app-navigation';
+import { routeVenueAccess } from '@/lib/route-venue-access';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { Card } from '@/components/ui/card';
@@ -34,6 +35,7 @@ import { isRoutePlan, savedRouteInvite } from '@/lib/route-sharing';
 import { GPS_ROUTE_SHARING_ERROR, hasGpsRouteEndpoint } from '@/lib/route-privacy';
 import { useStore } from '@/lib/store';
 import { getPosition } from '@/lib/location';
+import { walkingRoutePosition } from '@/lib/location-accuracy';
 import { mapsPlatform } from '@/lib/map-platform';
 import { CITIES, cityAtPosition, cityForVenue, type CityId } from '@/lib/cities';
 import {
@@ -100,7 +102,9 @@ function RoutePlanner({
   const { colors } = useAppTheme();
   const usage = useLocalUsage();
   const {
+    visibleVenues,
     catalogue,
+    showRestrictedVenues,
     setCity,
     add,
     shared,
@@ -116,8 +120,8 @@ function RoutePlanner({
   const city = cityAtPosition(start)?.id || initialCity;
   const cityConfig = CITIES[city];
   const venues = useMemo(
-    () => catalogue.venues.filter((venue) => cityForVenue(venue).id === city),
-    [catalogue.venues, city],
+    () => visibleVenues.filter((venue) => cityForVenue(venue).id === city),
+    [visibleVenues, city],
   );
   const [spacing, setSpacing] = useState(
     initialPlan ? (initialPlan.minSpacingMeters ?? (initialPlan.mode === 'spread' ? 500 : 0)) : 500,
@@ -140,16 +144,21 @@ function RoutePlanner({
     initialPlan?.excludedVenueIds || [],
   );
   const excludedVenueIdsRef = useRef(excludedVenueIds);
+  const accessReview = useMemo(
+    () => plan && routeVenueAccess(plan, catalogue.venues, showRestrictedVenues),
+    [plan, catalogue.venues, showRestrictedVenues],
+  );
   const visiblePlan = useMemo(
     () =>
-      plan && {
-        ...plan,
-        stops: plan.stops.filter((stop) => !excludedVenueIds.includes(stop.venue.id)),
+      accessReview && {
+        ...accessReview.plan,
+        stops: accessReview.plan.stops.filter((stop) => !excludedVenueIds.includes(stop.venue.id)),
       },
-    [plan, excludedVenueIds],
+    [accessReview, excludedVenueIds],
   );
   const planIsCurrent =
     !!plan &&
+    !accessReview?.restrictedStops &&
     (plan.excludedVenueIds || []).length === excludedVenueIds.length &&
     excludedVenueIds.every((id) => plan.excludedVenueIds?.includes(id));
   const [activeField, setActiveField] = useState<'start' | 'end'>();
@@ -209,7 +218,7 @@ function RoutePlanner({
     setGpsBusy(true);
     setError('');
     try {
-      const p = await getPosition();
+      const p = walkingRoutePosition(await getPosition());
       if (locatingVersion !== version.current) return;
       if (!cityAtPosition(p))
         throw new Error('Your position is outside the supported cities. Choose a place to start.');
@@ -324,7 +333,7 @@ function RoutePlanner({
                 active={activeField === 'start'}
                 onActivate={() => activateField('start')}
                 onDeactivate={() => setActiveField(undefined)}
-                venues={catalogue.venues}
+                venues={visibleVenues}
                 city={city}
                 onValidityChange={setStartValid}
                 onEdit={invalidate}
@@ -343,7 +352,7 @@ function RoutePlanner({
                 active={activeField === 'end'}
                 onActivate={() => activateField('end')}
                 onDeactivate={() => setActiveField(undefined)}
-                venues={catalogue.venues}
+                venues={visibleVenues}
                 city={city}
                 onValidityChange={setEndValid}
                 onEdit={invalidate}
@@ -456,7 +465,11 @@ function RoutePlanner({
         )}
         {plan && !planIsCurrent && (
           <Text accessibilityLiveRegion="polite" className="mt-3 text-sm text-muted-foreground">
-            {t('Pub removed. Replan to update the walking route.')}
+            {t(
+              accessReview?.restrictedStops
+                ? 'Venue access has changed. Replan to update this route.'
+                : 'Pub removed. Replan to update the walking route.',
+            )}
           </Text>
         )}
         <View className="mt-3">

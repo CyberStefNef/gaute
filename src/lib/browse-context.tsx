@@ -13,7 +13,8 @@ import { displayPrice } from './currency';
 import { useCurrency } from './currency-context';
 import { useTranslation } from './language';
 import { useAppTheme } from './appearance';
-import { getPosition } from './location';
+import { getPosition, type Position } from './location';
+import { approximatePosition } from './location-accuracy';
 import { useStore } from './store';
 import { perHalf, type Venue } from './domain';
 import { searchVenues, matchesSearch, venueSearchText } from './venue-search';
@@ -27,6 +28,8 @@ function useBrowseModel() {
   const { colors } = useAppTheme();
   const {
     catalogue,
+    visibleVenues,
+    showRestrictedVenues,
     city,
     setCity,
     plan,
@@ -57,10 +60,7 @@ function useBrowseModel() {
   const [query, setQuery] = useState(''),
     [sort, setSort] = useState<'price' | 'nearby'>('price'),
     [selected, setSelected] = useState<string>(),
-    [position, setPosition] = useState<{
-      latitude: number;
-      longitude: number;
-    }>(),
+    [position, setPosition] = useState<Position>(),
     [locationMessage, setLocationMessage] = useState(''),
     [clock, setClock] = useState(() => Date.now());
   const startup = useMapStartup({
@@ -98,10 +98,14 @@ function useBrowseModel() {
         sort,
         preferredCity: city,
         priceAmount: filterPrice,
+        showRestrictedVenues,
       }),
-    [catalogue, date, filters, query, position, sort, city, filterPrice],
+    [catalogue, date, filters, query, position, sort, city, filterPrice, showRestrictedVenues],
   );
-  const beers = useMemo(() => beerOptions(catalogue.venues, catalogue.beerTypes), [catalogue]);
+  const beers = useMemo(
+    () => beerOptions(visibleVenues, catalogue.beerTypes),
+    [visibleVenues, catalogue.beerTypes],
+  );
   const points = useMemo(() => mapPointsForResults(results, date, false), [results, date]);
   const unpricedVenues = useMemo(
     () =>
@@ -117,6 +121,7 @@ function useBrowseModel() {
   const clusterMatches = useMemo(
     () =>
       clusterVenues
+        .filter((venue) => results.some((result) => result.venue.id === venue.id))
         .filter((venue) => matchesSearch(venueSearchText(venue), clusterQuery))
         .sort((a, b) => {
           const aOffer = matchingOffers.get(a.id),
@@ -126,10 +131,16 @@ function useBrowseModel() {
             a.name.localeCompare(b.name)
           );
         }),
-    [clusterVenues, clusterQuery, matchingOffers],
+    [clusterVenues, clusterQuery, matchingOffers, results],
   );
   const active = points.find((p) => p.venue.id === selected);
-  const unpricedTarget = mapTarget && mapTarget.id === selected && !active ? mapTarget : undefined;
+  const unpricedTarget =
+    mapTarget &&
+    mapTarget.id === selected &&
+    !active &&
+    visibleVenues.some((venue) => venue.id === mapTarget.id)
+      ? mapTarget
+      : undefined;
   const searchCity = useMemo(() => {
     const cities = new Set(results.map((result) => cityForVenue(result.venue).id));
     return cities.size === 1 ? [...cities][0] : undefined;
@@ -143,7 +154,7 @@ function useBrowseModel() {
     if (!params.venue || path !== '/explore' || !catalogue.fetchedAt) return;
     const timer = setTimeout(() => {
       interactWithMap();
-      const venue = catalogue.venues.find((row) => row.id === params.venue);
+      const venue = visibleVenues.find((row) => row.id === params.venue);
       if (venue) setCity(cityForVenue(venue).id);
       setSelected(venue?.id || params.venue);
       setMapTarget(venue);
@@ -154,7 +165,7 @@ function useBrowseModel() {
       router.setParams({ venue: undefined });
     }, 0);
     return () => clearTimeout(timer);
-  }, [params.venue, path, catalogue, setCity, interactWithMap]);
+  }, [params.venue, path, catalogue, visibleVenues, setCity, interactWithMap]);
   async function locate() {
     interactWithMap();
     setLocating(true);
@@ -162,6 +173,10 @@ function useBrowseModel() {
     try {
       const p = await getPosition();
       setPosition(p);
+      if (approximatePosition(p))
+        setLocationMessage(
+          'Using your approximate location. Choose a point on the map for a walking route.',
+        );
       const nearbyCity = cityAtPosition(p);
       if (nearbyCity) setCity(nearbyCity.id);
       setSort('nearby');

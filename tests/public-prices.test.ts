@@ -1,9 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { publicOffer, publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
+import {
+  publicationDate,
+  publicOffer,
+  publicPlannedBeer,
+  publicSavedPlan,
+} from '../src/lib/public-prices';
 import { validOperation } from '../convex/model';
 import { database } from './convex-fixture';
 import type { Offer, PlannedBeer } from '../src/lib/domain';
+
+test('evidence timestamps retain their source calendar day without accepting malformed dates', () => {
+  assert.equal(publicationDate('2026-05-19T19:02:47.331Z'), '2026-05-19');
+  assert.equal(publicationDate('2026-05-19T00:02:47+02:00'), '2026-05-19');
+  for (const value of ['2026-02-30T19:02:47Z', '2026-05-19T25:00:00Z', '2026-05-19garbage'])
+    assert.equal(publicationDate(value), undefined);
+});
 
 const offer: Offer = {
   id: 'old',
@@ -97,9 +109,11 @@ test('dated local-guide reports retain their classification and date through pla
   const { queue, close } = database();
   try {
     const group = await queue.create();
-    const snapshot = await queue.apply(group.token, [
-      { id: 'add-guide', itemId: item.id, type: 'add', item: { ...planned, rank: 0 } },
-    ]);
+    const snapshot = await queue.apply(
+      group.token,
+      [{ id: 'add-guide', itemId: item.id, type: 'add', item: { ...planned, rank: 0 } }],
+      { memberToken: group.memberToken },
+    );
     assert.equal(
       snapshot?.items[0].sourcePublishedAt,
       '2026-08-17',

@@ -2,10 +2,13 @@ import * as v from 'valibot';
 import { QueueError } from './error';
 import { publicationDate } from '../src/lib/public-prices';
 import { validPriceEstimate } from '../src/lib/price-estimates';
-import type { PriceEstimate } from '../src/lib/domain';
+import type { PriceEstimate, VolumeEstimate } from '../src/lib/domain';
+import { validUndatedPrice, validVolumeEstimate } from '../src/lib/serving-evidence';
+import { validVenueAccess } from '../src/lib/venue-access';
 import { validBeerCounts } from '../src/lib/tonight';
 import type { SharedItem } from '../src/lib/shared-protocol';
 import { CITY_IDS, isCurrency, type Currency } from '../src/lib/cities';
+import { safeSharedText, SHARED_CONTENT_ERROR } from '../src/lib/content-safety';
 
 const validPushToken = (value: unknown) =>
   typeof value === 'string' && /^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]+\]$/.test(value);
@@ -16,6 +19,7 @@ export function parseInput<T extends v.GenericSchema>(schema: T, value: unknown)
   return result.output;
 }
 const text = (max = 2000) => v.pipe(v.string(), v.maxLength(max));
+const sharedText = (max = 2000) => v.pipe(text(max), v.check(safeSharedText, SHARED_CONTENT_ERROR));
 const id = (max: number) => v.pipe(text(max), v.nonEmpty());
 const finite = (min = 0, max = 1e9) =>
   v.pipe(v.number(), v.finite(), v.minValue(min), v.maxValue(max));
@@ -24,9 +28,9 @@ const rank = v.pipe(
   v.finite(),
   v.check((value) => Math.abs(value) < 1e12),
 );
-export const nameSchema = v.message(
-  v.pipe(text(40), v.trim(), v.nonEmpty()),
-  'Use a name of1–40 characters',
+export const nameSchema = v.pipe(
+  v.message(v.pipe(text(40), v.trim(), v.nonEmpty()), 'Use a name of1–40 characters'),
+  v.check(safeSharedText, SHARED_CONTENT_ERROR),
 );
 const date = v.pipe(
   v.string(),
@@ -42,11 +46,11 @@ const itemSchema = v.pipe(
   v.looseObject({
     id: text(),
     venueId: text(),
-    venue: text(),
-    beer: text(),
+    venue: sharedText(),
+    beer: sharedText(),
     addedAt: text(),
-    condition: text(),
-    note: text(),
+    condition: sharedText(),
+    note: sharedText(),
     done: v.boolean(),
     rank,
     kind: v.optional(v.literal('bar')),
@@ -56,10 +60,12 @@ const itemSchema = v.pipe(
     sourceKind: v.optional(v.picklist(['guide', 'menu', 'imported'])),
     sourcePublishedAt: v.optional(date),
     sourceObservedAt: v.optional(date),
+    sourceDateUnknown: v.optional(v.literal(true)),
     beerCounts: v.optional(v.custom<SharedItem['beerCounts']>(validBeerCounts)),
     price: v.pipe(v.number(), v.finite(), v.ltValue(10000)),
     ml: v.pipe(v.number(), v.integer(), v.maxValue(10000)),
     priceEstimate: v.optional(priceEstimateSchema),
+    volumeEstimate: v.optional(v.custom<VolumeEstimate>(validVolumeEstimate)),
     deleted: v.optional(v.literal(false)),
   }),
   v.check(
@@ -67,6 +73,7 @@ const itemSchema = v.pipe(
       (item.price > 0 && item.ml > 0) || (item.kind === 'bar' && item.price === 0 && item.ml === 0),
   ),
   v.check((item) => validPriceEstimate(item.priceEstimate, item.price)),
+  v.check((item) => validUndatedPrice(item)),
 );
 const operationFields = { id: id(160), itemId: id(120) };
 export const operationSchema = v.pipe(
@@ -86,7 +93,7 @@ export const operationSchema = v.pipe(
       type: v.literal('patch'),
       patch: v.pipe(
         v.strictObject({
-          note: v.exactOptional(text()),
+          note: v.exactOptional(sharedText()),
           done: v.exactOptional(v.boolean()),
           rank: v.exactOptional(rank),
         }),
@@ -104,9 +111,10 @@ export const operationsSchema = v.message(
 
 const placeSchema = v.looseObject({
   id: text(200),
-  name: text(300),
+  name: sharedText(300),
   latitude: finite(-90, 90),
   longitude: finite(-180, 180),
+  access: v.optional(v.custom(validVenueAccess)),
 });
 const walkSchema = v.looseObject({
   distance: finite(),
@@ -128,12 +136,15 @@ const planSchema = v.message(
             venue: placeSchema,
             offer: v.pipe(
               v.looseObject({
-                beer: text(300),
+                beer: sharedText(300),
                 price: finite(0.01, 10000),
                 ml: finite(1, 10000),
                 priceEstimate: v.optional(priceEstimateSchema),
+                volumeEstimate: v.optional(v.custom<VolumeEstimate>(validVolumeEstimate)),
+                sourceDateUnknown: v.optional(v.literal(true)),
               }),
               v.check((offer) => validPriceEstimate(offer.priceEstimate, offer.price)),
+              v.check((offer) => validUndatedPrice(offer)),
             ),
           }),
         ),
@@ -168,7 +179,10 @@ export const ratingSchema = v.variant(
     v.object({
       action: v.literal('start'),
       venueId: v.message(id(120), 'Bar required'),
-      venueName: v.message(id(200), 'Bar required'),
+      venueName: v.pipe(
+        v.message(id(200), 'Bar required'),
+        v.check(safeSharedText, SHARED_CONTENT_ERROR),
+      ),
     }),
     v.object({ action: v.literal('reveal'), roundId: id(160) }),
     v.object({

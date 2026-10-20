@@ -3,6 +3,8 @@ import type { Catalogue, Venue } from './domain';
 import { cityForVenue } from './cities';
 import { publicOffer } from './public-prices';
 import { validPriceEstimate } from './price-estimates';
+import { validVenueAccess } from './venue-access';
+import { validUndatedPrice, validUnsizedPrices, validVolumeEstimate } from './serving-evidence';
 
 // Research seeds belong to the server. A fresh install downloads the current
 // catalogue; subsequent launches can immediately use the last saved response.
@@ -45,6 +47,8 @@ export function clientCatalogue(value: unknown): Catalogue {
       typeof venue.name !== 'string' ||
       !venue.name ||
       typeof venue.address !== 'string' ||
+      !validVenueAccess(venue.access) ||
+      !validUnsizedPrices(venue.unsizedPrices) ||
       (venue.aliases != null &&
         (!Array.isArray(venue.aliases) ||
           !venue.aliases.every((alias) => typeof alias === 'string'))) ||
@@ -69,6 +73,8 @@ export function clientCatalogue(value: unknown): Catalogue {
           Number.isFinite(offer.price) &&
           offer.price > 0 &&
           validPriceEstimate(offer.priceEstimate, offer.price) &&
+          validVolumeEstimate(offer.volumeEstimate) &&
+          validUndatedPrice(offer) &&
           Number.isFinite(offer.ml) &&
           offer.ml > 0,
       )
@@ -81,6 +87,14 @@ export function clientCatalogue(value: unknown): Catalogue {
       ...venue,
       city: city.id,
       offers: venue.offers.map((offer) => publicOffer({ ...offer, currency: city.currency })),
+      ...(venue.unsizedPrices
+        ? {
+            unsizedPrices: venue.unsizedPrices.map((price) => ({
+              ...price,
+              currency: city.currency,
+            })),
+          }
+        : {}),
     };
   });
   // Replace the cache as a whole: server corrections and removals must win.
