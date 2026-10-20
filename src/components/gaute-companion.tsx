@@ -310,7 +310,7 @@ export function GauteCompanion({
   useLayoutEffect(() => {
     if (!layerVisible && !preparingSheet) return;
     if (!interaction || !active || reduced || state.paused) {
-      sceneProgress.set(1);
+      sceneProgress.set(preparingSheet ? 0 : 1);
       if (interaction) presence.finishInteraction(interaction.id);
       return;
     }

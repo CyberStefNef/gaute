@@ -196,8 +196,20 @@ The atlas uses `fadeDuration={0}` to avoid Android's default image fade when a n
 renderer mounts. See the [React Native Image reference](https://reactnative.dev/docs/image#fadeduration).
 No native dependencies or configuration change in this fix.
 
-Verification: all 475 tests, lint, format, type and unused-code checks passed.
+Verification: all 476 tests, lint, format, type and unused-code checks passed.
 Compiled browser samples covered Filters from Prices, closing Filters, route planner
 from Explore, closing the route planner and reopening Filters from Explore. Each
 recorded 180 frames, with zero missing-avatar or duplicate-avatar frames. Before
 this fix, the same sampling reproduced 20 missing-avatar frames on opening.
+
+Pausing while a sheet is loading also retains the source renderer until the static
+sheet destination is ready. Preparation keeps the sheet below the viewport; the
+reduced/paused path cannot reveal an opaque sheet before its passenger is ready.
+The Pixel emulator mounted Filters and its companion successfully, including a
+reopen. Its ARM translation and recording instability prevented a reliable full
+native frame-count assertion, so physical Android confirmation remains required.
+
+The app identity was independently renamed on main to `dev.stef.gaute`, producing
+runtime `0ac4c5310e30e8ff161253299ab56c63f72c8b1e`. This fix changes no native inputs,
+but its signed OTA targets that renamed APK. The former package/runtime keeps its
+older compatible manifest; users of that package need the renamed APK first.

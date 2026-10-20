@@ -552,3 +552,20 @@ test('a delayed or superseded sheet host cannot hide the current renderer', () =
   gaute.mountSheet('route', id);
   assert.equal(gaute.companionLayer(), 'app');
 });
+
+test('pausing while a sheet loads preserves the source until a static destination is ready', () => {
+  const gaute = new GautePresence(
+    new CompanionBehavior({ owner: 'map', clock: new SimulatedClock() }),
+  );
+  gaute.attachMap(() => pose);
+  gaute.interactWith('filters');
+  gaute.setRoute('/filters');
+  gaute.setPaused(true);
+  assert.equal(gaute.getSnapshot().interaction, undefined);
+  assert.equal(gaute.mapVisible(), true);
+  assert.equal(gaute.companionLayer(), 'app');
+  gaute.mountSheet('filters');
+  assert.equal(gaute.mapVisible(), false);
+  assert.equal(gaute.companionLayer(), 'filters');
+  assert.equal(gaute.behavior.getSnapshot().phase, 'paused');
+});
