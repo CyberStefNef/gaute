@@ -22,7 +22,7 @@ On 20 October 2026, a replacement **Gaute** draft was created in Play Console wi
 Before enabling automatic Play uploads:
 
 1. Build the renamed AAB using the GitHub workflow. Signed artifacts remain available even while Play uploads are disabled, and the website APK can deploy independently.
-2. Upload the first AAB manually to the replacement listing. Configure Play App Signing, preferably using the existing app signing key; compare the certificate shown by Play against `public/.well-known/assetlinks.json` and add Play's certificate if it differs. The existing upload/website signing key remains in use.
+2. Upload the first AAB manually to the replacement listing, signed with the separate Play upload key. Google rejected reuse of the website APK signing key as an upload key. Play App Signing uses its generated app signing key; App Links include that certificate and the website APK certificate.
 3. Complete the new listing's store metadata, app access, privacy/data safety, content rating, audience and country settings. Review answers against the current app; the rename does not itself change its age rating.
 4. The testing publisher now has app-specific read access and permissions to publish testing releases and manage testing tracks for the new app. Configure the internal and closed `alpha` tracks and their tester lists, then verify a manual release.
 5. Set `PLAY_TESTING_ENABLED=true` in GitHub repository variables after the new listing accepts uploads through the publisher account, then dispatch a manual workflow with **Build native** enabled to exercise the new target even if the website APK already has the current runtime. Until then, CI builds and deploys the renamed website APK but skips Play submission. Manual EAS submissions also require the replacement listing to be ready.
@@ -38,4 +38,4 @@ EAS remains available through the `play:build` and `play:submit:*` npm commands.
 
 Keep store descriptions, app-access instructions, graphics, and screenshots under `store/google-play/` current. Review the selected track and submitted artifact before a manual production publication. Store metadata updates and tester administration are separate from ordinary application deployments.
 
-Manual EAS builds use an ignored `credentials.json` referencing the existing release keystore. Follow [Expo's local credentials setup](https://docs.expo.dev/app-signing/local-credentials/); keep signing files outside Git and preserve the current application signing identity.
+The EAS `production` profile uses remote credentials containing the separate Play upload key. The `preview` and `development` APK profiles use the ignored local `credentials.json` and existing APK keystore. Follow [Expo's credentials setup](https://docs.expo.dev/app-signing/local-credentials/); preserve each signing identity and keep private signing files outside Git. The Play upload certificate is not the certificate of the APKs that Google delivers.

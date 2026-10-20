@@ -45,3 +45,18 @@ test('development installs coexist with production on both platforms and avoid p
   assert.equal(development.updates?.enabled, false);
   assert.deepEqual(development.android.intentFilters, []);
 });
+
+test('Play uploads use a separate key from installed APKs in both release workflows', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const signingKey = (name: string) => {
+    const step = workflow.split('      - name: ' + name + '\n')[1]?.split('\n      - name: ')[0];
+    const key = step?.match(/signingKey: \$\{\{ secrets\.(\w+) \}\}/)?.[1];
+    assert.ok(key, 'Missing signing credentials for ' + name);
+    return key;
+  };
+  assert.notEqual(signingKey('Sign APK'), signingKey('Sign Google Play bundle'));
+  const eas = JSON.parse(readFileSync(new URL('../eas.json', import.meta.url), 'utf8'));
+  assert.equal(eas.build.production.credentialsSource, 'remote');
+  for (const profile of ['development', 'preview'])
+    assert.equal(eas.build[profile].credentialsSource, 'local');
+});

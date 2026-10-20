@@ -14,7 +14,7 @@ The production deployment is complete when the `deploy` job passes; the overall 
 - `gradle/actions/setup-gradle`: wrapper validation and Gradle setup.
 - `actions/cache`: rolling Gradle dependency and task-output snapshots, with a new key per source commit.
 - `Mozilla-Actions/sccache-action`: compiler-output caching for C/C++ through GitHub's cache backend.
-- `ilharp/sign-android-release`: signing with the existing Android identity.
+- `ilharp/sign-android-release`: signs the website APK with its existing Android identity and the AAB with a separate Play upload key.
 - `actions/upload-artifact`, `actions/download-artifact`: web/OTA, signed APK, and Play bundle artifacts retained separately for 14 days.
 - `appleboy/scp-action`: transfer to a new immutable server release directory.
 - `appleboy/ssh-action`: execute the existing application activation hook.
@@ -41,9 +41,12 @@ Actions requires these repository secrets:
 | `DEPLOY_HOST_FINGERPRINT`      | Verified SSH host SHA-256 fingerprint                           |
 | `CONVEX_SELF_HOSTED_ADMIN_KEY` | Administrative key for the self-hosted Convex deployment        |
 
+Play bundle signing also requires `PLAY_UPLOAD_SIGNING_KEY` (base64 upload keystore), `PLAY_UPLOAD_KEY_ALIAS`, `PLAY_UPLOAD_KEYSTORE_PASSWORD`, and `PLAY_UPLOAD_KEY_PASSWORD`. These are separate from the delivered APK signing key: Google rejects an upload key that is already used to sign APKs delivered to users. The same upload key is held in EAS remote credentials for `dev.stef.gaute`.
+
 Repository variables:
 
-- `ANDROID_CERT_SHA256`: Android certificate digest without colons; the workflow checks the signed APK against it.
+- `ANDROID_CERT_SHA256`: website APK certificate digest without colons; the workflow checks the signed APK against it.
+- `PLAY_UPLOAD_CERT_SHA256`: Play upload certificate digest without colons; the workflow checks the signed AAB against it. Google Play re-signs delivered APKs with its own app signing key.
 - `PUBLIC_PRIVACY_EMAIL`: optional public contact included in the release.
 - `PLAY_TESTING_ENABLED`: set to `true` only after the replacement `dev.stef.gaute` listing, first manual upload, testing tracks and publisher permissions are ready. While unset, native builds and website APK deployment continue but Play submission is skipped. See [package migration status](google-play-release.md#package-migration-status).
 
@@ -62,7 +65,7 @@ The `production` GitHub environment records web/API deployment; `play-testing` r
 
 When a native release is required, a separate job then generates Android from Expo configuration and builds using Java 17 and Gradle with the standard build cache, 4 GiB heap, and 1 GiB metaspace. Both production APK and Play AAB target ARM64; development builds retain emulator architecture support. One Gradle invocation builds both outputs, sharing compilation, JavaScript bundling, and R8 work. Gradle state is restored from the latest compatible cache prefix and saved under the current commit, avoiding a permanently stale exact cache hit. Sccache separately reuses C/C++ compilation outputs through CMake's supported compiler-launcher environment variables. Gradle timing reports and fingerprint sources are retained as `gaute-native-timings-RUN` artifacts; compiler cache statistics appear in the action logs.
 
-The native job verifies its freshly resolved input fingerprint against the web job, then passes it to Expo's build resource generator using `EXPO_UPDATES_FINGERPRINT_OVERRIDE` and `EXPO_UPDATES_WORKFLOW_OVERRIDE`, matching [EAS Build's own Android builder](https://github.com/expo/eas-cli/blob/main/packages/build-tools/src/builders/android.ts). This preserves the verified input identity when Gradle rewrites a dependency's manifest during compilation. Both signed archives are checked for that embedded runtime and the existing Android certificate. The version code is `1000 + github.run_number`; reruns keep the same version.
+The native job verifies its freshly resolved input fingerprint against the web job, then passes it to Expo's build resource generator using `EXPO_UPDATES_FINGERPRINT_OVERRIDE` and `EXPO_UPDATES_WORKFLOW_OVERRIDE`, matching [EAS Build's own Android builder](https://github.com/expo/eas-cli/blob/main/packages/build-tools/src/builders/android.ts). This preserves the verified input identity when Gradle rewrites a dependency's manifest during compilation. Both signed archives are checked for that embedded runtime. The APK certificate is checked against `ANDROID_CERT_SHA256`, and the AAB against the distinct `PLAY_UPLOAD_CERT_SHA256`. The version code is `1000 + github.run_number`; reruns keep the same version.
 
 When `PLAY_TESTING_ENABLED=true`, the signed AAB and R8 mapping are submitted to the replacement listing's `internal` and closed `alpha` tracks through `r0adkll/upload-google-play`. After successful submission, or with Play uploads disabled during migration, the signed APK and native publication metadata are staged under `/opt/gaute/native-releases/github-RUN-ATTEMPT-COMMIT/`, checksummed, and activated by atomically switching `/opt/gaute/native-current`. A compatible signed OTA must already be available. Native activation never switches the website or rewinds its newer OTA manifest. Google's review can remain pending after a successful submission. Production Play publication remains manual.
 
