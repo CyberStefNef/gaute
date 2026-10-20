@@ -1,7 +1,11 @@
-No login, subscription or purchase is required to browse the venue map, inspect prices, search for venues, save a personal plan or use route planning.
+No login, subscription or purchase is required to browse the venue map, inspect prices, search for venues, save a personal plan or use route planning. A nickname is sufficient for shared groups; no account registration is required.
 
 Location permission is optional. Reviewers can select places manually and can deny location permission.
 
-To review shared planning, create a new shared group from Tonight/Invite and choose a display name. Open its generated invitation on another browser or device to test joining and shared edits. A view-only invitation permits viewing the shared plan. No pre-existing group or developer-provided login is needed.
+Play Console contains a reusable invitation to a dedicated review group. Open that invitation on the test device, choose any display name and tap Join group. No password, one-time code or geographic restriction applies. The private review invitation and administrator credentials are kept outside Git under output/play-review/.
 
-An internet connection is needed for fresh map tiles, walking directions, price refreshes and shared groups. The bundled/saved catalogue and personal plan remain available offline. Cloud analytics is disabled in this Play build.
+Reviewers may also create a new shared group from Tonight/Invite without registering an account. Open its generated invitation on another browser or device to test joining and shared edits. A view-only invitation permits viewing the shared plan.
+
+GPS route planning is personal only. To save and share a route, choose its start and destination on the map or by searching and calculate a new route.
+
+An internet connection is needed for the first catalogue download, fresh map tiles, walking directions, price refreshes and shared groups. After downloading the catalogue, its cached venues and prices and the personal plan remain available offline. Cloud analytics is disabled in this Play build.

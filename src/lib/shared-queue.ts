@@ -14,6 +14,7 @@ import {
 } from './shared-protocol';
 import type { PlannedBeer } from './domain';
 import type { RoutePlan } from './routes';
+import { assertShareableRoute, hasGpsRouteEndpoint } from './route-privacy';
 export type SharedStatus = 'personal' | 'syncing' | 'synced' | 'offline';
 type GroupIdentity = Pick<
   SharedSession,
@@ -76,7 +77,18 @@ export class SharedQueueSync {
     if (!this.session) throw new Error('Join a group first.');
     return this.session;
   }
-  private sanitizeViewer(s: SharedSession) {
+  private sanitizeSession(s: SharedSession) {
+    // Also scrub pre-update cached snapshots before they can be shown offline.
+    if (s.snapshot.metadata)
+      s.snapshot = {
+        ...s.snapshot,
+        metadata: {
+          ...s.snapshot.metadata,
+          routes: (s.snapshot.metadata.routes || []).filter(
+            (route) => !hasGpsRouteEndpoint(route.plan),
+          ),
+        },
+      };
     if (!s.token.startsWith('view.')) return;
     delete s.pushToken;
     delete s.memberToken;
@@ -108,7 +120,7 @@ export class SharedQueueSync {
     );
   }
   private remember(s: SharedSession) {
-    this.sanitizeViewer(s);
+    this.sanitizeSession(s);
     if (this.viewSession(s)) {
       this.identities[this.identityKey(s)] = {
         memberName: 'View only',
@@ -231,7 +243,7 @@ export class SharedQueueSync {
     }
     if (snapshot.memberId) s.memberId = snapshot.memberId;
     s.snapshot = snapshot;
-    this.sanitizeViewer(s);
+    this.sanitizeSession(s);
     this.snapshotStamp++;
     this.emit();
   }
@@ -251,7 +263,7 @@ export class SharedQueueSync {
           ),
         ),
       );
-      this.sanitizeViewer(session);
+      this.sanitizeSession(session);
       await this.save();
       this.status = 'offline';
       this.emit();
@@ -401,7 +413,7 @@ export class SharedQueueSync {
     const memberName = name?.trim() || s.memberName || '';
     if (viewer) {
       s.snapshot = (await this.api(s, 'snapshot')) as QueueSnapshot;
-      this.sanitizeViewer(s);
+      this.sanitizeSession(s);
     } else if (s.memberToken && (!name?.trim() || name.trim() === s.memberName)) {
       s.snapshot = (await this.api(s, 'snapshot')) as QueueSnapshot;
     } else {
@@ -569,6 +581,7 @@ export class SharedQueueSync {
     name: string,
     plan: RoutePlan,
   ): Promise<{ route: SavedGroupRoute; invite: string }> {
+    assertShareableRoute(plan);
     const id = 'route-' + unique(),
       snapshot = await this.groupAction('routes', { action: 'save', id, name, plan }),
       route = snapshot.metadata?.routes.find((r) => r.id === id);

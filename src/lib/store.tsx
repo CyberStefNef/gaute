@@ -23,6 +23,7 @@ import type {
   SavedGroupRoute,
 } from './shared-protocol';
 import type { RoutePlan } from './routes';
+import { assertShareableRoute } from './route-privacy';
 
 type Store = {
   city: CityId;
@@ -415,6 +416,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     revealRatingRound: (roundId) => shared.revealRatingRound(roundId),
     sharedRoutes: shared.session?.snapshot.metadata?.routes || [],
     saveRoute: async (name, routePlan) => {
+      assertShareableRoute(routePlan);
       if (!shared.session) {
         await writeState('personalPlan', plan);
         await shared.create(plan);
