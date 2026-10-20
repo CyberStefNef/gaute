@@ -22,7 +22,8 @@ export const GauteSprite = memo(function GauteSprite({
   frame,
   facing,
   spriteSize: size,
-}: Pick<CompanionFrame, 'mode' | 'frame' | 'facing' | 'spriteSize'>) {
+  onLoad,
+}: Pick<CompanionFrame, 'mode' | 'frame' | 'facing' | 'spriteSize'> & { onLoad?: () => void }) {
   return (
     <View
       pointerEvents="none"
@@ -37,6 +38,8 @@ export const GauteSprite = memo(function GauteSprite({
       <Image
         source={require('../../assets/gaute/map-sprites.png')}
         accessible={false}
+        fadeDuration={0}
+        onLoad={onLoad}
         resizeMode="stretch"
         style={{
           position: 'absolute',

@@ -177,3 +177,27 @@ was included. The final changes to hide starred bubbles and choose an interior
 landing after a city change were subsequently checked by the full suite and web
 export. This remains an ARM release running through x86 translation, with temporary
 logging only in the emulator copy; physical-device confirmation is outstanding.
+
+### Sheet visibility handoff
+
+Opening Filters, the route planner or Invite used to switch `overlay` immediately,
+hiding the source before the sheet's companion mounted. Browser frame sampling
+reproduced 20 frames with no visible avatar. The 1.5-second behavior timer also
+started on the press, independently of actual mounting and UI animation.
+
+Sheet hosts now prepare invisibly and take ownership only after native layout and
+the sprite image's successful load. The existing map/page companion stays visible
+until that handoff. Scene values initialize in a layout effect, and the sheet's UI
+clock starts when its host owns rendering. Completion comes from the displayed
+animation, with stale IDs rejected; mounting delay cannot consume the interaction.
+Routing updates also reconcile ownership before paint on return.
+
+The atlas uses `fadeDuration={0}` to avoid Android's default image fade when a new
+renderer mounts. See the [React Native Image reference](https://reactnative.dev/docs/image#fadeduration).
+No native dependencies or configuration change in this fix.
+
+Verification: all 475 tests, lint, format, type and unused-code checks passed.
+Compiled browser samples covered Filters from Prices, closing Filters, route planner
+from Explore, closing the route planner and reopening Filters from Explore. Each
+recorded 180 frames, with zero missing-avatar or duplicate-avatar frames. Before
+this fix, the same sampling reproduced 20 missing-avatar frames on opening.
