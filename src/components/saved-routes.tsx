@@ -8,6 +8,7 @@ import Footprints from 'lucide-react-native/icons/footprints';
 import Trash2 from 'lucide-react-native/icons/trash';
 import { useStore } from '@/lib/store';
 import { isRoutePlan, savedRouteInvite } from '@/lib/route-sharing';
+import { hasGpsRouteEndpoint } from '@/lib/route-privacy';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
@@ -63,7 +64,7 @@ export default function SavedRoutes() {
               <Text>{t('New route')}</Text>
             </Button>
             {sharedRoutes.map((route) => {
-              const valid = isRoutePlan(route.plan);
+              const valid = isRoutePlan(route.plan) && !hasGpsRouteEndpoint(route.plan);
               let invite = '';
               try {
                 if (shareUrl) invite = savedRouteInvite(shareUrl, route.id);

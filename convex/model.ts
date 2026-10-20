@@ -1,6 +1,7 @@
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import { internal } from './_generated/api';
 import type { RoutePlan } from '../src/lib/routes';
+import { GPS_ROUTE_SHARING_ERROR, hasGpsRouteEndpoint } from '../src/lib/route-privacy';
 import type { Doc } from './_generated/dataModel';
 import * as v from 'valibot';
 import { QueueError } from './error';
@@ -156,10 +157,13 @@ function project(state: InternalState, memberHash: string, access: 'view' | 'edi
             }
           : {}),
       })),
-      routes: state.metadata.routes.map((route) => ({
-        ...route,
-        plan: publicSavedPlan(route.plan),
-      })),
+      // Legacy GPS routes must not be returned to members or view-only links.
+      routes: state.metadata.routes
+        .filter((route) => !hasGpsRouteEndpoint(route.plan))
+        .map((route) => ({
+          ...route,
+          plan: publicSavedPlan(route.plan),
+        })),
     },
   };
 }
@@ -516,6 +520,7 @@ export class SharedQueue {
         state.metadata.routes = state.metadata.routes.filter((x) => x.id !== input.id);
         return;
       }
+      if (hasGpsRouteEndpoint(input.plan)) throw new QueueError(400, GPS_ROUTE_SHARING_ERROR);
       const existing = state.metadata.routes.find((x) => x.id === input.id);
       if (!existing && state.metadata.routes.length >= 20)
         throw new QueueError(400, 'This queue can save up to20 routes');

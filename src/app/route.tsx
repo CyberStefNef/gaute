@@ -31,6 +31,7 @@ import { ExpandableMap } from '@/components/expandable-map';
 import RouteShareButton from '@/components/route-share-button';
 import type { SavedGroupRoute } from '@/lib/shared-protocol';
 import { isRoutePlan, savedRouteInvite } from '@/lib/route-sharing';
+import { GPS_ROUTE_SHARING_ERROR, hasGpsRouteEndpoint } from '@/lib/route-privacy';
 import { useStore } from '@/lib/store';
 import { getPosition } from '@/lib/location';
 import { mapsPlatform } from '@/lib/map-platform';
@@ -58,7 +59,7 @@ function RoutePlannerContent() {
     store = useStore();
   const savedId = Array.isArray(saved) ? saved[0] : saved;
   const route = savedId ? store.sharedRoutes.find((r) => r.id === savedId) : undefined;
-  if (savedId && (!route || !isRoutePlan(route.plan)))
+  if (savedId && (!route || !isRoutePlan(route.plan) || hasGpsRouteEndpoint(route.plan)))
     return (
       <Screen>
         <RisingSheetHeader
@@ -277,6 +278,10 @@ function RoutePlanner({
   }
   async function save() {
     if (!plan || !planIsCurrent || readonly || busy) return;
+    if (hasGpsRouteEndpoint(plan)) {
+      setError(t(GPS_ROUTE_SHARING_ERROR));
+      return;
+    }
     const savingVersion = version.current;
     setSaving(true);
     setError('');
@@ -577,6 +582,12 @@ function RoutePlanner({
                   </AccordionTrigger>
                   <AccordionContent className="pb-3">
                     <View className="gap-2">
+                      {hasGpsRouteEndpoint(plan) && (
+                        <Text className="text-sm text-muted-foreground">
+                          {t('Routes using your GPS position are personal only.')}{' '}
+                          {t(GPS_ROUTE_SHARING_ERROR)}
+                        </Text>
+                      )}
                       <Input
                         accessibilityLabel={t('Saved route name')}
                         maxLength={100}
@@ -586,7 +597,9 @@ function RoutePlanner({
                         placeholder={plan.start.name + ' → ' + plan.end.name}
                       />
                       <Button
-                        disabled={busy || !planIsCurrent || saving || !!savedId}
+                        disabled={
+                          busy || !planIsCurrent || saving || !!savedId || hasGpsRouteEndpoint(plan)
+                        }
                         onPress={() => void save()}
                       >
                         {saving ? (
