@@ -6,6 +6,8 @@ Static checks and unit tests run alongside web/OTA generation on separate GitHub
 
 The production deployment is complete when the `deploy` job passes; the overall workflow can continue compiling or submitting a required native release. JavaScript-only pushes avoid native compilation when a compatible binary has been published. Heavy release builds run on GitHub, rather than the maintainer's PC.
 
+`/android-release` reports the runtime and version code from the record beside the currently downloadable APK, with caching disabled. Android checks this on launch, eligible foreground returns, and manual update checks. A newer binary with a different runtime offers Google Play and website download choices; a compatible OTA remains an in-app restart. An unavailable release check cannot produce an “Up to date” result.
+
 ## Actions used
 
 Pull requests also run `.github/workflows/native-compatibility.yml` with read-only permissions and no signing/deployment credentials. It fingerprints both platforms on the proposed merge and its first parent, reinstalling each revision's own dependencies. Changed native inputs produce an advisory warning and a job summary before merging. Batch those changes with a store release to avoid leaving subsequent OTA updates targeting a runtime that users do not have. An unchanged comparison only confirms compatibility with the target branch; the released-runtime checks still determine compatibility with installed binaries.

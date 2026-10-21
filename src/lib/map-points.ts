@@ -2,6 +2,7 @@ import { authoritativeOffers, eligible, perHalf, type Venue, type Offer } from '
 import { cityForVenue } from './cities';
 import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP } from './map-markers';
 import { restrictedVenue } from './venue-access';
+import { compareText } from './sort-text';
 export type MapPoint = { venue: Venue; offer: Offer; comparisonEligible?: boolean };
 export type MapVenuePoint = { venue: Venue; offer?: Offer; comparisonEligible?: boolean };
 export type Bounds = [number, number, number, number];
@@ -99,10 +100,10 @@ export function groupMapPoints<Point extends MapVenuePoint>(
   const marginY = bounds ? (bounds[3] - bounds[1]) * 0.2 : 0;
   const sorted = [...points].sort(
     (a, b) =>
-      currency(a).localeCompare(currency(b)) ||
+      compareText(currency(a), currency(b)) ||
       comparison(a) - comparison(b) ||
-      (!a.offer && !b.offer ? a.venue.name.localeCompare(b.venue.name) : 0) ||
-      a.venue.id.localeCompare(b.venue.id),
+      (!a.offer && !b.offer ? compareText(a.venue.name, b.venue.name) : 0) ||
+      compareText(a.venue.id, b.venue.id),
   );
   for (const point of sorted) {
     const lat = point.venue.latitude,

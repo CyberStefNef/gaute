@@ -1,5 +1,6 @@
 import aliases from '../data/beer-aliases.json';
 import type { BeerType, Catalogue, Offer, Venue } from './domain';
+import { compareText } from './sort-text';
 
 // Match writing/serving differences only. Product words such as Lite, Dark,
 // alcohol-free and IPA remain part of the identity unless explicitly reviewed.
@@ -36,20 +37,17 @@ export function cleanBeerLabel(value: string): string {
     .trim();
 }
 const reviewed = aliases as BeerType[];
+const reviewedIds = new Set(reviewed.map((beer) => beer.id));
 const reviewedKeys = new Map<string, BeerType>();
-function nameKeys(value: string): string[] {
-  return [beerNameKey(cleanBeerLabel(value))];
-}
 for (const beer of reviewed) {
-  for (const label of [beer.name, ...beer.aliases])
-    for (const key of nameKeys(label)) {
-      const existing = reviewedKeys.get(key);
-      if (existing && existing.id !== beer.id) throw new Error('Conflicting beer alias: ' + label);
-      reviewedKeys.set(key, beer);
-    }
+  for (const label of [beer.name, ...beer.aliases]) {
+    const key = beerNameKey(cleanBeerLabel(label));
+    const existing = reviewedKeys.get(key);
+    if (existing && existing.id !== beer.id) throw new Error('Conflicting beer alias: ' + label);
+    reviewedKeys.set(key, beer);
+  }
 }
-function unspecified(value: string): boolean {
-  const key = beerNameKey(value);
+function unspecified(key: string): boolean {
   return (
     !key ||
     /\b(?:unknown|ukjent|unspecified|unconfirmed|not (?:published|stated|specified)|rotating|rotation|guest tap|seasonal|ask current|obscured)\b/.test(
@@ -65,14 +63,12 @@ function unspecified(value: string): boolean {
 }
 export function resolveBeer(value: string): BeerType | null {
   // An unidentified tap cannot be assigned a specific beer based on its style.
-  if (unspecified(value)) return null;
+  if (unspecified(beerNameKey(value))) return null;
   const clean = cleanBeerLabel(value);
-  for (const key of nameKeys(value)) {
-    const known = reviewedKeys.get(key);
-    if (known) return known;
-  }
   const key = beerNameKey(clean);
-  if (!key || unspecified(clean)) return null;
+  const known = reviewedKeys.get(key);
+  if (known) return known;
+  if (unspecified(key)) return null;
   return { id: 'beer-' + key.replace(/ /g, '-'), name: clean, aliases: [] };
 }
 export function offerBeerId(offer: Pick<Offer, 'beer' | 'beerTypeId'>): string | null {
@@ -83,15 +79,20 @@ export function offerBeerId(offer: Pick<Offer, 'beer' | 'beerTypeId'>): string |
 // alongside the canonical label; never rewrite price, serving or evidence facts.
 export function canonicalBeerCatalogue(catalogue: Catalogue): Catalogue {
   const types = new Map<string, BeerType>();
+  const resolvedLabels = new Map<string, BeerType | null>();
   for (const beer of catalogue.beerTypes || [])
     types.set(beer.id, { ...beer, aliases: [...beer.aliases] });
   const resolved = catalogue.venues.map((venue) => ({
     venue,
     offers: venue.offers.map((offer) => {
       const raw = offer.menuBeer || offer.beer;
-      const inferred = resolveBeer(raw);
+      let inferred = resolvedLabels.get(raw);
+      if (inferred === undefined) {
+        inferred = resolveBeer(raw);
+        resolvedLabels.set(raw, inferred);
+      }
       const beer = inferred
-        ? (reviewed.some((known) => known.id === inferred.id) ? inferred : null) ||
+        ? (reviewedIds.has(inferred.id) ? inferred : null) ||
           (offer.beerTypeId && types.get(offer.beerTypeId)) ||
           inferred
         : null;
@@ -130,7 +131,7 @@ export function canonicalBeerCatalogue(catalogue: Catalogue): Catalogue {
     venues,
     beerTypes: [...types.values()]
       .filter((beer) => used.has(beer.id))
-      .sort((a, b) => a.name.localeCompare(b.name)),
+      .sort((a, b) => compareText(a.name, b.name)),
   };
 }
 
@@ -156,7 +157,7 @@ export function beerOptions(venues: Venue[], types: BeerType[] = []): BeerOption
       options.set(id, option);
     }
   }
-  return [...options.values()].sort((a, b) => b.venues - a.venues || a.name.localeCompare(b.name));
+  return [...options.values()].sort((a, b) => b.venues - a.venues || compareText(a.name, b.name));
 }
 export function matchesBeerQuery(
   option: Pick<BeerOption, 'name' | 'aliases'>,

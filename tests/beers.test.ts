@@ -151,3 +151,54 @@ test('client rejects malformed canonical beer metadata', () => {
     assert.throws(() => clientCatalogue({ ...catalogue([]), beerTypes }), /Invalid beer catalogue/);
   }
 });
+
+test('repeated raw labels retain each explicit product identity and fresh catalogue metadata', () => {
+  const input: Catalogue = {
+    ...catalogue([
+      venue('one', [offer('Experimental Amber', { beerTypeId: 'first' })]),
+      venue('two', [offer('Experimental Amber', { beerTypeId: 'second' })]),
+      venue('reviewed', [offer('LITOVEL (draught)', { beerTypeId: 'first' })]),
+      venue('unknown', [offer('House lager', { beerTypeId: 'first' })]),
+    ]),
+    beerTypes: [
+      { id: 'first', name: 'First Amber', aliases: [] },
+      { id: 'second', name: 'Second Amber', aliases: [] },
+    ],
+  };
+  const normalized = canonicalBeerCatalogue(input);
+  assert.deepEqual(
+    normalized.venues.map((venue) => [venue.offers[0].beerTypeId, venue.offers[0].beer]),
+    [
+      ['first', 'First Amber'],
+      ['second', 'Second Amber'],
+      ['litovel', 'Litovel'],
+      [undefined, 'House lager'],
+    ],
+  );
+  assert.equal(normalized.venues[0].offers[0].menuBeer, 'Experimental Amber');
+  const updated = canonicalBeerCatalogue({
+    ...input,
+    beerTypes: [{ id: 'first', name: 'Corrected Amber', aliases: [] }],
+  });
+  assert.equal(updated.venues[0].offers[0].beer, 'Corrected Amber');
+  assert.equal(input.venues[0].offers[0].beer, 'Experimental Amber');
+});
+
+test('repeated menu labels do not repeat native Unicode normalization for each offer', (t) => {
+  const input = catalogue([
+    venue(
+      'one',
+      Array.from({ length: 1200 }, (_, i) => offer('LITOVEL (draught)', { id: 'glass-' + i })),
+    ),
+  ]);
+  const normalize = String.prototype.normalize;
+  let calls = 0;
+  t.mock.method(String.prototype, 'normalize', function (this: string, form?: string) {
+    calls++;
+    return normalize.call(this, form);
+  });
+  const normalized = canonicalBeerCatalogue(input);
+  assert.equal(normalized.venues[0].offers.length, 1200);
+  assert.ok(normalized.venues[0].offers.every((offer) => offer.beerTypeId === 'litovel'));
+  assert.ok(calls <= 6, `Repeated one label's native Unicode normalization ${calls} times`);
+});

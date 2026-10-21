@@ -22,9 +22,21 @@ export function savedMapView(value: unknown): MapView | null {
     Math.abs(view.longitude) <= 180 &&
     Number.isFinite(view.zoom) &&
     view.zoom >= 1 &&
-    view.zoom <= 20
+    view.zoom <= 20 &&
+    (view.zoom >= CITY_AGGREGATE_ZOOM
+      ? CITY_IDS.some((id) => withinCity(view, id))
+      : view.longitude >= SUPPORTED_MAP_BOUNDS[0] &&
+        view.latitude >= SUPPORTED_MAP_BOUNDS[1] &&
+        view.longitude <= SUPPORTED_MAP_BOUNDS[2] &&
+        view.latitude <= SUPPORTED_MAP_BOUNDS[3])
     ? { latitude: view.latitude, longitude: view.longitude, zoom: view.zoom }
     : null;
+}
+export function locationMapFocus(position: {
+  latitude: number;
+  longitude: number;
+}): MapFocus | null {
+  return cityAtPosition(position) ? { ...position, zoom: 14 } : null;
 }
 export function rememberedMapView(view: unknown, city: unknown): MapView | null {
   return savedMapView(view) || (isCityId(city) ? cityMapView(city) : null);

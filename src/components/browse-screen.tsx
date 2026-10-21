@@ -26,6 +26,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Separator } from './ui/separator';
 import BeerMap from './beer-map';
+import { MapLoadStatus } from './map-load-status';
 import { VenueCard } from './venue-card';
 import { UnavailablePrice } from './unavailable-price';
 import { perHalf } from '@/lib/domain';
@@ -395,6 +396,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                     <Route size={21} color={colors.foreground} />
                   </Button>
                 </View>
+                <MapLoadStatus />
                 {clusterVenues.length > 0 && (
                   <View
                     className="absolute bottom-3 left-3 right-3 max-w-sm overflow-hidden rounded-xl border border-border bg-card shadow-xs"

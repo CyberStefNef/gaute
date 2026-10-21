@@ -9,7 +9,13 @@ import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { cityForVenue, isCityId } from '../../src/lib/cities';
 import { conditionLabel } from '../../src/lib/copy';
 import { isAppPath } from '../../src/lib/navigation';
-import { apkDownload, containedFile, expoUpdate, staticFile } from './files';
+import {
+  apkDownload,
+  containedFile,
+  expoUpdate,
+  publishedAndroidRelease,
+  staticFile,
+} from './files';
 
 const project = fileURLToPath(new URL('../../', import.meta.url));
 export type HostedConfig = {
@@ -134,6 +140,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
       : c.text('Method not allowed', 405, { Allow: 'GET, HEAD' }),
   );
   app.get('/apk', (c) => apkDownload(c.req.raw, config.apkFile));
+  app.get('/android-release', () => publishedAndroidRelease(config.apkFile));
   app.get('/updates', (c) => expoUpdate(c.req.raw, config.updatesDir));
   app.get('/assets/:name', async (c, next) => {
     const name = c.req.param('name');

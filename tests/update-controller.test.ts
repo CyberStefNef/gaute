@@ -78,3 +78,37 @@ test('restarting waits for pending writes and never reloads after a failed save'
   );
   assert.deepEqual(operations, ['saved', 'reloaded']);
 });
+
+test('an incompatible Android app gets a native upgrade instead of a misleading current result', async () => {
+  const check = createUpdateChecker(
+    {
+      checkForUpdateAsync: async () => {
+        throw Error('A native upgrade must not be treated as an OTA update');
+      },
+      fetchUpdateAsync: async () => {
+        throw Error('Should not fetch');
+      },
+    },
+    async () => true,
+  );
+  assert.equal(await check(), 'native');
+});
+
+test('failed native checks allow a compatible OTA but cannot claim the whole app is current', async () => {
+  let available = true;
+  let downloaded = true;
+  const check = createUpdateChecker(
+    {
+      checkForUpdateAsync: async () => ({ isAvailable: available, isRollBackToEmbedded: false }),
+      fetchUpdateAsync: async () => ({ isNew: downloaded, isRollBackToEmbedded: false }),
+    },
+    async () => {
+      throw Error('Native release unavailable');
+    },
+  );
+  assert.equal(await check(), 'ready');
+  downloaded = false;
+  await assert.rejects(check(), /Native release unavailable/);
+  available = false;
+  await assert.rejects(check(), /Native release unavailable/);
+});

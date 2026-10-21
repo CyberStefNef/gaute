@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { router, usePathname, useGlobalSearchParams } from 'expo-router';
 import { useMapStartup } from './use-map-startup';
-import type { MapFocus } from './map-startup';
+import { locationMapFocus, type MapFocus } from './map-startup';
 import { beerOptions } from './beers';
 import {
   activeMapFilterCount,
@@ -180,7 +180,12 @@ function useBrowseModel() {
       const nearbyCity = cityAtPosition(p);
       if (nearbyCity) setCity(nearbyCity.id);
       setSort('nearby');
-      setFocus({ latitude: p.latitude, longitude: p.longitude });
+      const mapFocus = locationMapFocus(p);
+      if (mapFocus) setFocus(mapFocus);
+      else
+        setLocationMessage(
+          'Your location is outside our mapped cities. Search for a city or venue to explore.',
+        );
       dismissSelection();
     } catch (error) {
       setLocationMessage(
