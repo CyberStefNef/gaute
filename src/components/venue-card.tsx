@@ -19,6 +19,7 @@ import { cityForVenue } from '@/lib/cities';
 import { useGauteSpot } from './gaute-spot';
 import { priceLabel, comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
+import { PriceSourceNote } from './price-source-note';
 import { VenueAccessNote } from './venue-access-note';
 
 export function VenueCard({
@@ -151,6 +152,7 @@ export function VenueCard({
           )}
         </View>
         {!!condition && <Text className="mt-1 text-xs text-muted-foreground">{t(condition)}</Text>}
+        <PriceSourceNote offer={offer} />
         <VenueAccessNote venue={venue} />
         {!comparisonEligible && (
           <Text className="mt-1 text-xs text-muted-foreground">
@@ -198,9 +200,7 @@ export function VenueCard({
         <>
           <View className="mt-3 flex-row flex-wrap items-center gap-2">
             <Badge ref={pillSpot} collapsable={false} variant="secondary">
-              <Text>
-                {offer.ml === 500 ? t('0.5 L glass') : `${servingPrice} · ${servingUnit}`}
-              </Text>
+              <Text>{offer.ml === 500 ? t('0.5 L') : `${servingPrice} · ${servingUnit}`}</Text>
             </Badge>
             {distance !== undefined && (
               <Text className="text-xs text-muted-foreground">
@@ -214,6 +214,7 @@ export function VenueCard({
           {!!condition && (
             <Text className="mt-2 text-xs leading-5 text-muted-foreground">{t(condition)}</Text>
           )}
+          <PriceSourceNote offer={offer} />
           {!readonly && (
             <View ref={addSpot} collapsable={false} className="mt-3">
               <Button

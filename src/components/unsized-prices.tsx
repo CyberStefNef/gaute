@@ -5,6 +5,7 @@ import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
 import { useCurrency } from '@/lib/currency-context';
 import { useTranslation } from '@/lib/language';
 import { Text } from './ui/text';
+import { PriceSourceNote } from './price-source-note';
 
 export function UnsizedPrices({ venue, details = false }: { venue: Venue; details?: boolean }) {
   const { t } = useTranslation();
@@ -20,6 +21,7 @@ export function UnsizedPrices({ venue, details = false }: { venue: Venue; detail
           {details && !!price.condition && (
             <Text className="text-xs text-muted-foreground">{price.condition}</Text>
           )}
+          <PriceSourceNote offer={price} details={details} />
         </View>
       ))}
       <Text className="text-xs text-muted-foreground">{t('Serving size not published')}</Text>

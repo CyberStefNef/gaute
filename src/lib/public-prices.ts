@@ -50,6 +50,17 @@ export function publicPriceSource(
     return undefined;
   }
 }
+/** A retrieval timestamp must never masquerade as the age of a guide report. */
+export function guideReference(offer: Parameters<typeof publicPriceSource>[0]) {
+  const source = publicPriceSource(offer);
+  if (offer.sourceKind !== 'guide' || !source) return undefined;
+  const observed = publicationDate(offer.sourceObservedAt);
+  return {
+    source,
+    date: observed || publicationDate(offer.sourcePublishedAt),
+    observed: !!observed,
+  };
+}
 export function publicOffer(offer: Offer): Offer {
   if (!validUndatedPrice(offer)) throw new Error('Invalid undated price evidence');
   const priceEstimate = publicPriceEstimate(offer.priceEstimate, offer.price);
