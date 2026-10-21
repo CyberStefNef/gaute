@@ -90,7 +90,20 @@
     "address": "Västra Stationstorget 10 222 37 Lund",
     "latitude": 55.7056329,
     "longitude": 13.1859003,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12810500-billigol-dated-guide",
+        "beer": "Norrlands Guld",
+        "price": 60,
+        "ml": 400,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T18:52:39.100261Z",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/lund",
+        "sourcePublishedAt": "2026-05-10",
+        "condition": "Regular price · Dated local guide report; operator confirmation unavailable"
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/386",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/386",
     "discoveryReviewStatus": "pending",
@@ -112,8 +125,8 @@
         "permitNumber": "12810500"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
-    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
+    "menuStatus": "Dated public guide record available; current operator tariff not independently confirmed",
+    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented. Price evidence is a dated public guide report. Its publication or record-update date is not a venue visit or operator price confirmation; checkedAt is retrieval only.",
     "locationSource": "https://www.openstreetmap.org/node/12074356912",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
@@ -276,9 +289,9 @@
     "website": "https://bistro19.se/",
     "availability": {
       "status": "temporarily-closed",
+      "checkedAt": "2026-10-21T19:09:26.254087Z",
       "source": "https://bistro19.se/",
-      "checkedAt": "2026-10-21T17:35:46.186795Z",
-      "notes": "The operator currently says the restaurant is closed for the season, while catering enquiries remain available. Permanent closure is not claimed."
+      "notes": "The current homepage explicitly says the restaurant is closed for the season and looks forward to welcoming guests again. Catering/private-event enquiries continue year-round. This is seasonal closure, not permanent closure."
     }
   },
   {
@@ -310,12 +323,37 @@
         "permitNumber": "12819990"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "unsized-only",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/12844655400",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "building",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12819990-sk-nsk-lager-unsized-69",
+        "beer": "Skånsk lager",
+        "price": 69,
+        "checkedAt": "2026-10-21T19:05:08.538149Z",
+        "condition": "Regular menu price; Atriet foyer bar within Filmhuset Kino; event access varies",
+        "source": "https://kino.nu/atriet",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T19:05:08.538149Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12819990-kaerlighed-pale-ale-unsized-79",
+        "beer": "Kaerlighed Pale Ale",
+        "price": 79,
+        "checkedAt": "2026-10-21T19:05:08.538149Z",
+        "condition": "Regular menu price; Atriet foyer bar within Filmhuset Kino; event access varies",
+        "source": "https://kino.nu/atriet",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T19:05:08.538149Z",
+        "currency": "SEK"
+      }
+    ],
+    "website": "https://kino.nu/bistro"
   },
   {
     "id": "lund-permit-12811770",
@@ -393,7 +431,14 @@
     "locationSource": "https://www.openstreetmap.org/way/144351486",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "access": {
+      "type": "members-and-guests",
+      "source": "https://www.goteborgsnation.com/faq/",
+      "checkedAt": "2026-10-21T19:09:26.254087Z",
+      "notes": "Göteborgs Nation identifies Bojen as its student nightlife premises. Its FAQ requires ID and a student card to obtain a guest card, and names both Bojen and Nummer XV in its venue information. Relevant nation membership or an eligible student guest card and each event’s admission rules apply. Club events may require paid admission; Bojen does not sell advance tickets or take ordinary table reservations. Private sittnings can also be booked."
+    },
+    "website": "https://www.goteborgsnation.com/bojen"
   },
   {
     "id": "lund-permit-12816450",
@@ -424,13 +469,13 @@
         "permitNumber": "12816450"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "unsized-only",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/way/1034426088",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "venue",
     "locationNotes": "The named OSM venue and municipal street/number agree where both publish an address. This is geolocation evidence, not a permit or price source.",
-    "website": "http://botulfs.se/",
+    "website": "https://botulfs.se/",
     "venueClassification": {
       "primaryType": "unknown",
       "candidateType": "bar",
@@ -441,7 +486,141 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
-    }
+    },
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12816450-gr-nges-first-listed-option-unsized-67",
+        "beer": "Gränges (first listed option)",
+        "price": 67,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-gr-nges-second-listed-option-unsized-71",
+        "beer": "Gränges (second listed option)",
+        "price": 71,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-krusovice-first-listed-option-unsized-82",
+        "beer": "Krusovice (first listed option)",
+        "price": 82,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-krusovice-second-listed-option-unsized-89",
+        "beer": "Krusovice (second listed option)",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-norrlands-guld-first-listed-option-unsized-75",
+        "beer": "Norrlands Guld (first listed option)",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-norrlands-guld-second-listed-option-unsized-83",
+        "beer": "Norrlands Guld (second listed option)",
+        "price": 83,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-omaka-unsized-89",
+        "beer": "Omaka",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-murphys-stout-unsized-85",
+        "beer": "Murphys Stout",
+        "price": 85,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-estrella-unsized-78",
+        "beer": "Estrella",
+        "price": 78,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-eriksberg-flaska-unsized-75",
+        "beer": "Eriksberg (flaska)",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-corona-unsized-75",
+        "beer": "Corona",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816450-liten-l-unsized-59",
+        "beer": "Liten öl",
+        "price": 59,
+        "checkedAt": "2026-10-21T18:24:59.523536Z",
+        "condition": "Regular menu price",
+        "source": "https://usercontent.one/wp/botulfs.se/wp-content/uploads/2026/09/dryck.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:24:59.523536Z",
+        "currency": "SEK"
+      }
+    ]
   },
   {
     "id": "lund-permit-12811530",
@@ -864,7 +1043,7 @@
         "permitNumber": "12810230"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "unsized-only",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/way/1091017977",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
@@ -880,7 +1059,22 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
-    }
+    },
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12810230-tuborg-gr-n-unsized-59",
+        "beer": "Tuborg Grön",
+        "price": 59,
+        "checkedAt": "2026-10-21T18:32:48.532937Z",
+        "condition": "Current price unconfirmed; Friday 17:00–20:00 AW offer announced 2026-10-01; no serving volume published",
+        "source": "https://www.instagram.com/p/Dd820cgj6y5/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:32:48.532937Z",
+        "currency": "SEK",
+        "sourcePublishedAt": "2026-10-01T11:58:36.000Z"
+      }
+    ],
+    "website": "https://ariman.se/"
   },
   {
     "id": "lund-permit-12813018",
@@ -1409,7 +1603,7 @@
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "venue",
     "locationNotes": "The named OSM venue and municipal street/number agree where both publish an address. This is geolocation evidence, not a permit or price source.",
-    "website": "https://www.doshermanos.se",
+    "website": "https://www.dos-hermanos.se/",
     "venueClassification": {
       "primaryType": "unknown",
       "candidateType": "restaurant",
@@ -1529,7 +1723,7 @@
         "permitNumber": "12816359"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "unsized-only",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "access": {
       "type": "members-and-guests",
@@ -1540,7 +1734,76 @@
     "locationSource": "https://geoportalen.lund.se/arcgis/rest/services/Gaida/GaidaLocator_Address/GeocodeServer/findAddressCandidates?f=json&SingleLine=Ole+R%C3%B6mers+V%C3%A4g+3B%2C+223+63+Lund&magicKey=dHA9MCN0dj02YWQ1MDk2YiNsb2M9MSNsbmc9MSNwbD0xNzQyOSNsYnM9MTQ6MTc1NjM%3D&outSR=4326&outFields=Match_addr%2CGaidaLocatorType",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Lunds municipal address geocoder identifies Ole Römers Väg 3B, 223 63 Lund. The query is the registered address or an explicitly published component of a combined/range address. A missing unit-letter match is approximate building placement, not a confirmed entrance."
+    "locationNotes": "Lunds municipal address geocoder identifies Ole Römers Väg 3B, 223 63 Lund. The query is the registered address or an explicitly published component of a combined/range address. A missing unit-letter match is approximate building placement, not a confirmed entrance.",
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12816359-tuborg-gr-n-lager-unsized-18",
+        "beer": "Tuborg Grön Lager",
+        "price": 18,
+        "checkedAt": "2026-10-21T18:44:06.654992Z",
+        "condition": "Student/member venue; evening bar menu at Edekvata; serving size not published",
+        "source": "https://bar.esek.se/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:44:06.654992Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816359-bavaria-lager-unsized-20",
+        "beer": "Bavaria Lager",
+        "price": 20,
+        "checkedAt": "2026-10-21T18:44:06.654992Z",
+        "condition": "Student/member venue; evening bar menu at Edekvata; serving size not published",
+        "source": "https://bar.esek.se/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:44:06.654992Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816359-1664-blanc-unsized-25",
+        "beer": "1664 Blanc",
+        "price": 25,
+        "checkedAt": "2026-10-21T18:44:06.654992Z",
+        "condition": "Student/member venue; evening bar menu at Edekvata; serving size not published",
+        "source": "https://bar.esek.se/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:44:06.654992Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816359-guinness-unsized-40",
+        "beer": "Guinness",
+        "price": 40,
+        "checkedAt": "2026-10-21T18:44:06.654992Z",
+        "condition": "Student/member venue; evening bar menu at Edekvata; serving size not published",
+        "source": "https://bar.esek.se/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:44:06.654992Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816359-tail-of-a-whale-unsized-25",
+        "beer": "Tail of a Whale",
+        "price": 25,
+        "checkedAt": "2026-10-21T18:44:06.654992Z",
+        "condition": "Student/member venue; evening bar menu at Edekvata; serving size not published",
+        "source": "https://bar.esek.se/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:44:06.654992Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816359-finn-califorina-lager-unsized-35",
+        "beer": "Finn Califorina Lager",
+        "price": 35,
+        "checkedAt": "2026-10-21T18:44:06.654992Z",
+        "condition": "Student/member venue; evening bar menu at Edekvata; serving size not published",
+        "source": "https://bar.esek.se/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:44:06.654992Z",
+        "currency": "SEK"
+      }
+    ],
+    "website": "https://esek.se/"
   },
   {
     "id": "lund-permit-12811090",
@@ -1549,7 +1812,74 @@
     "address": "Scheelevägen 19 E 223 63 Lund",
     "latitude": 55.7168281,
     "longitude": 13.2138544,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12811090-deep-menu-1",
+        "beer": "Lundabryggeriet Bästa Lager",
+        "price": 108,
+        "ml": 500,
+        "checkedAt": "2026-10-21T18:41:42.483057Z",
+        "condition": "Regular menu price at The Parlour, Elite Hotel Ideon; draught",
+        "source": "https://www.elite.se/globalassets/images/restauranger/lund/the-parlour-drinkmeny-2024.pdf",
+        "sourceKind": "menu",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12811090-deep-menu-2",
+        "beer": "Eriksberg Karaktär",
+        "price": 98,
+        "ml": 500,
+        "checkedAt": "2026-10-21T18:41:42.483057Z",
+        "condition": "Regular menu price at The Parlour, Elite Hotel Ideon; draught",
+        "source": "https://www.elite.se/globalassets/images/restauranger/lund/the-parlour-drinkmeny-2024.pdf",
+        "sourceKind": "menu",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12811090-deep-menu-3",
+        "beer": "Staropramen",
+        "price": 98,
+        "ml": 500,
+        "checkedAt": "2026-10-21T18:41:42.483057Z",
+        "condition": "Regular menu price at The Parlour, Elite Hotel Ideon; draught",
+        "source": "https://www.elite.se/globalassets/images/restauranger/lund/the-parlour-drinkmeny-2024.pdf",
+        "sourceKind": "menu",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12811090-deep-menu-4",
+        "beer": "Guinness",
+        "price": 98,
+        "ml": 500,
+        "checkedAt": "2026-10-21T18:41:42.483057Z",
+        "condition": "Regular menu price at The Parlour, Elite Hotel Ideon; draught; menu explicitly states 50 cl",
+        "source": "https://www.elite.se/globalassets/images/restauranger/lund/the-parlour-drinkmeny-2024.pdf",
+        "sourceKind": "menu",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12811090-deep-menu-5",
+        "beer": "Carlsberg Hof",
+        "price": 80,
+        "ml": 330,
+        "checkedAt": "2026-10-21T18:41:42.483057Z",
+        "condition": "Regular menu price at The Parlour, Elite Hotel Ideon; bottle",
+        "source": "https://www.elite.se/globalassets/images/restauranger/lund/the-parlour-drinkmeny-2024.pdf",
+        "sourceKind": "menu",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12811090-deep-menu-6",
+        "beer": "Falcon Export",
+        "price": 95,
+        "ml": 500,
+        "checkedAt": "2026-10-21T18:41:42.483057Z",
+        "condition": "Regular menu price at The Parlour, Elite Hotel Ideon; bottle",
+        "source": "https://www.elite.se/globalassets/images/restauranger/lund/the-parlour-drinkmeny-2024.pdf",
+        "sourceKind": "menu",
+        "currency": "SEK"
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/573",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/573",
     "discoveryReviewStatus": "pending",
@@ -1571,12 +1901,15 @@
         "permitNumber": "12811090"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "Primary operator-linked beer menu checked; explicit serving sizes and scope retained",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/way/88805057",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "building",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "website": "https://www.elite.se/restauranger/lund/the-parlour/",
+    "menuUrl": "https://www.elite.se/globalassets/images/restauranger/lund/the-parlour-drinkmeny-2024.pdf",
+    "menuCheckedAt": "2026-10-21T18:41:42.483057Z"
   },
   {
     "id": "lund-permit-12812760",
@@ -1585,7 +1918,272 @@
     "address": "Mårtenstorget 9 223 51 Lund",
     "latitude": 55.7020871,
     "longitude": 13.1965809,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12812760-corona-tap-330-75",
+        "beer": "Corona (tap)",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12812760-gr-ngesberg-400-65",
+        "beer": "Grängesberg",
+        "price": 65,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12812760-gr-ngesberg-500-75",
+        "beer": "Grängesberg",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-gr-ngesberg-600-85",
+        "beer": "Grängesberg",
+        "price": 85,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 600
+      },
+      {
+        "id": "lund-permit-12812760-krusovice-400-89",
+        "beer": "Krusovice",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12812760-krusovice-500-98",
+        "beer": "Krusovice",
+        "price": 98,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-stella-artois-400-89",
+        "beer": "Stella Artois",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12812760-stella-artois-500-98",
+        "beer": "Stella Artois",
+        "price": 98,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-the-tail-of-a-whale-400-79",
+        "beer": "The Tail Of A Whale",
+        "price": 79,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12812760-the-tail-of-a-whale-500-89",
+        "beer": "The Tail Of A Whale",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-pistonhead-haze-lager-400-79",
+        "beer": "Pistonhead Haze lager",
+        "price": 79,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12812760-pistonhead-haze-lager-500-89",
+        "beer": "Pistonhead Haze lager",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-g-sttapp-400-79",
+        "beer": "Gästtapp",
+        "price": 79,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12812760-g-sttapp-500-89",
+        "beer": "Gästtapp",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-ship-full-of-ipa-400-89",
+        "beer": "Ship Full of Ipa",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12812760-ship-full-of-ipa-500-98",
+        "beer": "Ship Full of Ipa",
+        "price": 98,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-goose-ipa-400-89",
+        "beer": "Goose IPA",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12812760-goose-ipa-500-98",
+        "beer": "Goose IPA",
+        "price": 98,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-murphy-stout-500-89",
+        "beer": "Murphy Stout",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-schweiger-bra-500-98",
+        "beer": "Schweiger braü",
+        "price": 98,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-spaten-500-98",
+        "beer": "Spaten",
+        "price": 98,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12812760-mariestad-500-89",
+        "beer": "Mariestad",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK",
+        "ml": 500
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/105",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/105",
     "discoveryReviewStatus": "pending",
@@ -1607,12 +2205,59 @@
         "permitNumber": "12812760"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/1668970807",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12812760-heineken-unsized-75",
+        "beer": "Heineken",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12812760-blue-moon-unsized-79",
+        "beer": "Blue Moon",
+        "price": 79,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12812760-daura-damm-glutenfri-unsized-79",
+        "beer": "Daura Damm (Glutenfri)",
+        "price": 79,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12812760-duvel-unsized-109",
+        "beer": "Duvel",
+        "price": 109,
+        "checkedAt": "2026-10-21T18:26:32.577469Z",
+        "condition": "Regular menu price",
+        "source": "https://ericssons.bar/#drinks",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:26:32.577469Z",
+        "currency": "SEK"
+      }
+    ],
+    "website": "https://ericssons.bar/"
   },
   {
     "id": "lund-permit-12811080",
@@ -1771,7 +2416,20 @@
     "address": "Saluhallen, Mårtenstorget 1 223 51 Lund",
     "latitude": 55.7017407,
     "longitude": 13.1942122,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12811020-l-400-75",
+        "beer": "Öl",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:50:42.625344Z",
+        "condition": "Mon–Fri 16:00–18:00 after work",
+        "source": "https://www.gamlafranska.se/after-work/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:50:42.625344Z",
+        "currency": "SEK",
+        "ml": 400
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/556",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/556",
     "discoveryReviewStatus": "pending",
@@ -1793,13 +2451,13 @@
         "permitNumber": "12811020"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/1685947837",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "venue",
     "locationNotes": "The named OSM venue and municipal street/number agree where both publish an address. This is geolocation evidence, not a permit or price source.",
-    "website": "https://gamlafranska.se",
+    "website": "https://www.gamlafranska.se/",
     "venueClassification": {
       "primaryType": "unknown",
       "candidateType": "restaurant",
@@ -2755,7 +3413,8 @@
     "locationSource": "https://www.openstreetmap.org/way/128808358",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "website": "https://www.firsthotels.se/hotell/sverige/lund/first-hotel-planetstaden/"
   },
   {
     "id": "lund-permit-12810770",
@@ -3040,7 +3699,20 @@
     "address": "Lilla Södergatan 2 225 53 Lund",
     "latitude": 55.7014474,
     "longitude": 13.1933383,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12811450-billigol-dated-guide",
+        "beer": "Estrella",
+        "price": 65,
+        "ml": 330,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T18:52:39.100261Z",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/lund",
+        "sourcePublishedAt": "2026-05-10",
+        "condition": "Regular price · Dated local guide report; operator confirmation unavailable"
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/642",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/642",
     "discoveryReviewStatus": "pending",
@@ -3062,8 +3734,8 @@
         "permitNumber": "12811450"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
-    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
+    "menuStatus": "Dated public guide record available; current operator tariff not independently confirmed",
+    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented. Price evidence is a dated public guide report. Its publication or record-update date is not a venue visit or operator price confirmation; checkedAt is retrieval only.",
     "locationSource": "https://www.openstreetmap.org/way/1034426066",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "venue",
@@ -3157,7 +3829,7 @@
         "permitNumber": "12811150"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "unsized-only",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/way/1034773841",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
@@ -3173,7 +3845,21 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
-    }
+    },
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12811150-house-beer-unsized-59",
+        "beer": "House beer",
+        "price": 59,
+        "checkedAt": "2026-10-21T18:50:42.639583Z",
+        "condition": "Regular menu price; house beer tariff applies throughout the entire day",
+        "source": "https://johnscotts.se/lund/after-work/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:50:42.639583Z",
+        "currency": "SEK"
+      }
+    ],
+    "website": "https://johnscotts.se/lund/"
   },
   {
     "id": "lund-permit-12810740",
@@ -3533,7 +4219,20 @@
     "address": "Klostergatan 3 222 22 Lund",
     "latitude": 55.7038759,
     "longitude": 13.1919626,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12810720-billigol-dated-guide",
+        "beer": "Kronenbourg",
+        "price": 79,
+        "ml": 400,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T18:52:39.100261Z",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/lund",
+        "sourcePublishedAt": "2026-05-10",
+        "condition": "Regular price · Dated local guide report; operator confirmation unavailable"
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/442",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/442",
     "discoveryReviewStatus": "pending",
@@ -3555,8 +4254,8 @@
         "permitNumber": "12810720"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
-    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
+    "menuStatus": "Dated public guide record available; current operator tariff not independently confirmed",
+    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented. Price evidence is a dated public guide report. Its publication or record-update date is not a venue visit or operator price confirmation; checkedAt is retrieval only.",
     "locationSource": "https://www.openstreetmap.org/node/1618159944",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "building",
@@ -4443,7 +5142,20 @@
     "address": "Clemenstorget 4 222 21 Lund",
     "latitude": 55.7070116,
     "longitude": 13.1893354,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12811620-billigol-dated-guide",
+        "beer": "Tuborg",
+        "price": 45,
+        "ml": 330,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T18:52:39.100261Z",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/lund",
+        "sourcePublishedAt": "2026-07-02",
+        "condition": "Regular price · Dated local guide report; operator confirmation unavailable"
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/672",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/672",
     "discoveryReviewStatus": "pending",
@@ -4465,8 +5177,8 @@
         "permitNumber": "12811620"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
-    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
+    "menuStatus": "Dated public guide record available; current operator tariff not independently confirmed",
+    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented. Price evidence is a dated public guide report. Its publication or record-update date is not a venue visit or operator price confirmation; checkedAt is retrieval only.",
     "locationSource": "https://www.openstreetmap.org/node/1225220949",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "venue",
@@ -6276,7 +6988,44 @@
     "address": "Saluhallen 223 51 Lund",
     "latitude": 55.7015619,
     "longitude": 13.1945677,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12810310-birra-moretti-400-85",
+        "beer": "Birra Moretti",
+        "price": 85,
+        "checkedAt": "2026-10-21T18:27:06.302397Z",
+        "condition": "Regular menu price",
+        "source": "https://www.barbeckasin.se/kopia-på-meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.302397Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12810310-st-erik-400-80",
+        "beer": "St Erik",
+        "price": 80,
+        "checkedAt": "2026-10-21T18:27:06.302397Z",
+        "condition": "Regular menu price",
+        "source": "https://www.barbeckasin.se/kopia-på-meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.302397Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12810310-westmalle-trappist-330-85",
+        "beer": "Westmalle (trappist)",
+        "price": 85,
+        "checkedAt": "2026-10-21T18:27:06.302397Z",
+        "condition": "Regular menu price",
+        "source": "https://www.barbeckasin.se/kopia-på-meny",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.302397Z",
+        "currency": "SEK",
+        "ml": 330
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/261",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/261",
     "discoveryReviewStatus": "pending",
@@ -6298,7 +7047,7 @@
         "permitNumber": "12810310"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/1668970704",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
@@ -6314,7 +7063,8 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
-    }
+    },
+    "website": "https://www.barbeckasin.se/"
   },
   {
     "id": "lund-permit-12814784",
@@ -6539,7 +7289,20 @@
     "address": "Grönegatan 2 B 222 24 Lund",
     "latitude": 55.7029597,
     "longitude": 13.1903931,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12813730-billigol-dated-guide",
+        "beer": "Eriksberg Starköl",
+        "price": 70,
+        "ml": 400,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T18:52:39.100261Z",
+        "sourceKind": "guide",
+        "source": "https://xn--billigl-f1a.se/lund",
+        "sourcePublishedAt": "2026-05-07",
+        "condition": "Regular price · Dated local guide report; operator confirmation unavailable"
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/64",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/64",
     "discoveryReviewStatus": "pending",
@@ -6561,8 +7324,8 @@
         "permitNumber": "12813730"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
-    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
+    "menuStatus": "Dated public guide record available; current operator tariff not independently confirmed",
+    "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented. Price evidence is a dated public guide report. Its publication or record-update date is not a venue visit or operator price confirmation; checkedAt is retrieval only.",
     "locationSource": "https://www.openstreetmap.org/way/1035041598",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "venue",
@@ -8094,7 +8857,7 @@
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "venue",
     "locationNotes": "The named OSM venue and municipal street/number agree where both publish an address. This is geolocation evidence, not a permit or price source.",
-    "website": "https://www.placelund.se/",
+    "website": "https://www.placelund.com/restaurant",
     "venueClassification": {
       "primaryType": "unknown",
       "candidateType": "hotel",
@@ -8105,6 +8868,12 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
+    },
+    "access": {
+      "type": "public",
+      "source": "https://www.placelund.com/restaurant",
+      "checkedAt": "2026-10-21T19:09:26.254087Z",
+      "notes": "The operator explicitly welcomes hotel guests and casual visitors to its bar. Meals included with accommodation are separate from drinks, which are paid for at the bar. Published bar hours are daily 11:00–21:30, with possible early closure during low occupancy."
     }
   },
   {
@@ -8184,7 +8953,7 @@
         "permitNumber": "12811280"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "Public operator beer tariff checked; serving size and service conditions retained",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/6263049525",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
@@ -8200,7 +8969,23 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
-    }
+    },
+    "unsizedPrices": [
+      {
+        "id": "se-second-ebd3f2c7d28208",
+        "beer": "Wisby Pils",
+        "price": 95,
+        "checkedAt": "2026-10-21T19:08:11.583450Z",
+        "condition": "Lunch menu week 43; serving size not published.",
+        "source": "https://paskissernas.se/wp-content/uploads/2026/10/lunch-v43-2026.pdf",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T19:08:11.583450Z",
+        "currency": "SEK"
+      }
+    ],
+    "website": "https://paskissernas.se/",
+    "menuUrl": "https://paskissernas.se/wp-content/uploads/2026/10/lunch-v43-2026.pdf",
+    "menuCheckedAt": "2026-10-21T19:08:11.583450Z"
   },
   {
     "id": "lund-permit-12811070",
@@ -9159,7 +9944,44 @@
     "address": "Klostergatan 12 222 22 Lund",
     "latitude": 55.7041394,
     "longitude": 13.1898626,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12810150-saigon4-9-330-80",
+        "beer": "Saigon4.9%",
+        "price": 80,
+        "checkedAt": "2026-10-21T18:33:50.674486Z",
+        "condition": "Regular menu price",
+        "source": "https://www.thuy.se/s/Thuy-Menu-2026-08-28.pdf",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:33:50.674486Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12810150-kirin-ichiban5-0-330-85",
+        "beer": "Kirin Ichiban5.0%",
+        "price": 85,
+        "checkedAt": "2026-10-21T18:33:50.674486Z",
+        "condition": "Regular menu price",
+        "source": "https://www.thuy.se/s/Thuy-Menu-2026-08-28.pdf",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:33:50.674486Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12810150-ghost-ipa5-5-330-90",
+        "beer": "Ghost IPA5.5%",
+        "price": 90,
+        "checkedAt": "2026-10-21T18:33:50.674486Z",
+        "condition": "Regular menu price",
+        "source": "https://www.thuy.se/s/Thuy-Menu-2026-08-28.pdf",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:33:50.674486Z",
+        "currency": "SEK",
+        "ml": 330
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/217",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/217",
     "discoveryReviewStatus": "pending",
@@ -9181,12 +10003,13 @@
         "permitNumber": "12810150"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/1688786609",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "website": "https://www.thuy.se/"
   },
   {
     "id": "lund-permit-12816953",
@@ -9242,7 +10065,80 @@
     "address": "Mårtenstorget 5 223 51 Lund",
     "latitude": 55.7020922,
     "longitude": 13.1959417,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12811200-falcon-export5-2-400-75",
+        "beer": "Falcon Export5.2%",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:29:56.826938Z",
+        "condition": "Regular menu price",
+        "source": "https://cdn.prod.website-files.com/61a7971312bf7af957c7424b/699599acdeb0bbc7053b0fea_web_drinks_lund.png",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:29:56.826938Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811200-staropramen5-0-400-89",
+        "beer": "Staropramen5.0%",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:29:56.826938Z",
+        "condition": "Regular menu price",
+        "source": "https://cdn.prod.website-files.com/61a7971312bf7af957c7424b/699599acdeb0bbc7053b0fea_web_drinks_lund.png",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:29:56.826938Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811200-eriksberg5-3-500-85",
+        "beer": "Eriksberg5.3%",
+        "price": 85,
+        "checkedAt": "2026-10-21T18:29:56.826938Z",
+        "condition": "Regular menu price",
+        "source": "https://cdn.prod.website-files.com/61a7971312bf7af957c7424b/699599acdeb0bbc7053b0fea_web_drinks_lund.png",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:29:56.826938Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12811200-asahi-super-dry5-2-330-75",
+        "beer": "Asahi Super Dry5.2%",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:29:56.826938Z",
+        "condition": "Regular menu price",
+        "source": "https://cdn.prod.website-files.com/61a7971312bf7af957c7424b/699599acdeb0bbc7053b0fea_web_drinks_lund.png",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:29:56.826938Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811200-kirin-ichiban-lager5-0-330-75",
+        "beer": "Kirin Ichiban Lager5.0%",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:29:56.826938Z",
+        "condition": "Regular menu price",
+        "source": "https://cdn.prod.website-files.com/61a7971312bf7af957c7424b/699599acdeb0bbc7053b0fea_web_drinks_lund.png",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:29:56.826938Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811200-singha-beer5-0-630-129",
+        "beer": "Singha Beer5.0%",
+        "price": 129,
+        "checkedAt": "2026-10-21T18:29:56.826938Z",
+        "condition": "Regular menu price",
+        "source": "https://cdn.prod.website-files.com/61a7971312bf7af957c7424b/699599acdeb0bbc7053b0fea_web_drinks_lund.png",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:29:56.826938Z",
+        "currency": "SEK",
+        "ml": 630
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/599",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/599",
     "discoveryReviewStatus": "pending",
@@ -9264,7 +10160,7 @@
         "permitNumber": "12811200"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/1916062593",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
@@ -9404,7 +10300,19 @@
     "address": "Glimmervägen 5 Box 11026 220 11 Lund",
     "latitude": 55.6956529,
     "longitude": 13.2249128,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12813802-deep-menu-1",
+        "beer": "Mariestads",
+        "price": 94,
+        "ml": 500,
+        "checkedAt": "2026-10-21T18:41:42.483057Z",
+        "condition": "Regular restaurant menu price; beer style not specified; separately priced recommendation beside the food menu",
+        "source": "https://menu.scandichotels.com/RestaurantMenuService/GetMenufile?hotelId=858&restId=rest0&fileId=94539",
+        "sourceKind": "menu",
+        "currency": "SEK"
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/115",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/115",
     "discoveryReviewStatus": "pending",
@@ -9426,12 +10334,15 @@
         "permitNumber": "12813802"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "Primary operator-linked beer menu checked; explicit serving sizes and scope retained",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/way/87991963",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "premises",
-    "locationNotes": "The named Scandic Star hotel and Glimmervägen 5 agree. The register also includes its postal box; this is the hotel-premises point, not a bar entrance."
+    "locationNotes": "The named Scandic Star hotel and Glimmervägen 5 agree. The register also includes its postal box; this is the hotel-premises point, not a bar entrance.",
+    "website": "https://www.scandichotels.com/en/hotels/scandic-star-lund",
+    "menuUrl": "https://menu.scandichotels.com/RestaurantMenuService/GetMenufile?hotelId=858&restId=rest0&fileId=94539",
+    "menuCheckedAt": "2026-10-21T18:41:42.483057Z"
   },
   {
     "id": "lund-permit-12819993",
@@ -9691,7 +10602,92 @@
     "address": "Kungsgatan 2 C 222 23 Lund",
     "latitude": 55.703247,
     "longitude": 13.1940846,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12811210-norrlands-ljus-250-39",
+        "beer": "Norrlands Ljus",
+        "price": 39,
+        "checkedAt": "2026-10-21T18:25:41.043325Z",
+        "condition": "Regular menu price",
+        "source": "https://shotluckan.se/wp-content/uploads/2026/09/Dryck-Lund_Sthlm-1080x2720-1.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:25:41.043325Z",
+        "currency": "SEK",
+        "ml": 250
+      },
+      {
+        "id": "lund-permit-12811210-norrlands-ljus-400-59",
+        "beer": "Norrlands Ljus",
+        "price": 59,
+        "checkedAt": "2026-10-21T18:25:41.043325Z",
+        "condition": "Regular menu price",
+        "source": "https://shotluckan.se/wp-content/uploads/2026/09/Dryck-Lund_Sthlm-1080x2720-1.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:25:41.043325Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811210-norrlands-ljus-1200-175",
+        "beer": "Norrlands Ljus",
+        "price": 175,
+        "checkedAt": "2026-10-21T18:25:41.043325Z",
+        "condition": "Regular menu price",
+        "source": "https://shotluckan.se/wp-content/uploads/2026/09/Dryck-Lund_Sthlm-1080x2720-1.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:25:41.043325Z",
+        "currency": "SEK",
+        "ml": 1200
+      },
+      {
+        "id": "lund-permit-12811210-heineken-330-65",
+        "beer": "Heineken",
+        "price": 65,
+        "checkedAt": "2026-10-21T18:25:41.043325Z",
+        "condition": "Regular menu price",
+        "source": "https://shotluckan.se/wp-content/uploads/2026/09/Dryck-Lund_Sthlm-1080x2720-1.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:25:41.043325Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811210-sol-330-70",
+        "beer": "Sol",
+        "price": 70,
+        "checkedAt": "2026-10-21T18:25:41.043325Z",
+        "condition": "Regular menu price",
+        "source": "https://shotluckan.se/wp-content/uploads/2026/09/Dryck-Lund_Sthlm-1080x2720-1.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:25:41.043325Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811210-sitting-bulldog-i-p-a-330-75",
+        "beer": "Sitting Bulldog I.P.A",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:25:41.043325Z",
+        "condition": "Regular menu price",
+        "source": "https://shotluckan.se/wp-content/uploads/2026/09/Dryck-Lund_Sthlm-1080x2720-1.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:25:41.043325Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811210-sleepy-bulldog-p-a-330-75",
+        "beer": "Sleepy Bulldog P.A",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:25:41.043325Z",
+        "condition": "Regular menu price",
+        "source": "https://shotluckan.se/wp-content/uploads/2026/09/Dryck-Lund_Sthlm-1080x2720-1.jpg",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:25:41.043325Z",
+        "currency": "SEK",
+        "ml": 330
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/586",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/586",
     "discoveryReviewStatus": "pending",
@@ -9713,12 +10709,13 @@
         "permitNumber": "12811210"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/3459089811",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "website": "https://shotluckan.se/lund/"
   },
   {
     "id": "lund-permit-12814701",
@@ -10335,7 +11332,56 @@
     "address": "Företagsvägen 10 227 61 Lund",
     "latitude": 55.7142099,
     "longitude": 13.1605327,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12819995-singha-330-39",
+        "beer": "Singha",
+        "price": 39,
+        "checkedAt": "2026-10-21T19:04:13.686802Z",
+        "condition": "Regular menu price; operator-linked eat-in menu for Lund, Nova",
+        "source": "https://order.sushiyama.se/se/sv-se/categories?menuType=eatin&storeId=34&categoryId=290",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T19:04:13.686802Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12819995-mariestads-export-500-69",
+        "beer": "Mariestads Export",
+        "price": 69,
+        "checkedAt": "2026-10-21T19:04:13.686802Z",
+        "condition": "Regular menu price; operator-linked eat-in menu for Lund, Nova",
+        "source": "https://order.sushiyama.se/se/sv-se/categories?menuType=eatin&storeId=34&categoryId=290",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T19:04:13.686802Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12819995-omaka-afrodite-lager-330-59",
+        "beer": "Omaka Afrodite Lager",
+        "price": 59,
+        "checkedAt": "2026-10-21T19:04:13.686802Z",
+        "condition": "Current price unconfirmed; temporarily sold out on the operator-linked Lund, Nova eat-in menu",
+        "source": "https://order.sushiyama.se/se/sv-se/categories?menuType=eatin&storeId=34&categoryId=290",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T19:04:13.686802Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12819995-omaka-akaipa-330-59",
+        "beer": "Omaka AKAIPA",
+        "price": 59,
+        "checkedAt": "2026-10-21T19:04:13.686802Z",
+        "condition": "Current price unconfirmed; temporarily sold out on the operator-linked Lund, Nova eat-in menu",
+        "source": "https://order.sushiyama.se/se/sv-se/categories?menuType=eatin&storeId=34&categoryId=290",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T19:04:13.686802Z",
+        "currency": "SEK",
+        "ml": 330
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/757",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/757",
     "discoveryReviewStatus": "pending",
@@ -10357,12 +11403,13 @@
         "permitNumber": "12819995"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/1126805811",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "website": "https://sushiyama.se/restaurants/sushi-yama-nova-lund/"
   },
   {
     "id": "lund-permit-12818140",
@@ -10460,7 +11507,44 @@
     "address": "Stortorget 9 222 23 Lund",
     "latitude": 55.7024856,
     "longitude": 13.1933869,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12811710-2022-ljus-lager-400-70",
+        "beer": "2022 Ljus lager",
+        "price": 70,
+        "checkedAt": "2026-10-21T18:34:27.727140Z",
+        "condition": "Mon–Fri 14:30–17:30; excluding public holidays; AW walk-in bar ordering only",
+        "source": "https://taperianlund.se/aw/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:34:27.727140Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811710-cerveza-lim-n-400-70",
+        "beer": "Cerveza Limón",
+        "price": 70,
+        "checkedAt": "2026-10-21T18:34:27.727140Z",
+        "condition": "Mon–Fri 14:30–17:30; excluding public holidays; AW walk-in bar ordering only",
+        "source": "https://taperianlund.se/aw/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:34:27.727140Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811710-ode-to-hops-ipa-400-70",
+        "beer": "Ode to Hops IPA",
+        "price": 70,
+        "checkedAt": "2026-10-21T18:34:27.727140Z",
+        "condition": "Mon–Fri 14:30–17:30; excluding public holidays; AW walk-in bar ordering only",
+        "source": "https://taperianlund.se/aw/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:34:27.727140Z",
+        "currency": "SEK",
+        "ml": 400
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/703",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/703",
     "discoveryReviewStatus": "pending",
@@ -10482,12 +11566,13 @@
         "permitNumber": "12811710"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/1612367119",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "website": "https://taperianlund.se/"
   },
   {
     "id": "lund-permit-12810760",
@@ -10808,7 +11893,32 @@
     "address": "Bantorget 7-9 222 29 Lund",
     "latitude": 55.7034052,
     "longitude": 13.1877004,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12816910-king-fisher-beer4-5-650-95",
+        "beer": "King Fisher Beer4.5%",
+        "price": 95,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK",
+        "ml": 650
+      },
+      {
+        "id": "lund-permit-12816910-cobra-beer4-2-650-93",
+        "beer": "Cobra Beer4.2%",
+        "price": 93,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK",
+        "ml": 650
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/17",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/17",
     "discoveryReviewStatus": "pending",
@@ -10830,12 +11940,114 @@
         "permitNumber": "12816910"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/11278743359",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12816910-staropramen5-0-unsized-79",
+        "beer": "Staropramen5.0%",
+        "price": 79,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816910-falcon-export5-2-unsized-65",
+        "beer": "Falcon Export5.2%",
+        "price": 65,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816910-brooklyn-ipa6-9-unsized-89",
+        "beer": "Brooklyn IPA6.9%",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816910-king-fisher-beer4-5-unsized-79",
+        "beer": "King Fisher Beer4.5%",
+        "price": 79,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816910-mariestad-export-beer5-3-unsized-80",
+        "beer": "Mariestad Export Beer5.3%",
+        "price": 80,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816910-carlsberg-hof-beer4-2-unsized-65",
+        "beer": "Carlsberg Hof Beer4.2%",
+        "price": 65,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816910-eriksberg-beer5-3-unsized-79",
+        "beer": "Eriksberg Beer5.3%",
+        "price": 79,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816910-carlsberg-folk-l3-5-unsized-49",
+        "beer": "Carlsberg folköl3.5%",
+        "price": 49,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12816910-norrlands-guld-folk-l3-5-unsized-45",
+        "beer": "Norrlands Guld folköl3.5%",
+        "price": 45,
+        "checkedAt": "2026-10-21T18:27:06.293946Z",
+        "condition": "Regular menu price",
+        "source": "https://thegrandindian.com/our-menu/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:06.293946Z",
+        "currency": "SEK"
+      }
+    ],
+    "website": "https://thegrandindian.com/"
   },
   {
     "id": "lund-permit-12810530",
@@ -10999,7 +12211,30 @@
     "address": "Brunnshögsgatan 34 224 82 Lund",
     "latitude": 55.7194527,
     "longitude": 13.2342537,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12819991-deep-primary-1",
+        "beer": "Chang 5.0%",
+        "price": 100,
+        "ml": 620,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T19:08:05.363982+00:00",
+        "sourceKind": "menu",
+        "source": "https://cdn.prod.website-files.com/686b845418868e7c9f5bcb56/6a22c2ab0475195aa2773c8f_Troppo_Dryck-Meny_Digital_260605.pdf",
+        "condition": "Regular menu price"
+      },
+      {
+        "id": "lund-permit-12819991-deep-primary-2",
+        "beer": "San Miguel Glutenfri 5.4%",
+        "price": 85,
+        "ml": 330,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T19:08:05.363982+00:00",
+        "sourceKind": "menu",
+        "source": "https://cdn.prod.website-files.com/686b845418868e7c9f5bcb56/6a22c2ab0475195aa2773c8f_Troppo_Dryck-Meny_Digital_260605.pdf",
+        "condition": "Regular menu price"
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/735",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/735",
     "discoveryReviewStatus": "pending",
@@ -11021,7 +12256,7 @@
         "permitNumber": "12819991"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "Current operator drinks menu checked; explicit serving sizes retained and draught quotes remain unsized",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/11533270800",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
@@ -11038,7 +12273,41 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
-    }
+    },
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12819991-deep-unsized-1",
+        "beer": "Ya-Nut IPA 6.5%",
+        "price": 105,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T19:08:05.363982+00:00",
+        "sourceKind": "menu",
+        "source": "https://cdn.prod.website-files.com/686b845418868e7c9f5bcb56/6a22c2ab0475195aa2773c8f_Troppo_Dryck-Meny_Digital_260605.pdf",
+        "condition": "Regular menu price; draught; serving size not published"
+      },
+      {
+        "id": "lund-permit-12819991-deep-unsized-2",
+        "beer": "Harimau Lager 5.2%",
+        "price": 100,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T19:08:05.363982+00:00",
+        "sourceKind": "menu",
+        "source": "https://cdn.prod.website-files.com/686b845418868e7c9f5bcb56/6a22c2ab0475195aa2773c8f_Troppo_Dryck-Meny_Digital_260605.pdf",
+        "condition": "Regular menu price; draught; serving size not published"
+      },
+      {
+        "id": "lund-permit-12819991-deep-unsized-3",
+        "beer": "Asahi Lager 5.0%",
+        "price": 95,
+        "currency": "SEK",
+        "checkedAt": "2026-10-21T19:08:05.363982+00:00",
+        "sourceKind": "menu",
+        "source": "https://cdn.prod.website-files.com/686b845418868e7c9f5bcb56/6a22c2ab0475195aa2773c8f_Troppo_Dryck-Meny_Digital_260605.pdf",
+        "condition": "Regular menu price; draught; serving size not published"
+      }
+    ],
+    "menuUrl": "https://cdn.prod.website-files.com/686b845418868e7c9f5bcb56/6a22c2ab0475195aa2773c8f_Troppo_Dryck-Meny_Digital_260605.pdf",
+    "menuCheckedAt": "2026-10-21T19:08:05.363982+00:00"
   },
   {
     "id": "lund-permit-12811380",
@@ -11047,7 +12316,176 @@
     "address": "Mårtenstorget 6 223 51 Lund",
     "latitude": 55.7010831,
     "longitude": 13.1960283,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12811380-daura-gluten-free-lager4-5-330-89",
+        "beer": "Daura Gluten-free lager4.5%",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811380-duvel-belgian-ale8-5-330-115",
+        "beer": "Duvel Belgian Ale8.5%",
+        "price": 115,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811380-krusovice5-0-330-89",
+        "beer": "Krusovice5.0%",
+        "price": 89,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811380-mellerud-pilsner-folk-l3-5-330-49",
+        "beer": "Mellerud Pilsner folköl3.5%",
+        "price": 49,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 330
+      },
+      {
+        "id": "lund-permit-12811380-mariestads-ljusa-brygd4-7-400-95",
+        "beer": "Mariestads Ljusa Brygd4.7%",
+        "price": 95,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811380-mariestads-ljusa-brygd4-7-500-115",
+        "beer": "Mariestads Ljusa Brygd4.7%",
+        "price": 115,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12811380-menabrea4-8-400-105",
+        "beer": "Menabrea4.8%",
+        "price": 105,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811380-menabrea4-8-500-129",
+        "beer": "Menabrea4.8%",
+        "price": 129,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12811380-murphy-s-irish-stout4-0-400-119",
+        "beer": "Murphy’s Irish Stout4.0%",
+        "price": 119,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811380-murphy-s-irish-stout4-0-500-139",
+        "beer": "Murphy’s Irish Stout4.0%",
+        "price": 139,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12811380-pinstonhead-haze-lager5-1-400-105",
+        "beer": "Pinstonhead Haze Lager5.1%",
+        "price": 105,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811380-pinstonhead-haze-lager5-1-500-129",
+        "beer": "Pinstonhead Haze Lager5.1%",
+        "price": 129,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 500
+      },
+      {
+        "id": "lund-permit-12811380-schweiger-br-u-bayrisch-hell4-9-400-119",
+        "beer": "Schweiger Bräu Bayrisch Hell4.9%",
+        "price": 119,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12811380-schweiger-br-u-bayrisch-hell4-9-500-139",
+        "beer": "Schweiger Bräu Bayrisch Hell4.9%",
+        "price": 139,
+        "checkedAt": "2026-10-21T18:36:02.030593Z",
+        "condition": "Regular menu price",
+        "source": "https://tradgardenlund.se/dryck/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:36:02.030593Z",
+        "currency": "SEK",
+        "ml": 500
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/187",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/187",
     "discoveryReviewStatus": "pending",
@@ -11069,12 +12507,13 @@
         "permitNumber": "12811380"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/2345402732",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "website": "https://tradgardenlund.se/"
   },
   {
     "id": "lund-permit-12810270",
@@ -11083,7 +12522,68 @@
     "address": "Klostergatan 9 222 22 Lund",
     "latitude": 55.7038242,
     "longitude": 13.1899992,
-    "offers": [],
+    "offers": [
+      {
+        "id": "lund-permit-12810270-h-ga-kusten5-3-400-72",
+        "beer": "Höga Kusten5.3%",
+        "price": 72,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12810270-ricky-s-ipa5-5-400-72",
+        "beer": "Ricky’s IPA5.5%",
+        "price": 72,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12810270-pumpin-iron-lager5-2-400-50",
+        "beer": "Pumpin Iron Lager5.2%",
+        "price": 50,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12810270-budvar-premium-lager5-0-400-72",
+        "beer": "Budvar Premium Lager5.0%",
+        "price": 72,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "lund-permit-12810270-g-stfat-400-84",
+        "beer": "Gästfat",
+        "price": 84,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK",
+        "ml": 400
+      }
+    ],
     "discoveryUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/454",
     "evidenceUrl": "https://servering.lund.se/serveringstillstand/Restaurants/Show/454",
     "discoveryReviewStatus": "pending",
@@ -11105,12 +12605,114 @@
         "permitNumber": "12810270"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "priced",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/node/4089005192",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12810270-burger-beer-apa5-6-unsized-84",
+        "beer": "Burger Beer APA5.6%",
+        "price": 84,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12810270-lagunitas-ipa6-2-unsized-78",
+        "beer": "Lagunitas IPA6.2%",
+        "price": 78,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12810270-pabst-blue-ribbon-lager4-5-unsized-60",
+        "beer": "Pabst Blue Ribbon Lager4.5%",
+        "price": 60,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12810270-flux-hazy-pale-ale4-5-unsized-84",
+        "beer": "Flux Hazy Pale Ale4.5%",
+        "price": 84,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12810270-house-of-pale5-5-unsized-84",
+        "beer": "House of Pale5.5%",
+        "price": 84,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12810270-marshall-full-stack-ipa6-8-unsized-84",
+        "beer": "Marshall Full Stack IPA6.8%",
+        "price": 84,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12810270-poppelino-lager4-7-unsized-69",
+        "beer": "Poppelino Lager4.7%",
+        "price": 69,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12810270-poppels-belgian-witbier4-7-unsized-78",
+        "beer": "Poppels Belgian Witbier4.7%",
+        "price": 78,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12810270-apocalypse-craft-pilsner-folk-l3-5-unsized-55",
+        "beer": "Apocalypse Craft Pilsner folköl3.5%",
+        "price": 55,
+        "checkedAt": "2026-10-21T18:27:59.554232Z",
+        "condition": "Regular menu price",
+        "source": "https://drive.google.com/file/d/1ext-QGxyDhlhOAJX4Jd44lFtWo9JPRZr/view",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:27:59.554232Z",
+        "currency": "SEK"
+      }
+    ],
+    "website": "https://tuggburgers.se/"
   },
   {
     "id": "lund-permit-12810420",
@@ -11366,7 +12968,7 @@
         "permitNumber": "12812710"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "unsized-only",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/way/142391765",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
@@ -11382,7 +12984,54 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
-    }
+    },
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12812710-heineken-unsized-75",
+        "beer": "Heineken",
+        "price": 75,
+        "checkedAt": "2026-10-21T18:43:18.312990Z",
+        "condition": "Regular menu price",
+        "source": "https://www.veberodspubochpizzeria.se/drycker/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:43:18.312990Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12812710-mariestads-unsized-80",
+        "beer": "Mariestads",
+        "price": 80,
+        "checkedAt": "2026-10-21T18:43:18.312990Z",
+        "condition": "Regular menu price",
+        "source": "https://www.veberodspubochpizzeria.se/drycker/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:43:18.312990Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12812710-mariestads-old-ox-unsized-85",
+        "beer": "Mariestads Old Ox",
+        "price": 85,
+        "checkedAt": "2026-10-21T18:43:18.312990Z",
+        "condition": "Regular menu price",
+        "source": "https://www.veberodspubochpizzeria.se/drycker/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:43:18.312990Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12812710-ipa-sitting-bulldog-unsized-85",
+        "beer": "IPA Sitting Bulldog",
+        "price": 85,
+        "checkedAt": "2026-10-21T18:43:18.312990Z",
+        "condition": "Regular menu price",
+        "source": "https://www.veberodspubochpizzeria.se/drycker/",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:43:18.312990Z",
+        "currency": "SEK"
+      }
+    ],
+    "website": "https://www.veberodspubochpizzeria.se/"
   },
   {
     "id": "lund-permit-12813980",
@@ -11596,7 +13245,14 @@
     "locationSource": "https://www.openstreetmap.org/way/144351486",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
-    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified."
+    "locationNotes": "Address/building placement from an OSM street and house-number match. A unit-letter difference is treated as approximate building placement; the exact public entrance is unverified.",
+    "access": {
+      "type": "members-and-guests",
+      "source": "https://www.goteborgsnation.com/faq/",
+      "checkedAt": "2026-10-21T19:09:26.254087Z",
+      "notes": "Göteborgs Nation identifies Nummer XV (the club) as its student nightlife premises. Its FAQ requires ID and a student card to obtain a guest card, and names both Bojen and Nummer XV in its venue information. Relevant nation membership or an eligible student guest card and each event’s admission rules apply. Club events may require paid admission; Bojen does not sell advance tickets or take ordinary table reservations. Private sittnings can also be booked."
+    },
+    "website": "https://www.goteborgsnation.com/alla-verksamheter/onsdagsklubben"
   },
   {
     "id": "lund-permit-12811764",
@@ -11627,13 +13283,13 @@
         "permitNumber": "12811764"
       }
     ],
-    "menuStatus": "Current beer menu and ordinary opening hours not independently confirmed",
+    "menuStatus": "unsized-only",
     "reviewNotes": "Municipal current-permission discovery, including explicitly checked strong beer and audience fields. The register is not an operator confirmation of opening or prices. Unresolved locations remain unmapped; no city-centre fallback is invented.",
     "locationSource": "https://www.openstreetmap.org/way/1028346527",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "venue",
     "locationNotes": "The named OSM venue and municipal street/number agree where both publish an address. This is geolocation evidence, not a permit or price source.",
-    "website": "http://zen-sushi.se/",
+    "website": "https://www.zen-sushi.se/",
     "venueClassification": {
       "primaryType": "unknown",
       "candidateType": "restaurant",
@@ -11644,7 +13300,31 @@
       ],
       "checkedAt": "2026-10-21T16:23:48.962673Z",
       "notes": "Community OSM classification is a provisional candidate. A serving permit does not independently establish the consumer venue category."
-    }
+    },
+    "unsizedPrices": [
+      {
+        "id": "lund-permit-12811764-asahi-unsized-65",
+        "beer": "Asahi",
+        "price": 65,
+        "checkedAt": "2026-10-21T18:49:22.807573Z",
+        "condition": "Current price unconfirmed; operator-linked online menu; on-premise tariff applicability unconfirmed",
+        "source": "https://qopla.com/restaurant/zen-sushi/qRbrYVoX1B/order",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:49:22.807573Z",
+        "currency": "SEK"
+      },
+      {
+        "id": "lund-permit-12811764-kirin-unsized-65",
+        "beer": "Kirin",
+        "price": 65,
+        "checkedAt": "2026-10-21T18:49:22.807573Z",
+        "condition": "Current price unconfirmed; operator-linked online menu; on-premise tariff applicability unconfirmed",
+        "source": "https://qopla.com/restaurant/zen-sushi/qRbrYVoX1B/order",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:49:22.807573Z",
+        "currency": "SEK"
+      }
+    ]
   },
   {
     "id": "lund-permit-12814941",

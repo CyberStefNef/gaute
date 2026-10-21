@@ -15,6 +15,7 @@ import { cityForVenue } from '@/lib/cities';
 import { conditionLabel } from '@/lib/copy';
 import { priceLabel, comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
+import { PriceSourceNote } from './price-source-note';
 
 export function VenueOffers({
   venue,
@@ -87,6 +88,7 @@ export function VenueOffers({
                       {priceLabel(offer, format(offer.price, offer.currency || currency))}
                     </Text>
                     <PriceEstimateNote offer={offer} currency={currency} />
+                    <PriceSourceNote offer={offer} />
                     {!!conditionLabel(offer.condition) && (
                       <Text className="text-xs text-muted-foreground">
                         {t(conditionLabel(offer.condition))}

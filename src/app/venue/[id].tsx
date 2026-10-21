@@ -23,6 +23,7 @@ import { VenueOffers } from '@/components/venue-offers';
 import { VenueDirections } from '@/components/venue-directions';
 import { priceLabel, comparisonPriceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from '@/components/price-estimate-note';
+import { PriceSourceNote } from '@/components/price-source-note';
 import { VenueAccessNote } from '@/components/venue-access-note';
 import { restrictedVenue } from '@/lib/venue-access';
 import { UnsizedPrices } from '@/components/unsized-prices';
@@ -149,6 +150,7 @@ export default function VenueDetail() {
                 : `${priceLabel(offer, format(offer.price, offer.currency || city.currency))} · ${money(offer.ml / 1000)} L`}
             </Text>
             <PriceEstimateNote offer={offer} currency={city.currency} details />
+            <PriceSourceNote offer={offer} details />
             {!!condition && (
               <Text className="mt-2 text-sm text-muted-foreground">{t(condition)}</Text>
             )}

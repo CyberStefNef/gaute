@@ -130,3 +130,37 @@ test('reviewed prices survive downloads without turning uncertain service into a
     assert.equal(eligible(offer, weekend), false, offer.condition);
   }
 });
+
+test('deeper menu evidence preserves sizes, service days and relocated premises', () => {
+  const restored = clientCatalogue(JSON.parse(JSON.stringify(bundledCatalogue)));
+  const at = (id: string) => restored.venues.find((venue) => venue.id === id)!;
+  const johnScotts = at('lund-permit-12811150');
+  assert.equal(
+    johnScotts.offers.length,
+    0,
+    'A guide size cannot fill a newer unsized operator quote',
+  );
+  assert.ok(johnScotts.unsizedPrices?.some((price) => price.price === 59));
+  const segevang = at('malmo-permit-32002821');
+  const mondayMenu = segevang.offers.find((offer) => /Monday/.test(offer.condition))!;
+  const thursdayMenu = segevang.offers.find((offer) => /Thursday/.test(offer.condition))!;
+  const wednesday = new Date('2026-10-21T17:30:00Z');
+  const friday = new Date('2026-10-23T17:30:00Z');
+  const sunday = new Date('2026-10-25T17:30:00Z');
+  assert.equal(eligible(mondayMenu, wednesday), true);
+  assert.equal(eligible(mondayMenu, friday), false);
+  assert.equal(eligible(thursdayMenu, wednesday), false);
+  assert.equal(eligible(thursdayMenu, friday), true);
+  assert.equal(eligible(thursdayMenu, sunday), false);
+  for (const id of ['malmo-permit-12800330', 'malmo-permit-12800580', 'malmo-permit-12802860'])
+    for (const offer of at(id).offers) {
+      assert.equal(eligible(offer, wednesday), false, offer.condition);
+      assert.equal(eligible(offer, sunday), false, offer.condition);
+    }
+  assert.equal(at('malmo-permit-12807690'), undefined, 'Old MARVIN premises have closed');
+  assert.match(at('malmo-permit-12807750').address, /Erik Dahlbergsgatan 7/);
+  const inkonst = at('malmo-permit-12806140');
+  assert.equal(inkonst.access?.type, 'event-admission');
+  assert.equal(cheapest(inkonst, wednesday, true), undefined);
+  assert.equal(at('malmo-permit-12805410').availability?.status, 'temporarily-closed');
+});

@@ -917,5 +917,11 @@
   "Using your approximate location. Choose a point on the map for a walking route.": "Bruker den omtrentlige posisjonen din. Velg et punkt på kartet for en gårute.",
   "Serving size evidence": "Dokumentasjon av serveringsstørrelse",
   "Price comparison unavailable": "Prissammenligning ikke tilgjengelig",
-  "Published prices are listed below. A serving size is needed for comparisons.": "Oppgitte priser vises nedenfor. Serveringsstørrelsen må være kjent for å sammenligne priser."
+  "Published prices are listed below. A serving size is needed for comparisons.": "Oppgitte priser vises nedenfor. Serveringsstørrelsen må være kjent for å sammenligne priser.",
+  "Guide record · %{date}": "Guideoppføring · %{date}",
+  "Reported visit · %{date}": "Rapportert besøk · %{date}",
+  "Undated guide report": "Udatert guideoppføring",
+  "Guide report; current operator price not confirmed.": "Guideoppføring; gjeldende pris hos stedet er ikke bekreftet.",
+  "This is the guide record date, not a venue price confirmation.": "Dette er datoen for guideoppføringen, ikke en bekreftelse av stedets pris.",
+  "Price source": "Priskilde"
 }
