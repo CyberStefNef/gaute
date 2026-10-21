@@ -3,10 +3,18 @@ import oslo from '../data/oslo.json';
 import gothenburg from '../data/gothenburg.json';
 import copenhagen from '../data/copenhagen.json';
 import alesund from '../data/alesund.json';
+import lund from '../data/lund.json';
+import malmo from '../data/malmo.json';
 import type { Catalogue, Venue } from './domain';
 import { cityForVenue } from './cities';
 
-export const expansionVenues = [...gothenburg, ...copenhagen, ...alesund] as unknown as Venue[];
+export const expansionVenues = [
+  ...gothenburg,
+  ...copenhagen,
+  ...alesund,
+  ...lund,
+  ...malmo,
+] as unknown as Venue[];
 const catalogue = oslo as unknown as Catalogue;
 
 // Assemble the current reviewed sources directly. Downloads replace client

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { startServer, hostedConfig, type HostedConfig } from '../server/hosted';
+import { startServer, createHostedApp, hostedConfig, type HostedConfig } from '../server/hosted';
 import { APP_PATHS } from '../src/lib/navigation';
 
 function fixture() {
@@ -95,6 +95,47 @@ function fixture() {
     cleanup: () => rmSync(root, { recursive: true, force: true }),
   };
 }
+
+test('catalogue coverage protects older apps from unknown cities and wrong currencies', async () => {
+  const f = fixture();
+  const seed = JSON.parse(f.seed);
+  for (const city of ['lund', 'malmo']) {
+    seed.venues.push({
+      ...seed.venues[0],
+      id: city + '-pub',
+      city,
+      name: city,
+      offers: [{ ...seed.venues[0].offers[0], currency: 'SEK' }],
+    });
+  }
+  writeFileSync(f.config.catalogueFile, JSON.stringify(seed));
+  const app = createHostedApp(f.config);
+  const get = (query: string) => app.fetch(new Request('https://gaute.test/api/catalogue' + query));
+  try {
+    for (const projection of ['?full=1', '?full=0']) {
+      const legacy = await (await get(projection)).json();
+      assert.deepEqual(
+        legacy.venues.map((venue: { id: string }) => venue.id),
+        ['bar'],
+      );
+      const current = await (await get(projection + '&cities=oslo,lund,malmo')).json();
+      assert.equal(current.venues.length, 3);
+      assert.equal(current.venues[1].city, 'lund');
+      assert.equal(current.venues[1].offers[0].currency, 'SEK');
+    }
+    assert.equal(await (await get('?full=1&cities=all')).text(), JSON.stringify(seed));
+    assert.equal((await get('?full=1&cities=unknown')).status, 400);
+    assert.equal((await get('?full=1&cities=')).status, 400);
+    const subset = await (await get('?full=1&cities=lund')).json();
+    assert.deepEqual(
+      subset.venues.map((venue: { city: string }) => venue.city),
+      ['lund'],
+    );
+  } finally {
+    app.close();
+    f.cleanup();
+  }
+});
 test('HTTP static boundaries, exact catalogue, ranges and OTA retain protocols', async () => {
   const f = fixture(),
     service = await startServer(f.config),

@@ -6,6 +6,7 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cheapest, type Catalogue } from '../../src/lib/domain';
+import { cityForVenue, isCityId } from '../../src/lib/cities';
 import { conditionLabel } from '../../src/lib/copy';
 import { isAppPath } from '../../src/lib/navigation';
 import { apkDownload, containedFile, expoUpdate, staticFile } from './files';
@@ -87,13 +88,29 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   });
   api.get('/catalogue', (c) => {
     const seed = loadCatalogue();
-    if (c.req.query('full') === '1')
+    const requested = c.req.query('cities');
+    // Older releases map unknown destinations to Oslo and overwrite their
+    // currency. Keep their request compatible; current apps list their cities.
+    const cities =
+      requested === undefined
+        ? ['oslo', 'gothenburg', 'copenhagen', 'alesund']
+        : requested.split(',');
+    if (requested !== 'all' && !cities.every(isCityId))
+      return c.json({ error: 'Unknown city' }, 400);
+    const venues =
+      requested === 'all'
+        ? seed.data.venues
+        : seed.data.venues.filter((venue) => cities.includes(cityForVenue(venue).id));
+    const data = venues.length === seed.data.venues.length ? seed.data : { ...seed.data, venues };
+    if (c.req.query('full') === '1') {
+      if (data !== seed.data) return c.json(data);
       return c.body(seed.text, 200, {
         'Content-Type': 'application/json; charset=utf-8',
       });
+    }
     return c.json({
-      ...seed.data,
-      venues: seed.data.venues.map((venue) => {
+      ...data,
+      venues: data.venues.map((venue) => {
         const offer = cheapest(venue, new Date());
         return {
           ...venue,

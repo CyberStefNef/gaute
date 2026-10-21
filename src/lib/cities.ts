@@ -1,4 +1,4 @@
-export type CityId = 'oslo' | 'gothenburg' | 'copenhagen' | 'alesund';
+export type CityId = 'oslo' | 'gothenburg' | 'copenhagen' | 'alesund' | 'lund' | 'malmo';
 export type Currency = 'NOK' | 'SEK' | 'DKK';
 export type City = {
   id: CityId;
@@ -60,6 +60,30 @@ export const CITIES: Record<CityId, City> = {
     // Greater Ålesund: urban islands, Sula/Giske/Vigra, and east through Skodje/Sjøholt.
     bounds: [5.94, 62.4, 6.92, 62.6],
   },
+  lund: {
+    id: 'lund',
+    name: 'Lund',
+    localName: 'Lund',
+    country: 'Sweden',
+    countryCode: 'SE',
+    currency: 'SEK',
+    timeZone: 'Europe/Stockholm',
+    center: { latitude: 55.7047, longitude: 13.191 },
+    // Municipal coverage includes Dalby, Genarp, Veberöd and Södra Sandby.
+    bounds: [13.08, 55.53, 13.67, 55.87],
+  },
+  malmo: {
+    id: 'malmo',
+    name: 'Malmö',
+    localName: 'Malmö',
+    aliases: ['Malmo', 'Malmoe'],
+    country: 'Sweden',
+    countryCode: 'SE',
+    currency: 'SEK',
+    timeZone: 'Europe/Stockholm',
+    center: { latitude: 55.605, longitude: 13.0038 },
+    bounds: [12.85, 55.49, 13.18, 55.65],
+  },
 };
 export const CITY_IDS = Object.keys(CITIES) as CityId[];
 export function isCityId(value: unknown): value is CityId {
@@ -84,7 +108,14 @@ export function withinCity(point: { latitude: number; longitude: number }, city:
   );
 }
 export function cityAtPosition(point: { latitude: number; longitude: number }): City | undefined {
-  return CITY_IDS.map((id) => CITIES[id]).find((city) => withinCity(point, city.id));
+  const longitudeScale = Math.cos((point.latitude * Math.PI) / 180);
+  const distance = (city: City) =>
+    (city.center.latitude - point.latitude) ** 2 +
+    ((city.center.longitude - point.longitude) * longitudeScale) ** 2;
+  // Neighbouring municipal rectangles overlap; prefer the nearest city centre.
+  return CITY_IDS.map((id) => CITIES[id])
+    .filter((city) => withinCity(point, city.id))
+    .sort((a, b) => distance(a) - distance(b))[0];
 }
 export function beerCurrency(beer: {
   currency?: Currency;

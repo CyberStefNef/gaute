@@ -1,4 +1,4 @@
-import { CITIES, CITY_IDS, cityAtPosition, isCityId, type CityId } from './cities';
+import { CITIES, CITY_IDS, cityAtPosition, isCityId, withinCity, type CityId } from './cities';
 import type { Venue } from './domain';
 
 export type MapView = { latitude: number; longitude: number; zoom: number };
@@ -55,7 +55,11 @@ export function cityAggregates(venues: Venue[]): { city: CityId; count: number }
       !Number.isFinite(venue.longitude)
     )
       continue;
-    const city = cityAtPosition({ latitude: venue.latitude, longitude: venue.longitude });
+    const point = { latitude: venue.latitude, longitude: venue.longitude };
+    const city =
+      venue.city && isCityId(venue.city) && withinCity(point, venue.city)
+        ? CITIES[venue.city]
+        : cityAtPosition(point);
     if (!city) continue;
     const ids = groups.get(city.id) || new Set<string>();
     ids.add(venue.id);
