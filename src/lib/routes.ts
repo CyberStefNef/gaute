@@ -181,6 +181,32 @@ export const CITY_PLACES: Record<CityId, RoutePlace[]> = {
       longitude: 6.351479,
     },
   ],
+  lund: [
+    {
+      id: 'lund-central',
+      name: 'Lund Centralstation',
+      detail: 'Central station · Lund C',
+      latitude: 55.70528,
+      longitude: 13.18722,
+    },
+  ],
+  malmo: [
+    {
+      id: 'malmo-central',
+      name: 'Malmö Centralstation',
+      detail: 'Central station · Malmö C',
+      latitude: 55.60944,
+      longitude: 13.00083,
+    },
+    {
+      id: 'mollevangstorget',
+      name: 'Möllevångstorget',
+      detail: 'Möllevången',
+      // OpenStreetMap marketplace node 1309301894.
+      latitude: 55.5915976,
+      longitude: 13.0080007,
+    },
+  ],
 };
 export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo'): RoutePlace[] {
   const q = searchText(query),

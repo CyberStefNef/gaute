@@ -4,6 +4,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { catalogueOptions, catalogueQueryKey } from '../src/lib/catalogue-query';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import type { Catalogue } from '../src/lib/domain';
+import { CITY_IDS } from '../src/lib/cities';
 
 const response: Catalogue = { fetchedAt: '2026-10-19T00:00:00Z', source: 'Server', venues: [] };
 const previous = clientCatalogue({
@@ -26,7 +27,8 @@ test('concurrent refreshes share one request and replace the saved catalogue inc
   let saved: Catalogue | undefined;
   t.mock.method(globalThis, 'fetch', async (url: string) => {
     requests++;
-    assert.equal(url, 'https://gaute.beer/api/catalogue?full=1');
+    assert.equal(new URL(url).searchParams.get('full'), '1');
+    assert.equal(new URL(url).searchParams.get('cities'), CITY_IDS.join(','));
     return Response.json(response);
   });
   const options = catalogueOptions('https://gaute.beer', async (catalogue) => {
