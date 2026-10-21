@@ -121,31 +121,21 @@ test('offline operations are applied over remote fields without replacing the fu
 test('invite parsing accepts only Gaute HTTPS and current native scheme', () => {
   const token = 'a'.repeat(43);
   assert.equal(SHARED_BASE_URL, 'https://gaute.beer');
-  assert.throws(() =>
-    parseInvite('https://gautesbeercorner.stef-mue02.chatgpt.site/join#session=' + token),
-  );
+  assert.throws(() => parseInvite('https://untrusted.example/join#session=' + token));
   assert.deepEqual(parseInvite(token), { token, baseUrl: SHARED_BASE_URL });
   assert.deepEqual(parseInvite(SHARED_BASE_URL + '/join#session=' + token), {
     token,
     baseUrl: SHARED_BASE_URL,
   });
-  assert.throws(() =>
-    parseInvite('https://stef-laptop.tail2c84a9.ts.net:10000/join#session=' + token),
-  );
+  assert.throws(() => parseInvite('https://untrusted.example:10000/join#session=' + token));
   assert.deepEqual(parseInvite('gaute://join?session=' + token), {
     token,
     baseUrl: SHARED_BASE_URL,
   });
   assert.throws(() => parseInvite('https://example.convex.site/join#session=' + token));
-  assert.throws(() => parseInvite('gautesbeercorner://join?session=' + token));
-  assert.throws(() =>
-    parseInvite(
-      'https://gautesbeercorner.stef-mue02.chatgpt.site.evil.example/join#session=' + token,
-    ),
-  );
-  assert.throws(() =>
-    parseInvite('http://gautesbeercorner.stef-mue02.chatgpt.site/join#session=' + token),
-  );
+  assert.throws(() => parseInvite('untrusted-app://join?session=' + token));
+  assert.throws(() => parseInvite('https://gaute.beer.evil.example/join#session=' + token));
+  assert.throws(() => parseInvite('http://gaute.beer/join#session=' + token));
 });
 
 test('view invitations accept only the distinct view capability and trusted origins', () => {
