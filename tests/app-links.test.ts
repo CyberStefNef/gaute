@@ -105,12 +105,12 @@ test('raw cold and warm HTTPS intents retain fragments even without Router hash 
   assert.throws(() => queueJoinTarget({}, '', 'https://evil.example/join#session=' + token));
 });
 
-test('retired domains and native schemes cannot open queue links', () => {
+test('untrusted domains and native schemes cannot open queue links', () => {
   for (const base of [
-    'https://gautesbeercorner.stef-mue02.chatgpt.site',
-    'https://stef-laptop.tail2c84a9.ts.net:10000',
+    'https://untrusted.example',
+    'https://gaute.beer.evil.example',
     'https://example.convex.site',
-    'gautesbeercorner://',
+    'untrusted-app://',
   ]) {
     assert.throws(() => nativeQueueLink(base + '/join#session=' + token));
   }

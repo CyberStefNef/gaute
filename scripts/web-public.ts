@@ -58,7 +58,7 @@ function document(
   if (privatePage)
     html = html.replace('</head>', '<meta name="robots" content="noindex, nofollow" /></head>');
   const launch =
-    '<div class="app-launch" role="status" aria-label="Loading Gaute"><img src="/brand/icon-192.png" alt="Gaute’s Beer Corner" width="80" height="80" /><div class="app-launch-spinner" aria-hidden="true"></div><div class="app-launch-help"><p>Taking longer than usual to open Gaute.</p><button type="button" id="app-reload">Try again</button><button type="button" id="app-basic">Use basic version</button></div></div>';
+    '<div class="app-launch" role="status" aria-label="Loading Gaute"><img src="/brand/icon-192.png" alt="Gaute" width="80" height="80" /><div class="app-launch-spinner" aria-hidden="true"></div><div class="app-launch-help"><p>Taking longer than usual to open Gaute.</p><button type="button" id="app-reload">Try again</button><button type="button" id="app-basic">Use basic version</button></div></div>';
   // React replaces this with its matching launch screen. Static content is for
   // non-JavaScript readers and must never flash before the interactive app.
   return html.replace(

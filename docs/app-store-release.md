@@ -2,7 +2,7 @@
 
 Apple Developer team: `9Z6Y9X5J88`. Bundle identifier: `dev.stef.gaute`. App Store Connect app: [6824974588](https://appstoreconnect.apple.com/apps/6824974588/distribution).
 
-The App Store name is exactly **Gaute**. Apple rejected the English (U.S.) name. The English (U.K.) localization accepted capitalized Gaute and is the final primary localization. Store text lives in `store/apple/en-GB/` and `store/apple/sv/`. The app interface remains English and Norwegian. Do not change the listing name to Gaute Beer or Gaute Beer Corner.
+The App Store name is exactly **Gaute**. Apple rejected the English (U.S.) name. The English (U.K.) localization accepted capitalized Gaute and is the final primary localization. Store text lives in `store/apple/en-GB/` and `store/apple/sv/`. The app interface remains English and Norwegian. Keep the listing name exactly **Gaute**.
 
 Apple rejected adding Norwegian metadata because the name is reserved by another app in that localization; the in-app Norwegian interface remains available. Do not add a Norwegian listing with a different name without the owner's instruction.
 

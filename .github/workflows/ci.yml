@@ -461,7 +461,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
           overwrite: true
-      # Enable after the replacement listing's first manual upload and setup.
+      # Enable after the Gaute listing's first manual upload and setup.
       - name: Publish to Gaute internal and closed Alpha testers
         if: steps.native.outputs.required == 'true' && vars.PLAY_TESTING_ENABLED == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
