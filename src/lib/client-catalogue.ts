@@ -6,6 +6,13 @@ import { validPriceEstimate } from './price-estimates';
 import { validVenueAccess } from './venue-access';
 import { validVenueClassification } from './venue-classification';
 import { validUndatedPrice, validUnsizedPrices, validVolumeEstimate } from './serving-evidence';
+import { validAlcoholLicences } from './alcohol-licences';
+import { validMunicipalAlcoholEvidence } from './municipal-alcohol-evidence';
+import {
+  validSwedishAlcoholLicences,
+  validSwedishAlcoholReview,
+  SWEDISH_MUNICIPALITY_CODES,
+} from './swedish-alcohol-licences';
 
 // Research seeds belong to the server. A fresh install downloads the current
 // catalogue; subsequent launches can immediately use the last saved response.
@@ -48,6 +55,18 @@ export function clientCatalogue(value: unknown): Catalogue {
       typeof venue.name !== 'string' ||
       !venue.name ||
       typeof venue.address !== 'string' ||
+      !validAlcoholLicences(venue.alcoholLicences) ||
+      !validMunicipalAlcoholEvidence(venue.municipalAlcoholEvidence) ||
+      !validSwedishAlcoholLicences(venue.swedishAlcoholLicences) ||
+      !validSwedishAlcoholReview(venue.swedishAlcoholReview) ||
+      ((venue.swedishAlcoholLicences?.length || venue.swedishAlcoholReview) &&
+        (!venue.city || !Object.hasOwn(SWEDISH_MUNICIPALITY_CODES, venue.city))) ||
+      venue.swedishAlcoholLicences?.some(
+        (reference) =>
+          reference.municipalityCode !==
+          SWEDISH_MUNICIPALITY_CODES[venue.city as keyof typeof SWEDISH_MUNICIPALITY_CODES],
+      ) ||
+      (!!venue.swedishAlcoholLicences?.length && !!venue.swedishAlcoholReview) ||
       !validVenueAccess(venue.access) ||
       !validVenueClassification(venue.venueClassification) ||
       !validUnsizedPrices(venue.unsizedPrices) ||

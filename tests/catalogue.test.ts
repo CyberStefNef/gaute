@@ -8,8 +8,8 @@ const catalogue = JSON.parse(
 test('first party regular offers remain selectable, including explicitly undiscounted alcohol', () => {
   const venues = catalogue.venues.filter((v) => v.offers.some((o) => o.sourceKind === 'menu'));
   assert.ok(venues.length >= 12);
-  const doner = venues.find((v) => v.name === 'Döner Bros Oslo S')!;
-  assert.equal(cheapest(doner, new Date('2026-10-16T18:00Z'))?.price, 48);
+  const dougs = venues.find((v) => v.id === '1689')!;
+  assert.equal(cheapest(dougs, new Date('2026-10-16T18:00Z'))?.price, 55);
   const kiellands = venues.find((v) => v.id === '759')!;
   const regular = cheapest(kiellands, new Date('2026-10-16T19:00Z'), true);
   assert.equal(regular?.sourceKind, 'menu');
