@@ -15,6 +15,7 @@ export type SavedMaps = {
   cities: Partial<Record<CityId, MapAsset>>;
 };
 export type MapFiles = {
+  manifestHeaders?: Record<string, string>;
   load(): Promise<SavedMaps | null>;
   save(value: SavedMaps): Promise<void>;
   has(file: MapAsset): Promise<boolean>;
@@ -71,6 +72,7 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
         const response = await fetcher(MAP_MANIFEST_URL, {
           signal: AbortSignal.timeout(8000),
           cache: 'no-store',
+          headers: files.manifestHeaders,
         });
         if (!response.ok) throw new Error('Map manifest request failed');
         const manifest = parseMapManifest(await response.json());
