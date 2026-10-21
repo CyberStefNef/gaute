@@ -4,6 +4,7 @@ import { cityForVenue } from './cities';
 import { publicOffer } from './public-prices';
 import { validPriceEstimate } from './price-estimates';
 import { validVenueAccess } from './venue-access';
+import { validVenueClassification } from './venue-classification';
 import { validUndatedPrice, validUnsizedPrices, validVolumeEstimate } from './serving-evidence';
 
 // Research seeds belong to the server. A fresh install downloads the current
@@ -48,6 +49,7 @@ export function clientCatalogue(value: unknown): Catalogue {
       !venue.name ||
       typeof venue.address !== 'string' ||
       !validVenueAccess(venue.access) ||
+      !validVenueClassification(venue.venueClassification) ||
       !validUnsizedPrices(venue.unsizedPrices) ||
       (venue.aliases != null &&
         (!Array.isArray(venue.aliases) ||

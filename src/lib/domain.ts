@@ -2,6 +2,8 @@ import type { CityId, Currency } from './cities';
 import { validPriceEstimate } from './price-estimates';
 import { restrictedVenue } from './venue-access';
 import { validUndatedPrice, validVolumeEstimate } from './serving-evidence';
+import type { VenueClassification } from './venue-classification';
+export type { VenueClassification } from './venue-classification';
 export type BeerType = { id: string; name: string; aliases: string[] };
 export type PriceEstimate = {
   low: number;
@@ -45,6 +47,7 @@ export type Venue = {
   latitude: number | null;
   longitude: number | null;
   aliases?: string[];
+  venueClassification?: VenueClassification;
   locationSource?: string;
   locationCheckedAt?: string;
   locationPrecision?: 'entrance' | 'venue' | 'address' | 'building' | 'premises';
@@ -195,6 +198,7 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
   if (!validVolumeEstimate(offer.volumeEstimate)) return false;
   if (!validUndatedPrice(offer) || offer.sourceDateUnknown) return false;
   const c = conditionText(offer.condition);
+  if (/sold out|out of stock|slutsald|utsald|utsolgt|udsolgt/.test(c)) return false;
   if (/historical|historic price|current price unconfirmed|historisk|tidigare pris/.test(c))
     return false;
   if (
