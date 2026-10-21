@@ -1,4 +1,10 @@
 {
+  "Your location is outside our mapped cities. Search for a city or venue to explore.": "Posisjonen din er utenfor byene vi har kartlagt. Søk etter en by eller et sted å utforske.",
+  "Loading map…": "Laster kart …",
+  "Android app update available.": "En Android-appoppdatering er tilgjengelig.",
+  "Install the latest Android app to get new features and data.": "Installer den nyeste Android-appen for å få nye funksjoner og data.",
+  "Update through the same place you installed Gaute.": "Oppdater fra samme sted som du installerte Gaute.",
+  "Could not open the update link. Try again.": "Kunne ikke åpne oppdateringslenken. Prøv igjen.",
   "Estimated serving size": "Anslått serveringsstørrelse",
   "Serving size not published": "Serveringsstørrelse ikke oppgitt",
   "Prices without a confirmed serving size": "Priser uten bekreftet serveringsstørrelse",

@@ -8,6 +8,7 @@ import { checkAppUpdate } from '@/lib/app-updates';
 import { restartAfterSaving } from '@/lib/update-controller';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
+import { AndroidUpgradeActions } from './android-upgrade-actions';
 
 export function UpdateBanner() {
   return !__DEV__ && Updates.isEnabled ? <NativeUpdateBanner /> : null;
@@ -20,13 +21,21 @@ function NativeUpdateBanner() {
   const { isUpdatePending, isChecking, isDownloading } = Updates.useUpdates();
   const [restarting, setRestarting] = useState(false);
   const [error, setError] = useState(false);
+  const [nativeUpgrade, setNativeUpgrade] = useState(false);
   const busy = useRef(false);
-  // Expo handles the launch download. Recheck when returning after five minutes.
+  const mounted = useRef(false);
+  // Expo only finds compatible OTA bundles. Also check for a newer native app.
   const lastCheck = useRef(0);
 
   useEffect(() => {
-    if (!lastCheck.current) lastCheck.current = Date.now();
-    const subscription = AppState.addEventListener('change', (state) => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const check = (state: string | null | undefined) => {
       if (
         state !== 'active' ||
         isUpdatePending ||
@@ -40,15 +49,20 @@ function NativeUpdateBanner() {
       lastCheck.current = Date.now();
       void (async () => {
         try {
-          await checkAppUpdate();
+          const result = await checkAppUpdate();
+          if (mounted.current) setNativeUpgrade(result === 'native');
         } catch {
           // Offline or failed downloads can retry on a later foreground event.
         } finally {
           busy.current = false;
         }
       })();
-    });
-    return () => subscription.remove();
+    };
+    check(AppState.currentState);
+    const subscription = AppState.addEventListener('change', check);
+    return () => {
+      subscription.remove();
+    };
   }, [isUpdatePending, isChecking, isDownloading]);
 
   async function restart() {
@@ -62,7 +76,7 @@ function NativeUpdateBanner() {
     }
   }
 
-  if (!isUpdatePending) return null;
+  if (!isUpdatePending && !nativeUpgrade) return null;
   return (
     <View
       pointerEvents="box-none"
@@ -71,16 +85,20 @@ function NativeUpdateBanner() {
     >
       <View className="w-full max-w-xl gap-2 rounded-xl border border-primary/30 bg-card p-3 shadow-lg">
         <Text accessibilityLiveRegion="polite" className="text-sm font-semibold">
-          {t('Update ready.')}
+          {t(nativeUpgrade ? 'Android app update available.' : 'Update ready.')}
         </Text>
-        <View className="flex-row items-center gap-3">
-          <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
-            {t('Restart to use the latest version.')}
-          </Text>
-          <Button size="sm" disabled={restarting} onPress={() => void restart()}>
-            <Text>{t(restarting ? 'Restarting…' : 'Restart')}</Text>
-          </Button>
-        </View>
+        {nativeUpgrade ? (
+          <AndroidUpgradeActions />
+        ) : (
+          <View className="flex-row items-center gap-3">
+            <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+              {t('Restart to use the latest version.')}
+            </Text>
+            <Button size="sm" disabled={restarting} onPress={() => void restart()}>
+              <Text>{t(restarting ? 'Restarting…' : 'Restart')}</Text>
+            </Button>
+          </View>
+        )}
         {error && (
           <Text accessibilityRole="alert" className="text-xs text-destructive">
             {t('Could not restart. Try again.')}

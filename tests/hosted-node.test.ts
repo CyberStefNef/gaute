@@ -136,6 +136,39 @@ test('catalogue coverage protects older apps from unknown cities and wrong curre
     f.cleanup();
   }
 });
+
+test('Android release metadata describes the actual downloadable APK and follows activation', async () => {
+  const f = fixture();
+  const app = createHostedApp(f.config);
+  const get = () => app.fetch(new Request('https://gaute.test/android-release'));
+  const record = path.join(f.root, 'native-release.json');
+  try {
+    assert.equal((await get()).status, 503);
+    writeFileSync(
+      record,
+      JSON.stringify({
+        runtimeVersion: 'published-native',
+        versionCode: 1063,
+        sourceCommit: 'private-metadata',
+      }),
+    );
+    const response = await get();
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), {
+      runtimeVersion: 'published-native',
+      versionCode: 1063,
+    });
+    writeFileSync(record, JSON.stringify({ runtimeVersion: 'next-native', versionCode: 1070 }));
+    assert.deepEqual(await (await get()).json(), {
+      runtimeVersion: 'next-native',
+      versionCode: 1070,
+    });
+    rmSync(f.config.apkFile);
+    assert.equal((await get()).status, 503, 'A record alone must not advertise an unavailable APK');
+  } finally {
+    f.cleanup();
+  }
+});
 test('HTTP static boundaries, exact catalogue, ranges and OTA retain protocols', async () => {
   const f = fixture(),
     service = await startServer(f.config),

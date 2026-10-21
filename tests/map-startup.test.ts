@@ -5,6 +5,7 @@ import {
   cityAggregates,
   cityMapView,
   MapStartupPriority,
+  locationMapFocus,
   rememberedMapView,
   savedMapView,
   SUPPORTED_MAP_BOUNDS,
@@ -26,6 +27,23 @@ test('fresh installs have no forced city; returning users retain their exact map
     { ...view, zoom: 100 },
   ])
     assert.equal(savedMapView(invalid), null);
+});
+
+test('outside-coverage GPS and saved views cannot strand the map on missing tiles', () => {
+  for (const position of [
+    { latitude: 59.3293, longitude: 18.0686 }, // Stockholm
+    { latitude: 37.422, longitude: -122.084 }, // emulator default
+    { latitude: 0, longitude: 0 },
+  ]) {
+    assert.equal(locationMapFocus(position), null);
+    assert.equal(savedMapView({ ...position, zoom: 14 }), null);
+    assert.deepEqual(rememberedMapView({ ...position, zoom: 14 }, 'malmo'), cityMapView('malmo'));
+    assert.equal(rememberedMapView({ ...position, zoom: 14 }, null), null);
+  }
+  for (const city of Object.values(CITIES))
+    assert.deepEqual(locationMapFocus(city.center), { ...city.center, zoom: 14 });
+  const overview = { latitude: 59, longitude: 10, zoom: 6 };
+  assert.deepEqual(savedMapView(overview), overview);
 });
 
 test('permitted location outranks the saved view before manual interaction', () => {

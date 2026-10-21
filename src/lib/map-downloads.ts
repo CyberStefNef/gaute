@@ -29,14 +29,17 @@ export type MapFiles = {
 };
 export type MapDownloadState = SavedMaps & {
   ready: boolean;
+  refreshing: boolean;
   active?: { city: CityId; bytes: number; total: number };
   removing?: CityId;
   error?: string;
 };
 
 export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetch) {
-  let state: MapDownloadState = { cities: {}, ready: false };
+  let state: MapDownloadState = { cities: {}, ready: false, refreshing: false };
   let initialization: Promise<void> | undefined;
+  let manifestChecked = false;
+  let manifestRequest: Promise<void> | undefined;
   let controller: AbortController | undefined;
   const listeners = new Set<() => void>();
   const update = (value: Partial<MapDownloadState>) => {
@@ -60,18 +63,30 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
     saves = task;
     return task;
   }
-  async function refresh() {
-    const response = await fetcher(MAP_MANIFEST_URL, {
-      signal: AbortSignal.timeout(8000),
-      cache: 'no-store',
+  function refresh() {
+    if (manifestRequest) return manifestRequest;
+    update({ refreshing: true, error: undefined });
+    manifestRequest = Promise.resolve().then(async () => {
+      try {
+        const response = await fetcher(MAP_MANIFEST_URL, {
+          signal: AbortSignal.timeout(8000),
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error('Map manifest request failed');
+        const manifest = parseMapManifest(await response.json());
+        await commit(() => ({ manifest }));
+      } catch {
+        update({
+          error: 'Map downloads are unavailable. Check your connection and try again.',
+        });
+      } finally {
+        manifestRequest = undefined;
+        update({ refreshing: false });
+      }
     });
-    if (!response.ok)
-      throw new Error('Map downloads are unavailable. Check your connection and try again.');
-    const manifest = parseMapManifest(await response.json());
-    await commit(() => ({ manifest }));
-    update({ error: undefined });
+    return manifestRequest;
   }
-  async function initialize() {
+  async function restore() {
     if (!initialization)
       initialization = (async () => {
         try {
@@ -99,13 +114,14 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
           update({ error: 'Saved maps could not be loaded. Try downloading the city again.' });
         }
         update({ ready: true });
-        try {
-          await refresh();
-        } catch {
-          /* Installed maps remain usable without a connection. */
-        }
       })();
     return initialization;
+  }
+  async function initialize() {
+    await restore();
+    if (manifestChecked && state.manifest) return;
+    manifestChecked = true;
+    await refresh();
   }
   async function download(city: CityId) {
     if (controller) return;
@@ -115,7 +131,8 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
     try {
       await initialize();
       operation.signal.throwIfAborted();
-      if (!state.manifest) await refresh();
+      if (!state.manifest)
+        throw new Error('Map downloads are unavailable. Check your connection and try again.');
       const manifest = state.manifest!;
       candidate = manifest;
       if (!manifest.cities[city])
@@ -205,11 +222,14 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
     remove,
     cancel: () => controller?.abort(),
     refresh: async () => {
-      try {
-        await refresh();
-      } catch (error) {
-        update({ error: (error as Error).message });
-      }
+      await restore();
+      manifestChecked = true;
+      await refresh();
+    },
+    recover: async () => {
+      // Lifecycle/connectivity events get one attempt, without polling offline.
+      if (!state.ready || state.manifest || state.shared) return;
+      await refresh();
     },
     getSnapshot: () => state,
     subscribe: (listener: () => void) => {

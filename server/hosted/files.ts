@@ -1,6 +1,7 @@
 import { createReadStream, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import { androidRelease } from '../../src/lib/native-release';
 
 const mime: Record<string, string> = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
@@ -131,6 +132,23 @@ export function apkDownload(request: Request, file: string) {
       ...(status === 206 ? { 'Content-Range': `bytes ${start}-${end}/${size}` } : {}),
     },
   });
+}
+export function publishedAndroidRelease(file: string) {
+  try {
+    const apk = realpathSync(file);
+    if (!statSync(apk).isFile()) throw Error();
+    const release = androidRelease(
+      JSON.parse(readFileSync(path.join(path.dirname(apk), 'native-release.json'), 'utf8')),
+    );
+    return Response.json(release, {
+      headers: { ...security, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' },
+    });
+  } catch {
+    return new Response('Android release unavailable', {
+      status: 503,
+      headers: { ...security, 'Cache-Control': 'no-store' },
+    });
+  }
 }
 export function expoUpdate(request: Request, updatesDir: string) {
   const headers: Record<string, string> = {

@@ -34,6 +34,7 @@ function harness(initial?: SavedMaps) {
   );
   const downloaded: string[] = [];
   const removed: string[] = [];
+  let requests = 0;
   const files: MapFiles = {
     load: async () => stored ?? null,
     save: async (value) => {
@@ -68,11 +69,16 @@ function harness(initial?: SavedMaps) {
     sourceURL: (file, installed) => (installed ? 'local:' : 'remote:') + file.path,
     resourcesURL: (value, installed) => (installed ? 'local:' : 'remote:') + value.version,
   };
-  const manager = createMapDownloads(files, (async () => Response.json(offered)) as typeof fetch);
+  const manager = createMapDownloads(files, (async () => {
+    requests++;
+    if (fail === 'manifest') throw Error('Network request failed');
+    return Response.json(offered);
+  }) as typeof fetch);
   return {
     manager,
     downloaded,
     removed,
+    requests: () => requests,
     present,
     stored: () => stored,
     fail: (value: string) => {
@@ -86,6 +92,84 @@ function harness(initial?: SavedMaps) {
 }
 const old = manifest('old');
 const existing: SavedMaps = { manifest: old, shared: old, cities: { oslo: old.cities.oslo } };
+
+test('a failed first manifest request is visible and initialization can retry without reloading storage', async () => {
+  const h = harness();
+  const load = h.files.load;
+  let loads = 0;
+  h.files.load = async () => {
+    loads++;
+    return load();
+  };
+  h.fail('manifest');
+  await h.manager.initialize();
+  assert.equal(h.manager.getSnapshot().ready, true);
+  assert.equal(h.manager.getSnapshot().refreshing, false);
+  assert.equal(h.manager.getSnapshot().manifest, undefined);
+  assert.equal(
+    h.manager.getSnapshot().error,
+    'Map downloads are unavailable. Check your connection and try again.',
+  );
+  assert.equal(h.requests(), 1);
+  h.fail('');
+  await h.manager.initialize();
+  assert.equal(h.manager.getSnapshot().manifest?.version, 'new');
+  assert.equal(h.manager.getSnapshot().error, undefined);
+  assert.equal(h.requests(), 2);
+  assert.equal(loads, 1);
+  await h.manager.initialize();
+  assert.equal(h.requests(), 2);
+});
+
+test('initialization, retry and lifecycle recovery share one pending manifest request', async () => {
+  const h = harness();
+  let requests = 0;
+  let release!: (response: Response) => void;
+  const manager = createMapDownloads(h.files, (() => {
+    requests++;
+    return new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+  }) as typeof fetch);
+  const initial = manager.initialize();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(manager.getSnapshot().refreshing, true);
+  const retry = manager.refresh();
+  const recover = manager.recover();
+  const anotherMap = manager.initialize();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(requests, 1);
+  release(Response.json(manifest('new')));
+  await Promise.all([initial, retry, recover, anotherMap]);
+  assert.equal(manager.getSnapshot().refreshing, false);
+  assert.equal(manager.getSnapshot().manifest?.version, 'new');
+  assert.equal(manager.getSnapshot().error, undefined);
+});
+
+test('recovery attempts once per event and leaves downloaded maps usable while offline', async () => {
+  const missing = harness();
+  missing.fail('manifest');
+  await missing.manager.initialize();
+  await missing.manager.recover();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(missing.requests(), 2);
+  missing.fail('');
+  await Promise.all([missing.manager.recover(), missing.manager.recover()]);
+  assert.equal(missing.requests(), 3);
+  assert.equal(missing.manager.getSnapshot().manifest?.version, 'new');
+  assert.equal(missing.manager.getSnapshot().error, undefined);
+
+  const installed = harness(existing);
+  installed.fail('manifest');
+  await installed.manager.initialize();
+  await installed.manager.recover();
+  assert.equal(installed.requests(), 1);
+  assert.equal(installed.manager.getSnapshot().shared?.version, 'old');
+  assert.match(installed.manager.sourceURL('oslo')!, /^local:/);
+  assert.ok(installed.manager.getSnapshot().error);
+  await installed.manager.refresh();
+  assert.equal(installed.requests(), 2);
+});
 
 test('city downloads share resources, publish only completed files, and restore offline after restart', async () => {
   const h = harness();
