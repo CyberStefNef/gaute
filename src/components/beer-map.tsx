@@ -90,12 +90,13 @@ export default function BeerMap({
   const container = useRef<ViewInstance>(null);
   const companion = useRef<GauteMapHandle>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
   const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
   const [viewport, setViewport] = useState<{ zoom: number; bounds?: Bounds }>({
     zoom: initial?.zoom ?? 6,
   });
   useEffect(() => {
-    if (!overview || overview === lastOverview.current) return;
+    if (!cameraReady || !overview || overview === lastOverview.current) return;
     const local = overviewCity
       ? points.filter((point) => cityForVenue(point.venue).id === overviewCity)
       : [];
@@ -124,15 +125,15 @@ export default function BeerMap({
       ],
       { padding: { top: 55, bottom: 90, left: 55, right: 55 }, duration: 650 },
     );
-  }, [overview, points, overviewCity]);
+  }, [overview, points, overviewCity, cameraReady]);
   useEffect(() => {
-    if (focus)
+    if (focus && cameraReady)
       camera.current?.flyTo({
         center: [focus.longitude, focus.latitude],
         zoom: focus.zoom ?? 14,
         duration: 650,
       });
-  }, [focus]);
+  }, [focus, cameraReady]);
   const markerPrice = (point: MapPoint) =>
     price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency);
   const markerLabels = useMemo(
@@ -301,159 +302,207 @@ export default function BeerMap({
       onTouchStart={onInteraction}
       accessibilityLabel={t('Beer prices and places map')}
     >
-      <Map
-        ref={map}
-        onPress={(event) => {
-          onDismiss?.();
-          const [longitude, latitude] = event.nativeEvent.lngLat;
-          companion.current?.walkTo({ longitude, latitude });
-        }}
-        style={{ flex: 1 }}
-        mapStyle={style}
-        attribution={false}
-        compassPosition={{ top: 116, right: 12 }}
-        onRegionWillChange={(e) => {
-          companion.current?.moving();
-          if (e.nativeEvent.userInteraction) onInteraction?.();
-        }}
-        onRegionDidChange={(e) => {
-          companion.current?.zooming(e.nativeEvent.zoom);
-          companion.current?.settled();
-          if (e.nativeEvent.userInteraction) onInteraction?.();
-          onViewChange?.({
-            longitude: e.nativeEvent.center[0],
-            latitude: e.nativeEvent.center[1],
-            zoom: e.nativeEvent.zoom,
-          });
-          setViewport({ zoom: e.nativeEvent.zoom, bounds: e.nativeEvent.bounds });
-          onRegionChange?.({
-            longitude: e.nativeEvent.center[0],
-            latitude: e.nativeEvent.center[1],
-          });
-        }}
-        onRegionIsChanging={(event) => {
-          companion.current?.moving(event.nativeEvent);
-          companion.current?.zooming(event.nativeEvent.zoom);
-        }}
-        onDidFinishLoadingMap={() => {
-          setMapReady(true);
-          companion.current?.settled();
-        }}
-      >
-        {mapReady && (
-          <GauteMapCompanion
-            ref={companion}
-            map={map}
-            container={container}
-            size={mapSize}
-            zoom={viewport.zoom}
-            venues={companionVenues}
-            selected={selected}
-            onSelect={onSelect}
+      {Object.keys(style.sources).length > 0 && (
+        <Map
+          ref={map}
+          onPress={(event) => {
+            onDismiss?.();
+            const [longitude, latitude] = event.nativeEvent.lngLat;
+            companion.current?.walkTo({ longitude, latitude });
+          }}
+          style={{ flex: 1 }}
+          mapStyle={style}
+          attribution={false}
+          compassPosition={{ top: 116, right: 12 }}
+          onRegionWillChange={(e) => {
+            companion.current?.moving();
+            if (e.nativeEvent.userInteraction) onInteraction?.();
+          }}
+          onRegionDidChange={(e) => {
+            companion.current?.zooming(e.nativeEvent.zoom);
+            companion.current?.settled();
+            if (e.nativeEvent.userInteraction) onInteraction?.();
+            onViewChange?.({
+              longitude: e.nativeEvent.center[0],
+              latitude: e.nativeEvent.center[1],
+              zoom: e.nativeEvent.zoom,
+            });
+            setViewport({ zoom: e.nativeEvent.zoom, bounds: e.nativeEvent.bounds });
+            onRegionChange?.({
+              longitude: e.nativeEvent.center[0],
+              latitude: e.nativeEvent.center[1],
+            });
+          }}
+          onRegionIsChanging={(event) => {
+            companion.current?.moving(event.nativeEvent);
+            companion.current?.zooming(event.nativeEvent.zoom);
+          }}
+          onDidFinishLoadingMap={() => {
+            setMapReady(true);
+            companion.current?.settled();
+          }}
+          onDidFinishLoadingStyle={() => setCameraReady(true)}
+        >
+          {mapReady && (
+            <GauteMapCompanion
+              ref={companion}
+              map={map}
+              container={container}
+              size={mapSize}
+              zoom={viewport.zoom}
+              venues={companionVenues}
+              selected={selected}
+              onSelect={onSelect}
+            />
+          )}
+          <Camera
+            ref={camera}
+            initialViewState={
+              initial
+                ? { center: [initial.longitude, initial.latitude], zoom: initial.zoom }
+                : {
+                    bounds: SUPPORTED_MAP_BOUNDS,
+                    padding: { top: 65, bottom: 65, left: 45, right: 45 },
+                  }
+            }
           />
-        )}
-        <Camera
-          ref={camera}
-          initialViewState={
-            initial
-              ? { center: [initial.longitude, initial.latitude], zoom: initial.zoom }
-              : {
-                  bounds: SUPPORTED_MAP_BOUNDS,
-                  padding: { top: 65, bottom: 65, left: 45, right: 45 },
-                }
-          }
-        />
-        {viewport.zoom < CITY_AGGREGATE_ZOOM &&
-          cityGroups.map(({ city: cityId, count }) => (
+          {viewport.zoom < CITY_AGGREGATE_ZOOM &&
+            cityGroups.map(({ city: cityId, count }) => (
+              <Marker
+                key={'city-' + cityId}
+                id={'city-' + cityId}
+                offset={cityOffsets[cityId] ?? [0, 0]}
+                lngLat={[CITIES[cityId].center.longitude, CITIES[cityId].center.latitude]}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  onInteraction?.();
+                  onCitySelect?.(cityId);
+                }}
+              >
+                <View
+                  collapsable={false}
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel={CITIES[cityId].localName + ', ' + t('barCount', { count })}
+                  style={{
+                    minHeight: 44,
+                    width: cityMarkerWidth(CITIES[cityId].localName + ' · ' + money(count)),
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <View
+                    style={{
+                      height: 30,
+                      paddingHorizontal: 10,
+                      borderRadius: 15,
+                      borderWidth: 2,
+                      borderColor: colors.card,
+                      backgroundColor: colors.primary,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      elevation: 2,
+                    }}
+                  >
+                    <Text
+                      maxFontSizeMultiplier={1.2}
+                      style={{
+                        fontSize: 13,
+                        lineHeight: 19,
+                        fontWeight: '700',
+                        color: colors.primaryForeground,
+                      }}
+                    >
+                      {CITIES[cityId].localName} · {money(count)}
+                    </Text>
+                  </View>
+                </View>
+              </Marker>
+            ))}
+          {!!target && target.latitude != null && target.longitude != null && (
             <Marker
-              key={'city-' + cityId}
-              id={'city-' + cityId}
-              offset={cityOffsets[cityId] ?? [0, 0]}
-              lngLat={[CITIES[cityId].center.longitude, CITIES[cityId].center.latitude]}
+              style={{ zIndex: 10 }}
+              id="target-venue"
+              lngLat={[target.longitude, target.latitude]}
               onPress={(event) => {
                 event.stopPropagation();
-                onInteraction?.();
-                onCitySelect?.(cityId);
+                onSelect(target.id);
               }}
             >
               <View
                 collapsable={false}
                 accessible
                 accessibilityRole="button"
-                accessibilityLabel={CITIES[cityId].localName + ', ' + t('barCount', { count })}
+                accessibilityLabel={target.name}
                 style={{
-                  minHeight: 44,
-                  width: cityMarkerWidth(CITIES[cityId].localName + ' · ' + money(count)),
+                  height: MAP_PLACE_HIT_SIZE,
+                  width: MAP_PLACE_HIT_SIZE,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 <View
                   style={{
-                    height: 30,
-                    paddingHorizontal: 10,
-                    borderRadius: 15,
-                    borderWidth: 2,
-                    borderColor: colors.card,
-                    backgroundColor: colors.primary,
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    width: MAP_PLACE_MARKER_WIDTH,
+                    height: MAP_PLACE_MARKER_HEIGHT,
+                    borderRadius: MAP_PLACE_MARKER_HEIGHT / 2,
+                    borderWidth: 1.5,
+                    borderColor: colors.primary,
+                    backgroundColor: colors.accent,
                     elevation: 2,
                   }}
-                >
-                  <Text
-                    maxFontSizeMultiplier={1.2}
-                    style={{
-                      fontSize: 13,
-                      lineHeight: 19,
-                      fontWeight: '700',
-                      color: colors.primaryForeground,
-                    }}
-                  >
-                    {CITIES[cityId].localName} · {money(count)}
-                  </Text>
-                </View>
+                />
               </View>
             </Marker>
-          ))}
-        {!!target && target.latitude != null && target.longitude != null && (
-          <Marker
-            style={{ zIndex: 10 }}
-            id="target-venue"
-            lngLat={[target.longitude, target.latitude]}
-            onPress={(event) => {
-              event.stopPropagation();
-              onSelect(target.id);
-            }}
-          >
-            <View
-              collapsable={false}
-              accessible
-              accessibilityRole="button"
-              accessibilityLabel={target.name}
-              style={{
-                height: MAP_PLACE_HIT_SIZE,
-                width: MAP_PLACE_HIT_SIZE,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <View
-                style={{
-                  width: MAP_PLACE_MARKER_WIDTH,
-                  height: MAP_PLACE_MARKER_HEIGHT,
-                  borderRadius: MAP_PLACE_MARKER_HEIGHT / 2,
-                  borderWidth: 1.5,
-                  borderColor: colors.primary,
-                  backgroundColor: colors.accent,
-                  elevation: 2,
-                }}
-              />
-            </View>
-          </Marker>
-        )}
-        {groups.map(({ point, count, members }) => {
-          if (!point.offer)
+          )}
+          {groups.map(({ point, count, members }) => {
+            if (!point.offer)
+              return (
+                <Marker
+                  key={point.venue.id}
+                  id={'venue-' + point.venue.id}
+                  lngLat={[point.venue.longitude!, point.venue.latitude!]}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    onSelect(point.venue.id);
+                  }}
+                  style={{ zIndex: point.venue.id === selected ? 3 : 0 }}
+                >
+                  <View
+                    collapsable={false}
+                    accessible
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      point.venue.name +
+                      ', ' +
+                      t(
+                        point.venue.offers.length
+                          ? 'No eligible price at this time'
+                          : 'No price yet',
+                      )
+                    }
+                    style={{
+                      height: MAP_PLACE_HIT_SIZE,
+                      width: MAP_PLACE_HIT_SIZE,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: MAP_PLACE_MARKER_WIDTH,
+                        height: MAP_PLACE_MARKER_HEIGHT,
+                        borderRadius: MAP_PLACE_MARKER_HEIGHT / 2,
+                        borderWidth: 1.5,
+                        borderColor: colors.mutedForeground,
+                        backgroundColor: point.venue.id === selected ? colors.accent : colors.card,
+                        elevation: 2,
+                      }}
+                    />
+                  </View>
+                </Marker>
+              );
+            const layout = mapMarkerLayout(label(point), count);
             return (
               <Marker
                 key={point.venue.id}
@@ -461,156 +510,115 @@ export default function BeerMap({
                 lngLat={[point.venue.longitude!, point.venue.latitude!]}
                 onPress={(event) => {
                   event.stopPropagation();
-                  onSelect(point.venue.id);
+                  select({ point, count, members });
                 }}
-                style={{ zIndex: point.venue.id === selected ? 3 : 0 }}
+                style={{ zIndex: point.venue.id === selected ? 3 : 1 }}
               >
                 <View
                   collapsable={false}
                   accessible
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    point.venue.name +
-                    ', ' +
-                    t(point.venue.offers.length ? 'No eligible price at this time' : 'No price yet')
-                  }
-                  style={{
-                    height: MAP_PLACE_HIT_SIZE,
-                    width: MAP_PLACE_HIT_SIZE,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+                  accessibilityLabel={markerDescription(point, count)}
+                  style={{ height: point.offer ? layout.height : 44, width: layout.width }}
                 >
                   <View
                     style={{
-                      width: MAP_PLACE_MARKER_WIDTH,
-                      height: MAP_PLACE_MARKER_HEIGHT,
-                      borderRadius: MAP_PLACE_MARKER_HEIGHT / 2,
-                      borderWidth: 1.5,
-                      borderColor: colors.mutedForeground,
-                      backgroundColor: point.venue.id === selected ? colors.accent : colors.card,
+                      position: 'absolute',
+                      left: 0,
+                      top: MAP_MARKER_TOP,
+                      height: MAP_MARKER_HEIGHT,
+                      width: layout.priceWidth,
+                      paddingHorizontal: 4,
+                      borderRadius: 12,
+                      borderWidth: 2,
+                      borderColor:
+                        point.comparisonEligible === false ? colors.mutedForeground : colors.card,
+                      backgroundColor:
+                        point.venue.id === selected
+                          ? colors.accent
+                          : point.comparisonEligible === false
+                            ? colors.secondary
+                            : point.offer
+                              ? colors.primary
+                              : colors.card,
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       elevation: 2,
                     }}
-                  />
+                  >
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit={!!point.offer}
+                      maxFontSizeMultiplier={1.2}
+                      style={{
+                        fontSize: 12,
+                        lineHeight: 16,
+                        fontWeight: '700',
+                        color:
+                          point.venue.id === selected
+                            ? colors.accentForeground
+                            : point.comparisonEligible === false
+                              ? colors.foreground
+                              : point.offer
+                                ? colors.primaryForeground
+                                : colors.primary,
+                      }}
+                    >
+                      {label(point)}
+                    </Text>
+                  </View>
+                  {count > 1 && (
+                    <Text
+                      maxFontSizeMultiplier={1}
+                      style={{
+                        position: 'absolute',
+                        left: layout.badgeLeft,
+                        top: 0,
+                        width: layout.countWidth,
+                        height: 14,
+                        fontSize: 9,
+                        lineHeight: 12,
+                        fontWeight: '700',
+                        color: '#6A0DAD',
+                        backgroundColor: '#FFD700',
+                        borderColor: 'white',
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        paddingHorizontal: 2,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {count}
+                    </Text>
+                  )}
                 </View>
               </Marker>
             );
-          const layout = mapMarkerLayout(label(point), count);
-          return (
+          })}
+          {!!location && !approximatePosition(location) && (
             <Marker
-              key={point.venue.id}
-              id={'venue-' + point.venue.id}
-              lngLat={[point.venue.longitude!, point.venue.latitude!]}
-              onPress={(event) => {
-                event.stopPropagation();
-                select({ point, count, members });
-              }}
-              style={{ zIndex: point.venue.id === selected ? 3 : 1 }}
+              style={{ zIndex: 20 }}
+              id="my-position"
+              lngLat={[location.longitude, location.latitude]}
             >
               <View
                 collapsable={false}
                 accessible
-                accessibilityRole="button"
-                accessibilityLabel={markerDescription(point, count)}
-                style={{ height: point.offer ? layout.height : 44, width: layout.width }}
-              >
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: MAP_MARKER_TOP,
-                    height: MAP_MARKER_HEIGHT,
-                    width: layout.priceWidth,
-                    paddingHorizontal: 4,
-                    borderRadius: 12,
-                    borderWidth: 2,
-                    borderColor:
-                      point.comparisonEligible === false ? colors.mutedForeground : colors.card,
-                    backgroundColor:
-                      point.venue.id === selected
-                        ? colors.accent
-                        : point.comparisonEligible === false
-                          ? colors.secondary
-                          : point.offer
-                            ? colors.primary
-                            : colors.card,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    elevation: 2,
-                  }}
-                >
-                  <Text
-                    numberOfLines={1}
-                    adjustsFontSizeToFit={!!point.offer}
-                    maxFontSizeMultiplier={1.2}
-                    style={{
-                      fontSize: 12,
-                      lineHeight: 16,
-                      fontWeight: '700',
-                      color:
-                        point.venue.id === selected
-                          ? colors.accentForeground
-                          : point.comparisonEligible === false
-                            ? colors.foreground
-                            : point.offer
-                              ? colors.primaryForeground
-                              : colors.primary,
-                    }}
-                  >
-                    {label(point)}
-                  </Text>
-                </View>
-                {count > 1 && (
-                  <Text
-                    maxFontSizeMultiplier={1}
-                    style={{
-                      position: 'absolute',
-                      left: layout.badgeLeft,
-                      top: 0,
-                      width: layout.countWidth,
-                      height: 14,
-                      fontSize: 9,
-                      lineHeight: 12,
-                      fontWeight: '700',
-                      color: '#6A0DAD',
-                      backgroundColor: '#FFD700',
-                      borderColor: 'white',
-                      borderWidth: 1,
-                      borderRadius: 8,
-                      paddingHorizontal: 2,
-                      textAlign: 'center',
-                    }}
-                  >
-                    {count}
-                  </Text>
-                )}
-              </View>
+                accessibilityLabel={t('Your position')}
+                style={{
+                  height: 18,
+                  width: 18,
+                  borderRadius: 9,
+                  borderWidth: 3,
+                  borderColor: 'white',
+                  backgroundColor: '#2679DC',
+                  elevation: 10,
+                }}
+              />
             </Marker>
-          );
-        })}
-        {!!location && !approximatePosition(location) && (
-          <Marker
-            style={{ zIndex: 20 }}
-            id="my-position"
-            lngLat={[location.longitude, location.latitude]}
-          >
-            <View
-              collapsable={false}
-              accessible
-              accessibilityLabel={t('Your position')}
-              style={{
-                height: 18,
-                width: 18,
-                borderRadius: 9,
-                borderWidth: 3,
-                borderColor: 'white',
-                backgroundColor: '#2679DC',
-                elevation: 10,
-              }}
-            />
-          </Marker>
-        )}
-      </Map>
+          )}
+        </Map>
+      )}
       {currencies.length > 0 && (
         <View
           pointerEvents="none"

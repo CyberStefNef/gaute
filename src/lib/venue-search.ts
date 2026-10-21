@@ -4,6 +4,7 @@ import { CITIES, CITY_IDS, cityForVenue, type CityId } from './cities';
 import { offerForDisplay } from './price-display';
 import { visibleVenue } from './venue-access';
 import { approximatePosition, type Position } from './location-accuracy';
+import { compareText } from './sort-text';
 
 export function searchText(value: string) {
   return value
@@ -113,12 +114,12 @@ export function searchVenues(
       if (aCity.id !== bCity.id) {
         if (aCity.id === options.preferredCity) return -1;
         if (bCity.id === options.preferredCity) return 1;
-        return aCity.name.localeCompare(bCity.name);
+        return compareText(aCity.name, bCity.name);
       }
       if (!!a.offer !== !!b.offer) return a.offer ? -1 : 1;
       return (
         (a.offer && b.offer ? perHalf(a.offer) - perHalf(b.offer) : 0) ||
-        a.venue.name.localeCompare(b.venue.name)
+        compareText(a.venue.name, b.venue.name)
       );
     });
 }

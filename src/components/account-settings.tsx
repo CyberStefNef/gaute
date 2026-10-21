@@ -16,6 +16,7 @@ import { checkAppUpdate } from '@/lib/app-updates';
 import { restartAfterSaving } from '@/lib/update-controller';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VenueVisibilitySettings } from '@/components/venue-visibility-settings';
+import { AndroidUpgradeActions } from './android-upgrade-actions';
 
 export function AccountSettings() {
   const {
@@ -29,7 +30,8 @@ export function AccountSettings() {
   const version = Constants.expoConfig?.version || '1.1.2';
   const [updating, setUpdating] = useState(false),
     [status, setStatus] = useState(''),
-    [downloaded, setDownloaded] = useState(false);
+    [downloaded, setDownloaded] = useState(false),
+    [nativeUpgrade, setNativeUpgrade] = useState(false);
   async function check() {
     if (__DEV__ || Platform.OS === 'web' || !Updates.isEnabled) {
       setStatus('App updates are unavailable in this version.');
@@ -38,8 +40,11 @@ export function AccountSettings() {
     setUpdating(true);
     try {
       const result = await checkAppUpdate();
-      if (result !== 'current') {
-        setDownloaded(true);
+      setNativeUpgrade(result === 'native');
+      setDownloaded(result === 'ready' || result === 'rollback');
+      if (result === 'native') {
+        setStatus('Install the latest Android app to get new features and data.');
+      } else if (result !== 'current') {
         setStatus('Update ready.');
       } else setStatus('Up to date.');
     } catch {
@@ -166,6 +171,7 @@ export function AccountSettings() {
             <Text>{updating ? t('Checking…') : t('Check for update')}</Text>
           </Button>
           {!!status && <Text className="mt-3 text-sm">{t(status)}</Text>}
+          {nativeUpgrade && <AndroidUpgradeActions />}
           {downloaded && (
             <Button className="mt-3" disabled={updating} onPress={() => void restart()}>
               <Text>{t('Restart to update')}</Text>

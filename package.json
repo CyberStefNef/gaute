@@ -55,6 +55,7 @@
     "clsx": "^2.1.1",
     "convex": "^1.47.0",
     "expo": "~58.0.16",
+    "expo-application": "~58.1.2",
     "expo-build-properties": "~58.0.11",
     "expo-camera": "~58.0.11",
     "expo-clipboard": "~58.0.3",

@@ -36,7 +36,10 @@ const react = {
 };
 // Render the actual component bodies without native views. Reconcile marker keys
 // exactly as React does, enforcing MapLibre's useFrozenId contract across renders.
-function load(name: string) {
+function load(
+  name: string,
+  mapStyle: { sources: Record<string, unknown> } = { sources: { overview: {} } },
+) {
   const source = readFileSync(
     new URL('../src/components/' + name + '.tsx', import.meta.url),
     'utf8',
@@ -70,7 +73,7 @@ function load(name: string) {
       useCurrency: () => ({ price: (amount: number, currency: string) => ({ amount, currency }) }),
     },
     './gaute-map-companion': { GauteMapCompanion: 'Companion' },
-    '@/lib/map-theme': { useOfflineMapStyle: () => ({}) },
+    '@/lib/map-theme': { useOfflineMapStyle: () => mapStyle },
     '@/lib/queue-route': { queueMarkers },
     '@/lib/routes': { venuePlace: (v: any) => ({ ...v, name: v.name }) },
     '@/components/map-zoom-controls': { MapZoomControls: 'Zoom' },
@@ -91,6 +94,32 @@ function markers(element: any): Element[] {
     ...(element.children || []).flatMap(markers),
   ];
 }
+test('native map waits for tile sources before mounting its initial camera', () => {
+  const style = { sources: {} as Record<string, unknown> };
+  const render = load('beer-map', style);
+  const props = {
+    points: [],
+    onSelect: () => {},
+    initialView: { latitude: 55.605, longitude: 13.0038, zoom: 12 },
+  };
+  function find(node: any, type: string): Element[] {
+    if (!node) return [];
+    if (Array.isArray(node)) return node.flatMap((child) => find(child, type));
+    return [...(node.type === type ? [node] : []), ...find(node.children, type)];
+  }
+  assert.equal(find(render(props), 'Map').length, 0);
+  assert.equal(find(render(props), 'Camera').length, 0);
+  style.sources.overview = {
+    type: 'vector',
+    url: 'pmtiles://https://gaute.beer/maps/overview.pmtiles',
+  };
+  const loaded = render(props);
+  assert.equal(find(loaded, 'Map').length, 1);
+  assert.deepEqual(find(loaded, 'Camera')[0].props.initialViewState, {
+    center: [13.0038, 55.605],
+    zoom: 12,
+  });
+});
 function reconcile(before: Element, after: Element) {
   const previous = new Map(markers(before).map((marker) => [marker.key, marker.props.id]));
   for (const marker of markers(after))
