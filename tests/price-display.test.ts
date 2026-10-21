@@ -161,6 +161,30 @@ test('display selection avoids historical revival and cheaper membership quotes'
   assert.equal(mapPointsForResults(searchVenues([closed], { query: '', date }), date).length, 0);
 });
 
+test('sold-out menu evidence cannot undercut an available beer or become a current comparison', () => {
+  const available: Offer = {
+    ...estimated,
+    id: 'available',
+    price: 69,
+    priceEstimate: undefined,
+    sourceKind: 'menu',
+    condition: 'Regular price',
+  };
+  for (const condition of [
+    'Regular menu price; out of stock when checked',
+    'Regular price; sold out',
+    'Regular price; slutsåld',
+    'Monday after 16; out of stock',
+  ]) {
+    const unavailable = { ...available, id: 'unavailable', price: 39, condition };
+    const mixed = venue('mixed-stock', [unavailable, available]);
+    assert.equal(domain.cheapest(mixed, date)?.id, available.id);
+    assert.equal(display.offerForDisplay(mixed, null)?.id, available.id);
+    assert.equal(domain.eligible(unavailable, date), false);
+    assert.equal(display.priceAvailabilityLabel(unavailable, date), 'Currently sold out');
+  }
+});
+
 test('a list fallback renders the conditional actual-serving price and access explanation instead of No price', () => {
   const code = transformSync(readFileSync('src/components/unavailable-price.tsx', 'utf8'), {
     loader: 'tsx',
