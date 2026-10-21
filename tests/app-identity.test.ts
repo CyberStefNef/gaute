@@ -24,14 +24,12 @@ test('production binaries, Play uploads and Android invite links use the Gaute i
   const links = JSON.parse(
     readFileSync(new URL('../public/.well-known/assetlinks.json', import.meta.url), 'utf8'),
   );
-  for (const packageName of [production.android.package, 'dev.stef.gautesbeercorner']) {
-    const association = links.find(
-      (link: { target: { package_name: string } }) => link.target.package_name === packageName,
-    );
-    assert.ok(association, 'Invite links must support both new and existing installations');
-    assert.ok(association.relation.includes('delegate_permission/common.handle_all_urls'));
-    assert.ok(association.target.sha256_cert_fingerprints.length > 0);
-  }
+  assert.deepEqual(
+    links.map((link: { target: { package_name: string } }) => link.target.package_name),
+    [production.android.package],
+  );
+  assert.ok(links[0].relation.includes('delegate_permission/common.handle_all_urls'));
+  assert.ok(links[0].target.sha256_cert_fingerprints.length > 0);
 });
 
 test('development installs coexist with production on both platforms and avoid production OTA', () => {

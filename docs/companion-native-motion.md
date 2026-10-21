@@ -209,7 +209,6 @@ The Pixel emulator mounted Filters and its companion successfully, including a
 reopen. Its ARM translation and recording instability prevented a reliable full
 native frame-count assertion, so physical Android confirmation remains required.
 
-The app identity was independently renamed on main to `dev.stef.gaute`, producing
-runtime `0ac4c5310e30e8ff161253299ab56c63f72c8b1e`. This fix changes no native inputs,
-but its signed OTA targets that renamed APK. The former package/runtime keeps its
-older compatible manifest; users of that package need the renamed APK first.
+The app uses `dev.stef.gaute`, with runtime
+`0ac4c5310e30e8ff161253299ab56c63f72c8b1e` at verification. This fix changes no
+native inputs; its signed OTA targets that APK.
