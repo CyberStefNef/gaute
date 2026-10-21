@@ -7,7 +7,7 @@ import { localPlaces, CITY_PLACES } from '../src/lib/routes';
 import { cityAggregates } from '../src/lib/map-startup';
 import { searchVenues } from '../src/lib/venue-search';
 import { validSwedishAlcoholLicences } from '../src/lib/swedish-alcohol-licences';
-import type { Venue } from '../src/lib/domain';
+import { cheapest, eligible, type Venue } from '../src/lib/domain';
 
 test('Lund and Malmö retain their municipality, currency, references and routes after download', () => {
   const restored = clientCatalogue(JSON.parse(JSON.stringify(bundledCatalogue)));
@@ -104,4 +104,29 @@ test('new venue prices keep branch differences and unsized evidence without tran
     bundledCatalogue.venues.some((venue) => venue.city === 'malmo' && venue.name === 'Kockeriet'),
     false,
   );
+});
+
+test('reviewed prices survive downloads without turning uncertain service into a public regular tariff', () => {
+  const restored = clientCatalogue(JSON.parse(JSON.stringify(bundledCatalogue)));
+  const at = (id: string) => restored.venues.find((venue) => venue.id === id)!;
+  const weekday = new Date('2026-10-21T15:30:00Z');
+  const weekend = new Date('2026-10-24T15:30:00Z');
+  for (const id of ['lund-permit-12810510', 'malmo-permit-12801610']) {
+    const offer = cheapest(at(id), weekday, true);
+    assert.ok(offer, id);
+    assert.equal(offer.sourceKind, 'menu');
+    assert.equal(offer.currency, 'SEK');
+  }
+  const unknownDays = at('malmo-permit-12808240').offers.filter((offer) =>
+    /service days are not published/i.test(offer.condition),
+  );
+  assert.ok(unknownDays.length, 'An after-work amount without service days stays qualified');
+  const hotelOnly = at('malmo-permit-12804390').offers.filter((offer) =>
+    /Nilssons/.test(offer.condition),
+  );
+  assert.ok(hotelOnly.length, 'Hotel restaurant quotes retain their component restriction');
+  for (const offer of [...unknownDays, ...hotelOnly]) {
+    assert.equal(eligible(offer, weekday), false, offer.condition);
+    assert.equal(eligible(offer, weekend), false, offer.condition);
+  }
 });
