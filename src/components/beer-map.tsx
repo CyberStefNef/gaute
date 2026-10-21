@@ -1,3 +1,4 @@
+import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
 import {
   CITY_AGGREGATE_ZOOM,
   SUPPORTED_MAP_BOUNDS,
@@ -162,6 +163,33 @@ export default function BeerMap({
     () => cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]),
     [points, unpricedVenues],
   );
+  const [cityOffsets, setCityOffsets] = useState<Record<string, [number, number]>>({});
+  useEffect(() => {
+    if (!mapReady || viewport.zoom >= CITY_AGGREGATE_ZOOM || !map.current) return;
+    let active = true;
+    const nativeMap = map.current;
+    void Promise.all(
+      cityGroups.map(async ({ city, count }) => {
+        const [x, y] = await nativeMap.project([
+          CITIES[city].center.longitude,
+          CITIES[city].center.latitude,
+        ]);
+        return {
+          id: city,
+          x,
+          y,
+          width: cityMarkerWidth(CITIES[city].localName + ' · ' + money(count)),
+        };
+      }),
+    )
+      .then((markers) => {
+        if (active) setCityOffsets(cityMarkerOffsets(markers, mapSize));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [mapReady, viewport, cityGroups, mapSize, money]);
   const groups = useMemo(
     () =>
       viewport.zoom < CITY_AGGREGATE_ZOOM
@@ -340,6 +368,7 @@ export default function BeerMap({
             <Marker
               key={'city-' + cityId}
               id={'city-' + cityId}
+              offset={cityOffsets[cityId] ?? [0, 0]}
               lngLat={[CITIES[cityId].center.longitude, CITIES[cityId].center.latitude]}
               onPress={(event) => {
                 event.stopPropagation();
@@ -352,7 +381,12 @@ export default function BeerMap({
                 accessible
                 accessibilityRole="button"
                 accessibilityLabel={CITIES[cityId].localName + ', ' + t('barCount', { count })}
-                style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  minHeight: 44,
+                  width: cityMarkerWidth(CITIES[cityId].localName + ' · ' + money(count)),
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <View
                   style={{

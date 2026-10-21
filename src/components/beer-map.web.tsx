@@ -1,3 +1,4 @@
+import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
 import { CITY_AGGREGATE_ZOOM, SUPPORTED_MAP_BOUNDS, cityAggregates } from '@/lib/map-startup';
 import { createMapPriceFormatter } from '@/lib/currency';
 import { approximatePosition } from '@/lib/location-accuracy';
@@ -295,12 +296,25 @@ export default function BeerMap({
             interaction.current?.();
             selectCity.current?.(cityId);
           };
-          const width = Math.ceil((city.localName.length + String(count).length + 3) * 7.5 + 24);
+          const width = cityMarkerWidth(city.localName + ' · ' + money(count));
           button.style.width = width + 'px';
           return addWebMarker(map.current!, button, city.center.latitude, city.center.longitude);
         },
       }));
       markers.current = reconcileWebMarkers(markers.current, specs);
+      const offsets = cityMarkerOffsets(
+        cityGroups.map(({ city, count }) => ({
+          id: 'city-' + city,
+          ...map.current!.project([CITIES[city].center.longitude, CITIES[city].center.latitude]),
+          width: cityMarkerWidth(CITIES[city].localName + ' · ' + money(count)),
+        })),
+        {
+          width: map.current.getContainer().clientWidth,
+          height: map.current.getContainer().clientHeight,
+        },
+      );
+      for (const [id, offset] of Object.entries(offsets))
+        markers.current.get(id)?.marker.setOffset(offset);
       return;
     }
     const specs = groups.map(({ point: { venue, offer, comparisonEligible }, count, members }) => {
@@ -507,7 +521,7 @@ export default function BeerMap({
       };
     });
     markers.current = reconcileWebMarkers(markers.current, specs);
-  }, [groups, cityGroups, viewport.zoom, selected, colors, money, t, price, mapPrice]);
+  }, [groups, cityGroups, viewport, selected, colors, money, t, price, mapPrice]);
   useEffect(() => {
     if (focus)
       map.current?.flyTo({ center: [focus.longitude, focus.latitude], zoom: focus.zoom ?? 14 });
