@@ -93,6 +93,43 @@ function harness(initial?: SavedMaps) {
 const old = manifest('old');
 const existing: SavedMaps = { manifest: old, shared: old, cities: { oslo: old.cities.oslo } };
 
+test('native startup and refresh bypass a stale HTTP manifest even when fetch ignores its cache option', async () => {
+  const h = harness();
+  h.files.manifestHeaders = { 'Cache-Control': 'no-cache' };
+  const requests: RequestInit[] = [];
+  let current = manifest('new');
+  const manager = createMapDownloads(h.files, (async (_url, options) => {
+    requests.push(options!);
+    // Expo's native fetch does not forward RequestInit.cache to its HTTP client.
+    const revalidate = new Headers(options?.headers).get('Cache-Control') === 'no-cache';
+    return Response.json(revalidate ? current : old);
+  }) as typeof fetch);
+  await manager.initialize();
+  assert.equal(manager.getSnapshot().manifest?.version, 'new');
+  current = manifest('newer');
+  await manager.refresh();
+  assert.equal(manager.getSnapshot().manifest?.version, 'newer');
+  assert.equal(requests.length, 2);
+  for (const request of requests)
+    assert.equal(new Headers(request.headers).get('Cache-Control'), 'no-cache');
+});
+
+test('browser manifest requests retain their fetch cache policy without a custom cache header', async () => {
+  const h = harness();
+  const requests: RequestInit[] = [];
+  const manager = createMapDownloads(h.files, (async (_url, options) => {
+    requests.push(options!);
+    return Response.json(manifest('new'));
+  }) as typeof fetch);
+  await manager.initialize();
+  await manager.refresh();
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    assert.equal(request.cache, 'no-store');
+    assert.equal(new Headers(request.headers).has('Cache-Control'), false);
+  }
+});
+
 test('a failed first manifest request is visible and initialization can retry without reloading storage', async () => {
   const h = harness();
   const load = h.files.load;
