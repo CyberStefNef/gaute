@@ -11,6 +11,8 @@ const local = (asset: MapAsset) => new File(root, asset.path);
 const archives = new Map<string, PMTiles>();
 
 export const mapFiles: MapFiles = {
+  // Expo's native fetch ignores Request.cache; revalidate its HTTP cache explicitly.
+  manifestHeaders: { 'Cache-Control': 'no-cache' },
   load: async () => {
     await prepareOfflineMapStorage();
     return readState<SavedMaps>('offlineMaps');
