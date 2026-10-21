@@ -1,4 +1,10 @@
 import type { CityId, Currency } from './cities';
+import type { AlcoholLicenceReference } from './alcohol-licences';
+import type { MunicipalAlcoholEvidence } from './municipal-alcohol-evidence';
+import type {
+  SwedishAlcoholLicenceReference,
+  SwedishAlcoholReview,
+} from './swedish-alcohol-licences';
 import { validPriceEstimate } from './price-estimates';
 import { restrictedVenue } from './venue-access';
 import { validUndatedPrice, validVolumeEstimate } from './serving-evidence';
@@ -47,6 +53,10 @@ export type Venue = {
   latitude: number | null;
   longitude: number | null;
   aliases?: string[];
+  alcoholLicences?: AlcoholLicenceReference[];
+  municipalAlcoholEvidence?: MunicipalAlcoholEvidence[];
+  swedishAlcoholLicences?: SwedishAlcoholLicenceReference[];
+  swedishAlcoholReview?: SwedishAlcoholReview;
   venueClassification?: VenueClassification;
   locationSource?: string;
   locationCheckedAt?: string;

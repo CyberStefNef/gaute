@@ -17,6 +17,10 @@ const dates = [
     Date.parse(venue.access?.checkedAt || ''),
     Date.parse(venue.beerService?.checkedAt || ''),
     Date.parse(venue.venueClassification?.checkedAt || ''),
+    ...(venue.alcoholLicences || []).map((licence) => Date.parse(licence.checkedAt)),
+    ...(venue.municipalAlcoholEvidence || []).map((record) => Date.parse(record.checkedAt)),
+    ...(venue.swedishAlcoholLicences || []).map((licence) => Date.parse(licence.checkedAt)),
+    ...(venue.swedishAlcoholReview ? [Date.parse(venue.swedishAlcoholReview.checkedAt)] : []),
   ]),
 ].filter(Number.isFinite);
 if (dates.length) catalogue.fetchedAt = new Date(Math.max(...dates)).toISOString();
