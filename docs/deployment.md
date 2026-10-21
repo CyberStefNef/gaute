@@ -129,6 +129,8 @@ Do not add a fabricated privacy manifest to React Native's Hermes binary: its ma
 
 ## Dependency maintenance
 
+CI runs `expo install --check` with `EXPO_OFFLINE=1`, validating packages against the installed SDK’s `bundledNativeModules.json` after `npm ci`. This keeps the compatibility check tied to the locked native runtime. Online checks and Dependabot still identify newer SDK patches for a separate tested upgrade.
+
 The application uses Expo 58, React Native 0.88, React 19.3, Tailwind 4 with Uniwind, and TypeScript 7. Run `npm ci` after dependency changes: its postinstall bundles MapLibre's official web worker into an ignored public asset, which Expo exports and the service worker caches. Browser and native maps share MapLibre styles. The Expo package check runs in CI; TypeScript and React DOM types are explicitly excluded because Expo's recommendations still target TypeScript 6 and React 19.2 types. Our typecheck uses TypeScript 7 and types matching React 19.3. The companion engine is an npm workspace with its own declared dependencies.
 
 Expo 58's experimental Rust transformer remains disabled: its documented support excludes custom transform workers, and Uniwind installs one. Keep Expo's supported transformer until this combination is supported. SDK 58's prebuilt Android Expo core and balanced fingerprint preset apply without that experiment.
