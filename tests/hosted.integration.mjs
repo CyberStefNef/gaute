@@ -45,7 +45,7 @@ const until = async (predicate) => {
 };
 try {
   assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true });
-  const full = await (await fetch(base + '/api/catalogue?full=1')).text();
+  const full = await (await fetch(base + '/api/catalogue?full=1&cities=all')).text();
   assert.equal(
     createHash('sha256').update(full).digest('hex'),
     createHash('sha256').update(readFileSync('src/data/catalogue.json')).digest('hex'),
