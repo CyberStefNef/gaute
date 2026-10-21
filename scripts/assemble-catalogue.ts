@@ -16,6 +16,7 @@ const dates = [
     Date.parse(venue.availability?.checkedAt || ''),
     Date.parse(venue.access?.checkedAt || ''),
     Date.parse(venue.beerService?.checkedAt || ''),
+    Date.parse(venue.venueClassification?.checkedAt || ''),
   ]),
 ].filter(Number.isFinite);
 if (dates.length) catalogue.fetchedAt = new Date(Math.max(...dates)).toISOString();
