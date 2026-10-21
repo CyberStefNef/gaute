@@ -30,7 +30,12 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx expo install --check
+      - name: Check dependencies against the installed Expo SDK
+        run: npx expo install --check
+        env:
+          # Use the SDK's bundled versions so unrelated upstream patch releases
+          # do not change the compatibility gate for this locked native runtime.
+          EXPO_OFFLINE: '1'
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
