@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   publicationDate,
+  guideReference,
   publicOffer,
   publicPlannedBeer,
   publicSavedPlan,
@@ -27,6 +28,25 @@ const offer: Offer = {
   source: 'https://old-import.example/bar',
   sourceKind: 'guide',
 };
+
+test('guide labels use evidence dates and never the retrieval date', () => {
+  const guide = { ...offer, sourcePublishedAt: '2026-06-01', checkedAt: '2026-10-21' };
+  assert.deepEqual(guideReference(guide), {
+    source: guide.source,
+    date: '2026-06-01',
+    observed: false,
+  });
+  assert.equal(guideReference({ ...guide, sourceObservedAt: '2026-05-29' })?.date, '2026-05-29');
+  assert.equal(guideReference({ ...guide, sourceObservedAt: '2026-05-29' })?.observed, true);
+  assert.equal(guideReference(offer), undefined, 'Retrieval alone cannot date a guide');
+  assert.equal(guideReference({ ...guide, sourceKind: 'menu' }), undefined);
+  assert.equal(guideReference({ ...guide, source: 'javascript:alert(1)' }), undefined);
+  assert.equal(
+    guideReference({ ...offer, sourceDateUnknown: true })?.date,
+    undefined,
+    'An undated source remains explicitly undated',
+  );
+});
 test('imported observations retain their facts without borrowing menu verification or source links', () => {
   const published = publicOffer(offer);
   assert.equal(published.price, 99);
