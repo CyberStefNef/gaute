@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card';
 import { AnalyticsSettings } from '@/lib/analytics';
 import { useAppTheme } from '@/lib/appearance';
 import { useStore } from '@/lib/store';
-import { checkAppUpdate } from '@/lib/app-updates';
+import { appUpdateInfo, checkAppUpdate } from '@/lib/app-updates';
 import { restartAfterSaving } from '@/lib/update-controller';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VenueVisibilitySettings } from '@/components/venue-visibility-settings';
@@ -27,7 +27,10 @@ export function AccountSettings() {
   } = useTranslation();
   const { colors, preference, setPreference } = useAppTheme();
   const { prepareForRestart } = useStore();
-  const version = Constants.expoConfig?.version || '1.1.2';
+  const version = appUpdateInfo.version || Constants.expoConfig?.version || '1.1.2';
+  const { isUpdatePending, isDownloading, isChecking, checkError, downloadError } =
+    Updates.useUpdates();
+  const backgroundError = checkError || downloadError;
   const [updating, setUpdating] = useState(false),
     [status, setStatus] = useState(''),
     [downloaded, setDownloaded] = useState(false),
@@ -44,6 +47,12 @@ export function AccountSettings() {
       setDownloaded(result === 'ready' || result === 'rollback');
       if (result === 'native') {
         setStatus('Install the latest Android app to get new features and data.');
+      } else if (result === 'downloading') {
+        setStatus('Downloading update…');
+      } else if (result === 'failed') {
+        setStatus('The latest update could not start. Please contact support.');
+      } else if (result === 'unavailable') {
+        setStatus('Update could not be downloaded. Check your connection and try again.');
       } else if (result !== 'current') {
         setStatus('Update ready.');
       } else setStatus('Up to date.');
@@ -164,18 +173,53 @@ export function AccountSettings() {
           <Button
             variant="outline"
             className="mt-4"
-            disabled={updating}
+            disabled={updating || isChecking || isDownloading}
             onPress={() => void check()}
           >
             <Download size={16} color={colors.primary} />
-            <Text>{updating ? t('Checking…') : t('Check for update')}</Text>
+            <Text>
+              {isDownloading
+                ? t('Downloading update…')
+                : updating || isChecking
+                  ? t('Checking…')
+                  : t('Check for update')}
+            </Text>
           </Button>
-          {!!status && <Text className="mt-3 text-sm">{t(status)}</Text>}
+          {(isUpdatePending || isDownloading || backgroundError || !!status) && (
+            <Text className="mt-3 text-sm">
+              {t(
+                nativeUpgrade
+                  ? status
+                  : isUpdatePending
+                    ? 'Update ready.'
+                    : isDownloading
+                      ? 'Downloading update…'
+                      : backgroundError
+                        ? 'Updates unavailable. Check your connection and try again.'
+                        : status,
+              )}
+            </Text>
+          )}
           {nativeUpgrade && <AndroidUpgradeActions />}
-          {downloaded && (
+          {!nativeUpgrade && (downloaded || isUpdatePending) && (
             <Button className="mt-3" disabled={updating} onPress={() => void restart()}>
               <Text>{t('Restart to update')}</Text>
             </Button>
+          )}
+          <Text selectable className="mt-4 text-xs text-muted-foreground">
+            {t('Build')}: {appUpdateInfo.build || '—'} ·{' '}
+            {t(appUpdateInfo.embedded ? 'Built-in version' : 'Downloaded version')}
+          </Text>
+          <Text selectable className="mt-1 text-xs text-muted-foreground">
+            {t('Runtime')}: {appUpdateInfo.runtime || '—'}
+          </Text>
+          <Text selectable className="mt-1 text-xs text-muted-foreground">
+            {t('Running update')}: {appUpdateInfo.updateId || '—'}
+          </Text>
+          {!!appUpdateInfo.emergencyReason && (
+            <Text selectable accessibilityRole="alert" className="mt-2 text-xs text-destructive">
+              {t('Update recovery')}: {appUpdateInfo.emergencyReason}
+            </Text>
           )}
         </Card>
       )}

@@ -517,3 +517,57 @@ test('OTA selection isolates platforms and runtimes even when fingerprints coinc
     f.cleanup();
   }
 });
+
+test('legacy signed Android runtime manifests remain available without weakening platform isolation', async () => {
+  const f = fixture();
+  const app = createHostedApp(f.config);
+  const runtime = 'gaute-native-5';
+  const runtimeFile = path.join(f.config.updatesDir, 'runtimes', runtime + '.json');
+  const legacy = {
+    id: 'legacy-android-update',
+    runtimeVersion: runtime,
+    metadata: { channel: 'production' },
+    launchAsset: { url: 'https://gaute.beer/assets/legacy.hbc' },
+  };
+  const text = JSON.stringify(legacy);
+  const payload = (manifest: unknown) =>
+    JSON.stringify({ manifest: JSON.stringify(manifest), signature: 'c2lnbmVk' });
+  const get = (platform: string, requestedRuntime = runtime) =>
+    app.fetch(
+      new Request('https://gaute.test/updates', {
+        headers: { 'expo-platform': platform, 'expo-runtime-version': requestedRuntime },
+      }),
+    );
+  try {
+    writeFileSync(runtimeFile, payload(legacy));
+    const response = await get('android');
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), text, 'Signed manifest bytes must remain unchanged');
+    assert.match(response.headers.get('expo-signature') || '', /c2lnbmVk/);
+    assert.equal((await get('android', 'unrelated-runtime')).status, 204);
+    assert.equal((await get('ios')).status, 204);
+    mkdirSync(path.join(f.config.updatesDir, 'ios/runtimes'), { recursive: true });
+    writeFileSync(
+      path.join(f.config.updatesDir, 'ios/runtimes', runtime + '.json'),
+      payload(legacy),
+    );
+    assert.equal((await get('ios')).status, 204, 'iOS still requires explicit platform metadata');
+    for (const platform of ['ios', null]) {
+      writeFileSync(runtimeFile, payload({ ...legacy, metadata: { platform } }));
+      assert.equal(
+        (await get('android')).status,
+        204,
+        'Explicit incompatible metadata must reject',
+      );
+    }
+    rmSync(runtimeFile);
+    writeFileSync(path.join(f.config.updatesDir, 'current.json'), payload(legacy));
+    assert.equal(
+      (await get('android')).status,
+      204,
+      'Do not infer a legacy platform from the fallback',
+    );
+  } finally {
+    f.cleanup();
+  }
+});
