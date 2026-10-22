@@ -1,11 +1,12 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "dev.stef.gaute",
       "sha256_cert_fingerprints": [
-        "86:9C:F9:8D:6A:A5:2B:49:C4:01:5C:73:78:26:00:45:0C:19:49:16:C9:19:72:79:25:DD:1E:FB:D5:7D:3D:F1",
         "3B:F2:66:2D:66:76:7C:89:6B:E8:A3:EC:9E:05:AC:DA:03:AB:C8:78:40:D2:E5:3D:34:81:A8:87:F9:8D:98:1D"
       ]
     }

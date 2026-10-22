@@ -18,7 +18,6 @@ export const checkAppUpdate = createUpdateChecker(
       androidRelease(await response.json()),
       Updates.runtimeVersion,
       Application.nativeBuildVersion,
-      'metadata' in Updates.manifest ? Updates.manifest.metadata : undefined,
     );
   },
   () => ({

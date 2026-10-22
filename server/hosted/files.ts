@@ -1,7 +1,7 @@
 import { createReadStream, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { androidRelease } from '../../src/lib/native-release';
+import { playRelease } from '../../src/lib/native-release';
 
 const mime: Record<string, string> = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
@@ -26,7 +26,6 @@ const mime: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.hbc': 'application/javascript',
   '.pdf': 'application/pdf',
-  '.apk': 'application/vnd.android.package-archive',
 };
 const security = {
   'X-Content-Type-Options': 'nosniff',
@@ -78,68 +77,12 @@ export function staticFile(request: Request, file: string, immutable = false) {
     },
   });
 }
-export function apkDownload(request: Request, file: string) {
-  let size: number;
-  try {
-    const stat = statSync(file);
-    if (!stat.isFile()) throw Error();
-    size = stat.size;
-  } catch {
-    return new Response('Download unavailable', { status: 503, headers: security });
-  }
-  const invalid = () =>
-    new Response(null, {
-      status: 416,
-      headers: { ...security, 'Content-Range': 'bytes */' + size, 'Accept-Ranges': 'bytes' },
-    });
-  let start = 0,
-    end = size - 1,
-    status = 200;
-  const range = request.headers.get('range');
-  if (range) {
-    const m = /^bytes=(\d*)-(\d*)$/.exec(range);
-    if (!m || (!m[1] && !m[2])) return invalid();
-    if (m[1]) {
-      start = Number(m[1]);
-      if (m[2]) end = Math.min(end, Number(m[2]));
-    } else {
-      const suffix = Number(m[2]);
-      if (!Number.isSafeInteger(suffix) || suffix <= 0) return invalid();
-      start = Math.max(0, size - suffix);
-    }
-    if (
-      !Number.isSafeInteger(start) ||
-      !Number.isSafeInteger(end) ||
-      start < 0 ||
-      start > end ||
-      start >= size
-    )
-      return invalid();
-    status = 206;
-  }
-  // A whole file streams directly from disk. Keep the release filename when it
-  // matches the configured artifact, otherwise use the artifact's safe basename.
-  const filename = path.basename(file).replace(/[^a-zA-Z0-9_.-]/g, '_');
-  return new Response(request.method === 'HEAD' ? null : streamFile(file, start, end), {
-    status,
-    headers: {
-      ...security,
-      'Content-Type': 'application/vnd.android.package-archive',
-      'Content-Disposition': 'attachment; filename="' + filename + '"',
-      'Content-Length': String(end - start + 1),
-      'Accept-Ranges': 'bytes',
-      'Cache-Control': 'no-cache',
-      ...(status === 206 ? { 'Content-Range': `bytes ${start}-${end}/${size}` } : {}),
-    },
-  });
+export function readPlayRelease(file: string) {
+  return playRelease(JSON.parse(readFileSync(file, 'utf8')));
 }
 export function publishedAndroidRelease(file: string) {
   try {
-    const apk = realpathSync(file);
-    if (!statSync(apk).isFile()) throw Error();
-    const release = androidRelease(
-      JSON.parse(readFileSync(path.join(path.dirname(apk), 'native-release.json'), 'utf8')),
-    );
+    const release = readPlayRelease(file);
     return Response.json(release, {
       headers: { ...security, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' },
     });
@@ -221,15 +164,10 @@ export function expoUpdate(request: Request, updatesDir: string) {
       });
     }
     const manifest = typeof update.manifest === 'string' ? JSON.parse(update.manifest) : null;
-    // Before iOS updates were introduced, signed Android runtime files omitted
-    // platform metadata. Preserve those exact manifests and signatures only in
-    // their existing Android runtime namespace; never infer an iOS platform.
-    const legacyAndroid =
-      platform === 'android' && file === runtimeFile && manifest?.metadata?.platform === undefined;
     if (
       !manifest ||
       manifest.runtimeVersion !== runtime ||
-      (manifest.metadata?.platform !== platform && !legacyAndroid)
+      manifest.metadata?.platform !== platform
     )
       return new Response(null, { status: 204, headers });
     return new Response(request.method === 'HEAD' ? null : update.manifest, {

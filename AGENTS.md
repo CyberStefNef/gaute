@@ -33,7 +33,7 @@ Run lint, format:check, typecheck, and tests before declaring code changes done.
 
 ## Building with EAS
 
-Main pushes deploy web/API and OTA only. Production Android binaries require an explicit manual workflow request and a changed native runtime; inspect the fingerprint differences for actual Android native changes first. Never force a same-runtime release. Approved native releases build and sign on GitHub Actions using standard setup, Gradle, and signing actions. Use EAS for manual development/Play builds and submissions in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Main pushes deploy web/API and OTA only. Production Android releases build only AABs for the current Play tester programme, the release authority. They require an explicit manual workflow request and changed native inputs; inspect the fingerprint differences for actual Android native changes first. Do not publish standalone release APKs or restore legacy APK routes/runtime fallbacks. Never force a same-runtime release. Approved native releases build and sign on GitHub Actions using standard setup, Gradle, and signing actions. Use EAS for manual development/Play builds and submissions in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules

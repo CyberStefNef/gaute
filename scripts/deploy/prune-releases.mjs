@@ -46,7 +46,7 @@ async function releases(parent) {
   return result.sort((a, b) => b.run - a.run || b.attempt - a.attempt);
 }
 
-// The caller holds deploy.lock. Validate both live pointers before planning any deletion.
+// The caller holds deploy.lock. Validate web pointers before planning any deletion.
 export async function planCleanup({
   releaseRoot = '/opt/gaute',
   stateRoot = '/var/lib/gaute',
@@ -56,26 +56,21 @@ export async function planCleanup({
   await directory(stateRoot);
   const remove = [];
   const retainedWeb = new Set();
-  for (const [folder, current, previous] of [
-    ['releases', 'current', 'web-previous'],
-    ['native-releases', 'native-current', 'native-previous'],
-  ]) {
-    const parent = path.join(releaseRoot, folder);
-    const protectedPaths = new Set([
-      await pointer(path.join(releaseRoot, current), parent),
-      await pointer(path.join(releaseRoot, previous), parent, true),
-    ]);
-    const candidates = await releases(parent);
-    const keep = new Set(candidates.filter((entry) => entry.activated).slice(0, 3));
-    for (const entry of candidates) {
-      if (
-        protectedPaths.has(entry.location) ||
-        keep.has(entry) ||
-        (!entry.activated && now - entry.modified < gracePeriod)
-      ) {
-        if (folder === 'releases') retainedWeb.add(path.basename(entry.location));
-      } else remove.push(entry.location);
-    }
+  const parent = path.join(releaseRoot, 'releases');
+  const protectedPaths = new Set([
+    await pointer(path.join(releaseRoot, 'current'), parent),
+    await pointer(path.join(releaseRoot, 'web-previous'), parent, true),
+  ]);
+  const candidates = await releases(parent);
+  const keep = new Set(candidates.filter((entry) => entry.activated).slice(0, 3));
+  for (const entry of candidates) {
+    if (
+      protectedPaths.has(entry.location) ||
+      keep.has(entry) ||
+      (!entry.activated && now - entry.modified < gracePeriod)
+    ) {
+      retainedWeb.add(path.basename(entry.location));
+    } else remove.push(entry.location);
   }
   // Deployment rollback copies follow their web release. Convex exports and all
   // shared OTA manifests/assets are outside this policy and are never traversed.

@@ -44,7 +44,7 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
     GAUTE_DATA_DIR: path.join(root, 'data'),
     GAUTE_WEB_DIR: web,
     GAUTE_CATALOGUE_FILE: path.join(root, 'catalogue.json'),
-    GAUTE_APK_FILE: path.join(root, 'no-apk'),
+    GAUTE_PLAY_RELEASE_FILE: path.join(root, 'no-play-release.json'),
     GAUTE_UPDATES_DIR: path.join(root, 'no-updates'),
   });
   const service = await startServer(config);

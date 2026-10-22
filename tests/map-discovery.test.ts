@@ -252,7 +252,7 @@ test('both hosted catalogue projections expose a confirmed venue without inventi
     webDir: path.join(directory, 'web'),
     updatesDir: path.join(directory, 'updates'),
     catalogueFile,
-    apkFile: path.join(directory, 'absent.apk'),
+    androidReleaseFile: path.join(directory, 'play-release.json'),
   });
   try {
     for (const query of ['', '?full=1']) {

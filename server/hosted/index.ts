@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { conditionLabel } from '../../src/lib/copy';
 import { isAppPath } from '../../src/lib/navigation';
-import { hostedCatalogue, LEGACY_CITIES } from './catalogue';
+import { hostedCatalogue } from './catalogue';
 import {
   publicPages,
   publicSitemap,
@@ -16,10 +16,10 @@ import {
   venuePath,
 } from '../../scripts/web-public';
 import {
-  apkDownload,
   containedFile,
   expoUpdate,
   publishedAndroidRelease,
+  readPlayRelease,
   staticFile,
 } from './files';
 
@@ -30,7 +30,7 @@ export type HostedConfig = {
   dataDir: string;
   webDir: string;
   catalogueFile: string;
-  apkFile: string;
+  androidReleaseFile: string;
   updatesDir: string;
 };
 function absolute(value: string | undefined, fallback: string, name: string) {
@@ -53,10 +53,10 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
       path.join(project, 'src/data/catalogue.json'),
       'GAUTE_CATALOGUE_FILE',
     ),
-    apkFile: absolute(
-      env.GAUTE_APK_FILE,
-      path.join(project, 'artifacts', 'gaute.apk'),
-      'GAUTE_APK_FILE',
+    androidReleaseFile: absolute(
+      env.GAUTE_PLAY_RELEASE_FILE,
+      path.join(dataDir, 'play-release.json'),
+      'GAUTE_PLAY_RELEASE_FILE',
     ),
     updatesDir: absolute(env.GAUTE_UPDATES_DIR, path.join(dataDir, 'updates'), 'GAUTE_UPDATES_DIR'),
   };
@@ -111,19 +111,17 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   api.get('/catalogue', (c) => {
     const seed = loadCatalogue();
     const requested = c.req.query('cities');
-    // Older releases map unknown destinations to Oslo and overwrite their
-    // currency. Keep their request compatible; current apps request cities=all.
-    const cities = requested === undefined ? LEGACY_CITIES : requested.split(',');
+    const cities = requested?.split(',');
     if (
       requested !== undefined &&
       requested !== 'all' &&
-      !cities.every((id) => seed.data.cities!.some((city) => city.id === id))
+      !cities!.every((id) => seed.data.cities!.some((city) => city.id === id))
     )
       return c.json({ error: 'Unknown city' }, 400);
     const venues =
-      requested === 'all'
+      requested === undefined || requested === 'all'
         ? seed.data.venues
-        : seed.data.venues.filter((venue) => cities.includes(venue.city!));
+        : seed.data.venues.filter((venue) => cities!.includes(venue.city!));
     const data = venues.length === seed.data.venues.length ? seed.data : { ...seed.data, venues };
     if (c.req.query('full') === '1') {
       if (data !== seed.data) return c.json(data);
@@ -156,8 +154,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
       ? next()
       : c.text('Method not allowed', 405, { Allow: 'GET, HEAD' }),
   );
-  app.get('/apk', (c) => apkDownload(c.req.raw, config.apkFile));
-  app.get('/android-release', () => publishedAndroidRelease(config.apkFile));
+  app.get('/android-release', () => publishedAndroidRelease(config.androidReleaseFile));
   app.get('/sitemap.xml', (c) => {
     c.header('Cache-Control', 'no-store');
     return c.body(publicSitemap(loadCatalogue().data), 200, {
@@ -179,7 +176,15 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   };
   app.get('/venue/:id', (c) => venuePage(c, c.req.param('id')));
   app.get('/venue/:id/', (c) => venuePage(c, c.req.param('id')));
-  app.get('/updates', (c) => expoUpdate(c.req.raw, config.updatesDir));
+  app.get('/updates', (c) => {
+    if (
+      c.req.header('expo-platform') === 'android' &&
+      c.req.header('expo-runtime-version') !==
+        readPlayRelease(config.androidReleaseFile).runtimeVersion
+    )
+      return c.text('Unsupported Android runtime', 406);
+    return expoUpdate(c.req.raw, config.updatesDir);
+  });
   app.get('/assets/:name', async (c, next) => {
     const name = c.req.param('name');
     if (/^[-A-Za-z0-9_]{43}\.[a-zA-Z0-9]+$/.test(name)) {

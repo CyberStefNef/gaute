@@ -1,7 +1,6 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compatibleAndroidRuntimes } from './android-runtime-compatibility.mjs';
 
 /** Validate every runtime before deployment changes a live manifest. */
 export function updateRuntimePlan(updatesDirectory) {
@@ -21,40 +20,19 @@ export function updateRuntimePlan(updatesDirectory) {
       !/^[-a-zA-Z0-9_.]+$/.test(current.runtimeVersion)
     )
       throw Error('Invalid ' + platform + ' current OTA runtime');
+    if (
+      current.extra?.expoClient?.runtimeVersion !== current.runtimeVersion ||
+      (platform === 'android' &&
+        (!/^[a-f0-9]{40}$/.test(current.runtimeVersion) ||
+          current.extra?.expoClient?.android?.package !== 'dev.stef.gaute'))
+    )
+      throw Error('Invalid ' + platform + ' current OTA configuration');
     const own = load(root, 'runtimes/' + current.runtimeVersion + '.json');
     if (JSON.stringify(own) !== JSON.stringify(current))
       throw Error('Current OTA differs from its runtime file');
     plan.push([platform, current.runtimeVersion]);
     if (Object.values(current.metadata).some((value) => typeof value !== 'string'))
       throw Error('OTA metadata must contain only string values');
-    const declared = current.extra?.compatibleRuntimeVersions ?? [];
-    const approved =
-      platform === 'android'
-        ? compatibleAndroidRuntimes(
-            current.runtimeVersion,
-            current.extra?.expoClient?.android?.package,
-          )
-        : [];
-    if (JSON.stringify(declared) !== JSON.stringify(approved))
-      throw Error('OTA compatibility declarations differ from the audited native runtimes');
-    for (const runtime of approved) {
-      const alias = load(root, 'runtimes/' + runtime + '.json');
-      if (
-        alias.runtimeVersion !== runtime ||
-        alias.metadata?.platform !== 'android' ||
-        Object.values(alias.metadata).some((value) => typeof value !== 'string') ||
-        alias.metadata.compatibleNativeRuntimeVersion !== current.runtimeVersion ||
-        alias.extra?.expoClient?.runtimeVersion !== runtime ||
-        alias.extra?.expoClient?.android?.package !== 'dev.stef.gaute' ||
-        typeof alias.id !== 'string' ||
-        !alias.id ||
-        alias.id === current.id ||
-        JSON.stringify(alias.launchAsset) !== JSON.stringify(current.launchAsset) ||
-        JSON.stringify(alias.assets) !== JSON.stringify(current.assets)
-      )
-        throw Error('Invalid audited Android OTA alias: ' + runtime);
-      plan.push([platform, runtime]);
-    }
   }
   return plan;
 }

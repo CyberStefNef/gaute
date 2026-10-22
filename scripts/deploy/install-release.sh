@@ -62,12 +62,13 @@ rollback() {
 }
 trap rollback ERR INT TERM
 # Preserve service secrets and the independently curated catalogue. Convex data lives outside releases.
-sudo -n sed -i -e 's|^GAUTE_WEB_DIR=.*|GAUTE_WEB_DIR=/opt/gaute/current/web|' -e 's|^GAUTE_APK_FILE=.*|GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk|' /etc/gaute/gaute.env
+sudo -n sed -i -e 's|^GAUTE_WEB_DIR=.*|GAUTE_WEB_DIR=/opt/gaute/current/web|' -e '/^GAUTE_APK_FILE=/d' -e '/^GAUTE_PLAY_RELEASE_FILE=/d' /etc/gaute/gaute.env
+printf '%s\n' 'GAUTE_PLAY_RELEASE_FILE=/var/lib/gaute/play-release.json' | sudo -n tee -a /etc/gaute/gaute.env > /dev/null
 sudo -n ln -sfn "$release_dir" /opt/gaute/.current-next
 sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current
 sudo -n systemctl restart gaute.service
 curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused --retry-all-errors --max-time 5 http://172.19.0.1:4790/health
-# Content-addressed assets arrive before manifests. Keep all older runtimes.
+# Content-addressed assets arrive before each platform’s current manifest.
 cp -an updates/assets/. /var/lib/gaute/updates/assets/
 while read -r platform runtime; do
   source_root=updates

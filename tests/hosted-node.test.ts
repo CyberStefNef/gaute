@@ -18,12 +18,25 @@ import { APP_PATHS } from '../src/lib/navigation';
 import { BOOTSTRAP_CITIES } from '../src/lib/cities';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 
+const PLAY_RUNTIME = '0ac4c5310e30e8ff161253299ab56c63f72c8b1e';
+const playRecord = {
+  packageName: 'dev.stef.gaute',
+  track: 'alpha',
+  runtimeVersion: PLAY_RUNTIME,
+  buildFingerprint: '80c36f6e4ba8009c610a7c345960b9320d5a4615',
+  versionCode: 1051,
+  sourceCommit: '2559314a1a221308c761b263b2ed6f99087696e8',
+  bundleSha256: 'a'.repeat(64),
+  releaseLifecycleState: 'RELEASE_LIFECYCLE_STATE_PUBLISHED',
+  verifiedAt: '2026-10-22T09:00:00.000Z',
+};
+
 function fixture() {
   const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-hosted-')),
     webDir = path.join(root, 'web'),
     updatesDir = path.join(root, 'updates'),
     catalogueFile = path.join(root, 'catalogue.json'),
-    apkFile = path.join(root, 'gaute-1.1.2.apk');
+    androidReleaseFile = path.join(root, 'play-release.json');
   mkdirSync(webDir);
   mkdirSync(path.join(webDir, '.well-known'));
   writeFileSync(path.join(webDir, '.well-known/assetlinks.json'), '[]');
@@ -77,10 +90,10 @@ function fixture() {
   };
   const seed = JSON.stringify(catalogue, null, 2) + '\n';
   writeFileSync(catalogueFile, seed);
-  writeFileSync(apkFile, Buffer.from('0123456789'));
+  writeFileSync(androidReleaseFile, JSON.stringify(playRecord));
   const manifest = JSON.stringify({
     id: 'update',
-    runtimeVersion: '1.1.2',
+    runtimeVersion: PLAY_RUNTIME,
     metadata: { platform: 'android' },
     launchAsset: { url: 'https://gaute.beer/assets/' + 'a'.repeat(43) + '.hbc' },
   });
@@ -96,7 +109,7 @@ function fixture() {
     webDir,
     updatesDir,
     catalogueFile,
-    apkFile,
+    androidReleaseFile,
   };
   return {
     root,
@@ -107,7 +120,7 @@ function fixture() {
   };
 }
 
-test('catalogue coverage protects older apps from unknown cities and wrong currencies', async () => {
+test('catalogue exposes every city by default and supports explicit coverage filters', async () => {
   const f = fixture();
   const seed = JSON.parse(f.seed);
   for (const city of ['lund', 'malmo']) {
@@ -124,10 +137,10 @@ test('catalogue coverage protects older apps from unknown cities and wrong curre
   const get = (query: string) => app.fetch(new Request('https://gaute.test/api/catalogue' + query));
   try {
     for (const projection of ['?full=1', '?full=0']) {
-      const legacy = await (await get(projection)).json();
+      const defaultCoverage = await (await get(projection)).json();
       assert.deepEqual(
-        legacy.venues.map((venue: { id: string }) => venue.id),
-        ['bar'],
+        defaultCoverage.venues.map((venue: { id: string }) => venue.id),
+        ['bar', 'lund-pub', 'malmo-pub'],
       );
       const current = await (await get(projection + '&cities=oslo,lund,malmo')).json();
       assert.equal(current.venues.length, 3);
@@ -204,8 +217,8 @@ test('a running server and existing client discover a new city from atomic data 
       ['helsingborg-pub'],
     );
     assert.equal((await get('not-published')).status, 400);
-    const legacy = await app.fetch(new Request('https://gaute.test/api/catalogue?full=1'));
-    assert.equal((await legacy.json()).venues.length, 1);
+    const defaultCoverage = await app.fetch(new Request('https://gaute.test/api/catalogue?full=1'));
+    assert.equal((await defaultCoverage.json()).venues.length, 2);
   } finally {
     f.cleanup();
   }
@@ -323,39 +336,58 @@ test('live data publication refreshes venue HTML, direct links and the sitemap w
   }
 });
 
-test('Android release metadata describes the actual downloadable APK and follows activation', async () => {
+test('Android release metadata follows the verified Play testing record without any APK', async () => {
   const f = fixture();
   const app = createHostedApp(f.config);
   const get = () => app.fetch(new Request('https://gaute.test/android-release'));
-  const record = path.join(f.root, 'native-release.json');
+  const record = playRecord;
   try {
+    rmSync(f.config.androidReleaseFile);
     assert.equal((await get()).status, 503);
-    writeFileSync(
-      record,
-      JSON.stringify({
-        runtimeVersion: 'published-native',
-        versionCode: 1063,
-        sourceCommit: 'private-metadata',
-      }),
-    );
+    writeFileSync(f.config.androidReleaseFile, JSON.stringify(record));
     const response = await get();
+    assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await response.json(), {
-      runtimeVersion: 'published-native',
-      versionCode: 1063,
+      runtimeVersion: record.runtimeVersion,
+      versionCode: 1051,
     });
-    writeFileSync(record, JSON.stringify({ runtimeVersion: 'next-native', versionCode: 1070 }));
+    writeFileSync(
+      f.config.androidReleaseFile,
+      JSON.stringify({ ...record, runtimeVersion: 'b'.repeat(40), versionCode: 1070 }),
+    );
     assert.deepEqual(await (await get()).json(), {
-      runtimeVersion: 'next-native',
+      runtimeVersion: 'b'.repeat(40),
       versionCode: 1070,
     });
-    rmSync(f.config.apkFile);
-    assert.equal((await get()).status, 503, 'A record alone must not advertise an unavailable APK');
+    for (const invalid of [
+      null,
+      {},
+      { ...record, packageName: 'another.package' },
+      { ...record, track: 'internal' },
+      { ...record, track: 'production' },
+      { ...record, runtimeVersion: 'invalid-native' },
+      { ...record, buildFingerprint: '' },
+      { ...record, releaseLifecycleState: 'RELEASE_LIFECYCLE_STATE_IN_REVIEW' },
+      { ...record, sourceCommit: '' },
+      { ...record, bundleSha256: '' },
+      { ...record, versionCode: 0 },
+      { ...record, versionCode: '1051' },
+    ]) {
+      writeFileSync(f.config.androidReleaseFile, JSON.stringify(invalid));
+      const unavailable = await get();
+      assert.equal(unavailable.status, 503);
+      assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+    }
+    writeFileSync(f.config.androidReleaseFile, 'malformed JSON');
+    assert.equal((await get()).status, 503);
+    rmSync(f.config.androidReleaseFile);
+    assert.equal((await get()).status, 503);
   } finally {
     f.cleanup();
   }
 });
-test('HTTP static boundaries, complete catalogue, ranges and OTA retain protocols', async () => {
+test('HTTP static boundaries, complete catalogue and current Play OTA retain protocols', async () => {
   const f = fixture(),
     service = await startServer(f.config),
     address = service.server.address();
@@ -419,24 +451,23 @@ test('HTTP static boundaries, complete catalogue, ranges and OTA retain protocol
     const asset = await fetch(base + '/_expo/static/js/app.js');
     assert.match(asset.headers.get('cache-control') || '', /immutable/);
     assert.match(asset.headers.get('content-type') || '', /javascript/);
-    for (const [range, status, text] of [
-      ['bytes=2-5', 206, '2345'],
-      ['bytes=-3', 206, '789'],
-      ['bytes=8-', 206, '89'],
-      ['bytes=9-99', 206, '9'],
-    ] as const) {
-      const response = await fetch(base + '/apk', { headers: { Range: range } });
-      assert.equal(response.status, status);
-      assert.equal(await response.text(), text);
+    for (const method of ['GET', 'HEAD']) {
+      const removed = await fetch(base + '/apk', {
+        method,
+        redirect: 'manual',
+        headers: { Range: 'bytes=2-5' },
+      });
+      assert.equal(removed.status, 404);
+      assert.equal(removed.headers.get('location'), null);
+      assert.equal(removed.headers.get('content-disposition'), null);
+      assert.notEqual(
+        removed.headers.get('content-type'),
+        'application/vnd.android.package-archive',
+      );
+      if (method === 'HEAD') assert.equal(await removed.text(), '');
     }
-    assert.equal((await fetch(base + '/apk', { headers: { Range: 'bytes=99-' } })).status, 416);
-    assert.equal((await fetch(base + '/apk', { headers: { Range: 'bytes=-0' } })).status, 416);
-    const apk = await fetch(base + '/apk', { method: 'HEAD' });
-    assert.equal(apk.headers.get('content-length'), '10');
-    assert.equal(await apk.text(), '');
-    assert.match(apk.headers.get('content-disposition') || '', /gaute-1.1.2.apk/);
     const update = await fetch(base + '/updates', {
-      headers: { 'expo-platform': 'android', 'expo-runtime-version': '1.1.2' },
+      headers: { 'expo-platform': 'android', 'expo-runtime-version': PLAY_RUNTIME },
     });
     assert.equal(await update.text(), f.manifest);
     assert.match(update.headers.get('expo-signature') || '', /c2lnbmVk/);
@@ -447,7 +478,7 @@ test('HTTP static boundaries, complete catalogue, ranges and OTA retain protocol
           headers: { 'expo-platform': 'android', 'expo-runtime-version': 'other' },
         })
       ).status,
-      204,
+      406,
     );
     assert.equal((await fetch(base + '/updates')).status, 406);
     const ota = await fetch(base + '/assets/' + 'a'.repeat(43) + '.hbc');
@@ -463,6 +494,16 @@ test('HTTP static boundaries, complete catalogue, ranges and OTA retain protocol
 test('configuration rejects relative persistent paths', () => {
   assert.throws(() => hostedConfig({ GAUTE_DATA_DIR: 'relative' }), /absolute path/);
   assert.throws(() => hostedConfig({ GAUTE_PORT: 'bad' }), /valid port/);
+  assert.throws(() => hostedConfig({ GAUTE_PLAY_RELEASE_FILE: 'relative' }), /absolute path/);
+  assert.equal(
+    hostedConfig({ GAUTE_DATA_DIR: '/tmp/gaute-data' }).androidReleaseFile,
+    '/tmp/gaute-data/play-release.json',
+  );
+  assert.equal(
+    hostedConfig({ GAUTE_PLAY_RELEASE_FILE: '/tmp/verified-play.json' }).androidReleaseFile,
+    '/tmp/verified-play.json',
+  );
+  assert.equal('apkFile' in hostedConfig({}), false);
   assert.equal(hostedConfig({}).port, 4790);
   assert.equal(hostedConfig({}).host, '127.0.0.1');
 });
@@ -470,7 +511,7 @@ test('OTA selection isolates platforms and runtimes even when fingerprints coinc
   const f = fixture();
   const service = await startServer(f.config);
   const base = 'http://127.0.0.1:' + (service.server.address() as any).port;
-  const headers = (platform: string, runtime = '1.1.2') => ({
+  const headers = (platform: string, runtime = PLAY_RUNTIME) => ({
     'expo-platform': platform,
     'expo-runtime-version': runtime,
   });
@@ -478,14 +519,17 @@ test('OTA selection isolates platforms and runtimes even when fingerprints coinc
     assert.equal((await fetch(base + '/updates', { headers: headers('ios') })).status, 204);
     const iosManifest = JSON.stringify({
       id: 'ios-update',
-      runtimeVersion: '1.1.2',
+      runtimeVersion: PLAY_RUNTIME,
       metadata: { platform: 'ios' },
       launchAsset: { url: 'https://gaute.beer/assets/ios.hbc' },
     });
     mkdirSync(path.join(f.config.updatesDir, 'ios/runtimes'), { recursive: true });
     const iosPayload = JSON.stringify({ manifest: iosManifest, signature: 'c2lnbmVk' });
     writeFileSync(path.join(f.config.updatesDir, 'ios/current.json'), iosPayload);
-    writeFileSync(path.join(f.config.updatesDir, 'ios/runtimes/1.1.2.json'), iosPayload);
+    writeFileSync(
+      path.join(f.config.updatesDir, 'ios/runtimes/' + PLAY_RUNTIME + '.json'),
+      iosPayload,
+    );
     assert.equal(
       await (await fetch(base + '/updates', { headers: headers('ios') })).text(),
       iosManifest,
@@ -499,7 +543,7 @@ test('OTA selection isolates platforms and runtimes even when fingerprints coinc
       204,
     );
     writeFileSync(
-      path.join(f.config.updatesDir, 'ios/runtimes/1.1.2.json'),
+      path.join(f.config.updatesDir, 'ios/runtimes/' + PLAY_RUNTIME + '.json'),
       JSON.stringify({ manifest: f.manifest, signature: 'c2lnbmVk' }),
     );
     assert.equal(
@@ -518,56 +562,48 @@ test('OTA selection isolates platforms and runtimes even when fingerprints coinc
   }
 });
 
-test('legacy signed Android runtime manifests remain available without weakening platform isolation', async () => {
+test('Android OTA serves only the current published Play runtime with explicit platform metadata', async () => {
   const f = fixture();
   const app = createHostedApp(f.config);
-  const runtime = 'gaute-native-5';
-  const runtimeFile = path.join(f.config.updatesDir, 'runtimes', runtime + '.json');
-  const legacy = {
-    id: 'legacy-android-update',
-    runtimeVersion: runtime,
-    metadata: { channel: 'production' },
-    launchAsset: { url: 'https://gaute.beer/assets/legacy.hbc' },
-  };
-  const text = JSON.stringify(legacy);
-  const payload = (manifest: unknown) =>
-    JSON.stringify({ manifest: JSON.stringify(manifest), signature: 'c2lnbmVk' });
-  const get = (platform: string, requestedRuntime = runtime) =>
+  const retiredRuntime = '80c36f6e4ba8009c610a7c345960b9320d5a4615';
+  const runtimeFile = path.join(f.config.updatesDir, 'runtimes', PLAY_RUNTIME + '.json');
+  const manifest = JSON.parse(f.manifest);
+  const payload = (value: unknown) =>
+    JSON.stringify({ manifest: JSON.stringify(value), signature: 'c2lnbmVk' });
+  const get = (platform: string, runtime = PLAY_RUNTIME) =>
     app.fetch(
       new Request('https://gaute.test/updates', {
-        headers: { 'expo-platform': platform, 'expo-runtime-version': requestedRuntime },
+        headers: { 'expo-platform': platform, 'expo-runtime-version': runtime },
       }),
     );
   try {
-    writeFileSync(runtimeFile, payload(legacy));
-    const response = await get('android');
-    assert.equal(response.status, 200);
-    assert.equal(await response.text(), text, 'Signed manifest bytes must remain unchanged');
-    assert.match(response.headers.get('expo-signature') || '', /c2lnbmVk/);
-    assert.equal((await get('android', 'unrelated-runtime')).status, 204);
-    assert.equal((await get('ios')).status, 204);
+    assert.equal((await get('android')).status, 200);
+    writeFileSync(
+      path.join(f.config.updatesDir, 'runtimes', retiredRuntime + '.json'),
+      payload({ ...manifest, runtimeVersion: retiredRuntime }),
+    );
+    for (const runtime of [retiredRuntime, 'unknown-runtime', 'gaute-native-5'])
+      assert.equal((await get('android', runtime)).status, 406);
+    for (const metadata of [{ channel: 'production' }, { platform: 'ios' }, { platform: null }]) {
+      writeFileSync(runtimeFile, payload({ ...manifest, metadata }));
+      assert.equal((await get('android')).status, 204);
+    }
+    writeFileSync(runtimeFile, payload(manifest));
+    assert.equal((await get('android')).status, 200);
     mkdirSync(path.join(f.config.updatesDir, 'ios/runtimes'), { recursive: true });
     writeFileSync(
-      path.join(f.config.updatesDir, 'ios/runtimes', runtime + '.json'),
-      payload(legacy),
+      path.join(f.config.updatesDir, 'ios/runtimes', PLAY_RUNTIME + '.json'),
+      payload({ ...manifest, metadata: { platform: 'ios' } }),
     );
-    assert.equal((await get('ios')).status, 204, 'iOS still requires explicit platform metadata');
-    for (const platform of ['ios', null]) {
-      writeFileSync(runtimeFile, payload({ ...legacy, metadata: { platform } }));
-      assert.equal(
-        (await get('android')).status,
-        204,
-        'Explicit incompatible metadata must reject',
-      );
-    }
-    rmSync(runtimeFile);
-    writeFileSync(path.join(f.config.updatesDir, 'current.json'), payload(legacy));
+    rmSync(f.config.androidReleaseFile);
+    assert.equal((await get('android')).status, 503);
     assert.equal(
-      (await get('android')).status,
-      204,
-      'Do not infer a legacy platform from the fallback',
+      (await get('ios')).status,
+      200,
+      'iOS availability is independent of Play metadata',
     );
   } finally {
+    app.close();
     f.cleanup();
   }
 });
