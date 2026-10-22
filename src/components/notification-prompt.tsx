@@ -6,6 +6,7 @@ import { useTranslation } from '@/lib/language';
 import { readState, writeState } from '@/lib/storage';
 import { pushToken, supportsPush } from '@/lib/notifications';
 import { notificationPromptVersion, shouldPromptForNotifications } from '@/lib/notification-prompt';
+import { PLAY_TESTING_URL } from '@/lib/native-release';
 
 const storageKey = 'phoneNotificationPromptVersion';
 export function NotificationPrompt() {
@@ -59,7 +60,7 @@ export function NotificationPrompt() {
                   await save();
                   try {
                     if (!supportsPush) {
-                      await Linking.openURL('https://gaute.beer/apk');
+                      await Linking.openURL(PLAY_TESTING_URL);
                       return;
                     }
                     const token = await pushToken(true);

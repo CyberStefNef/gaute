@@ -11,8 +11,7 @@ async function fixture(t: { after: (cleanup: () => Promise<void>) => void }) {
   const releaseRoot = path.join(root, 'app');
   const stateRoot = path.join(root, 'state');
   const now = Date.now();
-  for (const directory of ['releases', 'native-releases'])
-    await mkdir(path.join(releaseRoot, directory), { recursive: true });
+  await mkdir(path.join(releaseRoot, 'releases'), { recursive: true });
   await mkdir(path.join(stateRoot, 'backups'), { recursive: true });
   function name(run: number, attempt = 1) {
     return `github-${run}-${attempt}-${'a'.repeat(40)}`;
@@ -34,8 +33,6 @@ async function fixture(t: { after: (cleanup: () => Promise<void>) => void }) {
   async function point(pointer: string, target: string) {
     await symlink(target, path.join(releaseRoot, pointer));
   }
-  const native = await release('native-releases', 1);
-  await point('native-current', native);
   return { root, releaseRoot, stateRoot, now, name, release, point };
 }
 
@@ -48,16 +45,28 @@ test('retention protects active and rollback targets even after selecting an old
   assert.deepEqual(await planCleanup(f), [web[3], web[2]]);
 });
 
-test('native retention is independent, sorts run attempts, and preserves its rollback pointer', async (t) => {
+test('retention sorts web run attempts and preserves the rollback pointer', async (t) => {
   const f = await fixture(t);
-  await f.point('current', await f.release('releases', 10));
-  const previous = await f.release('native-releases', 2);
-  await f.point('native-previous', previous);
-  const obsolete = await f.release('native-releases', 3);
-  await f.release('native-releases', 4);
-  await f.release('native-releases', 4, true, 48, 2);
-  await f.release('native-releases', 4, true, 48, 3);
+  await f.point('current', await f.release('releases', 1));
+  const previous = await f.release('releases', 2);
+  await f.point('web-previous', previous);
+  const obsolete = await f.release('releases', 3);
+  await f.release('releases', 4);
+  await f.release('releases', 4, true, 48, 2);
+  await f.release('releases', 4, true, 48, 3);
   assert.deepEqual(await planCleanup(f), [obsolete]);
+});
+
+test('web cleanup works without native storage and ignores retired native pointers', async (t) => {
+  const f = await fixture(t);
+  await f.point('current', await f.release('releases', 1));
+  assert.deepEqual(await planCleanup(f), []);
+  await mkdir(path.join(f.releaseRoot, 'native-releases'));
+  const retired = await f.release('native-releases', 1);
+  await f.point('native-current', path.join(f.root, 'missing'));
+  await f.point('native-previous', f.root);
+  assert.deepEqual(await pruneReleases(f, true), []);
+  assert.equal(await readFile(path.join(retired, 'payload'), 'utf8'), 'release bytes');
 });
 
 test('incomplete uploads have a 24-hour grace period and never displace successful rollbacks', async (t) => {
@@ -114,11 +123,11 @@ test('invalid live or rollback pointers abort all deletion before applying a par
   await f.release('releases', 2);
   await f.release('releases', 3);
   await f.point('current', await f.release('releases', 4));
-  await f.point('native-previous', path.join(f.root, 'missing'));
+  await f.point('web-previous', path.join(f.root, 'missing'));
   await assert.rejects(pruneReleases(f, true));
   await access(obsolete);
-  await rm(path.join(f.releaseRoot, 'native-previous'));
-  await f.point('native-previous', obsolete);
+  await rm(path.join(f.releaseRoot, 'web-previous'));
+  await f.point('web-previous', f.root);
   await assert.rejects(pruneReleases(f, true), /escapes/);
   await access(obsolete);
 });

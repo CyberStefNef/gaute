@@ -31,7 +31,7 @@ screen remains visible until the application mounts.
 `scripts/prepare-web.ts` runs after Expo export. It also generates a content-versioned
 `sw.js` which precaches only the app shell and its built static files. Navigation
 tries the network first and falls back to the saved app shell when offline.
-APIs, group data, APK/OTA downloads and query-bearing assets are never cached by
+APIs, group data, OTA downloads and query-bearing assets are never cached by
 this worker. Explicit city downloads store PMTiles archives in IndexedDB and
 glyphs/sprites in a separate `gaute-map-resources` cache. The worker serves only
 those downloaded labels/icons from that cache; normal online map browsing does

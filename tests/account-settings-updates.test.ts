@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
 import { restartAfterSaving } from '../src/lib/update-controller';
+import { PLAY_TESTING_URL } from '../src/lib/native-release';
 
-function settings() {
+function settings(platform = 'android') {
   const state: unknown[] = [];
   let index = 0;
   let result = 'current';
@@ -43,7 +44,10 @@ function settings() {
   const mocks: Record<string, unknown> = {
     react,
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
-    'react-native': { Platform: { OS: 'android' }, Linking: { openURL() {} } },
+    'react-native': {
+      Platform: { OS: platform },
+      Linking: { openURL: (url: string) => actions.push(url) },
+    },
     'expo-updates': {
       ...updates,
       useUpdates: () => updates,
@@ -75,6 +79,7 @@ function settings() {
     },
     '@/lib/app-updates': { appUpdateInfo, checkAppUpdate: async () => result },
     '@/lib/update-controller': { restartAfterSaving },
+    '@/lib/native-release': { PLAY_TESTING_URL },
     '@/lib/shared-protocol': { SHARED_BASE_URL: 'https://gaute.beer' },
     '@/lib/analytics': { AnalyticsSettings: 'Analytics' },
     '@/components/currency-settings': { CurrencySettings: 'CurrencySettings' },
@@ -195,4 +200,14 @@ test('a background update error cannot leave a previous up-to-date message visib
   const failed = text(view.render());
   assert.doesNotMatch(failed, /Up to date/);
   assert.match(failed, /Updates unavailable/);
+});
+
+test('the website Android action opens the Play testing programme without an APK fallback', () => {
+  const view = settings('web');
+  const tree = view.render();
+  const play = button(tree, 'Google Play');
+  assert.ok(play);
+  play.props.onPress();
+  assert.deepEqual(view.actions, [PLAY_TESTING_URL]);
+  assert.equal(button(tree, 'Download Android app'), undefined);
 });

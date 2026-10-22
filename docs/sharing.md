@@ -20,7 +20,7 @@ Routes require real coordinates. Empty, single-stop, and offline queues do not i
 
 ## Operations
 
-`convex/` implements authorization, validation, transactions and push scheduling. Group records, members, items, rating rounds, routes and notifications are stored separately. Private scores and credential hashes never enter public projections. `server/hosted/` serves the catalogue, website, APK and signed updates.
+`convex/` implements authorization, validation, transactions and push scheduling. Group records, members, items, rating rounds, routes and notifications are stored separately. Private scores and credential hashes never enter public projections. `server/hosted/` serves the catalogue, website, Play availability metadata and signed updates.
 
 The `gaute-backup.timer` service exports Convex data and file storage daily through the official Convex CLI, with 14-day retention through systemd-tmpfiles, into `/var/lib/gaute/backups/convex`. Exports do not include deployed code, environment variables or pending scheduled-function state. Source code is in Git; instance credentials and environment configuration are kept separately under `/etc/gaute/`. Restoring requires redeploying the recorded source version and environment configuration. A Convex cron automatically recreates missing push schedules from durable delivery records while preserving receipt delays. Verify restores in an isolated deployment.
 

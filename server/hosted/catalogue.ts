@@ -1,4 +1,4 @@
-import { BOOTSTRAP_CITIES, cityForVenue, validateCities } from '../../src/lib/cities';
+import { cityForVenue, validateCities } from '../../src/lib/cities';
 import { clientCatalogue } from '../../src/lib/client-catalogue';
 import type { Catalogue } from '../../src/lib/domain';
 
@@ -49,7 +49,3 @@ export function hostedCatalogue(value: unknown): Catalogue {
   clientCatalogue(data);
   return data;
 }
-
-export const LEGACY_CITIES = ['oslo', 'gothenburg', 'copenhagen', 'alesund'].filter((id) =>
-  Object.hasOwn(BOOTSTRAP_CITIES, id),
-);

@@ -1,15 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import {
-  readFileSync,
-  writeFileSync,
-  mkdirSync,
-  copyFileSync,
-  renameSync,
-  existsSync,
-} from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, renameSync } from 'node:fs';
 import { createHash, randomUUID, sign, createPublicKey, X509Certificate } from 'node:crypto';
 import path from 'node:path';
-import { compatibleAndroidRuntimes } from './deploy/android-runtime-compatibility.mjs';
+import { nativeReleaseNeeded, publishedNativeFromOutput } from './native-release-needed.mjs';
 const platformArgument = process.argv.indexOf('--platform');
 const selected = platformArgument < 0 ? 'all' : process.argv[platformArgument + 1];
 if (!['all', 'android', 'ios'].includes(selected))
@@ -76,7 +69,7 @@ for (const platformName of platforms) {
     );
   const platformRoot = platformName === 'ios' ? 'updates/ios' : 'updates';
   // Use the same SDK resolver as prebuild; never put a policy object in a manifest.
-  const { runtimeVersion } = JSON.parse(
+  const { runtimeVersion: resolvedRuntime } = JSON.parse(
     execFileSync(
       'npx',
       [
@@ -94,14 +87,20 @@ for (const platformName of platforms) {
     platformName === 'ios'
       ? process.env.GAUTE_IOS_RUNTIME_VERSION
       : process.env.GAUTE_RUNTIME_VERSION;
-  if (expectedRuntime && runtimeVersion !== expectedRuntime)
+  if (expectedRuntime && resolvedRuntime !== expectedRuntime)
     throw new Error(`${platformName} native fingerprint changed while preparing the update`);
-  if (typeof runtimeVersion !== 'string' || !/^[-a-zA-Z0-9_.]+$/.test(runtimeVersion))
+  if (typeof resolvedRuntime !== 'string' || !/^[-a-zA-Z0-9_.]+$/.test(resolvedRuntime))
     throw new Error('A concrete runtime version is required');
-  const compatibleRuntimeVersions =
-    platformName === 'android'
-      ? compatibleAndroidRuntimes(runtimeVersion, expoClient.android?.package)
-      : [];
+  let runtimeVersion = resolvedRuntime;
+  if (platformName === 'android') {
+    const published = process.env.GAUTE_PLAY_RELEASE_FILE
+      ? JSON.parse(readFileSync(process.env.GAUTE_PLAY_RELEASE_FILE, 'utf8'))
+      : publishedNativeFromOutput(process.env.GAUTE_PUBLISHED_PLAY || '');
+    const nativeChanged = nativeReleaseNeeded(resolvedRuntime, published);
+    if (expoClient.android?.package !== published.packageName)
+      throw new Error('Android package does not match the published Play release');
+    runtimeVersion = nativeChanged ? resolvedRuntime : published.runtimeVersion;
+  }
   const currentManifest = {
     id: randomUUID(),
     createdAt: new Date().toISOString(),
@@ -112,10 +111,7 @@ for (const platformName of platforms) {
       channel: 'production',
       platform: platformName,
     },
-    extra: {
-      expoClient: { ...expoClient, runtimeVersion },
-      ...(compatibleRuntimeVersions.length ? { compatibleRuntimeVersions } : {}),
-    },
+    extra: { expoClient: { ...expoClient, runtimeVersion } },
   };
   const manifest = JSON.stringify(currentManifest);
   const key = readFileSync(
@@ -129,37 +125,7 @@ for (const platformName of platforms) {
     throw new Error('Update key does not match the trusted certificate');
   const signature = sign('RSA-SHA256', Buffer.from(manifest), key).toString('base64');
   mkdirSync(path.join(platformRoot, 'runtimes'), { recursive: true });
-  if (existsSync(path.join(platformRoot, 'current.json'))) {
-    const previous = JSON.parse(readFileSync(path.join(platformRoot, 'current.json'), 'utf8'));
-    const previousRuntime = JSON.parse(previous.manifest).runtimeVersion;
-    if (typeof previousRuntime === 'string' && /^[-a-zA-Z0-9_.]+$/.test(previousRuntime))
-      writeFileSync(
-        path.join(platformRoot, 'runtimes', previousRuntime + '.json'),
-        JSON.stringify(previous),
-      );
-  }
   const payload = JSON.stringify({ manifest, signature });
-  for (const compatibleRuntime of compatibleRuntimeVersions) {
-    const aliasManifest = JSON.stringify({
-      ...currentManifest,
-      id: randomUUID(),
-      runtimeVersion: compatibleRuntime,
-      metadata: {
-        channel: 'production',
-        platform: platformName,
-        compatibleNativeRuntimeVersion: runtimeVersion,
-      },
-      extra: { expoClient: { ...expoClient, runtimeVersion: compatibleRuntime } },
-    });
-    const aliasPayload = JSON.stringify({
-      manifest: aliasManifest,
-      signature: sign('RSA-SHA256', Buffer.from(aliasManifest), key).toString('base64'),
-    });
-    const destination = path.join(platformRoot, 'runtimes', compatibleRuntime);
-    writeFileSync(destination + '.tmp', aliasPayload);
-    renameSync(destination + '.tmp', destination + '.json');
-    console.log(`Signed audited ${platformName} OTA prepared:`, JSON.parse(aliasManifest).id);
-  }
   writeFileSync(path.join(platformRoot, 'runtimes', runtimeVersion + '.tmp'), payload);
   renameSync(
     path.join(platformRoot, 'runtimes', runtimeVersion + '.tmp'),
