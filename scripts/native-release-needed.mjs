@@ -1,11 +1,28 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-// Compare with the last binary successfully delivered to both Play and our server,
-// never merely the previous commit (which might have failed to build or publish).
-export function nativeReleaseNeeded(runtime, published, force = false) {
-  if (!/^[a-f0-9]{40}$/.test(runtime)) throw Error('Invalid Android fingerprint');
-  return force || published?.runtimeVersion !== runtime;
+// Compare with the last successfully activated server binary. When Play uploads
+// are enabled, submission precedes activation. A Git commit alone proves neither.
+export function nativeReleaseNeeded(runtime, published) {
+  if (typeof runtime !== 'string' || !/^[a-f0-9]{40}$/.test(runtime))
+    throw Error('Invalid Android fingerprint');
+  if (
+    !published ||
+    typeof published !== 'object' ||
+    Array.isArray(published) ||
+    typeof published.runtimeVersion !== 'string' ||
+    !/^[a-f0-9]{40}$/.test(published.runtimeVersion)
+  )
+    throw Error('Missing or invalid published native runtime');
+  return published.runtimeVersion !== runtime;
+}
+
+export function nativePublicationAllowed(runtime, published, eventName, publishNative) {
+  return (
+    nativeReleaseNeeded(runtime, published) &&
+    eventName === 'workflow_dispatch' &&
+    publishNative === 'true'
+  );
 }
 
 // ssh-action captures drone-ssh's status footer as well as command output.
@@ -17,12 +34,22 @@ export function publishedNativeFromOutput(output) {
   return JSON.parse(records[0].slice(prefix.length));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const required = nativeReleaseNeeded(
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const published = publishedNativeFromOutput(process.env.GAUTE_PUBLISHED_NATIVE || '');
+  const required = nativeReleaseNeeded(process.env.GAUTE_RUNTIME_VERSION, published);
+  const publish = nativePublicationAllowed(
     process.env.GAUTE_RUNTIME_VERSION,
-    publishedNativeFromOutput(process.env.GAUTE_PUBLISHED_NATIVE || ''),
-    process.env.GAUTE_FORCE_NATIVE === 'true',
+    published,
+    process.env.GITHUB_EVENT_NAME,
+    process.env.GAUTE_PUBLISH_NATIVE,
   );
-  appendFileSync(process.env.GITHUB_OUTPUT, `required=${required}\n`);
-  console.log(required ? 'Native release required' : 'Published native runtime matches; use OTA');
+  appendFileSync(process.env.GITHUB_OUTPUT, `required=${required}\npublish=${publish}\n`);
+  const message = !required
+    ? 'Published native runtime matches; use OTA. No native publication.'
+    : publish
+      ? 'Native runtime changed; explicit manual publication authorized.'
+      : 'Native runtime changed; review required. Automatic native publication disabled.';
+  console.log(message);
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n');
 }
