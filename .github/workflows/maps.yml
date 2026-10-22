@@ -6,6 +6,10 @@ on:
         description: Protomaps build date (YYYYMMDD); leave empty for the latest build
         type: string
         required: false
+      catalogue_url:
+        description: Public HTTPS URL of a staged catalogue; leave empty to use the live catalogue
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -40,9 +44,16 @@ jobs:
       - name: Select a versioned dataset
         env:
           SOURCE_DATE: ${{ inputs.source_date }}
+          CATALOGUE_URL: ${{ inputs.catalogue_url }}
         run: |
           node --input-type=module - <<'NODE'
           import { appendFileSync } from 'node:fs';
+          if (process.env.CATALOGUE_URL) {
+            const catalogue = new URL(process.env.CATALOGUE_URL);
+            if (catalogue.protocol !== 'https:' || catalogue.username || catalogue.password)
+              throw Error('Catalogue URL must use HTTPS without credentials');
+            appendFileSync(process.env.GITHUB_ENV, `GAUTE_MAP_CATALOGUE=${catalogue.href}\n`);
+          }
           let date = process.env.SOURCE_DATE;
           if (!date) {
             const response = await fetch('https://build-metadata.protomaps.dev/builds.json');

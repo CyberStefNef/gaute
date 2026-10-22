@@ -1,6 +1,6 @@
 import type { LayerSpecification, StyleSpecification } from '@maplibre/maplibre-react-native';
 import { useMemo } from 'react';
-import { MAP_IDS } from './map-download-schema';
+import { mapIds } from './map-download-schema';
 import { offlineMaps, useOfflineMaps } from './offline-maps';
 import mapLayers from './map-layers.json';
 import { mapFiles } from './map-files';
@@ -27,7 +27,7 @@ export function createMapStyle(
   if (!resources) return style;
   style.glyphs = resources + '/fonts/{fontstack}/{range}.pbf';
   style.sprite = resources + '/sprites/' + (dark ? 'dark' : 'light');
-  for (const id of MAP_IDS) {
+  for (const id of mapIds(data)) {
     const installed = id === 'overview' ? data.shared?.overview : data.cities[id];
     const file =
       installed ?? (id === 'overview' ? data.manifest?.overview : data.manifest?.cities[id]);

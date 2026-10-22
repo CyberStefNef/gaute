@@ -11,6 +11,7 @@ import { useTranslation } from '@/lib/language';
 import { localPlaces, searchPlaces, type RoutePlace } from '@/lib/routes';
 import type { CityId } from '@/lib/cities';
 import type { Venue } from '@/lib/domain';
+import { useCitiesRevision } from '@/lib/use-cities-revision';
 
 export function RoutePlacePicker({
   label,
@@ -45,6 +46,7 @@ export function RoutePlacePicker({
   onValidityChange: (valid: boolean) => void;
   onEdit: () => void;
 }) {
+  const citiesRevision = useCitiesRevision();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const valueName =
@@ -59,6 +61,7 @@ export function RoutePlacePicker({
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
   const choices = useMemo(() => {
+    void citiesRevision;
     const all = [...localPlaces(text, venues, city), ...remote],
       seen = new Set<string>();
     return all
@@ -69,8 +72,9 @@ export function RoutePlacePicker({
         return true;
       })
       .slice(0, 4);
-  }, [remote, text, venues, city]);
+  }, [remote, text, venues, city, citiesRevision]);
   const search = useCallback(async () => {
+    void citiesRevision;
     if (text.trim().length < 2) return;
     pending.current?.abort();
     const c = new AbortController();
@@ -92,7 +96,7 @@ export function RoutePlacePicker({
     } finally {
       if (pending.current === c) setBusy(false);
     }
-  }, [text, city, venues]);
+  }, [text, city, venues, citiesRevision]);
   useEffect(() => {
     if (!active || !editing || text === valueName || text.trim().length < 2) return;
     const timer = setTimeout(() => void search(), 350);

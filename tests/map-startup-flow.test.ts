@@ -50,6 +50,7 @@ function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
       },
     },
     './cities': cities,
+    './use-cities-revision': { useCitiesRevision: () => 0 },
     './map-startup': startup,
     './storage': {
       readState: async (key: string) => (key === 'map-view' ? (options.saved ?? null) : null),

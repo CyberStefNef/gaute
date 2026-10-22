@@ -1,7 +1,7 @@
 import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
 import {
   CITY_AGGREGATE_ZOOM,
-  SUPPORTED_MAP_BOUNDS,
+  supportedMapBounds,
   cityAggregates,
   type MapView,
   type MapFocus,
@@ -28,6 +28,7 @@ import { perHalf, type Venue } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { conditionLabel } from '@/lib/copy';
 import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
+import { useCitiesRevision } from '@/lib/use-cities-revision';
 import {
   groupMapPoints,
   visibleMapPoints,
@@ -78,6 +79,7 @@ export default function BeerMap({
   target,
   onDismiss,
 }: MapProps) {
+  const citiesRevision = useCitiesRevision();
   const { t, number: money, locale } = useTranslation();
   const mapPrice = useMemo(() => createMapPriceFormatter(locale), [locale]);
   const { price } = useCurrency();
@@ -136,22 +138,22 @@ export default function BeerMap({
   }, [focus, cameraReady]);
   const markerPrice = (point: MapPoint) =>
     price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency);
-  const markerLabels = useMemo(
-    () =>
-      points.map((point) =>
-        comparisonPriceLabel(
-          point.offer,
-          mapPrice(
-            price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-              .amount,
-            price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-              .currency,
-          ),
-          point.comparisonEligible !== false,
+  const markerLabels = useMemo(() => {
+    // Currency defaults are read from the external city registry.
+    void citiesRevision;
+    return points.map((point) =>
+      comparisonPriceLabel(
+        point.offer,
+        mapPrice(
+          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+            .amount,
+          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+            .currency,
         ),
+        point.comparisonEligible !== false,
       ),
-    [points, price, mapPrice],
-  );
+    );
+  }, [points, price, mapPrice, citiesRevision]);
   const clusterSize = useMemo(
     () => mapClusterSize(markerLabels, points.length),
     [markerLabels, points.length],
@@ -160,10 +162,11 @@ export default function BeerMap({
     () => visibleMapPoints(points, unpricedVenues, viewport.zoom, viewport.bounds, target?.id),
     [points, unpricedVenues, viewport, target?.id],
   );
-  const cityGroups = useMemo(
-    () => cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]),
-    [points, unpricedVenues],
-  );
+  const cityGroups = useMemo(() => {
+    // Membership and centres can change while venue references stay cached.
+    void citiesRevision;
+    return cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]);
+  }, [points, unpricedVenues, citiesRevision]);
   const [cityOffsets, setCityOffsets] = useState<Record<string, [number, number]>>({});
   useEffect(() => {
     if (!mapReady || viewport.zoom >= CITY_AGGREGATE_ZOOM || !map.current) return;
@@ -206,6 +209,8 @@ export default function BeerMap({
     ),
   ];
   const companionVenues = useMemo(() => {
+    // Currency defaults are read from the external city registry.
+    void citiesRevision;
     const placeBounds = {
       left: -MAP_PLACE_MARKER_WIDTH / 2,
       right: MAP_PLACE_MARKER_WIDTH / 2,
@@ -251,7 +256,7 @@ export default function BeerMap({
           ]
         : [],
     );
-  }, [groups, target, price, mapPrice]);
+  }, [groups, target, price, mapPrice, citiesRevision]);
   const label = (point: MapVenuePoint) =>
     point.offer
       ? comparisonPriceLabel(
@@ -361,7 +366,7 @@ export default function BeerMap({
               initial
                 ? { center: [initial.longitude, initial.latitude], zoom: initial.zoom }
                 : {
-                    bounds: SUPPORTED_MAP_BOUNDS,
+                    bounds: supportedMapBounds(),
                     padding: { top: 65, bottom: 65, left: 45, right: 45 },
                   }
             }

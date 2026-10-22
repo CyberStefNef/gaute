@@ -65,6 +65,7 @@ function load(
     '@/lib/map-markers': mapMarkers,
     '@/lib/map-points': mapPoints,
     '@/lib/cities': cities,
+    '@/lib/use-cities-revision': { useCitiesRevision: () => cities.getCitiesRevision() },
     '@/lib/domain': { perHalf },
     '@/lib/price-estimates': priceEstimates,
     '@/lib/copy': { conditionLabel },
@@ -119,6 +120,40 @@ test('native map waits for tile sources before mounting its initial camera', () 
     center: [13.0038, 55.605],
     zoom: 12,
   });
+});
+test('native overview renders a city received from the server after the component module was loaded', () => {
+  const render = load('beer-map');
+  const previous = cities.CITY_IDS.map((id) => cities.CITIES[id]);
+  const city: cities.City = {
+    ...cities.BOOTSTRAP_CITIES.oslo,
+    id: 'server-city-7',
+    name: 'Published City',
+    localName: 'Published City',
+    center: { latitude: 63.4, longitude: 20.2 },
+    bounds: [20, 63.2, 20.5, 63.6],
+  };
+  try {
+    cities.installCatalogueCities({ cities: [...previous, city] });
+    const rendered = render({
+      points: [],
+      unpricedVenues: [
+        {
+          id: 'published',
+          city: city.id,
+          name: 'Published venue',
+          address: '',
+          ...city.center,
+          offers: [],
+        },
+      ],
+      onSelect: () => {},
+    });
+    const aggregate = markers(rendered).find((marker) => marker.key === 'city-server-city-7');
+    assert.ok(aggregate);
+    assert.deepEqual(aggregate.props.lngLat, [20.2, 63.4]);
+  } finally {
+    cities.installCatalogueCities({ cities: previous });
+  }
 });
 function reconcile(before: Element, after: Element) {
   const previous = new Map(markers(before).map((marker) => [marker.key, marker.props.id]));

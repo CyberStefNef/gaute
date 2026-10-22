@@ -17,6 +17,14 @@ await build({
   target: 'node24',
   outfile: path.join(out, 'server/hosted/index.mjs'),
 });
+await build({
+  entryPoints: ['scripts/publish-catalogue.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node24',
+  outfile: path.join(out, 'scripts/publish-catalogue.mjs'),
+});
 await cp('scripts/deploy', path.join(out, 'scripts/deploy'), { recursive: true });
 await cp('web-build', path.join(out, 'web'), { recursive: true });
 await mkdir(path.join(out, 'src/data'), { recursive: true });

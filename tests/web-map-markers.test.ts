@@ -36,7 +36,7 @@ test('custom map buttons share one geographic origin instead of stacking in docu
     },
     'maplibre-gl/dist/maplibre-gl.css': {},
     pmtiles: { Protocol: class {} },
-    './map-download-schema': { MAP_IDS: [] },
+    './map-download-schema': { mapIds: () => [] },
     './offline-maps': { offlineMaps: { subscribe() {} } },
     './map-theme': {},
   };

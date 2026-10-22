@@ -5,12 +5,27 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
-import { CITIES } from '../src/lib/cities';
-import { SUPPORTED_MAP_BOUNDS } from '../src/lib/map-startup';
+import { supportedMapBounds } from '../src/lib/map-startup';
 import { parseMapManifest, resourcePath, type MapAsset } from '../src/lib/map-download-schema';
+import { mapCities } from './map-city-config';
 
 async function main() {
   // Map data has its own manual workflow. Never import this from an app build.
+  const citySource =
+    process.env.GAUTE_MAP_CITIES ||
+    process.env.GAUTE_MAP_CATALOGUE ||
+    'https://gaute.beer/api/catalogue?full=1&cities=all';
+  const cityData = /^https?:\/\//.test(citySource)
+    ? await (async () => {
+        const response = await fetch(citySource, {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (!response.ok) throw new Error('Map city metadata request failed.');
+        return response.json();
+      })()
+    : JSON.parse(await readFile(citySource, 'utf8'));
+  const cities = mapCities(cityData);
   const root = path.resolve(process.env.GAUTE_MAP_OUTPUT || 'data/maps');
   const source =
     process.env.GAUTE_MAP_SOURCE ||
@@ -32,8 +47,8 @@ async function main() {
     };
   };
   for (const [id, bounds, maxZoom] of [
-    ['overview', SUPPORTED_MAP_BOUNDS, 8],
-    ...Object.entries(CITIES).map(([id, city]) => [id, city.bounds, 15]),
+    ['overview', supportedMapBounds(cities), 8],
+    ...cities.map((city) => [city.id, city.bounds, 15]),
   ] as [string, number[], number][]) {
     console.log('Extracting', id);
     if (!existsSync(path.join(directory, id + '.pmtiles')))
@@ -124,7 +139,7 @@ async function main() {
     resources: await asset('resources.zip'),
     overview: await asset('overview.pmtiles'),
     cities: Object.fromEntries(
-      await Promise.all(Object.keys(CITIES).map(async (id) => [id, await asset(id + '.pmtiles')])),
+      await Promise.all(cities.map(async ({ id }) => [id, await asset(id + '.pmtiles')])),
     ),
   });
   await writeFile(path.join(root, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
