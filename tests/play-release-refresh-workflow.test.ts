@@ -63,7 +63,7 @@ test('the refresh workflow stages only verified metadata and never builds or upl
   assert.match(workflow, /source: artifacts\/gaute-play-sync\/play-release\.json\n/);
   assert.match(
     workflow,
-    /flock --wait 60 \/var\/lib\/gaute\/deploy\.lock .*play-release-state\.mjs activate /,
+    /flock --wait 60 \/var\/lib\/gaute\/deploy\.lock sudo -n \/usr\/local\/bin\/node \/opt\/gaute\/current\/scripts\/deploy\/play-release-state\.mjs activate /,
   );
   assert.doesNotMatch(
     workflow,

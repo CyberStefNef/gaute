@@ -473,7 +473,7 @@ jobs:
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
           script: |
-            flock -w 60 /var/lib/gaute/deploy.lock /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs register /var/lib/gaute/play-candidate-staging/github-${{ github.run_id }}-${{ github.run_attempt }}/candidate.json
+            flock -w 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs register /var/lib/gaute/play-candidate-staging/github-${{ github.run_id }}-${{ github.run_attempt }}/candidate.json
       - name: Remove temporary Firebase configuration
         if: always()
         run: rm -f .expo/google-services.json

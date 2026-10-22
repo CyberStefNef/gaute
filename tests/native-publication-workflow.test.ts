@@ -65,6 +65,10 @@ test('release automation has one Play bundle channel and no standalone APK publi
   assert.match(native, /:app:bundleRelease/);
   assert.match(native, /releaseFiles: artifacts\/gaute-play\/gaute\.aab/);
   assert.match(native, /Register uploaded Play candidate/);
+  assert.match(
+    native,
+    /flock -w 60 \/var\/lib\/gaute\/deploy\.lock sudo -n \/usr\/local\/bin\/node \/opt\/gaute\/current\/scripts\/deploy\/play-release-state\.mjs register /,
+  );
   assert.doesNotMatch(workflow, /native-current|GAUTE_APK_FILE|GAUTE_FORCE_NATIVE/);
 });
 

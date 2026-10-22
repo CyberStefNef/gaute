@@ -61,6 +61,6 @@ jobs:
           fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
           script: |
             set -eu
-            /usr/bin/flock --wait 60 /var/lib/gaute/deploy.lock /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs activate /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
+            /usr/bin/flock --wait 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs activate /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
             rm /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
             rmdir /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
