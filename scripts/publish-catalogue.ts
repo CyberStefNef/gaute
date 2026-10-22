@@ -5,6 +5,7 @@ import {
   lstatSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -137,7 +138,7 @@ async function main() {
   });
   console.log(JSON.stringify(result, null, 2));
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
   void main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : 'Catalogue publication failed');
     process.exitCode = 1;
