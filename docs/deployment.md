@@ -8,6 +8,8 @@ Native releases require a manual `ci.yml` run on `main` with `build_native=true`
 
 A changed fingerprint is a review signal, not proof that Android native APIs changed. Review the fingerprint inputs before requesting a native release. EAS credentials or iOS configuration previously changed the hash without changing Android native code. There is no force-rebuild override.
 
+Keep native configuration aligned with shipped builds during OTA maintenance. The current production configuration remains portrait-only; rotation support is deferred until a later explicitly requested native release.
+
 ```sh
 gh workflow run ci.yml --repo CyberStefNef/gaute --ref main -f build_native=true
 ```
@@ -34,7 +36,7 @@ Each native release resolves its input fingerprint with the installed Expo SDK, 
 
 1. Installs the npm lockfile; runs lint, formatting, types, unused checks and unit tests on one runner while the other prepares the release.
 2. Resolves Android and iOS fingerprints using the pinned production configuration and reads the verified Play record. Stable relative Firebase configuration avoids runner-specific drift. Store counters, npm script definitions and generated native projects are excluded from the fingerprint; native modules, configuration, plugins, signing certificate and native assets remain inputs.
-3. Exports web, Android and iOS together. Each platform gets a signed manifest using the existing update key. Android targets the current Play runtime only when its native fingerprint matches. iOS uses its own runtime. If future native configuration differs from the registered iPhone build, an optional registered native baseline prepares a separate compatible iOS export only after Expo freshly resolves exactly the released runtime. Current manifests and content-addressed assets are included in the web/API release.
+3. Exports web, Android and iOS together. Each platform gets a signed manifest using the existing update key. Android targets the current Play runtime only when its native fingerprint matches. iOS uses its own runtime. Current manifests and content-addressed assets are included in the web/API release.
 4. Builds the standalone Node server, checks the compiled server against an isolated Convex service, and verifies Convex export/restore.
 5. Deploys Convex functions while preserving the independently curated catalogue and venue index. Transfers the checksummed immutable release, preserves rollback state, switches `/opt/gaute/current`, restarts the service and checks health.
 6. Copies assets before installing manifests. Checks `/android-release` and public health. Native publication is always skipped for a push.
@@ -70,8 +72,6 @@ Inspect Actions and service logs after a failed deployment. Restore a web releas
 For a faulty OTA within the current supported runtime, prepare a signed rollback-to-embedded directive using `npm run update:rollback -- --platform android --runtime <current-Play-runtime>` (or the corresponding iOS runtime). Set `GAUTE_UPDATE_KEY` to the existing private key. The command prepares files only; activation is a separate operation. Do not cancel rollback directives by publishing an unrelated update.
 
 Local signed-update preparation requires the trusted `GAUTE_UPDATE_KEY` and an explicit current Play record through `GAUTE_PLAY_RELEASE_FILE` or the CI `GAUTE_PUBLISHED_PLAY` record. `npm run update:publish` prepares ignored output; it does not upload it. A missing record cannot silently choose another Android runtime.
-
-`GAUTE_IOS_RELEASED_NATIVE_REF` can register the full ancestor commit SHA whose `app.config.ts` belongs to `GAUTE_IOS_RELEASED_RUNTIME`. This baseline path supports only the audited portrait-to-default orientation difference (or identical configuration); any other app-configuration change aborts. CI temporarily uses that baseline configuration with the current JavaScript, resolves the iOS fingerprint again, and aborts unless it equals the registered released runtime. It then signs an iOS-only export and restores the tracked configuration before building the server release. Dependencies, plugins, native assets and every other current fingerprint input remain included in the check; this does not override a fingerprint or alias an incompatible runtime. The deployed iOS current manifest targets the installed build, while future native configuration stays in Git. Update the runtime and native-ref variables together after verifying a new store archive. No native binary is built by this path.
 
 ## Shared Convex backend
 
