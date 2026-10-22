@@ -11,16 +11,27 @@ sha256sum --check --quiet SHA256SUMS
 runtime=$(/usr/local/bin/node -p "require('./native-release.json').runtimeVersion")
 version=$(/usr/local/bin/node -p "require('./native-release.json').versionCode")
 [[ "$runtime" =~ ^[a-f0-9]{40}$ && "$version" =~ ^[0-9]+$ ]]
+previous=$(readlink -f /opt/gaute/native-current)
+if [[ ! -s "$previous/native-release.json" ]]; then
+  echo 'Missing published native release metadata; refusing activation.' >&2
+  exit 1
+fi
+published=$(/usr/local/bin/node -p "require('$previous/native-release.json').versionCode")
+published_runtime=$(/usr/local/bin/node -p "require('$previous/native-release.json').runtimeVersion")
+if [[ ! "$published_runtime" =~ ^[a-f0-9]{40}$ || ! "$published" =~ ^[0-9]+$ ]]; then
+  echo 'Invalid published native release metadata; refusing activation.' >&2
+  exit 1
+fi
+if (( version <= published )); then
+  echo 'This version is already published or superseded; retaining the newer APK.'
+  exit 0
+fi
+if [[ "$runtime" == "$published_runtime" ]]; then
+  echo 'Native runtime is unchanged; retaining the published APK. Use OTA for compatible JavaScript and assets.'
+  exit 0
+fi
 # An update must be available before we advertise a binary for its runtime.
 [[ -s "/var/lib/gaute/updates/runtimes/$runtime.json" ]]
-previous=$(readlink -f /opt/gaute/native-current)
-if [[ -f "$previous/native-release.json" ]]; then
-  published=$(/usr/local/bin/node -p "require('$previous/native-release.json').versionCode")
-  if (( version <= published )); then
-    echo 'This version is already published or superseded; retaining the newer APK.'
-    exit 0
-  fi
-fi
 sudo -n grep -qx 'GAUTE_APK_FILE=/opt/gaute/native-current/gaute.apk' /etc/gaute/gaute.env
 rollback() {
   trap - ERR INT TERM

@@ -11,7 +11,7 @@ The development app is **Gaute Dev** (`dev.stef.gaute.dev`, scheme `gaute-dev`).
 
 ## Release validation
 
-Heavy release builds run on GitHub Actions. See [deployment](deployment.md) for automatic native-change detection, manual binary releases, signing, artifacts, and rollback. The current standalone arm64 APK is available at [gaute.beer/apk](https://gaute.beer/apk). Both production APK and Play bundle target ARM64; development builds retain emulator support.
+Heavy release builds run on GitHub Actions. See [deployment](deployment.md) for native-change reporting, explicitly requested manual binary releases, signing, artifacts, and rollback. Main pushes publish web/OTA only; even a manual native request skips an unchanged runtime. The current standalone arm64 APK is available at [gaute.beer/apk](https://gaute.beer/apk). Both production APK and Play bundle target ARM64; development builds retain emulator support.
 
 A browser preview checks web behavior. Native release validation also needs:
 
