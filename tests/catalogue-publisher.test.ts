@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { build } from 'esbuild';
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -66,6 +69,43 @@ function fixture() {
     cleanup: () => rmSync(root, { recursive: true, force: true }),
   };
 }
+
+test('the bundled publisher executes through the deployed current-release symlink', async () => {
+  const f = fixture();
+  try {
+    const release = path.join(f.root, 'release');
+    mkdirSync(release);
+    await build({
+      entryPoints: ['scripts/publish-catalogue.ts'],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      outfile: path.join(release, 'publish-catalogue.mjs'),
+    });
+    symlinkSync(release, path.join(f.root, 'current'));
+    const output = execFileSync(
+      process.execPath,
+      [
+        path.join(f.root, 'current', 'publish-catalogue.mjs'),
+        '--input',
+        f.inputFile,
+        '--store',
+        f.storeDir,
+      ],
+      { encoding: 'utf8' },
+    );
+    const result = JSON.parse(output);
+    assert.equal(result.activated, false);
+    assert.equal(result.venues, 1);
+    assert.equal(
+      JSON.parse(readFileSync(path.join(result.directory, 'catalogue.json'), 'utf8')).venues[0]
+        .city,
+      'helsingborg',
+    );
+  } finally {
+    f.cleanup();
+  }
+});
 
 test('catalogue publication validates and stages immutable complete metadata without activation', async () => {
   const f = fixture();
