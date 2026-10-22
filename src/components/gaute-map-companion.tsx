@@ -198,8 +198,7 @@ export function GauteMapCompanion({
   }, [map, container, presence, commands]);
   useGauteMapArrival(!!frame);
   useEffect(() => {
-    director.current?.configure({ venues, selected, bottomInset: selected ? 176 : 96 });
-    void director.current?.refresh();
+    director.current?.configure({ venues, selected, bottomInset: selected ? 176 : 96, size });
   }, [venues, selected, size]);
   useEffect(() => {
     director.current?.setZoom(zoom);

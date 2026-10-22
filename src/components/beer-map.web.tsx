@@ -28,6 +28,7 @@ import { CITIES, cityForVenue } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
 import {
   groupMapPoints,
+  mapClusterExpansion,
   visibleMapPoints,
   MAP_PLACE_MARKER_WIDTH,
   MAP_PLACE_MARKER_HEIGHT,
@@ -192,6 +193,11 @@ export default function BeerMap({
   useEffect(() => {
     if (!root.current) return;
     const m = createWebMap(root.current, initialDark.current);
+    // Match the north-up, flat screen space used by price-bubble collisions.
+    m.dragRotate.disable();
+    m.touchZoomRotate.disableRotation();
+    m.touchPitch.disable();
+    m.keyboard.disableRotation();
     if (initial) m.jumpTo({ center: [initial.longitude, initial.latitude], zoom: initial.zoom });
     else {
       const [west, south, east, north] = supportedMapBounds();
@@ -348,6 +354,8 @@ export default function BeerMap({
           venue.longitude,
           label,
           value?.currency,
+          clusterSize.width,
+          clusterSize.height,
           members.map(({ venue }) => [
             venue.id,
             venue.name,
@@ -518,8 +526,16 @@ export default function BeerMap({
           }
 
           button.onclick = () => {
-            if (count > 1) clusterCallback.current?.(members.map((point) => point.venue));
-            else callback.current(venue.id);
+            interaction.current?.();
+            if (count > 1) {
+              const nativeMap = map.current;
+              const expansion =
+                nativeMap && mapClusterExpansion(members, nativeMap.getZoom(), clusterSize);
+              if (nativeMap && expansion && expansion.zoom <= nativeMap.getMaxZoom()) {
+                dismiss.current?.();
+                nativeMap.flyTo({ ...expansion, duration: 350 });
+              } else clusterCallback.current?.(members.map((point) => point.venue));
+            } else callback.current(venue.id);
           };
           return addWebMarker(
             map.current!,
@@ -532,7 +548,7 @@ export default function BeerMap({
       };
     });
     markers.current = reconcileWebMarkers(markers.current, specs);
-  }, [groups, cityGroups, viewport, selected, colors, money, t, price, mapPrice]);
+  }, [groups, cityGroups, viewport, selected, colors, money, t, price, mapPrice, clusterSize]);
   useEffect(() => {
     if (focus)
       map.current?.flyTo({ center: [focus.longitude, focus.latitude], zoom: focus.zoom ?? 14 });

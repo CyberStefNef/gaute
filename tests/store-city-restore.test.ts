@@ -8,7 +8,7 @@ import * as tonight from '../src/lib/tonight';
 import * as venueAccess from '../src/lib/venue-access';
 import { restoreState } from '../src/lib/restore-state';
 import { clientCatalogue, emptyCatalogue } from '../src/lib/client-catalogue';
-import { catalogueOptions, catalogueQueryKey } from '../src/lib/catalogue-query';
+import { CatalogueWriter, catalogueOptions, catalogueQueryKey } from '../src/lib/catalogue-query';
 import type { Catalogue, Offer, PlannedBeer, Venue } from '../src/lib/domain';
 import type { SharedSession } from '../src/lib/shared-protocol';
 
@@ -210,7 +210,7 @@ function mount(
     },
     './profile': { useProfile: () => ({ profile: { displayName: '' } }) },
     './local-usage': { useLocalUsage: () => usage },
-    './catalogue-query': { catalogueOptions, catalogueQueryKey },
+    './catalogue-query': { CatalogueWriter, catalogueOptions, catalogueQueryKey },
     './restore-state': { restoreState },
     './storage': storage,
     './credential-storage': { GROUP_ACCESS_RECOVERY: 'group-access-recovery' },

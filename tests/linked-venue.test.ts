@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
+import { QueryClient, QueryObserver, onlineManager } from '@tanstack/react-query';
+import { catalogueOptions } from '../src/lib/catalogue-query';
 import {
   BOOTSTRAP_CITIES,
   CITIES,
@@ -58,6 +60,7 @@ function packet(...venues: Venue[]): Catalogue {
 function mount(options: {
   id?: string;
   ready?: boolean;
+  cataloguePaused?: boolean;
   catalogue?: Catalogue;
   refresh: () => Promise<Catalogue | undefined>;
 }) {
@@ -69,6 +72,7 @@ function mount(options: {
   let renders = 0;
   let id = options.id;
   let ready = options.ready ?? true;
+  let cataloguePaused = options.cataloguePaused ?? false;
   let catalogue = options.catalogue ?? previous;
   let value: any;
   let effects: (() => void)[] = [];
@@ -121,7 +125,9 @@ function mount(options: {
   const module = { exports: {} as { useLinkedVenue: (id: string | undefined) => any } };
   const mocks: Record<string, unknown> = {
     react,
-    './store': { useStore: () => ({ catalogue, ready, refresh: options.refresh }) },
+    './store': {
+      useStore: () => ({ catalogue, ready, cataloguePaused, refresh: options.refresh }),
+    },
   };
   new Function('require', 'module', 'exports', code)(
     (name: string) => {
@@ -149,9 +155,15 @@ function mount(options: {
     get afterUnmount() {
       return afterUnmount;
     },
-    update(next: { id?: string; ready?: boolean; catalogue?: Catalogue }) {
+    update(next: {
+      id?: string;
+      ready?: boolean;
+      catalogue?: Catalogue;
+      cataloguePaused?: boolean;
+    }) {
       if ('id' in next) id = next.id;
       if ('ready' in next) ready = next.ready!;
+      if ('cataloguePaused' in next) cataloguePaused = next.cataloguePaused!;
       if (next.catalogue) catalogue = next.catalogue;
       render();
     },
@@ -215,6 +227,137 @@ test('an existing cached link opens without fetching and readiness gates missing
   await flush();
   assert.equal(requests, 1);
   assert.equal(app.value.status, 'missing');
+});
+
+test('an uncached offline link shows connection recovery and starts loading when Query resumes', async (t) => {
+  const pending = deferred<Catalogue | undefined>();
+  let requests = 0;
+  const app = mount({
+    id: 'offline-pub',
+    cataloguePaused: true,
+    refresh: () => {
+      requests++;
+      return pending.promise;
+    },
+  });
+  t.after(app.close);
+  await flush();
+  assert.equal(app.value.status, 'failed', 'An offline link must not spin until reconnection');
+  assert.equal(requests, 0);
+  await app.value.retry();
+  assert.equal(requests, 0, 'Retry must not join a promise paused until the network returns');
+  app.update({ cataloguePaused: false });
+  await flush();
+  assert.equal(app.value.status, 'loading');
+  assert.equal(requests, 1);
+  const found = venue('offline-pub');
+  pending.resolve(packet(found));
+  await flush();
+  assert.equal(app.value.status, 'found');
+  assert.equal(app.value.venue, found);
+});
+
+test('a linked fetch paused during retry remains recoverable without cancelling its shared request', async (t) => {
+  const pending = deferred<Catalogue | undefined>();
+  let requests = 0;
+  const app = mount({
+    id: 'paused-pub',
+    refresh: () => {
+      requests++;
+      return pending.promise;
+    },
+  });
+  t.after(app.close);
+  await flush();
+  assert.equal(app.value.status, 'loading');
+  app.update({ cataloguePaused: true });
+  await flush();
+  assert.equal(app.value.status, 'failed');
+  await app.value.retry();
+  assert.equal(requests, 1, 'A paused request remains shared with the catalogue query');
+  app.update({ cataloguePaused: false });
+  await flush();
+  assert.equal(app.value.status, 'loading');
+  assert.equal(requests, 1, 'Reconnection resumes the existing refresh');
+  const found = venue('paused-pub');
+  pending.resolve(packet(found));
+  await flush();
+  assert.equal(app.value.venue, found);
+  assert.equal(app.value.status, 'found');
+});
+
+test('an actual Query retry paused offline offers recovery and finishes its original request on reconnect', async (t) => {
+  const wasOnline = onlineManager.isOnline();
+  const oldCities = CITY_IDS.map((id) => CITIES[id]);
+  const client = new QueryClient();
+  client.mount();
+  onlineManager.setOnline(true);
+  const found = venue('network-recovery');
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (++requests === 1) {
+      onlineManager.setOnline(false);
+      throw Error('Network lost');
+    }
+    return Response.json(packet(found));
+  });
+  const observer = new QueryObserver(client, {
+    ...catalogueOptions('https://gaute.beer', async () => {}),
+    enabled: false,
+    retryDelay: 0,
+  });
+  let app: ReturnType<typeof mount> | undefined;
+  const unsubscribe = observer.subscribe((query) => {
+    app?.update({
+      catalogue: query.data ?? previous,
+      cataloguePaused: query.fetchStatus === 'paused',
+    });
+  });
+  t.after(() => {
+    app?.close();
+    unsubscribe();
+    client.unmount();
+    client.clear();
+    onlineManager.setOnline(wasOnline);
+    installCatalogueCities({ cities: oldCities });
+  });
+  app = mount({
+    id: found.id,
+    refresh: async () => {
+      const result = await observer.refetch({ cancelRefetch: false });
+      return result.isSuccess ? result.data : undefined;
+    },
+  });
+  await flush();
+  assert.equal(observer.getCurrentResult().fetchStatus, 'paused');
+  assert.equal(app.value.status, 'failed');
+  assert.equal(requests, 1);
+  await app.value.retry();
+  assert.equal(requests, 1);
+  onlineManager.setOnline(true);
+  await flush();
+  assert.equal(requests, 2);
+  assert.equal(app.value.status, 'found');
+  assert.equal(app.value.venue.id, found.id);
+});
+
+test('cached venue links open immediately while the catalogue refresh is paused offline', async (t) => {
+  const found = venue('offline-cached');
+  let requests = 0;
+  const app = mount({
+    id: found.id,
+    catalogue: packet(found),
+    cataloguePaused: true,
+    refresh: async () => {
+      requests++;
+      return undefined;
+    },
+  });
+  t.after(app.close);
+  await flush();
+  assert.equal(app.value.status, 'found');
+  assert.equal(app.value.venue, found);
+  assert.equal(requests, 0);
 });
 
 test('failed linked-venue refresh preserves retry intent and a later retry recovers', async (t) => {

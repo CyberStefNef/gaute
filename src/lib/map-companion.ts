@@ -214,7 +214,12 @@ const journeyProgress = (journey: Journey, now: number) => {
   const linear = clamp((now - journey.start) / journey.duration, 0, 1);
   return journey.motion === 'slide' ? 1 - (1 - linear) ** 3 : linear;
 };
-type Configuration = { venues: CompanionVenue[]; selected?: string; bottomInset?: number };
+type Configuration = {
+  venues: CompanionVenue[];
+  selected?: string;
+  bottomInset?: number;
+  size?: CompanionSize;
+};
 
 export class MapCompanion {
   private coordinate?: CompanionCoordinate;
@@ -386,7 +391,11 @@ export class MapCompanion {
     if (this.disposed) return;
     const previous = this.configuration;
     const selectionChanged = next.selected !== previous.selected;
-    const changed = selectionChanged || next.bottomInset !== previous.bottomInset;
+    const changed =
+      selectionChanged ||
+      next.bottomInset !== previous.bottomInset ||
+      next.size?.width !== previous.size?.width ||
+      next.size?.height !== previous.size?.height;
     const refreshInterrupted = this.busy;
     const oldVenues = new Map(previous.venues.map((venue) => [venue.id, venue]));
     const venuesChanged =

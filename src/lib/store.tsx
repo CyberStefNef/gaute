@@ -6,7 +6,7 @@ import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { catalogueOptions, catalogueQueryKey } from './catalogue-query';
+import { CatalogueWriter, catalogueOptions, catalogueQueryKey } from './catalogue-query';
 import type { Catalogue, Venue, Offer, PlannedBeer } from './domain';
 import { restoreState } from './restore-state';
 import { readState, writeState } from './storage';
@@ -41,6 +41,7 @@ type Store = {
   plan: PlannedBeer[];
   ready: boolean;
   refreshing: boolean;
+  cataloguePaused: boolean;
   message: string;
   refresh: () => Promise<Catalogue | undefined>;
   add: (v: Venue, o?: Offer) => boolean;
@@ -118,6 +119,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [ready, setReady] = useState(false),
     [storageMessage, setStorageMessage] = useState('');
   const queryClient = useQueryClient();
+  const [catalogueWriter] = useState(
+    () =>
+      new CatalogueWriter(async (catalogue) => {
+        try {
+          await writeState('catalogue', catalogue);
+        } catch {
+          setStorageMessage(
+            'Latest prices loaded, but could not be saved for offline use. Check available storage.',
+          );
+        }
+      }),
+  );
   const base =
     Platform.OS === 'web' &&
     typeof window !== 'undefined' &&
@@ -126,15 +139,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ? window.location.origin
       : Constants.expoConfig?.extra?.apiUrl;
   const query = useQuery({
-    ...catalogueOptions(base, async (catalogue) => {
-      try {
-        await writeState('catalogue', catalogue);
-      } catch {
-        setStorageMessage(
-          'Latest prices loaded, but could not be saved for offline use. Check available storage.',
-        );
-      }
-    }),
+    ...catalogueOptions(base, catalogueWriter.save),
     enabled: ready,
   });
   const catalogue = query.data ?? emptyCatalogue;
@@ -324,6 +329,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     plan,
     ready,
     refreshing: query.isFetching,
+    cataloguePaused: query.fetchStatus === 'paused',
     message: storageMessage || message,
     refresh,
     add,
