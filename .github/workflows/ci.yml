@@ -212,8 +212,6 @@ jobs:
           current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)
           test "$current" = "$GITHUB_SHA" || { echo 'Superseded by a newer main commit'; exit 1; }
           npx convex deploy --yes --typecheck disable
-          node --input-type=module -e "const data=await(await fetch('https://gaute.beer/api/catalogue?full=1&cities=all')).json();const fs=await import('node:fs');fs.writeFileSync(process.env.RUNNER_TEMP+'/venues.json',JSON.stringify(data.venues.map(v=>({key:v.id,name:v.name}))));"
-          npx convex import --yes --replace --table venues "$RUNNER_TEMP/venues.json"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: gaute-${{ github.sha }}

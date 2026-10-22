@@ -10,7 +10,15 @@ import {
 } from '../src/lib/cities';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import { distanceKm, type Catalogue, type Venue } from '../src/lib/domain';
-import { cityPlaces, CITY_PLACES, localPlaces, selectRouteEndpoint } from '../src/lib/routes';
+import {
+  cityPlaces,
+  CITY_PLACES,
+  cityForRoutePlace,
+  localPlaces,
+  selectRouteEndpoint,
+  corridorStops,
+  planBeerRoute,
+} from '../src/lib/routes';
 import { searchVenues } from '../src/lib/venue-search';
 import { validSwedishAlcoholLicences } from '../src/lib/swedish-alcohol-licences';
 
@@ -110,4 +118,77 @@ test('future Swedish licence references use server municipality metadata', () =>
     ]),
     false,
   );
+});
+
+test('published route assignments survive overlapping city centres and corridor selection', async (t) => {
+  const previous = CITY_IDS.map((id) => CITIES[id]);
+  t.after(() => installCatalogueCities({ cities: previous }));
+  const nearer = {
+    ...futureCity,
+    id: 'overlapping-city',
+    center: { latitude: 59.3, longitude: 18.11 },
+  };
+  installCatalogueCities({ cities: [futureCity, nearer] });
+  const start = {
+    id: 'start',
+    name: 'Start',
+    city: futureCity.id,
+    latitude: 59.3,
+    longitude: 18.11,
+  };
+  const end = { ...start, id: 'end', longitude: 18.12 };
+  assert.equal(cityForRoutePlace(start)?.id, futureCity.id);
+  assert.equal(cityForRoutePlace({ ...start, city: 'retired-city' }), undefined);
+  assert.equal(
+    selectRouteEndpoint(start, { ...end, city: nearer.id }, 'start', start).end.city,
+    futureCity.id,
+  );
+  const pub = {
+    ...venue,
+    longitude: 18.115,
+    offers: [
+      {
+        id: 'pils',
+        beer: 'Pils',
+        price: 50,
+        ml: 500,
+        currency: 'SEK' as const,
+        checkedAt: '2026-10-22',
+        source: 'https://example.org',
+        sourceKind: 'menu' as const,
+        condition: 'Regular menu price',
+      },
+    ],
+  };
+  const walk = {
+    coordinates: [
+      [18.11, 59.3],
+      [18.12, 59.3],
+    ] as [number, number][],
+    distance: 600,
+    duration: 500,
+  };
+  assert.equal(
+    corridorStops([pub], walk, new Date(), 0, false, undefined, futureCity.id).length,
+    1,
+  );
+  const result = await planBeerRoute(
+    { start, end, venues: [pub], stopCount: 1, maxExtraMinutes: 10 },
+    {
+      walk: async () => walk,
+      matrix: async () => ({
+        durations: [
+          [0, 200, 500],
+          [200, 0, 200],
+          [500, 200, 0],
+        ],
+        distances: [
+          [0, 300, 600],
+          [300, 0, 300],
+          [600, 300, 0],
+        ],
+      }),
+    },
+  );
+  assert.equal(result.stops[0]?.venue.city, futureCity.id);
 });

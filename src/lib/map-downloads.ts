@@ -3,6 +3,7 @@ import type { CityId } from './cities';
 import {
   MAP_MANIFEST_URL,
   mapAsset,
+  parseMapCityAsset,
   parseMapManifest,
   type MapAsset,
   type MapId,
@@ -29,6 +30,7 @@ export type MapFiles = {
   resourcesURL(manifest: MapManifest, installed: boolean): string;
 };
 export type MapDownloadState = SavedMaps & {
+  online: boolean;
   ready: boolean;
   refreshing: boolean;
   active?: { city: CityId; bytes: number; total: number };
@@ -36,17 +38,33 @@ export type MapDownloadState = SavedMaps & {
   error?: string;
 };
 
+export function selectedMapAsset(data: SavedMaps, id: MapId, online = true) {
+  const installed = id === 'overview' ? data.shared?.overview : data.cities[id];
+  const offered = data.manifest && mapAsset(data.manifest, id);
+  if (installed && (!online || !offered || installed.path === offered.path))
+    return { asset: installed, installed: true };
+  return offered ? { asset: offered, installed: false } : undefined;
+}
+
+export function selectedMapResources(data: SavedMaps, online = true) {
+  if (data.shared && (!online || !data.manifest || data.shared.version === data.manifest.version))
+    return { manifest: data.shared, installed: true };
+  return data.manifest && { manifest: data.manifest, installed: false };
+}
+
 export function createMapDownloads(
   files: MapFiles,
   fetcher: typeof fetch = fetch,
   now: () => number = Date.now,
 ) {
-  let state: MapDownloadState = { cities: {}, ready: false, refreshing: false };
+  let state: MapDownloadState = { cities: {}, ready: false, refreshing: false, online: true };
   let initialization: Promise<void> | undefined;
   let manifestChecked = false;
   let manifestRequest: Promise<boolean> | undefined;
+  let manifestFailed = false;
   let lastManifestCheck: number | undefined;
   let requestedCities = new Set<string>();
+  let requestedRevision: number | undefined;
   let controller: AbortController | undefined;
   const listeners = new Set<() => void>();
   const update = (value: Partial<MapDownloadState>) => {
@@ -85,8 +103,10 @@ export function createMapDownloads(
         const manifest = parseMapManifest(await response.json());
         if (JSON.stringify(state.manifest) !== JSON.stringify(manifest))
           await commit(() => ({ manifest }));
+        manifestFailed = false;
         return true;
       } catch {
+        manifestFailed = true;
         update({
           error: 'Map downloads are unavailable. Check your connection and try again.',
         });
@@ -107,13 +127,17 @@ export function createMapDownloads(
             const manifest = stored.manifest && parseMapManifest(stored.manifest);
             const shared = stored.shared && parseMapManifest(stored.shared);
             const cities: SavedMaps['cities'] = {};
-            const ids = new Set([
-              ...Object.keys(manifest?.cities ?? {}),
-              ...Object.keys(shared?.cities ?? {}),
-            ]);
-            for (const id of ids)
-              if (stored.cities[id] && (await files.has(stored.cities[id]!)))
-                cities[id] = stored.cities[id];
+            // Older city archives can remain installed after a city is retired
+            // or shared resources are upgraded. Keep them available for offline
+            // use and deletion, independently of the latest manifest's keys.
+            for (const [id, value] of Object.entries(stored.cities ?? {})) {
+              try {
+                const file = parseMapCityAsset(id, value);
+                if (await files.has(file)) cities[id] = file;
+              } catch {
+                // One obsolete/corrupt record must not hide other saved maps.
+              }
+            }
             update({
               manifest,
               shared:
@@ -227,11 +251,6 @@ export function createMapDownloads(
       update({ removing: undefined });
     }
   }
-  function file(id: MapId) {
-    if (id === 'overview') return state.shared?.overview ?? state.manifest?.overview;
-    return state.cities[id] ?? (state.manifest && mapAsset(state.manifest, id));
-  }
-  const installed = (id: MapId) => (id === 'overview' ? !!state.shared : !!state.cities[id]);
   return {
     initialize,
     download,
@@ -242,23 +261,33 @@ export function createMapDownloads(
       manifestChecked = true;
       await refresh();
     },
-    recover: async (cities: readonly CityId[] = []) => {
+    recover: async (cities: readonly CityId[] = [], citiesRevision?: number) => {
       if (!state.ready) return;
+      if (requestedRevision === undefined) requestedRevision = citiesRevision;
       // New catalogue cities need their map manifest immediately. Otherwise,
       // foreground/connectivity events revalidate at most every five minutes.
       const newCity = cities.some((id) => !requestedCities.has(id) && !state.manifest?.cities[id]);
+      const changedCoverage = citiesRevision !== undefined && citiesRevision !== requestedRevision;
       if (
         (state.manifest || state.shared) &&
         !newCity &&
+        !changedCoverage &&
+        !manifestFailed &&
         lastManifestCheck !== undefined &&
         now() - lastManifestCheck < 5 * 60_000
       )
         return;
       // Failed attempts must leave new cities eligible for the next genuine
       // foreground/connectivity event. Pending events still share one request.
-      if (await refresh()) requestedCities = new Set(cities);
+      if (await refresh()) {
+        requestedCities = new Set(cities);
+        requestedRevision = citiesRevision;
+      }
     },
     getSnapshot: () => state,
+    setOnline: (online: boolean) => {
+      if (state.online !== online) update({ online });
+    },
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
@@ -266,16 +295,16 @@ export function createMapDownloads(
       };
     },
     sourceURL: (id: MapId) => {
-      const asset = file(id);
-      return asset ? files.sourceURL(asset, installed(id)) : undefined;
+      const selected = selectedMapAsset(state, id, state.online);
+      return selected && files.sourceURL(selected.asset, selected.installed);
     },
     archive: (id: MapId) => {
-      const asset = file(id);
-      return asset ? files.archive(asset, installed(id)) : undefined;
+      const selected = selectedMapAsset(state, id, state.online);
+      return selected && files.archive(selected.asset, selected.installed);
     },
     resourcesURL: () => {
-      const manifest = state.shared ?? state.manifest;
-      return manifest && files.resourcesURL(manifest, !!state.shared);
+      const selected = selectedMapResources(state, state.online);
+      return selected && files.resourcesURL(selected.manifest, selected.installed);
     },
   };
 }

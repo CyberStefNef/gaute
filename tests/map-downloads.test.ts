@@ -200,12 +200,12 @@ test('recovery attempts once per event and leaves downloaded maps usable while o
   installed.fail('manifest');
   await installed.manager.initialize();
   await installed.manager.recover();
-  assert.equal(installed.requests(), 1);
+  assert.equal(installed.requests(), 2);
   assert.equal(installed.manager.getSnapshot().shared?.version, 'old');
   assert.match(installed.manager.sourceURL('oslo')!, /^local:/);
   assert.ok(installed.manager.getSnapshot().error);
   await installed.manager.refresh();
-  assert.equal(installed.requests(), 2);
+  assert.equal(installed.requests(), 3);
 });
 
 test('city downloads share resources, publish only completed files, and restore offline after restart', async () => {
@@ -246,6 +246,76 @@ test('a city absent from the app bootstrap downloads and restores by its manifes
   assert.equal(restored.getSnapshot().cities[city], undefined);
 });
 
+test('new map revisions stream online while downloaded copies remain available offline', async () => {
+  const h = harness(existing);
+  await h.manager.initialize();
+  assert.equal(h.manager.sourceURL('oslo'), 'remote:releases/new/oslo.pmtiles');
+  assert.equal(h.manager.sourceURL('overview'), 'remote:releases/new/overview.pmtiles');
+  assert.equal(h.manager.resourcesURL(), 'remote:new');
+  h.manager.setOnline(false);
+  assert.equal(h.manager.sourceURL('oslo'), 'local:releases/old/oslo.pmtiles');
+  assert.equal(h.manager.sourceURL('overview'), 'local:releases/old/overview.pmtiles');
+  assert.equal(h.manager.resourcesURL(), 'local:old');
+  h.manager.setOnline(true);
+  assert.equal(h.manager.sourceURL('oslo'), 'remote:releases/new/oslo.pmtiles');
+  assert.ok(h.present.has('releases/old/oslo.pmtiles'));
+  await h.manager.download('oslo');
+  assert.equal(h.manager.sourceURL('oslo'), 'local:releases/new/oslo.pmtiles');
+  assert.equal(h.manager.resourcesURL(), 'local:new');
+});
+
+test('retired city archives survive a shared-resource upgrade and can still be deleted after restart', async () => {
+  const h = harness(existing);
+  h.offer(manifest('new', ['gothenburg']));
+  await h.manager.initialize();
+  await h.manager.download('gothenburg');
+  const stored = h.stored()!;
+  assert.equal(stored.shared?.version, 'new');
+  assert.equal(stored.cities.oslo?.path, 'releases/old/oslo.pmtiles');
+  // Invalid obsolete records must not reach the filesystem or hide valid maps.
+  stored.cities.escape = { ...old.cities.oslo, path: '../private' };
+  const restored = createMapDownloads(h.files, (async () => {
+    throw Error('offline');
+  }) as typeof fetch);
+  restored.setOnline(false);
+  await restored.initialize();
+  assert.equal(restored.sourceURL('oslo'), 'local:releases/old/oslo.pmtiles');
+  assert.equal(restored.getSnapshot().cities.escape, undefined);
+  await restored.remove('oslo');
+  assert.ok(!h.present.has('releases/old/oslo.pmtiles'));
+  assert.equal(restored.getSnapshot().shared?.version, 'new');
+  assert.ok(restored.getSnapshot().cities.gothenburg);
+});
+
+test('changed existing city metadata revalidates map coverage immediately and retries failed requests', async () => {
+  const h = harness(existing);
+  let requests = 0,
+    offline = false;
+  let offered = old;
+  const manager = createMapDownloads(
+    h.files,
+    (async () => {
+      requests++;
+      if (offline) throw Error('offline');
+      return Response.json(offered);
+    }) as typeof fetch,
+    () => 0,
+  );
+  await manager.initialize();
+  await manager.recover(CITY_IDS, 1);
+  assert.equal(requests, 1);
+  offline = true;
+  await manager.recover(CITY_IDS, 2);
+  assert.equal(requests, 2);
+  offline = false;
+  offered = manifest('new');
+  await manager.recover(CITY_IDS, 2);
+  assert.equal(requests, 3);
+  assert.equal(manager.getSnapshot().manifest?.version, 'new');
+  await manager.recover(CITY_IDS, 2);
+  assert.equal(requests, 3);
+});
+
 test('foreground refresh discovers changed manifests without polling or rebuilding unchanged map sources', async () => {
   const h = harness(existing);
   let now = 0;
@@ -272,6 +342,8 @@ test('foreground refresh discovers changed manifests without polling or rebuildi
   assert.equal(requests, 3);
   assert.equal(manager.getSnapshot().manifest?.version, 'expanded');
   assert.ok(manager.getSnapshot().manifest?.cities['server-city-7']);
+  assert.match(manager.sourceURL('oslo')!, /^remote:/);
+  manager.setOnline(false);
   assert.match(manager.sourceURL('oslo')!, /^local:/);
   await manager.recover([...CITY_IDS, 'server-city-7']);
   assert.equal(requests, 3);
@@ -397,5 +469,21 @@ test('manifest and resource paths cannot escape map storage or mix release versi
   assert.equal(
     resourcePath('fonts/Noto Sans Regular/0-255.pbf'),
     'fonts/Noto Sans Regular/0-255.pbf',
+  );
+});
+
+test('manifest city bounds are preserved and reject invalid or unmatched coverage claims', () => {
+  const offered = manifest('new', ['server-city-7']);
+  offered.cityBounds = { 'server-city-7': [20, 63.2, 20.5, 63.6] };
+  assert.deepEqual(parseMapManifest(offered).cityBounds, offered.cityBounds);
+  for (const bounds of [
+    [20, 64, 20.5, 63],
+    [20, 63, 19, 64],
+    [20, 63, Infinity, 64],
+    [20, 63, 181, 64],
+  ])
+    assert.throws(() => parseMapManifest({ ...offered, cityBounds: { 'server-city-7': bounds } }));
+  assert.throws(() =>
+    parseMapManifest({ ...offered, cityBounds: { other: [20, 63.2, 20.5, 63.6] } }),
   );
 });

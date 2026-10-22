@@ -9,6 +9,7 @@ import {
 } from '../src/lib/queue-route';
 import type { PlannedBeer, Venue } from '../src/lib/domain';
 import type { WalkingClient } from '../src/lib/routes';
+import { CITIES, cityAtPosition } from '../src/lib/cities';
 const venue = (id: string, longitude: number | null = 10.75): Venue => ({
   id,
   name: id,
@@ -94,6 +95,59 @@ test('queue walking uses exact queue order without optimization and skips single
   const result = await walkQueue(points, client);
   assert.deepEqual(seen, [['b', 'a', 'b']]);
   assert.equal(result?.duration, 500);
+});
+
+test('overlapping city rectangles preserve each venue’s published city through queue routing', async () => {
+  const overlap = { latitude: 55.64, longitude: 13.17 };
+  assert.equal(cityAtPosition(overlap)?.id, 'lund');
+  const venues: Venue[] = [
+    { ...venue('malmo-one'), city: 'malmo', ...CITIES.malmo.center },
+    { ...venue('malmo-two'), city: 'malmo', ...overlap },
+  ];
+  const plan = [beer('one', 'malmo-one'), beer('two', 'malmo-two')];
+  const visits = queueVisits(plan, venues);
+  assert.deepEqual(
+    visits.map(({ city }) => city),
+    ['malmo', 'malmo'],
+  );
+  const points = queueRoutePoints(queueRouteKey(visits));
+  assert.deepEqual(
+    points.map(({ city }) => city),
+    ['malmo', 'malmo'],
+  );
+  let requests = 0;
+  const client: WalkingClient = {
+    matrix: async () => {
+      throw Error('unused');
+    },
+    walk: async (ordered) => {
+      requests++;
+      return {
+        coordinates: ordered.map((point) => [point.longitude, point.latitude]),
+        distance: 1000,
+        duration: 700,
+      };
+    },
+  };
+  await walkQueue(points, client);
+  assert.equal(requests, 1);
+  const mixed = [
+    { ...points[1], id: 'a', city: 'malmo' },
+    { ...points[1], id: 'b', city: 'lund' },
+  ];
+  await assert.rejects(walkQueue(mixed, client), /different cities/);
+  assert.equal(
+    requests,
+    1,
+    'declared different cities cannot become one walk because their bounds overlap',
+  );
+  const reassigned = visits.map((visit) => ({ ...visit, city: 'lund' }));
+  assert.notEqual(queueRouteKey(reassigned), queueRouteKey(visits));
+  const invalid = queueVisits(
+    plan,
+    venues.map((place) => ({ ...place, city: 'oslo' })),
+  );
+  assert.ok(invalid.every((visit) => visit.latitude === null));
 });
 test('long queues retain chunk boundary visits, sum real routes and respect cancellation/failure', async () => {
   const points = Array.from({ length: 30 }, (_, i) => ({

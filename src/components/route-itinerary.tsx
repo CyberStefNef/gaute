@@ -12,10 +12,15 @@ import { useTranslation } from '@/lib/language';
 import type { RoutePlace, RoutePlan } from '@/lib/routes';
 import { Pressable, View } from 'react-native';
 
-export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency: string }) {
+export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: string }) {
   const { t, number } = useTranslation();
   const { format } = useCurrency();
-  const total = plan.stops.reduce((sum, stop) => sum + stop.offer.price, 0);
+  const totals = new Map<string | undefined, number>();
+  for (const stop of plan.stops) {
+    const source = stop.offer.currency || currency;
+    totals.set(source, (totals.get(source) || 0) + stop.offer.price);
+  }
+  if (!totals.size) totals.set(currency, 0);
   const estimatedTotal = plan.stops.some((stop) => isEstimatedPrice(stop.offer));
   return (
     <View className="gap-2">
@@ -38,7 +43,11 @@ export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency: st
         <View className="flex-1 gap-1">
           <Text className="text-base font-semibold">
             {estimatedTotal ? '≈ ' : ''}
-            {format(total, currency)}
+            {[...totals]
+              .map(([source, amount]) =>
+                source ? format(amount, source) : number(amount) + ' ' + t('Currency unavailable'),
+              )
+              .join(' + ')}
           </Text>
           <Text className="text-xs text-muted-foreground">{t('Beer total')}</Text>
           {estimatedTotal && (
@@ -73,13 +82,15 @@ export function RouteItinerary({
   dismissDisabled,
 }: {
   plan: RoutePlan;
-  currency: string;
+  currency?: string;
   onStop: (venueId: string, offerId: string) => void;
   onDismiss: (venueId: string) => void;
   dismissDisabled?: boolean;
 }) {
   const { t, number } = useTranslation();
   const { format } = useCurrency();
+  const amount = (value: number, source?: string) =>
+    source ? format(value, source) : number(value) + ' ' + t('Currency unavailable');
   return (
     <Card className="gap-0 px-3 py-1">
       <Endpoint label="A" place={plan.start} />
@@ -106,12 +117,17 @@ export function RouteItinerary({
                     {t('Pay')}{' '}
                     {priceLabel(
                       stop.offer,
-                      format(stop.offer.price, stop.offer.currency || currency),
+                      amount(stop.offer.price, stop.offer.currency || currency),
                     )}{' '}
                     {t('for')} {number(stop.offer.ml / 1000)} L
                   </Text>
                 )}
-                <PriceEstimateNote offer={stop.offer} currency={currency} />
+                {(stop.offer.currency || currency) && (
+                  <PriceEstimateNote
+                    offer={stop.offer}
+                    currency={(stop.offer.currency || currency)!}
+                  />
+                )}
                 <VenueAccessNote venue={stop.venue} />
                 {!!conditionLabel(stop.offer.condition) && (
                   <Text className="text-xs text-muted-foreground">
@@ -126,7 +142,7 @@ export function RouteItinerary({
                 <Text className="text-sm font-semibold">
                   {comparisonPriceLabel(
                     stop.offer,
-                    format(perHalf(stop.offer), stop.offer.currency || currency),
+                    amount(perHalf(stop.offer), stop.offer.currency || currency),
                   )}
                 </Text>
                 <Text className="text-xs text-muted-foreground">/ {number(0.5)} L</Text>

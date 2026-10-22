@@ -1,6 +1,6 @@
 import { parseInvite, isViewToken } from './shared-protocol';
-import type { RoutePlan } from './routes';
-import { cityAtPosition, withinCity } from './cities';
+import { cityForRoutePlace, type RoutePlan } from './routes';
+import { isCanonicalCityId, withinCity } from './cities';
 import { validPriceEstimate } from './price-estimates';
 import { validVenueAccess } from './venue-access';
 import { validUndatedPrice, validVolumeEstimate } from './serving-evidence';
@@ -16,7 +16,10 @@ export function savedRouteInvite(invite: string, routeId: string): string {
     new URLSearchParams({ [isViewToken(token) ? 'view' : 'session']: token, route: routeId })
   );
 }
-export function isRoutePlan(value: unknown): value is RoutePlan {
+export function isRoutePlan(
+  value: unknown,
+  { requireCoverage = true }: { requireCoverage?: boolean } = {},
+): value is RoutePlan {
   if (!value || typeof value !== 'object') return false;
   const p = value as RoutePlan;
   if (
@@ -32,12 +35,29 @@ export function isRoutePlan(value: unknown): value is RoutePlan {
       !p.excludedVenueIds.every((id) => typeof id === 'string'))
   )
     return false;
-  const city = p.start && cityAtPosition(p.start);
-  if (!city) return false;
+  if (p.start?.city !== undefined && p.end?.city !== undefined && p.start.city !== p.end.city)
+    return false;
+  const city = p.start && cityForRoutePlace(p.start);
+  if (requireCoverage && !city) return false;
+  // Shared routes retain their recorded geography even before city metadata is
+  // downloaded or after that city leaves current coverage. They remain safe to
+  // read; planning actions can separately require active published coverage.
+  const point = (value: { latitude: number; longitude: number }) =>
+    Number.isFinite(value.latitude) &&
+    Math.abs(value.latitude) <= 90 &&
+    Number.isFinite(value.longitude) &&
+    Math.abs(value.longitude) <= 180 &&
+    (!requireCoverage || (!!city && withinCity(value, city.id)));
   const place = (v: unknown) => {
     if (!v || typeof v !== 'object') return false;
     const x = v as RoutePlan['start'];
-    return typeof x.id === 'string' && typeof x.name === 'string' && withinCity(x, city.id);
+    return (
+      typeof x.id === 'string' &&
+      typeof x.name === 'string' &&
+      (x.city === undefined ||
+        (isCanonicalCityId(x.city) && (!requireCoverage || x.city === city?.id))) &&
+      point(x)
+    );
   };
   const walk = (v: unknown) => {
     if (!v || typeof v !== 'object') return false;
@@ -51,10 +71,7 @@ export function isRoutePlan(value: unknown): value is RoutePlan {
       x.coordinates.length >= 2 &&
       x.coordinates.length <= 15000 &&
       x.coordinates.every(
-        (c) =>
-          Array.isArray(c) &&
-          c.length >= 2 &&
-          withinCity({ longitude: c[0], latitude: c[1] }, city.id),
+        (c) => Array.isArray(c) && c.length >= 2 && point({ longitude: c[0], latitude: c[1] }),
       )
     );
   };
@@ -74,7 +91,7 @@ export function isRoutePlan(value: unknown): value is RoutePlan {
         validVenueAccess(s.venue.access) &&
         Number.isFinite(s.venue.latitude) &&
         Number.isFinite(s.venue.longitude) &&
-        withinCity({ latitude: s.venue.latitude!, longitude: s.venue.longitude! }, city.id) &&
+        point({ latitude: s.venue.latitude!, longitude: s.venue.longitude! }) &&
         s.offer &&
         typeof s.offer.id === 'string' &&
         typeof s.offer.beer === 'string' &&

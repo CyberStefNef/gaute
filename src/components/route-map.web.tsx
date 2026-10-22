@@ -49,14 +49,16 @@ export default function RouteMap({
     };
   }, []);
   useWebMapStyle(map, isDark);
+  const geometry = JSON.stringify(
+    plan?.walk.coordinates ?? [
+      [start.longitude, start.latitude],
+      [end.longitude, end.latitude],
+    ],
+  );
   useEffect(() => {
     const m = map.current;
     if (!m) return;
     const markers: Marker[] = [];
-    const coordinates = plan?.walk.coordinates ?? [
-      [start.longitude, start.latitude],
-      [end.longitude, end.latitude],
-    ];
     const draw = () => drawWalk(m, plan?.walk.coordinates ?? []);
     m.on('style.load', draw);
     if (m.isStyleLoaded()) draw();
@@ -92,12 +94,14 @@ export default function RouteMap({
       };
       markers.push(addWebMarker(m, button, p.place.latitude, p.place.longitude));
     }
-    fitWebBounds(m, coordinates);
     return () => {
       m.off('style.load', draw);
       markers.forEach((marker) => marker.remove());
     };
   }, [start, end, plan]);
+  useEffect(() => {
+    if (map.current) fitWebBounds(map.current, JSON.parse(geometry));
+  }, [geometry]);
   useEffect(() => {
     if (root.current) root.current.style.cursor = onPick ? 'crosshair' : '';
   }, [onPick]);

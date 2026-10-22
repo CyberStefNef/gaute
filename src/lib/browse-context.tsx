@@ -23,6 +23,8 @@ import { cityAtPosition, cityForVenue, CITIES } from './cities';
 import { TAB_PATHS, type AppTab } from './navigation';
 import { useAppNavigation } from './use-app-navigation';
 import { useCitiesRevision } from './use-cities-revision';
+import { useLinkedVenue } from './use-linked-venue';
+import { visibleVenue } from './venue-access';
 function useBrowseModel() {
   const citiesRevision = useCitiesRevision();
   const { t, number: money } = useTranslation();
@@ -48,6 +50,7 @@ function useBrowseModel() {
     venue?: string;
     section?: string;
   }>();
+  const linkedVenue = useLinkedVenue(path === '/explore' ? params.venue : undefined);
   const [initialMapView] = useState(() => !params.venue && (path === '/explore' || path === '/'));
   const [locating, setLocating] = useState(false),
     [focus, setFocus] = useState<MapFocus>(),
@@ -153,10 +156,17 @@ function useBrowseModel() {
     return () => clearTimeout(timer);
   }, [query, searchCity]);
   useEffect(() => {
-    if (!params.venue || path !== '/explore' || !catalogue.fetchedAt) return;
+    if (!params.venue || path !== '/explore') return;
+    if (!linkedVenue.venue && linkedVenue.status !== 'missing') return;
     const timer = setTimeout(() => {
       interactWithMap();
-      const venue = visibleVenues.find((row) => row.id === params.venue);
+      const venue = linkedVenue.venue;
+      if (venue && !visibleVenue(venue, showRestrictedVenues)) {
+        router.setParams({ venue: undefined });
+        navigation.open({ pathname: '/venue/[id]', params: { id: venue.id } }, 'replace');
+        return;
+      }
+      setLocationMessage(venue ? '' : 'This place is currently unavailable.');
       if (venue) setCity(cityForVenue(venue).id);
       setSelected(venue?.id || params.venue);
       setMapTarget(venue);
@@ -167,7 +177,16 @@ function useBrowseModel() {
       router.setParams({ venue: undefined });
     }, 0);
     return () => clearTimeout(timer);
-  }, [params.venue, path, catalogue, visibleVenues, setCity, interactWithMap]);
+  }, [
+    params.venue,
+    path,
+    linkedVenue.venue,
+    linkedVenue.status,
+    showRestrictedVenues,
+    navigation,
+    setCity,
+    interactWithMap,
+  ]);
   async function locate() {
     interactWithMap();
     setLocating(true);
@@ -273,6 +292,7 @@ function useBrowseModel() {
     setSelected,
     position,
     locationMessage,
+    venueLink: path === '/explore' && params.venue ? linkedVenue : undefined,
     startup,
     interactWithMap,
     results,

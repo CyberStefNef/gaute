@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostedCatalogue } from '../server/hosted/catalogue';
 import { MAP_MANIFEST_URL, parseMapManifest } from '../src/lib/map-download-schema';
+import { BOOTSTRAP_CITIES } from '../src/lib/cities';
 
 type VenueIndex = { key: string; name: string }[];
 async function loadMapManifest(source = MAP_MANIFEST_URL): Promise<unknown> {
@@ -71,6 +72,29 @@ export async function publishCatalogue(options: {
         'Missing downloadable maps for catalogue cities: ' +
           missing.map((city) => city.id).join(', ') +
           '. Publish maps from the staged catalogue before activation.',
+      );
+    const uncovered = data.cities!.filter((city) => {
+      // The original six archives predate published coverage metadata. Their
+      // reviewed bootstrap bounds are the only safe legacy assumption; future
+      // cities and expanded rectangles require explicit archive coverage.
+      const coverage = manifest.cityBounds?.[city.id] ?? BOOTSTRAP_CITIES[city.id]?.bounds;
+      if (!coverage) return true;
+      const [west, south, east, north] = city.bounds;
+      // PMTiles headers quantize coordinates to E7 integers. Ignore only a
+      // sub-metre rounding difference, never a meaningful coverage expansion.
+      const rounding = 0.000001;
+      return (
+        west + rounding < coverage[0] ||
+        south + rounding < coverage[1] ||
+        east - rounding > coverage[2] ||
+        north - rounding > coverage[3]
+      );
+    });
+    if (uncovered.length)
+      throw Error(
+        'Downloadable map bounds do not cover catalogue cities: ' +
+          uncovered.map((city) => city.id).join(', ') +
+          '. Publish maps with explicit bounds from the staged catalogue before activation.',
       );
     await options.importVenues!(venues, path.join(directory, 'venues.json'));
     const pending = options.activeLink + '.pending-' + randomUUID();

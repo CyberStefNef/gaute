@@ -51,6 +51,17 @@ try {
     source.venues.map((venue) => ({ id: venue.id, offers: venue.offers.length })),
   );
   assert.ok(full.cities.length >= 6);
+  const template = readFileSync('artifacts/gaute-release/web/.app-template.html', 'utf8');
+  assert.ok(template.includes('<div id="root"></div>'));
+  assert.equal((await fetch(base + '/.app-template.html')).status, 404);
+  const venueHtml = await (
+    await fetch(base + '/venue/' + encodeURIComponent(full.venues[0].id))
+  ).text();
+  const venueSchema = JSON.parse(
+    venueHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
+  );
+  assert.equal(venueSchema.name, full.venues[0].name);
+  assert.equal(venueSchema['@type'], 'BarOrPub');
   assert.equal((await fetch(base + '/api/live-sse')).status, 404);
   const host = await call('create', { name: 'Host QA' });
   const ada = await call('member', { token: host.token, input: { name: 'Ada' } });

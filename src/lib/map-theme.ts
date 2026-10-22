@@ -4,15 +4,16 @@ import { mapIds } from './map-download-schema';
 import { offlineMaps, useOfflineMaps } from './offline-maps';
 import mapLayers from './map-layers.json';
 import { mapFiles } from './map-files';
-import type { SavedMaps } from './map-downloads';
+import { selectedMapAsset, selectedMapResources, type SavedMaps } from './map-downloads';
 
 type MapStyle = Pick<StyleSpecification, 'version' | 'sources' | 'layers' | 'glyphs' | 'sprite'>;
 export function createMapStyle(
   dark: boolean,
-  data: SavedMaps = offlineMaps.getSnapshot(),
+  data: SavedMaps & { online?: boolean } = offlineMaps.getSnapshot(),
 ): MapStyle {
-  const manifest = data.shared ?? data.manifest;
-  const resources = manifest && mapFiles.resourcesURL(manifest, !!data.shared).replace(/\/$/, '');
+  const shared = selectedMapResources(data, data.online);
+  const resources =
+    shared && mapFiles.resourcesURL(shared.manifest, shared.installed).replace(/\/$/, '');
   const style: MapStyle = {
     version: 8,
     sources: {},
@@ -28,11 +29,9 @@ export function createMapStyle(
   style.glyphs = resources + '/fonts/{fontstack}/{range}.pbf';
   style.sprite = resources + '/sprites/' + (dark ? 'dark' : 'light');
   for (const id of mapIds(data)) {
-    const installed = id === 'overview' ? data.shared?.overview : data.cities[id];
-    const file =
-      installed ?? (id === 'overview' ? data.manifest?.overview : data.manifest?.cities[id]);
-    if (!file) continue;
-    const url = mapFiles.sourceURL(file, !!installed);
+    const selected = selectedMapAsset(data, id, data.online);
+    if (!selected) continue;
+    const url = mapFiles.sourceURL(selected.asset, selected.installed);
     style.sources[id] = {
       type: 'vector',
       url,
@@ -64,7 +63,8 @@ export function useOfflineMapStyle(dark: boolean) {
         manifest: state.manifest,
         shared: state.shared,
         cities: state.cities,
+        online: state.online,
       }),
-    [dark, state.manifest, state.shared, state.cities],
+    [dark, state.manifest, state.shared, state.cities, state.online],
   );
 }

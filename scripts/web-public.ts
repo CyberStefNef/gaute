@@ -1,6 +1,6 @@
 import type { Catalogue, Venue } from '../src/lib/domain';
 import { authoritativeOffers, money, perHalf } from '../src/lib/domain';
-import { cityForVenue } from '../src/lib/cities';
+import { cityForVenue, validateCities, type City } from '../src/lib/cities';
 import { conditionLabel } from '../src/lib/copy';
 import { APP_PATH_PATTERN } from '../src/lib/navigation';
 import { priceLabel, comparisonPriceLabel } from '../src/lib/price-estimates';
@@ -15,8 +15,8 @@ export const escapeHtml = (value: unknown) =>
   );
 const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 export const venuePath = (venue: Venue) => '/venue/' + encodeURIComponent(venue.id);
-export function venueDescription(venue: Venue) {
-  return `${venue.name} in ${cityForVenue(venue).name}${venue.address ? ' — ' + venue.address : ''}. View beer prices and serving sizes, and add a stop to your evening with Gaute.`;
+export function venueDescription(venue: Venue, city: City = cityForVenue(venue)) {
+  return `${venue.name} in ${city.name}${venue.address ? ' — ' + venue.address : ''}. View beer prices and serving sizes, and add a stop to your evening with Gaute.`;
 }
 function document(
   template: string,
@@ -73,6 +73,9 @@ function document(
 }
 export function publicPages(template: string, catalogue: Catalogue) {
   const pages = new Map<string, string>();
+  const cities = Object.fromEntries(
+    validateCities(catalogue.cities).map((city) => [city.id, city]),
+  );
   pages.set(
     '/',
     document(
@@ -84,7 +87,7 @@ export function publicPages(template: string, catalogue: Catalogue) {
     ),
   );
   for (const venue of catalogue.venues) {
-    const city = cityForVenue(venue);
+    const city = cityForVenue(venue, cities);
     const offers = authoritativeOffers(venue).filter((o) => o.price > 0 && o.ml > 0);
     const rows = offers
       .map((o) => {
@@ -180,7 +183,7 @@ export function publicPages(template: string, catalogue: Catalogue) {
       document(
         template,
         venue.name + ' — Beer prices in ' + city.name + ' | Gaute',
-        venueDescription(venue),
+        venueDescription(venue, city),
         venuePath(venue),
         content,
         {
@@ -228,6 +231,28 @@ export function publicPages(template: string, catalogue: Catalogue) {
     ),
   );
   return pages;
+}
+
+export function unavailableVenuePage(template: string, route: string) {
+  return document(
+    template,
+    'Venue unavailable — Gaute',
+    'This venue is no longer in the current Gaute directory.',
+    route,
+    '<h1>Venue unavailable</h1><p>This venue is no longer in the current directory.</p><p><a href="/">Explore current venues</a></p>',
+    undefined,
+    true,
+  );
+}
+
+export function publicSitemap(catalogue: Catalogue) {
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    ['/', ...catalogue.venues.map(venuePath)]
+      .map((route) => '<url><loc>' + escapeHtml(origin + route) + '</loc></url>')
+      .join('') +
+    '</urlset>\n'
+  );
 }
 
 export function serviceWorkerSource(version: string, files: string[]) {
