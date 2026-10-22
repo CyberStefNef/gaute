@@ -4,7 +4,7 @@ import type { Catalogue, Venue } from './domain';
 
 // A link may name a venue published after this device saved its catalogue.
 export function useLinkedVenue(id: string | undefined) {
-  const { catalogue, ready, refresh } = useStore();
+  const { catalogue, ready, refresh, cataloguePaused } = useStore();
   const attempted = useRef<string | undefined>(undefined);
   const current = useRef(id);
   const latestCatalogue = useRef(catalogue);
@@ -34,7 +34,7 @@ export function useLinkedVenue(id: string | undefined) {
     };
   }, []);
   const retry = useCallback(async () => {
-    if (!id || !ready) return;
+    if (!id || !ready || cataloguePaused) return;
     attempted.current = id;
     const attempt = ++request.current;
     setResult({ id, status: 'loading' });
@@ -51,18 +51,22 @@ export function useLinkedVenue(id: string | undefined) {
       if (mounted.current && current.current === id && request.current === attempt)
         setResult({ id, status: 'failed' });
     }
-  }, [id, ready, refresh]);
+  }, [id, ready, refresh, cataloguePaused]);
   useEffect(() => {
     if (!id || venue) attempted.current = undefined;
     if (id && ready && !venue && attempted.current !== id) void retry();
   }, [id, ready, venue, retry]);
   return {
     venue,
+    // Query keeps a paused refetch promise pending until reconnection. Offer
+    // recovery immediately while letting any shared request resume normally.
     status: venue
       ? ('found' as const)
-      : !id || !ready || result?.id !== id
-        ? ('loading' as const)
-        : (result?.status ?? ('loading' as const)),
+      : id && ready && cataloguePaused
+        ? ('failed' as const)
+        : !id || !ready || result?.id !== id
+          ? ('loading' as const)
+          : (result?.status ?? ('loading' as const)),
     retry,
   };
 }

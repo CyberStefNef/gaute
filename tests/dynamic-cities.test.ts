@@ -179,22 +179,22 @@ test('invalid new city packets leave offline storage, the query cache and active
   assert.deepEqual(client.getQueryData(catalogueQueryKey), previous);
 });
 
-test('a failed offline write does not partially install a new city', async (t) => {
+test('a failed offline write keeps the complete validated new city usable in the active query', async (t) => {
   restoreRegistry(t);
   const client = new QueryClient();
   t.after(() => client.clear());
   t.mock.method(globalThis, 'fetch', async () => Response.json(packet()));
-  await assert.rejects(
-    client.fetchQuery({
-      ...catalogueOptions('https://gaute.beer', async () => {
-        throw new Error('Disk full');
-      }),
-      retry: false,
+  const downloaded = await client.fetchQuery({
+    ...catalogueOptions('https://gaute.beer', async () => {
+      throw new Error('Disk full');
     }),
-    /Disk full/,
-  );
-  assert.equal(isCityId(newCity.id), false);
-  assert.equal(client.getQueryData(catalogueQueryKey), undefined);
+    retry: false,
+  });
+  assert.equal(isCityId(newCity.id), true);
+  assert.deepEqual(CITIES[newCity.id], newCity);
+  assert.equal(cityForVenue(downloaded.venues[0]).id, newCity.id);
+  assert.equal(downloaded.venues[0].offers[0].currency, newCity.currency);
+  assert.equal(client.getQueryData(catalogueQueryKey), downloaded);
 });
 
 test('city metadata validates identifiers, bounds, labels, time zones and municipality context', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupMapPoints, type MapPoint } from '../src/lib/map-points';
+import { groupMapPoints, mapClusterExpansion, type MapPoint } from '../src/lib/map-points';
 import {
   mapClusterSize,
   mapMarkerWidth,
@@ -39,6 +39,40 @@ test('MapLibre zoom levels use a 512-pixel world and only merge overlapping foot
   const right = p('right', 75, 10.75 + ((size.width + 8) / scale) * 360);
   assert.equal(groupMapPoints([left, right], zoom, undefined, undefined, size).length, 2);
   assert.equal(groupMapPoints([left, right], zoom - 1, undefined, undefined, size).length, 1);
+});
+
+test('zooming separates a dense street without chaining distant places into one bubble', () => {
+  const zoom = 12;
+  const at = (pixels: number) => 10.75 + (pixels / (512 * 2 ** zoom)) * 360;
+  const points = [p('cheap', 55, at(0)), p('middle', 65, at(40)), p('right', 75, at(80))];
+  for (const [level, expected] of [
+    [zoom - 2, 1],
+    [zoom, 2],
+    [zoom + 2, 3],
+  ]) {
+    const groups = groupMapPoints(points, level);
+    assert.equal(groups.length, expected);
+    assert.deepEqual(
+      groups.flatMap((group) => group.members.map((member) => member.venue.id)).sort(),
+      ['cheap', 'middle', 'right'],
+    );
+    for (const group of groups)
+      assert.equal(group.point.offer.price, Math.min(...group.members.map((p) => p.offer.price)));
+  }
+});
+
+test('a local viewport preserves buffered edge bubbles when other cities are present', () => {
+  const bounds: [number, number, number, number] = [10.74, 59.9, 10.76, 59.92];
+  const local = [p('inside', 75), p('buffered-edge', 65, 10.763), p('cheaper-nearby', 55, 10.7501)];
+  const offscreen = Array.from({ length: 1000 }, (_, index) => p(`other-city-${index}`, 40, 13));
+  assert.deepEqual(
+    groupMapPoints([...offscreen, ...local].reverse(), 14, undefined, bounds),
+    groupMapPoints(local, 14, undefined, bounds),
+  );
+  const ids = groupMapPoints(local, 14, undefined, bounds).flatMap((group) =>
+    group.members.map((point) => point.venue.id),
+  );
+  assert.ok(ids.includes('buffered-edge'));
 });
 
 test('equal-price groups and their members remain stable when search results reorder', () => {
@@ -197,4 +231,65 @@ test('one- through four-digit counts fit above the price text and remain inside 
       assert.ok(footprint.height > layout.height);
     }
   }
+});
+
+test('a dense cluster tap reaches its first split instead of leaving venues merged after two zoom levels', () => {
+  const zoom = 12;
+  const left = p('left', 55),
+    right = p('right', 75, 10.75 + (2 / (512 * 2 ** zoom)) * 360);
+  const size = mapClusterSize(['55', '75'], 2);
+  const members = [left, right];
+  assert.equal(groupMapPoints(members, zoom + 2, undefined, undefined, size).length, 1);
+  const expansion = mapClusterExpansion(members, zoom, size)!;
+  assert.ok(expansion.zoom > zoom + 2);
+  assert.ok(expansion.zoom <= 20);
+  assert.deepEqual(expansion.center, [
+    (left.venue.longitude! + right.venue.longitude!) / 2,
+    left.venue.latitude,
+  ]);
+  assert.equal(groupMapPoints(members, expansion.zoom, undefined, undefined, size).length, 2);
+  assert.equal(groupMapPoints(members, expansion.zoom - 1, undefined, undefined, size).length, 1);
+});
+
+test('cluster expansion respects the actual label footprint and a fractional current zoom', () => {
+  const members = [p('left', 55), p('right', 75, 10.75 + (2 / (512 * 2 ** 12)) * 360)];
+  const compact = mapClusterExpansion(members, 12.75, { width: 24, height: 40 })!;
+  const wide = mapClusterExpansion(members, 12.75, { width: 80, height: 40 })!;
+  assert.equal(compact.zoom, 16);
+  assert.equal(wide.zoom, 18);
+  assert.ok(compact.zoom > 12.75);
+  assert.ok(wide.zoom > compact.zoom);
+});
+
+test('cluster expansion centers all members while keeping shared premises selectable together', () => {
+  const lower = p('lower', 55),
+    upper = p('upper', 75);
+  upper.venue.latitude = 59.9101;
+  const shared = p('shared', 85);
+  const members = [lower, upper, shared];
+  const size = mapClusterSize(['55', '75', '85'], members.length);
+  const expansion = mapClusterExpansion(members, 12, size)!;
+  assert.deepEqual(expansion.center, [10.75, (59.91 + 59.9101) / 2]);
+  const groups = groupMapPoints(members, expansion.zoom, undefined, undefined, size);
+  assert.equal(groups.length, 2);
+  assert.deepEqual(
+    groups.find((group) => group.count === 2)?.members.map((member) => member.venue.id),
+    ['lower', 'shared'],
+  );
+});
+
+test('coincident or inseparable clusters retain their picker without a futile camera animation', () => {
+  assert.equal(mapClusterExpansion([p('left', 55), p('right', 75)], 12), undefined);
+  const close = [p('left', 55), p('right', 75, 10.75 + 0.00000001)];
+  assert.equal(mapClusterExpansion(close, 12), undefined);
+  for (const zoom of [20, 21]) assert.equal(mapClusterExpansion(close, zoom), undefined);
+});
+
+test('cluster expansion never zooms out or exceeds the useful zoom limit', () => {
+  const members = [p('left', 55), p('right', 75, 10.75 + (40 / (512 * 2 ** 20)) * 360)];
+  const size = { width: 30, height: 40 };
+  assert.equal(mapClusterExpansion(members, 19.75, size)?.zoom, 20);
+  assert.equal(mapClusterExpansion(members, 20, size), undefined);
+  assert.equal(mapClusterExpansion([], 12, size), undefined);
+  assert.equal(mapClusterExpansion([members[0]], 12, size), undefined);
 });
