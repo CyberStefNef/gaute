@@ -19,7 +19,7 @@ const config: ExpoConfig = {
   owner: 'stefnef',
   scheme: isDevelopment ? 'gaute-dev' : 'gaute',
   version,
-  orientation: 'portrait',
+  orientation: 'default',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   backgroundColor: '#FFF5D6',
