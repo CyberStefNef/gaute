@@ -66,7 +66,6 @@ jobs:
       GAUTE_APPLE_TEAM_ID: ${{ vars.GAUTE_APPLE_TEAM_ID }}
       GAUTE_APPLE_APP_ID_PREFIX: ${{ vars.GAUTE_APPLE_APP_ID_PREFIX }}
       GAUTE_IOS_RELEASED_RUNTIME: ${{ vars.GAUTE_IOS_RELEASED_RUNTIME }}
-      GAUTE_IOS_RELEASED_NATIVE_REF: ${{ vars.GAUTE_IOS_RELEASED_NATIVE_REF }}
       EXPO_PUBLIC_PRIVACY_EMAIL: ${{ vars.PUBLIC_PRIVACY_EMAIL }}
       GAUTE_ANDROID_ARCHITECTURES: arm64-v8a
       GAUTE_EXTERNAL_SIGNING: '1'
@@ -74,7 +73,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
@@ -124,8 +122,6 @@ jobs:
             echo 'iOS OTA prepared; register the first signed store build runtime before assessing delivery to installed iPhones.' >> "$GITHUB_STEP_SUMMARY"
           elif [[ "$runtime" == "$GAUTE_IOS_RELEASED_RUNTIME" ]]; then
             echo 'iOS: native runtime unchanged; this update is OTA-compatible with the registered store build.' >> "$GITHUB_STEP_SUMMARY"
-          elif [[ -n "$GAUTE_IOS_RELEASED_NATIVE_REF" ]]; then
-            echo 'iOS: checking the registered native baseline to prepare a compatible update for installed store builds.' >> "$GITHUB_STEP_SUMMARY"
           else
             echo '::warning::iOS native runtime changed. Existing iPhones keep their compatible bundle; a new store build is needed for this runtime.'
             echo "iOS requires a new native store build: published $GAUTE_IOS_RELEASED_RUNTIME, prepared $runtime." >> "$GITHUB_STEP_SUMMARY"
@@ -171,10 +167,6 @@ jobs:
           export GAUTE_UPDATE_KEY="$RUNNER_TEMP/update-key.pem"
           npm run build:web -- --native
           npm run update:publish -- --skip-export
-          if [[ -n "$GAUTE_IOS_RELEASED_NATIVE_REF" && "$GAUTE_IOS_RUNTIME_VERSION" != "$GAUTE_IOS_RELEASED_RUNTIME" ]]; then
-            node scripts/prepare-ios-ota-baseline.mjs --native-ref "$GAUTE_IOS_RELEASED_NATIVE_REF"
-            export GAUTE_IOS_RUNTIME_VERSION="$GAUTE_IOS_RELEASED_RUNTIME"
-          fi
           npm run build -- --skip-web
       - run: npm run test:integration
         if: github.ref == 'refs/heads/main'
