@@ -55,13 +55,13 @@ test('activation publishes both OTA platforms and rollback restores both after a
           manifest: JSON.stringify({
             id,
             runtimeVersion: runtimeFor(platform),
-            metadata: {
-              platform,
+            metadata: { platform },
+            extra: {
+              expoClient: { android: { package: 'dev.stef.gaute' } },
               ...(platform === 'android'
                 ? { compatibleRuntimeVersions: [approved.installedRuntime] }
                 : {}),
             },
-            extra: { expoClient: { android: { package: 'dev.stef.gaute' } } },
             launchAsset: { hash: 'same-launch' },
             assets: [],
           }),
