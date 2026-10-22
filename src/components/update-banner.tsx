@@ -80,8 +80,12 @@ function NativeUpdateBanner() {
   return (
     <View
       pointerEvents="box-none"
-      className="absolute left-0 right-0 z-50 items-center px-3"
-      style={{ bottom: insets.bottom + 64 }}
+      className="absolute left-0 right-0 z-50 items-center"
+      style={{
+        bottom: insets.bottom + 64,
+        paddingLeft: insets.left + 12,
+        paddingRight: insets.right + 12,
+      }}
     >
       <View className="w-full max-w-xl gap-2 rounded-xl border border-primary/30 bg-card p-3 shadow-lg">
         <Text accessibilityLiveRegion="polite" className="text-sm font-semibold">
