@@ -286,60 +286,68 @@ test('a linked fetch paused during retry remains recoverable without cancelling 
   assert.equal(app.value.status, 'found');
 });
 
-test('an actual Query retry paused offline offers recovery and finishes its original request on reconnect', async (t) => {
-  const wasOnline = onlineManager.isOnline();
-  const oldCities = CITY_IDS.map((id) => CITIES[id]);
-  const client = new QueryClient();
-  client.mount();
-  onlineManager.setOnline(true);
-  const found = venue('network-recovery');
-  let requests = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
-    if (++requests === 1) {
-      onlineManager.setOnline(false);
-      throw Error('Network lost');
-    }
-    return Response.json(packet(found));
-  });
-  const observer = new QueryObserver(client, {
-    ...catalogueOptions('https://gaute.beer', async () => {}),
-    enabled: false,
-    retryDelay: 0,
-  });
-  let app: ReturnType<typeof mount> | undefined;
-  const unsubscribe = observer.subscribe((query) => {
-    app?.update({
-      catalogue: query.data ?? previous,
-      cataloguePaused: query.fetchStatus === 'paused',
+test(
+  'an actual Query retry paused offline offers recovery and finishes its original request on reconnect',
+  { timeout: 5000 },
+  async (t) => {
+    const wasOnline = onlineManager.isOnline();
+    const oldCities = CITY_IDS.map((id) => CITIES[id]);
+    const client = new QueryClient();
+    client.mount();
+    onlineManager.setOnline(true);
+    const found = venue('network-recovery');
+    let requests = 0;
+    t.mock.method(globalThis, 'fetch', async () => {
+      if (++requests === 1) {
+        onlineManager.setOnline(false);
+        throw Error('Network lost');
+      }
+      return Response.json(packet(found));
     });
-  });
-  t.after(() => {
-    app?.close();
-    unsubscribe();
-    client.unmount();
-    client.clear();
-    onlineManager.setOnline(wasOnline);
-    installCatalogueCities({ cities: oldCities });
-  });
-  app = mount({
-    id: found.id,
-    refresh: async () => {
-      const result = await observer.refetch({ cancelRefetch: false });
-      return result.isSuccess ? result.data : undefined;
-    },
-  });
-  await flush();
-  assert.equal(observer.getCurrentResult().fetchStatus, 'paused');
-  assert.equal(app.value.status, 'failed');
-  assert.equal(requests, 1);
-  await app.value.retry();
-  assert.equal(requests, 1);
-  onlineManager.setOnline(true);
-  await flush();
-  assert.equal(requests, 2);
-  assert.equal(app.value.status, 'found');
-  assert.equal(app.value.venue.id, found.id);
-});
+    const observer = new QueryObserver(client, {
+      ...catalogueOptions('https://gaute.beer', async () => {}),
+      enabled: false,
+      retryDelay: 0,
+    });
+    const paused = deferred<void>();
+    const completed = deferred<void>();
+    let app: ReturnType<typeof mount> | undefined;
+    const unsubscribe = observer.subscribe((query) => {
+      app?.update({
+        catalogue: query.data ?? previous,
+        cataloguePaused: query.fetchStatus === 'paused',
+      });
+      if (query.fetchStatus === 'paused') paused.resolve();
+      if (query.isSuccess && query.fetchStatus === 'idle') completed.resolve();
+    });
+    t.after(() => {
+      app?.close();
+      unsubscribe();
+      client.unmount();
+      client.clear();
+      onlineManager.setOnline(wasOnline);
+      installCatalogueCities({ cities: oldCities });
+    });
+    app = mount({
+      id: found.id,
+      refresh: async () => {
+        const result = await observer.refetch({ cancelRefetch: false });
+        return result.isSuccess ? result.data : undefined;
+      },
+    });
+    await paused.promise;
+    assert.equal(observer.getCurrentResult().fetchStatus, 'paused');
+    assert.equal(app.value.status, 'failed');
+    assert.equal(requests, 1);
+    await app.value.retry();
+    assert.equal(requests, 1);
+    onlineManager.setOnline(true);
+    await completed.promise;
+    assert.equal(requests, 2);
+    assert.equal(app.value.status, 'found');
+    assert.equal(app.value.venue.id, found.id);
+  },
+);
 
 test('cached venue links open immediately while the catalogue refresh is paused offline', async (t) => {
   const found = venue('offline-cached');
