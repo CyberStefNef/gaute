@@ -16,7 +16,7 @@ npm run test:integration
 
 Keep non-route code outside `src/app/`. Preserve platform-specific `.web.tsx` implementations, source provenance, and applied SQL migrations. Do not include local databases, generated native projects, credentials, private keys, or build outputs.
 
-Pull requests run validation and a credential-free web/server build. Merging to `main` deploys web/API and a signed OTA update. Expo fingerprints detect native compatibility changes and trigger a signed APK plus Google Play internal/Alpha testing release; manual workflow releases can also force a binary. Keep the fingerprint runtime policy in `app.config.ts`. Google Play production releases remain an explicit maintainer task.
+Pull requests run validation and a credential-free web/server build. Merging to `main` deploys web/API and a signed OTA update only. Expo fingerprint changes are reported for review. Publishing a signed APK and Google Play testing release requires an explicit manual workflow request with `build_native=true` and a changed native runtime; the option defaults off and cannot force an unchanged-runtime binary. Review the differences for actual Android native changes before requesting a release. Keep the fingerprint runtime policy in `app.config.ts`. Google Play production releases remain an explicit maintainer task.
 
 `check:unused` uses Knip with Expo Router and both platform implementations. Keep its runtime entry points accurate; remove unused code instead of adding broad ignores. Catalogue requests use TanStack Query, browser catalogue storage uses `idb-keyval`, and the Convex push action uses Expo’s SDK for tickets and receipts. Group edits still use the durable outbox.
 
