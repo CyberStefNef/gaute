@@ -258,7 +258,14 @@ export function cityPlaces(city: CityId): RoutePlace[] {
 }
 export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo'): RoutePlace[] {
   const q = searchText(query),
-    cities = [city, ...CITY_IDS.filter((id) => id !== city)];
+    destination = CITY_IDS.find((id) =>
+      [CITIES[id].name, CITIES[id].localName, ...(CITIES[id].aliases ?? [])].some(
+        (name) => searchText(name) === q,
+      ),
+    ),
+    // A city name selects that destination before the picker limits choices.
+    // Substrings in another city's venue/street names must not crowd it out.
+    cities = destination ? [destination] : [city, ...CITY_IDS.filter((id) => id !== city)];
   const places = cities.flatMap((id) => {
     const config = CITIES[id],
       detail = (value: string) => [value, config.name].filter(Boolean).join(' · ');
