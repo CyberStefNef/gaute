@@ -24,3 +24,31 @@ test('release metadata excludes internal fields and rejects invalid runtime/buil
   ])
     assert.throws(() => androidRelease(invalid), /Android release unavailable/);
 });
+
+test('a verified running bridge avoids a binary prompt only for the audited native runtime', () => {
+  const oldRuntime = '0ac4c5310e30e8ff161253299ab56c63f72c8b1e';
+  const current = {
+    runtimeVersion: '80c36f6e4ba8009c610a7c345960b9320d5a4615',
+    versionCode: 1072,
+  };
+  const metadata = { compatibleNativeRuntimeVersion: current.runtimeVersion };
+  assert.equal(needsAndroidUpgrade(current, oldRuntime, '1051'), true);
+  assert.equal(needsAndroidUpgrade(current, oldRuntime, '1051', metadata), false);
+  assert.equal(
+    needsAndroidUpgrade(
+      { runtimeVersion: 'future-native-abi', versionCode: 1080 },
+      oldRuntime,
+      '1051',
+      metadata,
+    ),
+    true,
+  );
+  for (const invalid of [
+    null,
+    {},
+    current.runtimeVersion,
+    { compatibleNativeRuntimeVersion: true },
+    { compatibleNativeRuntimeVersion: 'a-different-runtime' },
+  ])
+    assert.equal(needsAndroidUpgrade(current, oldRuntime, '1051', invalid), true);
+});

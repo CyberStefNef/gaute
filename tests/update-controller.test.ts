@@ -39,7 +39,7 @@ test('Settings and foreground checks share a download; failures can be retried',
   assert.equal(downloads, 2);
 });
 
-test('a check without an update never downloads; a vanished update is not marked ready', async () => {
+test('a check without an update never downloads; a failed fetch cannot claim the running app is current', async () => {
   const check = createUpdateChecker({
     checkForUpdateAsync: async () => ({ isAvailable: false, isRollBackToEmbedded: false }),
     fetchUpdateAsync: async () => {
@@ -51,7 +51,7 @@ test('a check without an update never downloads; a vanished update is not marked
     checkForUpdateAsync: async () => ({ isAvailable: true, isRollBackToEmbedded: false }),
     fetchUpdateAsync: async () => ({ isNew: false, isRollBackToEmbedded: false }),
   });
-  assert.equal(await vanished(), 'current');
+  assert.equal(await vanished(), 'unavailable');
 });
 
 test('restarting waits for pending writes and never reloads after a failed save', async () => {
@@ -111,4 +111,106 @@ test('failed native checks allow a compatible OTA but cannot claim the whole app
   await assert.rejects(check(), /Native release unavailable/);
   available = false;
   await assert.rejects(check(), /Native release unavailable/);
+});
+
+test('a background downloaded update is ready to restart even when no server update is reported', async () => {
+  let checked = 0;
+  const check = createUpdateChecker(
+    {
+      checkForUpdateAsync: async () => {
+        checked++;
+        return { isAvailable: false, isRollBackToEmbedded: false };
+      },
+      fetchUpdateAsync: async () => {
+        throw Error('Already downloaded');
+      },
+    },
+    undefined,
+    () => ({ isUpdatePending: true }),
+  );
+  assert.equal(await check(), 'ready');
+  assert.equal(checked, 0);
+});
+
+test('background downloads do not produce a false current result or start another download', async () => {
+  const check = createUpdateChecker(
+    {
+      checkForUpdateAsync: async () => {
+        throw Error('Background download already running');
+      },
+      fetchUpdateAsync: async () => {
+        throw Error('Do not duplicate download');
+      },
+    },
+    undefined,
+    () => ({ isDownloading: true }),
+  );
+  assert.equal(await check(), 'downloading');
+});
+
+test('a pending download that finishes during a server check is reported ready', async () => {
+  let pending = false;
+  const check = createUpdateChecker(
+    {
+      checkForUpdateAsync: async () => {
+        pending = true;
+        return { isAvailable: false, isRollBackToEmbedded: false };
+      },
+      fetchUpdateAsync: async () => {
+        throw Error('Already downloaded');
+      },
+    },
+    undefined,
+    () => ({ isUpdatePending: pending }),
+  );
+  assert.equal(await check(), 'ready');
+});
+
+test('Expo failed-launch and rejected rollback reasons are not reported as current', async () => {
+  for (const reason of [
+    'updatePreviouslyFailed',
+    'rollbackNoEmbeddedConfiguration',
+    'rollbackRejectedBySelectionPolicy',
+  ]) {
+    const check = createUpdateChecker({
+      checkForUpdateAsync: async () => ({
+        isAvailable: false,
+        isRollBackToEmbedded: false,
+        reason,
+      }),
+      fetchUpdateAsync: async () => {
+        throw Error('No launchable update');
+      },
+    });
+    assert.equal(await check(), reason === 'updatePreviouslyFailed' ? 'failed' : 'unavailable');
+  }
+});
+
+test('emergency fallback cannot claim the running update is current, but a new download remains usable', async () => {
+  let available = false;
+  const check = createUpdateChecker(
+    {
+      checkForUpdateAsync: async () => ({ isAvailable: available, isRollBackToEmbedded: false }),
+      fetchUpdateAsync: async () => ({ isNew: true, isRollBackToEmbedded: false }),
+    },
+    undefined,
+    () => ({ isEmergencyLaunch: true }),
+  );
+  assert.equal(await check(), 'failed');
+  available = true;
+  assert.equal(await check(), 'ready');
+});
+
+test('normal selection policy rejection may mean the served update is already running', async () => {
+  const check = createUpdateChecker({
+    checkForUpdateAsync: async () => ({
+      isAvailable: false,
+      isRollBackToEmbedded: false,
+      reason: 'updateRejectedBySelectionPolicy',
+    }),
+    fetchUpdateAsync: async () => {
+      throw Error('No new update');
+    },
+  });
+  assert.equal(await check(), 'current');
 });

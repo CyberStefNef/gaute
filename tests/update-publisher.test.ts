@@ -6,6 +6,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash, verify, X509Certificate } from 'node:crypto';
 import { expoUpdate } from '../server/hosted/files';
+import {
+  ANDROID_RUNTIME_COMPATIBILITY,
+  compatibleAndroidRuntimes,
+} from '../scripts/deploy/android-runtime-compatibility.mjs';
 
 test('the publisher and rollback tool sign platform-isolated payloads and reject key mismatch', async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'gaute-ota-signing-'));
@@ -37,10 +41,10 @@ test('the publisher and rollback tool sign platform-isolated payloads and reject
   writeFileSync(
     mock,
     `#!/bin/sh
-if [ "$1" = expo ]; then printf '{"version":"0.1.0"}'; exit 0; fi
+if [ "$1" = expo ]; then printf '{"version":"0.1.0","android":{"package":"%s"}}' "$TEST_ANDROID_PACKAGE"; exit 0; fi
 if [ "$1" = expo-updates ] && [ "$2" = runtimeversion:resolve ]; then
   if [ "$4" = ios ]; then printf '{"runtimeVersion":"%s"}' "$TEST_IOS_RUNTIME";
-  else printf '{"runtimeVersion":"android-runtime"}'; fi
+  else printf '{"runtimeVersion":"%s"}' "$TEST_ANDROID_RUNTIME"; fi
   exit 0
 fi
 exit 99
@@ -65,7 +69,12 @@ exit 99
       ),
     }),
   );
-  const publish = (runtime = 'ios-runtime', args: string[] = []) =>
+  const publish = (
+    runtime = 'ios-runtime',
+    args: string[] = [],
+    androidRuntime = 'android-runtime',
+    packageName = 'dev.stef.gaute',
+  ) =>
     spawnSync(
       process.execPath,
       [
@@ -81,9 +90,11 @@ exit 99
           ...process.env,
           PATH: path.join(root, 'bin') + path.delimiter + process.env.PATH,
           GAUTE_UPDATE_KEY: signingKey,
-          GAUTE_RUNTIME_VERSION: 'android-runtime',
+          GAUTE_RUNTIME_VERSION: androidRuntime,
           GAUTE_IOS_RUNTIME_VERSION: runtime,
           TEST_IOS_RUNTIME: runtime,
+          TEST_ANDROID_RUNTIME: androidRuntime,
+          TEST_ANDROID_PACKAGE: packageName,
         },
       },
     );
@@ -234,6 +245,64 @@ exit 99
     previousRollback,
     'Publishing must not silently cancel recovery',
   );
+  const approved = ANDROID_RUNTIME_COMPATIBILITY[0];
+  const bridgeFile = path.join(root, 'updates/runtimes', approved.installedRuntime + '.json');
+  assert.equal(
+    publish('ios-next-runtime', ['--platform', 'android'], approved.publishedRuntime).status,
+    0,
+  );
+  const current = JSON.parse(
+    JSON.parse(readFileSync(path.join(root, 'updates/current.json'), 'utf8')).manifest,
+  );
+  const bridgePayload = JSON.parse(readFileSync(bridgeFile, 'utf8'));
+  const bridge = JSON.parse(bridgePayload.manifest);
+  assert.deepEqual(current.metadata.compatibleRuntimeVersions, [approved.installedRuntime]);
+  assert.equal(bridge.runtimeVersion, approved.installedRuntime);
+  assert.equal(bridge.extra.expoClient.runtimeVersion, approved.installedRuntime);
+  assert.equal(bridge.metadata.platform, 'android');
+  assert.equal(bridge.metadata.compatibleNativeRuntimeVersion, approved.publishedRuntime);
+  assert.notEqual(bridge.id, current.id);
+  assert.deepEqual(bridge.launchAsset, current.launchAsset);
+  assert.deepEqual(bridge.assets, current.assets);
+  assert.ok(
+    verify(
+      'RSA-SHA256',
+      Buffer.from(bridgePayload.manifest),
+      publicKey,
+      Buffer.from(bridgePayload.signature, 'base64'),
+    ),
+  );
+  assert.equal(
+    expoUpdate(request('android', approved.installedRuntime), path.join(root, 'updates')).status,
+    200,
+  );
+  assert.equal(
+    expoUpdate(request('ios', approved.installedRuntime), path.join(root, 'updates')).status,
+    204,
+  );
+  assert.equal(
+    publish('ios-next-runtime', ['--platform', 'android'], approved.publishedRuntime).status,
+    0,
+  );
+  assert.notEqual(JSON.parse(JSON.parse(readFileSync(bridgeFile, 'utf8')).manifest).id, bridge.id);
+  for (const [runtime, packageName] of [
+    ['future-unknown-runtime', 'dev.stef.gaute'],
+    [approved.publishedRuntime, 'dev.stef.gautesbeercorner'],
+    ['gaute-native-5', 'dev.stef.gaute'],
+  ]) {
+    rmSync(bridgeFile, { force: true });
+    assert.deepEqual(compatibleAndroidRuntimes(runtime, packageName), []);
+    assert.equal(
+      publish('ios-next-runtime', ['--platform', 'android'], runtime, packageName).status,
+      0,
+    );
+    assert.equal(
+      JSON.parse(JSON.parse(readFileSync(path.join(root, 'updates/current.json'), 'utf8')).manifest)
+        .metadata.compatibleRuntimeVersions,
+      undefined,
+    );
+    assert.throws(() => readFileSync(bridgeFile), /ENOENT/);
+  }
   spawnSync('openssl', ['genrsa', '-out', signingKey, '2048'], { stdio: 'ignore' });
   const rollbackMismatch = rollback('ios', 'ios-runtime');
   assert.notEqual(rollbackMismatch.status, 0);

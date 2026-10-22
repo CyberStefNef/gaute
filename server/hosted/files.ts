@@ -169,9 +169,10 @@ export function expoUpdate(request: Request, updatesDir: string) {
   )
     return new Response('No compatible native runtime', { status: 406, headers });
   const platformRoot = platform === 'ios' ? path.join(updatesDir, 'ios') : updatesDir;
+  const runtimeFile = containedFile(platformRoot, '/runtimes/' + runtime + '.json');
   const file =
     containedFile(platformRoot, '/rollbacks/' + runtime + '.json') ||
-    containedFile(platformRoot, '/runtimes/' + runtime + '.json') ||
+    runtimeFile ||
     containedFile(platformRoot, '/current.json');
   if (!file) return new Response(null, { status: 204, headers });
   try {
@@ -220,10 +221,15 @@ export function expoUpdate(request: Request, updatesDir: string) {
       });
     }
     const manifest = typeof update.manifest === 'string' ? JSON.parse(update.manifest) : null;
+    // Before iOS updates were introduced, signed Android runtime files omitted
+    // platform metadata. Preserve those exact manifests and signatures only in
+    // their existing Android runtime namespace; never infer an iOS platform.
+    const legacyAndroid =
+      platform === 'android' && file === runtimeFile && manifest?.metadata?.platform === undefined;
     if (
       !manifest ||
       manifest.runtimeVersion !== runtime ||
-      manifest.metadata?.platform !== platform
+      (manifest.metadata?.platform !== platform && !legacyAndroid)
     )
       return new Response(null, { status: 204, headers });
     return new Response(request.method === 'HEAD' ? null : update.manifest, {

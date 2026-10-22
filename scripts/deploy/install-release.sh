@@ -22,22 +22,21 @@ fi
 backup=/var/lib/gaute/backups/$(basename "$release_dir")
 mkdir -m 700 "$backup"
 sudo -n cp -p /etc/gaute/gaute.env "$backup/service.env"
-declare -A update_roots runtimes
+declare -A update_roots
 update_roots[android]=/var/lib/gaute/updates
 update_roots[ios]=/var/lib/gaute/updates/ios
+runtime_plan=$(/usr/local/bin/node scripts/deploy/update-runtime-plan.mjs updates)
 for platform in android ios; do
-  source_root=updates
-  [[ "$platform" == ios ]] && source_root=updates/ios
-  runtimes[$platform]=$(/usr/local/bin/node -p "JSON.parse(JSON.parse(require('fs').readFileSync('$source_root/current.json','utf8')).manifest).runtimeVersion")
-  [[ "${runtimes[$platform]}" =~ ^[-a-zA-Z0-9_.]+$ ]]
-  mkdir -p "$backup/$platform" "${update_roots[$platform]}/runtimes"
+  mkdir -p "$backup/$platform/runtimes" "${update_roots[$platform]}/runtimes"
   if [[ -f "${update_roots[$platform]}/current.json" ]]; then
     cp -a "${update_roots[$platform]}/current.json" "$backup/$platform/current.json"
   fi
-  if [[ -f "${update_roots[$platform]}/runtimes/${runtimes[$platform]}.json" ]]; then
-    cp -a "${update_roots[$platform]}/runtimes/${runtimes[$platform]}.json" "$backup/$platform/runtime.json"
-  fi
 done
+while read -r platform runtime; do
+  if [[ -f "${update_roots[$platform]}/runtimes/$runtime.json" ]]; then
+    cp -a "${update_roots[$platform]}/runtimes/$runtime.json" "$backup/$platform/runtimes/$runtime.json"
+  fi
+done <<< "$runtime_plan"
 rollback() {
   trap - ERR INT TERM
   sudo -n cp -p "$backup/service.env" /etc/gaute/gaute.env
@@ -49,12 +48,14 @@ rollback() {
     else
       rm -f "${update_roots[$platform]}/current.json"
     fi
-    if [[ -f "$backup/$platform/runtime.json" ]]; then
-      cp "$backup/$platform/runtime.json" "${update_roots[$platform]}/runtimes/${runtimes[$platform]}.json"
-    else
-      rm -f "${update_roots[$platform]}/runtimes/${runtimes[$platform]}.json"
-    fi
   done
+  while read -r platform runtime; do
+    if [[ -f "$backup/$platform/runtimes/$runtime.json" ]]; then
+      cp "$backup/$platform/runtimes/$runtime.json" "${update_roots[$platform]}/runtimes/$runtime.json"
+    else
+      rm -f "${update_roots[$platform]}/runtimes/$runtime.json"
+    fi
+  done <<< "$runtime_plan"
   sudo -n systemctl restart gaute.service
   echo 'Deployment failed; restored the previous application and update manifests.' >&2
   exit 1
@@ -68,13 +69,17 @@ sudo -n systemctl restart gaute.service
 curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused --retry-all-errors --max-time 5 http://172.19.0.1:4790/health
 # Content-addressed assets arrive before manifests. Keep all older runtimes.
 cp -an updates/assets/. /var/lib/gaute/updates/assets/
+while read -r platform runtime; do
+  source_root=updates
+  [[ "$platform" == ios ]] && source_root=updates/ios
+  target_root=${update_roots[$platform]}
+  install -m 644 "$source_root/runtimes/$runtime.json" "$target_root/runtimes/$runtime.tmp"
+  mv "$target_root/runtimes/$runtime.tmp" "$target_root/runtimes/$runtime.json"
+done <<< "$runtime_plan"
 for platform in android ios; do
   source_root=updates
   [[ "$platform" == ios ]] && source_root=updates/ios
   target_root=${update_roots[$platform]}
-  runtime=${runtimes[$platform]}
-  install -m 644 "$source_root/runtimes/$runtime.json" "$target_root/runtimes/$runtime.tmp"
-  mv "$target_root/runtimes/$runtime.tmp" "$target_root/runtimes/$runtime.json"
   install -m 644 "$source_root/current.json" "$target_root/current.tmp"
   mv "$target_root/current.tmp" "$target_root/current.json"
 done
