@@ -17,6 +17,7 @@ A browser preview checks web behavior. Native release validation also needs:
 
 - Installation over the previous release with the same package and signing identity.
 - Cold launch, native map rendering, panning, location permissions, and invite links.
+- Portrait and landscape on phones and tablets, including system-bar insets, split-screen resizing, sheets, and the QR camera preview. The app has no orientation lock.
 - Camera permission and actual QR recognition, clipboard, and secure credentials.
 - Queue dragging, offline counters, persistence, reconnection, and shared-group access.
 - Downloading and launching a signed OTA compatible with the installed runtime.
