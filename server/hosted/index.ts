@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { getRequestListener } from '@hono/node-server';
 import { cors } from 'hono/cors';
 import { readFileSync, statSync } from 'node:fs';
@@ -9,6 +9,12 @@ import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { conditionLabel } from '../../src/lib/copy';
 import { isAppPath } from '../../src/lib/navigation';
 import { hostedCatalogue, LEGACY_CITIES } from './catalogue';
+import {
+  publicPages,
+  publicSitemap,
+  unavailableVenuePage,
+  venuePath,
+} from '../../scripts/web-public';
 import {
   apkDownload,
   containedFile,
@@ -68,6 +74,17 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     return catalogue!;
   }
   loadCatalogue();
+  let template: string | undefined;
+  function appTemplate() {
+    if (template === undefined) {
+      try {
+        template = readFileSync(path.join(config.webDir, '.app-template.html'), 'utf8');
+      } catch {
+        template = readFileSync(path.join(config.webDir, 'index.html'), 'utf8');
+      }
+    }
+    return template;
+  }
   const app = new Hono();
   app.use('*', async (c, next) => {
     c.header('X-Content-Type-Options', 'nosniff');
@@ -141,6 +158,27 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   );
   app.get('/apk', (c) => apkDownload(c.req.raw, config.apkFile));
   app.get('/android-release', () => publishedAndroidRelease(config.apkFile));
+  app.get('/sitemap.xml', (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.body(publicSitemap(loadCatalogue().data), 200, {
+      'Content-Type': 'application/xml; charset=utf-8',
+    });
+  });
+  const venuePage = (c: Context, id: string) => {
+    const packet = loadCatalogue().data;
+    const venue =
+      packet.venues.find((venue) => venue.id === id) ||
+      (id.endsWith('.html')
+        ? packet.venues.find((venue) => venue.id === id.slice(0, -5))
+        : undefined);
+    c.header('Cache-Control', 'no-store');
+    if (!venue) return c.html(unavailableVenuePage(appTemplate(), '/venue/' + id), 404);
+    return c.html(
+      publicPages(appTemplate(), { ...packet, venues: [venue] }).get(venuePath(venue))!,
+    );
+  };
+  app.get('/venue/:id', (c) => venuePage(c, c.req.param('id')));
+  app.get('/venue/:id/', (c) => venuePage(c, c.req.param('id')));
   app.get('/updates', (c) => expoUpdate(c.req.raw, config.updatesDir));
   app.get('/assets/:name', async (c, next) => {
     const name = c.req.param('name');
@@ -152,6 +190,16 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   });
   app.get('*', (c) => {
     const pathname = new URL(c.req.url).pathname;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(pathname);
+    } catch {
+      return c.text('Not found', 404);
+    }
+    // Static file lookup normalizes separators and decodes URL escapes. Route
+    // those equivalent venue URLs through live data before any old HTML file.
+    const venue = /^\/+venue\/+([^/]+)\/*$/.exec(decoded);
+    if (venue) return venuePage(c, venue[1]);
     const file = containedFile(
       config.webDir,
       pathname === '/apple-app-site-association'
