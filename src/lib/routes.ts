@@ -1,8 +1,18 @@
 import { cheapest, distanceKm, perHalf, type Offer, type Venue } from './domain';
-import { CITIES, CITY_IDS, cityAtPosition, cityForVenue, withinCity, type CityId } from './cities';
+import {
+  CITIES,
+  CITY_IDS,
+  cityAtPosition,
+  cityForVenue,
+  isCityId,
+  withinCity,
+  type City,
+  type CityId,
+} from './cities';
 import { matchesSearch, searchText } from './venue-search';
 
 export type RoutePlace = {
+  city?: CityId;
   id: string;
   name: string;
   detail?: string;
@@ -33,6 +43,15 @@ export type WalkingClient = {
 };
 export const ROUTING_ORIGIN = 'https://routing.openstreetmap.de/routed-foot';
 export const SEARCH_ORIGIN = 'https://photon.komoot.io';
+export function cityForRoutePlace(place: {
+  latitude: number;
+  longitude: number;
+  city?: CityId;
+}): City | undefined {
+  if (place.city !== undefined)
+    return isCityId(place.city) && withinCity(place, place.city) ? CITIES[place.city] : undefined;
+  return cityAtPosition(place);
+}
 export const OSLO_PLACES: RoutePlace[] = [
   {
     id: 'oslo-s',
@@ -213,7 +232,7 @@ export const CITY_PLACES: Record<CityId, RoutePlace[]> = {
 export function cityPlaces(city: CityId): RoutePlace[] {
   const config = CITIES[city];
   const saved = (CITY_PLACES[city] ?? []).filter((place) => withinCity(place, city));
-  if (saved.length >= 2) return saved;
+  if (saved.length >= 2) return saved.map((place) => ({ ...place, city }));
   const [west, south, east, north] = config.bounds;
   const start = saved[0] ?? {
     id: city + '-center',
@@ -226,8 +245,9 @@ export function cityPlaces(city: CityId): RoutePlace[] {
       ? Math.min(max, value + Math.min((max - min) / 4, 0.005))
       : Math.max(min, value - Math.min((max - min) / 4, 0.005));
   return [
-    start,
+    { ...start, city },
     {
+      city,
       id: city + '-map-point',
       name: config.localName + ' map point',
       detail: 'Choose a destination on the map',
@@ -253,6 +273,7 @@ export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo
             withinCity({ latitude: v.latitude, longitude: v.longitude }, id),
         )
         .map((v) => ({
+          city: id,
           id: 'venue-' + v.id,
           name: v.name,
           detail: detail(v.address),
@@ -263,7 +284,8 @@ export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo
   });
   return places
     .filter((place) => {
-      const config = cityAtPosition(place)!;
+      const config = cityForRoutePlace(place);
+      if (!config) return false;
       return !q
         ? config.id === city
         : matchesSearch(
@@ -280,11 +302,13 @@ export function selectRouteEndpoint(
   endpoint: 'start' | 'end',
   place: RoutePlace,
 ): { start: RoutePlace; end: RoutePlace } {
-  const city = cityAtPosition(place);
+  const city = cityForRoutePlace(place);
   if (!city) throw new Error('Choose a place in a city with published venues.');
   const other = endpoint === 'start' ? end : start;
   const companion =
-    withinCity(other, city.id) && distanceKm(other, place) >= 0.03
+    withinCity(other, city.id) &&
+    (!other.city || other.city === city.id) &&
+    distanceKm(other, place) >= 0.03
       ? other
       : cityPlaces(city.id).find((candidate) => distanceKm(candidate, place) >= 0.03)!;
   return endpoint === 'start' ? { start: place, end: companion } : { start: companion, end: place };
@@ -292,6 +316,7 @@ export function selectRouteEndpoint(
 export function venuePlace(v: Venue): RoutePlace {
   return {
     id: 'venue-' + v.id,
+    city: cityForVenue(v).id,
     name: v.name,
     detail: v.address,
     latitude: v.latitude!,
@@ -345,10 +370,17 @@ export function corridorStops(
   extraSeconds: number,
   exactHalf = false,
   minSpacingMeters = 500,
+  cityId?: CityId,
 ): RouteStop[] {
   const width = Math.max(120, (extraSeconds * 1.4) / 2 + 80);
   const first = walk.coordinates[0],
-    city = first && cityAtPosition({ longitude: first[0], latitude: first[1] });
+    city =
+      first &&
+      cityForRoutePlace({
+        longitude: first[0],
+        latitude: first[1],
+        ...(cityId ? { city: cityId } : {}),
+      });
   if (!city) return [];
   const candidates = venues
     .flatMap((venue) => {
@@ -487,8 +519,8 @@ export async function planBeerRoute(
   client: WalkingClient = walkingClient,
 ): Promise<RoutePlan> {
   const { start, end, signal } = options;
-  const city = cityAtPosition(start);
-  if (!city || !withinCity(end, city.id))
+  const city = cityForRoutePlace(start);
+  if (!city || !withinCity(end, city.id) || (end.city !== undefined && end.city !== city.id))
     throw new Error('Choose a start and destination in the same supported city.');
   if (distanceKm(start, end) < 0.03) throw new Error('Choose different start and end places.');
   const requestedStops = Math.max(1, Math.min(5, Math.floor(options.stopCount))),
@@ -507,6 +539,7 @@ export async function planBeerRoute(
     maxExtraSeconds,
     options.exactHalf,
     minSpacingMeters,
+    city.id,
   );
   const base = {
     start,
@@ -669,12 +702,13 @@ function photonPlaces(result: PhotonResult, query: string, cityId?: CityId): Rou
     .flatMap((feature, index) => {
       const [longitude, latitude] = feature.geometry?.coordinates || [],
         properties = feature.properties || {},
-        city = cityAtPosition({ latitude, longitude });
+        city = cityForRoutePlace({ latitude, longitude, ...(cityId ? { city: cityId } : {}) });
       if (!city || (cityId && city.id !== cityId)) return [];
       const street = [properties.street, properties.housenumber].filter(Boolean).join(' ');
       return [
         {
           id: 'photon-' + properties.osm_type + '-' + properties.osm_id + '-' + index,
+          city: city.id,
           name: String(properties.name || street || query),
           detail: [street, properties.district, city.name].filter(Boolean).join(' · '),
           latitude,

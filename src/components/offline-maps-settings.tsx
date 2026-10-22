@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
-import { CITY_IDS, CITIES } from '@/lib/cities';
+import { CITY_IDS, CITIES, isCityId } from '@/lib/cities';
 import { offlineMaps, useOfflineMaps } from '@/lib/offline-maps';
 import { useTranslation } from '@/lib/language';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
@@ -27,9 +27,10 @@ export function OfflineMapsSettings() {
           'The first download includes shared labels and an overview map. Live groups and new walking directions need internet.',
         )}
       </Text>
-      {CITY_IDS.map((id) => {
+      {[...new Set([...CITY_IDS, ...Object.keys(state.cities)])].map((id) => {
+        const name = CITIES[id]?.localName ?? id;
         const installed = state.cities[id];
-        const offered = state.manifest?.cities[id];
+        const offered = isCityId(id) ? state.manifest?.cities[id] : undefined;
         const available = installed && state.shared;
         const update = installed && offered && (installed.path !== offered.path || !state.shared);
         const active = state.active?.city === id ? state.active : undefined;
@@ -42,7 +43,7 @@ export function OfflineMapsSettings() {
         return (
           <View key={id} className="gap-2 border-t border-border pt-3">
             <View className="flex-row items-center justify-between gap-2">
-              <Text className="text-base font-semibold">{CITIES[id].localName}</Text>
+              <Text className="text-base font-semibold">{name}</Text>
               {!!available && (
                 <Text className="text-sm text-muted-foreground">
                   {t('Available offline')} · {megabytes(installed.bytes)}
@@ -66,7 +67,7 @@ export function OfflineMapsSettings() {
               </>
             ) : (
               <View className="flex-row gap-2">
-                {(!available || update) && (
+                {isCityId(id) && (!available || update) && (
                   <Button
                     variant="outline"
                     className="min-w-0 flex-1"
@@ -84,7 +85,7 @@ export function OfflineMapsSettings() {
                     variant="outline"
                     disabled={!!state.active || !!state.removing}
                     onPress={() => void offlineMaps.remove(id)}
-                    accessibilityLabel={t('Delete downloaded map') + ': ' + CITIES[id].localName}
+                    accessibilityLabel={t('Delete downloaded map') + ': ' + name}
                   >
                     <Text>{t('Delete map')}</Text>
                   </Button>

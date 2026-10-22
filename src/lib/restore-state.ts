@@ -1,4 +1,5 @@
 import type { Catalogue, PlannedBeer } from './domain';
+import { isCanonicalCityId, isCurrency } from './cities';
 import { validBeerCounts } from './tonight';
 import { validPriceEstimate } from './price-estimates';
 import { validUndatedPrice, validVolumeEstimate } from './serving-evidence';
@@ -10,6 +11,8 @@ function validBeer(value: unknown): value is PlannedBeer {
     ['id', 'venueId', 'venue', 'beer', 'note', 'condition', 'addedAt'].every(
       (key) => typeof beer[key as keyof PlannedBeer] === 'string',
     ) &&
+    (beer.city === undefined || isCanonicalCityId(beer.city)) &&
+    (beer.currency === undefined || isCurrency(beer.currency)) &&
     typeof beer.done === 'boolean' &&
     Number.isFinite(beer.price) &&
     (beer.price > 0 || (beer.kind === 'bar' && beer.price === 0)) &&

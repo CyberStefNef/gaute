@@ -12,7 +12,7 @@ import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
 import { useStore } from '@/lib/store';
 import { beerCount, PERSONAL_COUNTER, type PlannedBar } from '@/lib/tonight';
-import { cityForVenue } from '@/lib/cities';
+import { findCityForVenue, plannedCurrency } from '@/lib/cities';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Checkbox } from './ui/checkbox';
@@ -43,6 +43,8 @@ export function TonightBar({
   const { format } = useCurrency();
   const { colors } = useAppTheme();
   const s = useStore();
+  const city = findCityForVenue({ id: bar.venueId, city: bar.city });
+  const currency = plannedCurrency(bar);
   const spot = useGauteSpot(
     bar.venue,
     () => appNavigation.open({ pathname: '/venue/[id]', params: { id: bar.venueId } }),
@@ -87,9 +89,7 @@ export function TonightBar({
           <Text className={'text-sm font-semibold ' + (done ? 'text-muted-foreground' : '')}>
             {bar.venue}
           </Text>
-          <Text className="text-xs text-muted-foreground">
-            {t(cityForVenue({ id: bar.venueId, city: bar.city }).name)}
-          </Text>
+          {city && <Text className="text-xs text-muted-foreground">{t(city.name)}</Text>}
         </BarTitle>
         {!s.readonly && (
           <Button
@@ -107,19 +107,14 @@ export function TonightBar({
       {bar.priceEstimate && (
         <View className="mt-2 gap-1">
           <Text className="text-xs text-muted-foreground">
-            {priceLabel(
-              bar,
-              format(
-                bar.price,
-                bar.currency || cityForVenue({ id: bar.venueId, city: bar.city }).currency,
-              ),
-            )}{' '}
-            · {number(bar.ml)} ml
+            {priceLabel(bar, currency ? format(bar.price, currency) : number(bar.price))} ·{' '}
+            {number(bar.ml)} ml
           </Text>
-          <PriceEstimateNote
-            offer={bar}
-            currency={bar.currency || cityForVenue({ id: bar.venueId, city: bar.city }).currency}
-          />
+          {currency ? (
+            <PriceEstimateNote offer={bar} currency={currency} />
+          ) : (
+            <Text className="text-xs text-muted-foreground">{t('Currency unavailable')}</Text>
+          )}
         </View>
       )}
       {!s.readonly && (!stage || stage === t('Here now') || editing) && (

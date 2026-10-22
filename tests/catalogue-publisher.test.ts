@@ -16,6 +16,7 @@ import path from 'node:path';
 import { publishCatalogue } from '../scripts/publish-catalogue';
 import { BOOTSTRAP_CITIES } from '../src/lib/cities';
 
+const helsingborgBounds: [number, number, number, number] = [12.62, 56, 12.85, 56.15];
 function mapManifest(ids = ['oslo', 'helsingborg']) {
   const asset = (name: string) => ({
     path: 'releases/test/' + name,
@@ -28,6 +29,9 @@ function mapManifest(ids = ['oslo', 'helsingborg']) {
     resources: asset('resources.zip'),
     overview: asset('overview.pmtiles'),
     cities: Object.fromEntries(ids.map((id) => [id, asset(id + '.pmtiles')])),
+    cityBounds: Object.fromEntries(
+      ids.map((id) => [id, id === 'helsingborg' ? helsingborgBounds : BOOTSTRAP_CITIES[id].bounds]),
+    ),
   };
 }
 function fixture() {
@@ -45,6 +49,8 @@ function fixture() {
         id: 'helsingborg',
         name: 'Helsingborg',
         municipalityCode: '1283',
+        center: { latitude: 56.0465, longitude: 12.6945 },
+        bounds: helsingborgBounds,
       },
     ],
     venues: [
@@ -216,6 +222,90 @@ test('city activation requires published map archives before modifying the venue
     );
     assert.equal(imports, 0);
     assert.equal(realpathSync(f.activeLink), f.root);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('unchanged original six cities can publish against a legacy manifest without bounds metadata', async () => {
+  const f = fixture();
+  try {
+    f.packet.cities = Object.values(BOOTSTRAP_CITIES);
+    f.packet.venues[0].city = 'oslo';
+    writeFileSync(f.inputFile, JSON.stringify(f.packet));
+    symlinkSync(f.root, f.activeLink);
+    const legacy = mapManifest(Object.keys(BOOTSTRAP_CITIES));
+    const { cityBounds: _bounds, ...manifest } = legacy;
+    const result = await publishCatalogue({
+      ...f,
+      activeLink: f.activeLink,
+      loadMapManifest: async () => manifest,
+      importVenues: async () => {},
+    });
+    assert.equal(result.activated, true);
+    assert.equal(result.cities.length, 6);
+    assert.equal(realpathSync(f.activeLink), result.directory);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('new cities and same-ID expansions require sufficient published archive bounds before index changes', async () => {
+  const f = fixture();
+  let imports = 0;
+  const activate = (manifest: unknown) =>
+    publishCatalogue({
+      ...f,
+      activeLink: f.activeLink,
+      loadMapManifest: async () => manifest,
+      importVenues: async () => {
+        imports++;
+      },
+    });
+  try {
+    symlinkSync(f.root, f.activeLink);
+    const { cityBounds: _bounds, ...missingBounds } = mapManifest();
+    await assert.rejects(activate(missingBounds), /map bounds.*helsingborg.*explicit bounds/);
+    const tooNarrow = mapManifest();
+    tooNarrow.cityBounds.helsingborg = [12.65, 56, 12.85, 56.15];
+    await assert.rejects(activate(tooNarrow), /map bounds.*helsingborg/);
+    assert.equal(imports, 0);
+    assert.equal(realpathSync(f.activeLink), f.root);
+
+    f.packet.cities = [
+      {
+        ...BOOTSTRAP_CITIES.oslo,
+        bounds: [10.5, 59.8, 10.98, 60.04],
+      },
+    ];
+    f.packet.venues[0].city = 'oslo';
+    writeFileSync(f.inputFile, JSON.stringify(f.packet));
+    await assert.rejects(activate(missingBounds), /map bounds.*oslo.*explicit bounds/);
+    assert.equal(imports, 0);
+    assert.equal(realpathSync(f.activeLink), f.root);
+    const expanded = mapManifest(['oslo']);
+    expanded.cityBounds.oslo = [10.4, 59.7, 11, 60.1];
+    const result = await activate(expanded);
+    assert.equal(result.activated, true);
+    assert.equal(imports, 1);
+    assert.equal(realpathSync(f.activeLink), result.directory);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('archive coordinate quantization does not block equivalent city coverage', async () => {
+  const f = fixture();
+  try {
+    const manifest = mapManifest();
+    manifest.cityBounds.helsingborg = [12.6200001, 56.0000001, 12.8499999, 56.1499999];
+    const result = await publishCatalogue({
+      ...f,
+      activeLink: f.activeLink,
+      loadMapManifest: async () => manifest,
+      importVenues: async () => {},
+    });
+    assert.equal(result.activated, true);
   } finally {
     f.cleanup();
   }

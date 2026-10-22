@@ -895,6 +895,12 @@ export class SharedQueue {
       throw new QueueError(403, 'Rejoin this group first');
     return member;
   }
+  private publishedVenue(venueId: string) {
+    return this.ctx.db
+      .query('venues')
+      .withIndex('key', (q) => q.eq('key', venueId))
+      .unique();
+  }
   private addNotification(
     state: InternalState,
     member: Member,
@@ -936,6 +942,8 @@ export class SharedQueue {
         throw new QueueError(400, 'Invite a friend to the group first.');
       if (now - (member.lastInviteAt || 0) < 60000)
         throw new QueueError(429, 'Wait a minute before inviting your group again.');
+      const venue = await this.publishedVenue(member.checkedInVenueId);
+      if (venue) member.checkedInVenueName = venue.name;
       member.lastInviteAt = now;
       return {
         notification: this.addNotification(
@@ -1006,7 +1014,8 @@ export class SharedQueue {
           const venueId = input.venueId;
           const entries = state.items.filter((x) => !x.deleted && x.venueId === venueId);
           if (!entries.length) throw new QueueError(400, 'Choose a pub in tonight’s plan');
-          const name = entries[0].venue,
+          const known = await this.publishedVenue(venueId);
+          const name = known?.name || entries[0].venue,
             now = Date.now();
           if (action === 'travel') {
             const minutes = input.etaMinutes;
@@ -1079,10 +1088,7 @@ export class SharedQueue {
           }
           return;
         }
-        const known = await this.ctx.db
-          .query('venues')
-          .withIndex('key', (q) => q.eq('key', venueId))
-          .unique();
+        const known = await this.publishedVenue(venueId);
         const item = known
           ? { venueId: known.key, venue: known.name }
           : state.items.find((x) => !x.deleted && x.venueId === venueId);
@@ -1104,8 +1110,11 @@ export class SharedQueue {
           delete member.checkedInAt;
           return;
         }
-        if (personal && member.checkedInVenueId === item.venueId && !member.travel)
-          return { count: 0 };
+        if (personal && member.checkedInVenueId === item.venueId && !member.travel) {
+          if (member.checkedInVenueName === item.venue) return { count: 0 };
+          member.checkedInVenueName = item.venue;
+          return;
+        }
         if (personal) {
           delete member.travel;
           member.checkedInVenueId = item.venueId;

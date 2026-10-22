@@ -7,6 +7,7 @@ import {
   rmSync,
   symlinkSync,
   renameSync,
+  readFileSync,
   statSync,
   utimesSync,
 } from 'node:fs';
@@ -224,6 +225,99 @@ test('unknown city references cannot silently project into Oslo', () => {
     packet.venues[0].offers[0].currency = null;
     writeFileSync(f.config.catalogueFile, JSON.stringify(packet));
     assert.throws(() => createHostedApp(f.config), /Invalid catalogue venue/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('live data publication refreshes venue HTML, direct links and the sitemap without a web build', async () => {
+  const f = fixture();
+  writeFileSync(
+    path.join(f.config.webDir, '.app-template.html'),
+    readFileSync('public/index.html', 'utf8'),
+  );
+  mkdirSync(path.join(f.config.webDir, 'venue'));
+  writeFileSync(path.join(f.config.webDir, 'venue/bar.html'), '<html>Obsolete static price</html>');
+  writeFileSync(path.join(f.config.webDir, 'sitemap.xml'), '<obsolete-static-sitemap />');
+  const app = createHostedApp(f.config);
+  const get = (route: string) => app.fetch(new Request('https://gaute.test' + route));
+  const replace = (packet: unknown) => {
+    const pending = f.config.catalogueFile + '.pending';
+    writeFileSync(pending, JSON.stringify(packet));
+    renameSync(pending, f.config.catalogueFile);
+  };
+  try {
+    const initial = await get('/venue/bar');
+    assert.equal(initial.headers.get('cache-control'), 'no-store');
+    assert.match(await initial.text(), /80 NOK \/ 500 ml/);
+    const packet = JSON.parse(f.seed);
+    packet.cities = [
+      ...Object.values(BOOTSTRAP_CITIES),
+      {
+        ...BOOTSTRAP_CITIES.lund,
+        id: 'helsingborg',
+        name: 'Helsingborg',
+        municipalityCode: '1283',
+      },
+    ];
+    packet.venues[0].city = 'oslo';
+    packet.venues[0].name = 'Corrected bar name';
+    packet.venues[0].offers[0].price = 95;
+    packet.venues.push({
+      ...packet.venues[0],
+      city: 'helsingborg',
+      id: 'helsingborg-pub',
+      name: 'Future city pub',
+      offers: [{ ...packet.venues[0].offers[0], price: 42 }],
+    });
+    replace(packet);
+    const added = await get('/venue/helsingborg-pub');
+    assert.equal(added.status, 200);
+    const addedHtml = await added.text();
+    assert.match(addedHtml, /Future city pub — Beer prices in Helsingborg/);
+    assert.match(addedHtml, /42 SEK \/ 500 ml/);
+    assert.match(addedHtml, /canonical" href="https:\/\/gaute.beer\/venue\/helsingborg-pub/);
+    assert.match(addedHtml, /"@type":"BarOrPub","name":"Future city pub"/);
+    for (const route of [
+      '/venue/bar',
+      '/venue/bar/',
+      '/venue/bar.html',
+      '/venue/bar.html/',
+      '/venue//bar.html',
+      '/venue%2Fbar.html',
+      '//venue/bar.html',
+    ]) {
+      const corrected = await (await get(route)).text();
+      assert.match(corrected, /Corrected bar name/);
+      assert.match(corrected, /95 NOK \/ 500 ml/);
+      assert.doesNotMatch(corrected, /Obsolete static price|80 NOK/);
+    }
+    let sitemap = await (await get('/sitemap.xml')).text();
+    assert.match(sitemap, /helsingborg-pub/);
+    assert.match(sitemap, /\/venue\/bar<\/loc>/);
+    assert.doesNotMatch(sitemap, /obsolete-static-sitemap/);
+    packet.venues.shift();
+    replace(packet);
+    for (const route of [
+      '/venue/bar',
+      '/venue/bar/',
+      '/venue/bar.html',
+      '/venue/bar.html/',
+      '/venue//bar.html',
+      '/venue%2Fbar.html',
+      '//venue/bar.html',
+    ]) {
+      const removed = await get(route);
+      assert.equal(removed.status, 404);
+      const html = await removed.text();
+      assert.match(html, /Venue unavailable/);
+      assert.match(html, /noindex, nofollow/);
+      assert.doesNotMatch(html, /Corrected bar name|95 NOK|Obsolete static price/);
+    }
+    sitemap = await (await get('/sitemap.xml')).text();
+    assert.match(sitemap, /helsingborg-pub/);
+    assert.doesNotMatch(sitemap, /\/venue\/bar<\/loc>/);
+    assert.equal((await get('/.app-template.html')).status, 404);
   } finally {
     f.cleanup();
   }

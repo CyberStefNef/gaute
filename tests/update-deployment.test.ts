@@ -17,6 +17,13 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
+test('code deployment preserves the independently published catalogue and venue index', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const deploy = workflow.slice(workflow.indexOf('\n  deploy:'));
+  assert.match(deploy, /npx convex deploy --yes/);
+  assert.doesNotMatch(deploy, /convex import[^\n]*--table venues|api\/catalogue/);
+});
+
 test('activation publishes both OTA platforms and rollback restores both after a partial failure', (t) => {
   for (const failIos of [false, true]) {
     const root = mkdtempSync(path.join(tmpdir(), 'gaute-ota-deploy-'));

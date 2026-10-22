@@ -6,25 +6,44 @@ import { CITIES, CITY_IDS, cityAtPosition, getCitiesRevision } from './cities';
 export const gauteTerrain = new VectorTerrainProvider({
   sourceKey: () => {
     const state = offlineMaps.getSnapshot();
-    return JSON.stringify([getCitiesRevision(), state.manifest?.version, state.cities]);
+    return JSON.stringify([
+      getCitiesRevision(),
+      state.online,
+      state.manifest?.version,
+      state.cities,
+    ]);
   },
   async tile(z, x, y, signal) {
-    const longitude = ((x + 0.5) / 2 ** z) * 360 - 180;
-    const latitude =
-      (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / 2 ** z))) * 180) / Math.PI;
-    const id =
-      cityAtPosition({ latitude, longitude })?.id ??
-      CITY_IDS.find((id) => {
-        const [west, south, east, north] = CITIES[id].bounds;
-        return (
-          longitude >= west - 0.1 &&
-          longitude <= east + 0.1 &&
-          latitude >= south - 0.1 &&
-          latitude <= north + 0.1
-        );
-      });
-    if (!id) return undefined;
-    const tile = await offlineMaps.archive(id)?.getZxy(z, x, y, signal);
-    return tile && new Uint8Array(tile.data);
+    const n = 2 ** z;
+    const tileLatitude = (row: number) =>
+      (Math.atan(Math.sinh(Math.PI * (1 - (2 * row) / n))) * 180) / Math.PI;
+    const longitude = ((x + 0.5) / n) * 360 - 180;
+    const latitude = tileLatitude(y + 0.5);
+    const west = (x / n) * 360 - 180,
+      east = ((x + 1) / n) * 360 - 180;
+    const north = tileLatitude(y),
+      south = tileLatitude(y + 1);
+    const preferred = cityAtPosition({ latitude, longitude })?.id;
+    const state = offlineMaps.getSnapshot();
+    const cities = CITY_IDS.filter((id) => {
+      const bounds = CITIES[id].bounds;
+      return (
+        (state.online || !!state.cities[id]) &&
+        west <= bounds[2] &&
+        east >= bounds[0] &&
+        south <= bounds[3] &&
+        north >= bounds[1]
+      );
+    }).sort((a, b) => Number(b === preferred) - Number(a === preferred));
+    for (const id of cities) {
+      try {
+        const tile = await offlineMaps.archive(id)?.getZxy(z, x, y, signal);
+        if (tile) return new Uint8Array(tile.data);
+      } catch {
+        signal.throwIfAborted();
+        // An overlapping saved city can still describe the same terrain.
+      }
+    }
+    return undefined;
   },
 });

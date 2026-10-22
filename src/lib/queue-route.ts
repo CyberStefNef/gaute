@@ -1,6 +1,11 @@
 import type { PlannedBeer, Venue } from './domain';
-import { type RoutePlace, type WalkingClient, type WalkingRoute } from './routes';
-import { cityAtPosition } from './cities';
+import {
+  cityForRoutePlace,
+  type RoutePlace,
+  type WalkingClient,
+  type WalkingRoute,
+} from './routes';
+import type { CityId } from './cities';
 
 export type QueueVisit = {
   key: string;
@@ -10,6 +15,7 @@ export type QueueVisit = {
   address: string;
   latitude: number | null;
   longitude: number | null;
+  city?: CityId;
   beers: PlannedBeer[];
 };
 export function queueVisits(plan: PlannedBeer[], venues: Venue[]): QueueVisit[] {
@@ -23,18 +29,20 @@ export function queueVisits(plan: PlannedBeer[], venues: Venue[]): QueueVisit[] 
       previous.beers.push(beer);
       continue;
     }
-    const mapped =
-      venue?.latitude != null &&
-      venue.longitude != null &&
-      !!cityAtPosition({ latitude: venue.latitude, longitude: venue.longitude });
+    const point =
+      venue?.latitude != null && venue.longitude != null
+        ? { latitude: venue.latitude, longitude: venue.longitude, city: venue.city }
+        : undefined;
+    const city = point && cityForRoutePlace(point)?.id;
     visits.push({
       key: beer.id,
       number: visits.length + 1,
       venueId,
       name: venue?.name || beer.venue,
       address: venue?.address || '',
-      latitude: mapped ? venue.latitude! : null,
-      longitude: mapped ? venue.longitude! : null,
+      latitude: city ? point!.latitude : null,
+      longitude: city ? point!.longitude : null,
+      ...(city ? { city } : {}),
       beers: [beer],
     });
   }
@@ -45,16 +53,19 @@ export function queueRouteKey(visits: QueueVisit[]): string {
   return JSON.stringify(
     visits
       .filter((v) => v.latitude !== null && v.longitude !== null)
-      .map((v) => [v.venueId, v.latitude, v.longitude]),
+      .map((v) => [v.venueId, v.latitude, v.longitude, v.city]),
   );
 }
 export function queueRoutePoints(key: string): RoutePlace[] {
-  return (JSON.parse(key) as [string, number, number][]).map(([id, latitude, longitude]) => ({
-    id,
-    name: id,
-    latitude,
-    longitude,
-  }));
+  return (JSON.parse(key) as [string, number, number, CityId?][]).map(
+    ([id, latitude, longitude, city]) => ({
+      id,
+      name: id,
+      latitude,
+      longitude,
+      ...(typeof city === 'string' ? { city } : {}),
+    }),
+  );
 }
 export async function walkQueue(
   points: RoutePlace[],
@@ -63,8 +74,8 @@ export async function walkQueue(
 ): Promise<WalkingRoute | undefined> {
   if (signal?.aborted) throw new Error('Queue walk cancelled.');
   if (points.length < 2) return undefined;
-  const city = cityAtPosition(points[0]);
-  if (!city || points.some((point) => cityAtPosition(point)?.id !== city.id))
+  const city = cityForRoutePlace(points[0]);
+  if (!city || points.some((point) => cityForRoutePlace(point)?.id !== city.id))
     throw new Error(
       'Your queue contains bars in different cities. Keep a walking route in one city by removing the other cities’ bars.',
     );

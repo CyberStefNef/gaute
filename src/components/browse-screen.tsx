@@ -86,6 +86,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
     setSelected,
     position,
     locationMessage,
+    venueLink,
     startup,
     interactWithMap,
     results,
@@ -276,6 +277,24 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
         </View>
         {tab !== 'tonight' ? (
           <>
+            {tab === 'map' &&
+              venueLink &&
+              (venueLink.status === 'loading' || venueLink.status === 'failed') && (
+                <View className="gap-2 bg-card px-4 py-2">
+                  <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
+                    {t(
+                      venueLink.status === 'loading'
+                        ? 'Loading prices…'
+                        : 'Connect to the internet to download prices. They will be saved for offline use.',
+                    )}
+                  </Text>
+                  {venueLink.status === 'failed' && (
+                    <Button variant="outline" size="sm" onPress={() => void venueLink.retry()}>
+                      <Text>{t('Retry')}</Text>
+                    </Button>
+                  )}
+                </View>
+              )}
             {!!locationMessage && (
               <Text
                 accessibilityRole="alert"
@@ -396,7 +415,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                     <Route size={21} color={colors.foreground} />
                   </Button>
                 </View>
-                <MapLoadStatus />
+                <MapLoadStatus city={city} />
                 {clusterVenues.length > 0 && (
                   <View
                     className="absolute bottom-3 left-3 right-3 max-w-sm overflow-hidden rounded-xl border border-border bg-card shadow-xs"

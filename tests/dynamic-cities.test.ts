@@ -211,6 +211,8 @@ test('city metadata validates identifiers, bounds, labels, time zones and munici
     { ...newCity, timeZone: 'Unknown/City' },
     { ...newCity, bounds: [18.2, 59.2, 18, 59.4] },
     { ...newCity, bounds: [18, -91, 18.2, 59.4] },
+    { ...newCity, center: { latitude: 86, longitude: 18.1 }, bounds: [18, 85, 18.2, 87] },
+    { ...newCity, center: { latitude: -86, longitude: 18.1 }, bounds: [18, -87, 18.2, -85] },
     { ...newCity, center: { latitude: 0, longitude: 18.1 } },
     { ...newCity, center: { latitude: 59.3, longitude: Infinity } },
     { ...newCity, municipalityCode: '180' },
