@@ -114,7 +114,6 @@ test('offline worker falls back for navigation and never intercepts private APIs
     '/api/catalogue?full=1&cities=all',
     '/maps/manifest.json',
     '/sitemap.xml',
-    '/apk',
     '/updates',
     '/assets/update.hbc',
     'https://tile.openstreetmap.org/1.png',

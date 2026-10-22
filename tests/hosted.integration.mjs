@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { startServer } from '../artifacts/gaute-release/server/hosted/index.mjs';
@@ -12,7 +12,7 @@ const service = await startServer({
   dataDir: root,
   webDir: path.resolve('artifacts/gaute-release/web'),
   catalogueFile: path.resolve('src/data/catalogue.json'),
-  apkFile: path.join(root, 'no-apk'),
+  androidReleaseFile: path.join(root, 'play-release.json'),
   updatesDir: path.join(root, 'no-updates'),
 });
 const base = 'http://127.0.0.1:' + service.server.address().port;
@@ -44,6 +44,28 @@ const until = async (predicate) => {
 };
 try {
   assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true });
+  const apk = await fetch(base + '/apk', { redirect: 'manual' });
+  assert.equal(apk.status, 404);
+  assert.equal(apk.headers.get('location'), null);
+  assert.equal((await fetch(base + '/android-release')).status, 503);
+  writeFileSync(
+    path.join(root, 'play-release.json'),
+    JSON.stringify({
+      packageName: 'dev.stef.gaute',
+      track: 'alpha',
+      runtimeVersion: '0ac4c5310e30e8ff161253299ab56c63f72c8b1e',
+      versionCode: 1051,
+      sourceCommit: '2559314a1a221308c761b263b2ed6f99087696e8',
+      buildFingerprint: '80c36f6e4ba8009c610a7c345960b9320d5a4615',
+      bundleSha256: 'a'.repeat(64),
+      releaseLifecycleState: 'RELEASE_LIFECYCLE_STATE_PUBLISHED',
+      verifiedAt: '2026-10-22T09:00:00.000Z',
+    }),
+  );
+  assert.deepEqual(await (await fetch(base + '/android-release')).json(), {
+    runtimeVersion: '0ac4c5310e30e8ff161253299ab56c63f72c8b1e',
+    versionCode: 1051,
+  });
   const full = await (await fetch(base + '/api/catalogue?full=1&cities=all')).json();
   const source = JSON.parse(readFileSync('src/data/catalogue.json', 'utf8'));
   assert.deepEqual(

@@ -14,6 +14,7 @@ import { useAppTheme } from '@/lib/appearance';
 import { useStore } from '@/lib/store';
 import { appUpdateInfo, checkAppUpdate } from '@/lib/app-updates';
 import { restartAfterSaving } from '@/lib/update-controller';
+import { PLAY_TESTING_URL } from '@/lib/native-release';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VenueVisibilitySettings } from '@/components/venue-visibility-settings';
 import { AndroidUpgradeActions } from './android-upgrade-actions';
@@ -159,12 +160,10 @@ export function AccountSettings() {
           <Button
             variant="outline"
             className="mt-4"
-            onPress={() =>
-              void Linking.openURL(SHARED_BASE_URL + '/apk?v=' + encodeURIComponent(version))
-            }
+            onPress={() => void Linking.openURL(PLAY_TESTING_URL)}
           >
             <Download size={16} color={colors.primary} />
-            <Text>{t('Download Android app')}</Text>
+            <Text>Google Play</Text>
           </Button>
         </Card>
       ) : (

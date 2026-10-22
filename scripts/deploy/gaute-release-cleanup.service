@@ -13,5 +13,5 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/gaute/releases /opt/gaute/native-releases /var/lib/gaute/backups /var/lib/gaute/deploy.lock
+ReadWritePaths=/opt/gaute/releases /var/lib/gaute/backups /var/lib/gaute/deploy.lock
 UMask=0077

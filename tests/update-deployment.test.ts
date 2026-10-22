@@ -16,8 +16,59 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { ANDROID_RUNTIME_COMPATIBILITY } from '../scripts/deploy/android-runtime-compatibility.mjs';
 import { updateRuntimePlan } from '../scripts/deploy/update-runtime-plan.mjs';
+
+const androidRuntime = '0ac4c5310e30e8ff161253299ab56c63f72c8b1e';
+
+test('runtime plans select only the canonical Android and iOS manifests', (t) => {
+  for (const runtime of [androidRuntime, 'f'.repeat(40)]) {
+    const root = mkdtempSync(path.join(tmpdir(), 'gaute-current-runtime-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    for (const platform of ['android', 'ios']) {
+      const folder = platform === 'ios' ? path.join(root, 'ios') : root;
+      const selected = platform === 'android' ? runtime : 'ios-runtime';
+      mkdirSync(path.join(folder, 'runtimes'), { recursive: true });
+      const packet = JSON.stringify({
+        manifest: JSON.stringify({
+          id: platform,
+          runtimeVersion: selected,
+          metadata: { platform },
+          extra: {
+            expoClient: { runtimeVersion: selected, android: { package: 'dev.stef.gaute' } },
+          },
+        }),
+        signature: 'signed',
+      });
+      writeFileSync(path.join(folder, 'current.json'), packet);
+      writeFileSync(path.join(folder, 'runtimes', selected + '.json'), packet);
+      writeFileSync(path.join(folder, 'runtimes', 'unrelated.json'), 'not a current manifest');
+    }
+    assert.deepEqual(updateRuntimePlan(root), [
+      ['android', runtime],
+      ['ios', 'ios-runtime'],
+    ]);
+    const currentFile = path.join(root, 'current.json');
+    const runtimeFile = path.join(root, 'runtimes', runtime + '.json');
+    const valid = readFileSync(currentFile, 'utf8');
+    for (const fields of [
+      { metadata: undefined },
+      { metadata: { platform: 'ios' } },
+      { metadata: { platform: 'android', version: 1 } },
+      { extra: { expoClient: { runtimeVersion: runtime, android: { package: 'wrong.package' } } } },
+      {
+        extra: {
+          expoClient: { runtimeVersion: 'different', android: { package: 'dev.stef.gaute' } },
+        },
+      },
+    ]) {
+      const packet = JSON.parse(valid);
+      packet.manifest = JSON.stringify({ ...JSON.parse(packet.manifest), ...fields });
+      writeFileSync(currentFile, JSON.stringify(packet));
+      writeFileSync(runtimeFile, JSON.stringify(packet));
+      assert.throws(() => updateRuntimePlan(root), /Invalid android|metadata/);
+    }
+  }
+});
 
 test('code deployment preserves the independently published catalogue and venue index', () => {
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
@@ -45,9 +96,8 @@ test('activation publishes both OTA platforms and rollback restores both after a
     write(path.join(next, 'updates/assets/asset'), 'content addressed');
     mkdirSync(path.join(state, 'updates/assets'), { recursive: true });
     const previous: Record<string, string> = {};
-    const approved = ANDROID_RUNTIME_COMPATIBILITY[0];
     const runtimeFor = (platform: string) =>
-      platform === 'android' ? approved.publishedRuntime : 'ios-runtime';
+      platform === 'android' ? androidRuntime : 'ios-runtime';
     for (const platform of ['android', 'ios']) {
       const prefix = platform === 'ios' ? 'updates/ios' : 'updates';
       const payload = (id: string) =>
@@ -57,10 +107,10 @@ test('activation publishes both OTA platforms and rollback restores both after a
             runtimeVersion: runtimeFor(platform),
             metadata: { platform },
             extra: {
-              expoClient: { android: { package: 'dev.stef.gaute' } },
-              ...(platform === 'android'
-                ? { compatibleRuntimeVersions: [approved.installedRuntime] }
-                : {}),
+              expoClient: {
+                runtimeVersion: runtimeFor(platform),
+                android: { package: 'dev.stef.gaute' },
+              },
             },
             launchAsset: { hash: 'same-launch' },
             assets: [],
@@ -73,55 +123,18 @@ test('activation publishes both OTA platforms and rollback restores both after a
         write(path.join(next, prefix, relative), payload('new-' + platform));
       }
     }
-    const aliasPayload = (id: string) =>
-      JSON.stringify({
-        manifest: JSON.stringify({
-          id,
-          runtimeVersion: approved.installedRuntime,
-          metadata: {
-            platform: 'android',
-            compatibleNativeRuntimeVersion: approved.publishedRuntime,
-          },
-          extra: {
-            expoClient: {
-              runtimeVersion: approved.installedRuntime,
-              android: { package: 'dev.stef.gaute' },
-            },
-          },
-          launchAsset: { hash: 'same-launch' },
-          assets: [],
-        }),
-        signature: 'signed-alias',
-      });
-    const aliasRelative = 'updates/runtimes/' + approved.installedRuntime + '.json';
-    write(path.join(state, aliasRelative), aliasPayload('old-bridge'));
-    write(path.join(next, aliasRelative), aliasPayload('new-bridge'));
-    for (const name of ['update-runtime-plan.mjs', 'android-runtime-compatibility.mjs'])
-      write(
-        path.join(next, 'scripts/deploy', name),
-        readFileSync('scripts/deploy/' + name, 'utf8'),
-      );
+    write(
+      path.join(next, 'scripts/deploy/update-runtime-plan.mjs'),
+      readFileSync('scripts/deploy/update-runtime-plan.mjs', 'utf8'),
+    );
     assert.deepEqual(updateRuntimePlan(path.join(next, 'updates')), [
-      ['android', approved.publishedRuntime],
-      ['android', approved.installedRuntime],
+      ['android', androidRuntime],
       ['ios', 'ios-runtime'],
     ]);
-    const validAlias = readFileSync(path.join(next, aliasRelative), 'utf8');
-    for (const invalid of [
-      { metadata: { platform: 'ios', compatibleNativeRuntimeVersion: approved.publishedRuntime } },
-      {
-        metadata: { platform: 'android', compatibleNativeRuntimeVersion: 'unknown-future-runtime' },
-      },
-      { runtimeVersion: 'gaute-native-5' },
-      { launchAsset: { hash: 'different-native-code' } },
-    ]) {
-      const payload = JSON.parse(validAlias);
-      payload.manifest = JSON.stringify({ ...JSON.parse(payload.manifest), ...invalid });
-      write(path.join(next, aliasRelative), JSON.stringify(payload));
-      assert.throws(() => updateRuntimePlan(path.join(next, 'updates')), /Invalid audited/);
-    }
-    write(path.join(next, aliasRelative), validAlias);
-    write(path.join(root, 'service.env'), 'GAUTE_WEB_DIR=previous\nGAUTE_APK_FILE=previous\n');
+    write(
+      path.join(root, 'service.env'),
+      'GAUTE_WEB_DIR=previous\nGAUTE_PLAY_RELEASE_FILE=previous\n',
+    );
     mkdirSync(path.join(root, 'systemd'));
     symlinkSync(old, path.join(app, 'current'));
     for (const name of [
@@ -194,10 +207,6 @@ test('activation publishes both OTA platforms and rollback restores both after a
         current,
       );
     }
-    assert.equal(
-      JSON.parse(JSON.parse(readFileSync(path.join(state, aliasRelative), 'utf8')).manifest).id,
-      failIos ? 'old-bridge' : 'new-bridge',
-    );
     assert.equal(existsSync(path.join(next, '.activated')), !failIos);
   }
 });

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { openURL } from 'expo-linking';
 import { useTranslation } from '@/lib/language';
-import { SHARED_BASE_URL } from '@/lib/shared-protocol';
+import { PLAY_TESTING_URL } from '@/lib/native-release';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 
@@ -19,18 +19,9 @@ export function AndroidUpgradeActions() {
   }
   return (
     <View className="gap-2">
-      <Text className="text-xs text-muted-foreground">
-        {t('Update through the same place you installed Gaute.')}
-      </Text>
       <View className="flex-row flex-wrap gap-2">
-        <Button
-          size="sm"
-          onPress={() => void open('https://play.google.com/store/apps/details?id=dev.stef.gaute')}
-        >
+        <Button size="sm" onPress={() => void open(PLAY_TESTING_URL)}>
           <Text>Google Play</Text>
-        </Button>
-        <Button size="sm" variant="outline" onPress={() => void open(SHARED_BASE_URL + '/apk')}>
-          <Text>{t('Download Android app')}</Text>
         </Button>
       </View>
       {error && (

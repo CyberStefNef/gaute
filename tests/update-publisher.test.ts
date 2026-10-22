@@ -1,15 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, chmodSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  chmodSync,
+  readdirSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash, verify, X509Certificate } from 'node:crypto';
 import { expoUpdate } from '../server/hosted/files';
-import {
-  ANDROID_RUNTIME_COMPATIBILITY,
-  compatibleAndroidRuntimes,
-} from '../scripts/deploy/android-runtime-compatibility.mjs';
+
+const androidRuntime = '0ac4c5310e30e8ff161253299ab56c63f72c8b1e';
+const androidFingerprint = '80c36f6e4ba8009c610a7c345960b9320d5a4615';
+const playRelease = {
+  packageName: 'dev.stef.gaute',
+  track: 'alpha',
+  versionCode: 1051,
+  runtimeVersion: androidRuntime,
+  buildFingerprint: androidFingerprint,
+};
 
 test('the publisher and rollback tool sign platform-isolated payloads and reject key mismatch', async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'gaute-ota-signing-'));
@@ -72,8 +87,9 @@ exit 99
   const publish = (
     runtime = 'ios-runtime',
     args: string[] = [],
-    androidRuntime = 'android-runtime',
+    fingerprint = androidFingerprint,
     packageName = 'dev.stef.gaute',
+    environment: Record<string, string | undefined> = {},
   ) =>
     spawnSync(
       process.execPath,
@@ -90,11 +106,14 @@ exit 99
           ...process.env,
           PATH: path.join(root, 'bin') + path.delimiter + process.env.PATH,
           GAUTE_UPDATE_KEY: signingKey,
-          GAUTE_RUNTIME_VERSION: androidRuntime,
+          GAUTE_RUNTIME_VERSION: fingerprint,
           GAUTE_IOS_RUNTIME_VERSION: runtime,
+          GAUTE_PUBLISHED_PLAY: 'GAUTE_PLAY_RELEASE=' + JSON.stringify(playRelease) + '\nSSH done',
+          GAUTE_PLAY_RELEASE_FILE: '',
           TEST_IOS_RUNTIME: runtime,
-          TEST_ANDROID_RUNTIME: androidRuntime,
+          TEST_ANDROID_RUNTIME: fingerprint,
           TEST_ANDROID_PACKAGE: packageName,
+          ...environment,
         },
       },
     );
@@ -117,7 +136,7 @@ exit 99
     );
     const manifest = JSON.parse(payload.manifest);
     assert.equal(manifest.metadata.platform, platform);
-    assert.equal(manifest.runtimeVersion, platform + '-runtime');
+    assert.equal(manifest.runtimeVersion, platform === 'android' ? androidRuntime : 'ios-runtime');
     const assetFile = path.join(
       root,
       'updates/assets',
@@ -174,7 +193,7 @@ exit 99
       headers: { 'expo-platform': platform, 'expo-runtime-version': runtime, accept },
     });
   for (const platform of ['android', 'ios']) {
-    const runtime = platform + '-runtime';
+    const runtime = platform === 'android' ? androidRuntime : 'ios-runtime';
     const result = rollback(platform, runtime);
     assert.equal(result.status, 0, result.stderr);
     const prefix = platform === 'ios' ? 'updates/ios' : 'updates';
@@ -245,66 +264,111 @@ exit 99
     previousRollback,
     'Publishing must not silently cancel recovery',
   );
-  const approved = ANDROID_RUNTIME_COMPATIBILITY[0];
-  const bridgeFile = path.join(root, 'updates/runtimes', approved.installedRuntime + '.json');
-  assert.equal(
-    publish('ios-next-runtime', ['--platform', 'android'], approved.publishedRuntime).status,
-    0,
-  );
+  const canonicalFile = path.join(root, 'updates/runtimes', androidRuntime + '.json');
+  const canonicalPayload = readFileSync(canonicalFile, 'utf8');
   const current = JSON.parse(
     JSON.parse(readFileSync(path.join(root, 'updates/current.json'), 'utf8')).manifest,
   );
-  const bridgePayload = JSON.parse(readFileSync(bridgeFile, 'utf8'));
-  const bridge = JSON.parse(bridgePayload.manifest);
-  assert.deepEqual(current.extra.compatibleRuntimeVersions, [approved.installedRuntime]);
-  assert.ok(Object.values(current.metadata).every((value) => typeof value === 'string'));
-  assert.equal(bridge.runtimeVersion, approved.installedRuntime);
-  assert.equal(bridge.extra.expoClient.runtimeVersion, approved.installedRuntime);
-  assert.equal(bridge.metadata.platform, 'android');
-  assert.equal(bridge.metadata.compatibleNativeRuntimeVersion, approved.publishedRuntime);
-  assert.ok(Object.values(bridge.metadata).every((value) => typeof value === 'string'));
-  assert.notEqual(bridge.id, current.id);
-  assert.deepEqual(bridge.launchAsset, current.launchAsset);
-  assert.deepEqual(bridge.assets, current.assets);
-  assert.ok(
-    verify(
-      'RSA-SHA256',
-      Buffer.from(bridgePayload.manifest),
-      publicKey,
-      Buffer.from(bridgePayload.signature, 'base64'),
-    ),
-  );
+  assert.equal(current.runtimeVersion, androidRuntime);
+  assert.equal(current.extra.expoClient.runtimeVersion, androidRuntime);
+  assert.deepEqual(current.metadata, { channel: 'production', platform: 'android' });
+  assert.deepEqual(Object.keys(current.extra), ['expoClient']);
+  assert.deepEqual(readdirSync(path.join(root, 'updates/runtimes')), [androidRuntime + '.json']);
   assert.equal(
-    expoUpdate(request('android', approved.installedRuntime), path.join(root, 'updates')).status,
-    200,
+    existsSync(path.join(root, 'updates/runtimes', androidFingerprint + '.json')),
+    false,
   );
+
+  const futureFingerprint = 'f'.repeat(40);
+  const future = publish('ios-next-runtime', ['--platform', 'android'], futureFingerprint);
+  assert.equal(future.status, 0, future.stderr);
+  const futureCurrent = JSON.parse(
+    JSON.parse(readFileSync(path.join(root, 'updates/current.json'), 'utf8')).manifest,
+  );
+  assert.equal(futureCurrent.runtimeVersion, futureFingerprint);
+  assert.equal(futureCurrent.extra.expoClient.runtimeVersion, futureFingerprint);
+  assert.deepEqual(Object.keys(futureCurrent.extra), ['expoClient']);
+  assert.equal(readFileSync(canonicalFile, 'utf8'), canonicalPayload);
+  const futureFile = path.join(root, 'updates/runtimes', futureFingerprint + '.json');
+  rmSync(futureFile);
+  const newer = publish('ios-next-runtime', ['--platform', 'android'], 'e'.repeat(40));
+  assert.equal(newer.status, 0, newer.stderr);
   assert.equal(
-    expoUpdate(request('ios', approved.installedRuntime), path.join(root, 'updates')).status,
-    204,
+    existsSync(futureFile),
+    false,
+    'Do not recreate a previous Android runtime fallback',
   );
+  assert.equal(readFileSync(canonicalFile, 'utf8'), canonicalPayload);
+
+  const recordFile = path.join(root, 'play-release.json');
+  writeFileSync(recordFile, JSON.stringify(playRelease));
+  const fromFile = publish(
+    'ios-next-runtime',
+    ['--platform', 'android'],
+    androidFingerprint,
+    'dev.stef.gaute',
+    { GAUTE_PUBLISHED_PLAY: '', GAUTE_PLAY_RELEASE_FILE: recordFile },
+  );
+  assert.equal(fromFile.status, 0, fromFile.stderr);
   assert.equal(
-    publish('ios-next-runtime', ['--platform', 'android'], approved.publishedRuntime).status,
-    0,
+    JSON.parse(JSON.parse(readFileSync(canonicalFile, 'utf8')).manifest).runtimeVersion,
+    androidRuntime,
   );
-  assert.notEqual(JSON.parse(JSON.parse(readFileSync(bridgeFile, 'utf8')).manifest).id, bridge.id);
-  for (const [runtime, packageName] of [
-    ['future-unknown-runtime', 'dev.stef.gaute'],
-    [approved.publishedRuntime, 'dev.stef.gautesbeercorner'],
-    ['gaute-native-5', 'dev.stef.gaute'],
+  const beforeRejected = readFileSync(path.join(root, 'updates/current.json'), 'utf8');
+  for (const invalid of [
+    {},
+    { ...playRelease, packageName: 'dev.stef.gautesbeercorner' },
+    { ...playRelease, track: 'internal' },
+    { ...playRelease, runtimeVersion: '../private' },
+    { ...playRelease, buildFingerprint: undefined },
+    { ...playRelease, versionCode: 0 },
   ]) {
-    rmSync(bridgeFile, { force: true });
-    assert.deepEqual(compatibleAndroidRuntimes(runtime, packageName), []);
-    assert.equal(
-      publish('ios-next-runtime', ['--platform', 'android'], runtime, packageName).status,
-      0,
+    const rejected = publish(
+      'ios-next-runtime',
+      ['--platform', 'android'],
+      androidFingerprint,
+      'dev.stef.gaute',
+      { GAUTE_PUBLISHED_PLAY: 'GAUTE_PLAY_RELEASE=' + JSON.stringify(invalid) },
     );
-    assert.equal(
-      JSON.parse(JSON.parse(readFileSync(path.join(root, 'updates/current.json'), 'utf8')).manifest)
-        .extra.compatibleRuntimeVersions,
-      undefined,
-    );
-    assert.throws(() => readFileSync(bridgeFile), /ENOENT/);
+    assert.notEqual(rejected.status, 0);
+    assert.match(rejected.stderr, /Missing or invalid published Play release/);
+    assert.equal(readFileSync(path.join(root, 'updates/current.json'), 'utf8'), beforeRejected);
   }
+  const missing = publish(
+    'ios-next-runtime',
+    ['--platform', 'android'],
+    androidFingerprint,
+    'dev.stef.gaute',
+    { GAUTE_PUBLISHED_PLAY: '' },
+  );
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /Missing or ambiguous Play publication record/);
+  const wrongPackage = publish(
+    'ios-next-runtime',
+    ['--platform', 'android'],
+    androidFingerprint,
+    'dev.stef.gautesbeercorner',
+  );
+  assert.notEqual(wrongPackage.status, 0);
+  assert.match(wrongPackage.stderr, /package does not match/);
+  const changedDuringExport = publish(
+    'ios-next-runtime',
+    ['--platform', 'android'],
+    androidFingerprint,
+    'dev.stef.gaute',
+    { TEST_ANDROID_RUNTIME: 'd'.repeat(40) },
+  );
+  assert.notEqual(changedDuringExport.status, 0);
+  assert.match(changedDuringExport.stderr, /fingerprint changed while preparing/);
+  assert.equal(readFileSync(path.join(root, 'updates/current.json'), 'utf8'), beforeRejected);
+  const iosWithoutPlay = publish(
+    'ios-next-runtime',
+    ['--platform', 'ios'],
+    androidFingerprint,
+    'dev.stef.gaute',
+    { GAUTE_PUBLISHED_PLAY: '' },
+  );
+  assert.equal(iosWithoutPlay.status, 0, iosWithoutPlay.stderr);
   spawnSync('openssl', ['genrsa', '-out', signingKey, '2048'], { stdio: 'ignore' });
   const rollbackMismatch = rollback('ios', 'ios-runtime');
   assert.notEqual(rollbackMismatch.status, 0);
