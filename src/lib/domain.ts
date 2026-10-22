@@ -1,4 +1,4 @@
-import type { CityId, Currency } from './cities';
+import type { City, CityId, Currency } from './cities';
 import type { AlcoholLicenceReference } from './alcohol-licences';
 import type { MunicipalAlcoholEvidence } from './municipal-alcohol-evidence';
 import type {
@@ -111,6 +111,7 @@ export type Venue = {
   notices?: { text: string; source: string; checkedAt: string }[];
 };
 export type Catalogue = {
+  cities?: City[];
   fetchedAt: string;
   venues: Venue[];
   source: string;

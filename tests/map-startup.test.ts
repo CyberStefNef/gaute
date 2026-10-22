@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CITIES, CITY_IDS } from '../src/lib/cities';
+import {
+  BOOTSTRAP_CITIES,
+  CITIES,
+  CITY_IDS,
+  installCatalogueCities,
+  type City,
+} from '../src/lib/cities';
 import {
   cityAggregates,
   cityMapView,
@@ -8,7 +14,7 @@ import {
   locationMapFocus,
   rememberedMapView,
   savedMapView,
-  SUPPORTED_MAP_BOUNDS,
+  supportedMapBounds,
 } from '../src/lib/map-startup';
 import type { Venue } from '../src/lib/domain';
 
@@ -82,9 +88,42 @@ test('city aggregates count distinct mapped places and preserve active result fi
     ],
   );
   assert.deepEqual(cityAggregates([gothenburg]), [{ city: 'gothenburg', count: 1 }]);
-  const [west, south, east, north] = SUPPORTED_MAP_BOUNDS;
+  const [west, south, east, north] = supportedMapBounds();
   for (const city of Object.values(CITIES)) {
     assert.ok(city.center.longitude > west && city.center.longitude < east);
     assert.ok(city.center.latitude > south && city.center.latitude < north);
   }
+});
+
+test('server-published cities expand coverage, aggregates and remembered map views without a code update', () => {
+  const city: City = {
+    ...BOOTSTRAP_CITIES.oslo,
+    id: 'server-city-7',
+    name: 'Server City',
+    localName: 'Server City',
+    center: { latitude: 63.4, longitude: 20.2 },
+    bounds: [20, 63.2, 20.5, 63.6],
+  };
+  const previous = Object.values(CITIES);
+  try {
+    installCatalogueCities({ cities: [...previous, city] });
+    const venue: Venue = {
+      id: city.id + '-venue',
+      city: city.id,
+      name: 'Published venue',
+      address: '',
+      ...city.center,
+      offers: [],
+    };
+    assert.deepEqual(cityAggregates([venue]), [{ city: city.id, count: 1 }]);
+    assert.deepEqual(cityMapView(city.id), { ...city.center, zoom: 12 });
+    assert.deepEqual(locationMapFocus(city.center), { ...city.center, zoom: 14 });
+    const view = { ...city.center, zoom: 14 };
+    assert.deepEqual(rememberedMapView(view, city.id), view);
+    assert.deepEqual(savedMapView({ ...city.center, zoom: 6 }), { ...city.center, zoom: 6 });
+    assert.deepEqual(supportedMapBounds().slice(2), [20.5, 63.6]);
+  } finally {
+    installCatalogueCities({ cities: previous });
+  }
+  assert.equal(locationMapFocus(city.center), null);
 });

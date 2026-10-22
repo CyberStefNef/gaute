@@ -1,4 +1,5 @@
-export type CityId = 'oslo' | 'gothenburg' | 'copenhagen' | 'alesund' | 'lund' | 'malmo';
+// Server metadata defines the supported destinations; IDs are stable URL slugs.
+export type CityId = string;
 export type Currency = 'NOK' | 'SEK' | 'DKK';
 export type City = {
   id: CityId;
@@ -9,10 +10,13 @@ export type City = {
   countryCode: string;
   currency: Currency;
   timeZone: string;
+  municipalityCode?: string;
   center: { latitude: number; longitude: number };
   bounds: [number, number, number, number];
 };
-export const CITIES: Record<CityId, City> = {
+// These destinations only bootstrap fresh/offline installs and old catalogue files.
+// Publishing a catalogue with city metadata replaces this fallback at runtime.
+export const BOOTSTRAP_CITIES: Readonly<Record<CityId, City>> = {
   oslo: {
     id: 'oslo',
     name: 'Oslo',
@@ -28,6 +32,7 @@ export const CITIES: Record<CityId, City> = {
     id: 'gothenburg',
     name: 'Gothenburg',
     localName: 'Göteborg',
+    municipalityCode: '1480',
     country: 'Sweden',
     countryCode: 'SE',
     currency: 'SEK',
@@ -64,6 +69,7 @@ export const CITIES: Record<CityId, City> = {
     id: 'lund',
     name: 'Lund',
     localName: 'Lund',
+    municipalityCode: '1281',
     country: 'Sweden',
     countryCode: 'SE',
     currency: 'SEK',
@@ -76,6 +82,7 @@ export const CITIES: Record<CityId, City> = {
     id: 'malmo',
     name: 'Malmö',
     localName: 'Malmö',
+    municipalityCode: '1280',
     aliases: ['Malmo', 'Malmoe'],
     country: 'Sweden',
     countryCode: 'SE',
@@ -85,18 +92,149 @@ export const CITIES: Record<CityId, City> = {
     bounds: [12.85, 55.49, 13.18, 55.65],
   },
 };
-export const CITY_IDS = Object.keys(CITIES) as CityId[];
+const citySlug = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const reservedCityIds = new Set(['overview', 'resources', 'constructor', 'prototype']);
+export function isCanonicalCityId(value: unknown): value is CityId {
+  return (
+    typeof value === 'string' &&
+    value.length <= 64 &&
+    citySlug.test(value) &&
+    !reservedCityIds.has(value)
+  );
+}
+const validTimeZones = new Set<string>();
+function validLabel(value: unknown): value is string {
+  return typeof value === 'string' && !!value.trim() && value.length <= 160;
+}
+function validTimeZone(value: unknown): value is string {
+  if (typeof value !== 'string' || !value || value.length > 100) return false;
+  if (validTimeZones.has(value)) return true;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value }).format(0);
+    validTimeZones.add(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** Pure packet validation: never changes the destinations used by the running app. */
+export function validateCities(value: unknown): City[] {
+  const cities = value === undefined ? Object.values(BOOTSTRAP_CITIES) : value;
+  if (!Array.isArray(cities) || !cities.length) throw new Error('Invalid catalogue cities');
+  const ids = new Set<string>();
+  return cities.map((city: City) => {
+    if (
+      !city ||
+      typeof city !== 'object' ||
+      Array.isArray(city) ||
+      !isCanonicalCityId(city.id) ||
+      ids.has(city.id) ||
+      !validLabel(city.name) ||
+      !validLabel(city.localName) ||
+      !validLabel(city.country) ||
+      typeof city.countryCode !== 'string' ||
+      !/^[A-Z]{2}$/.test(city.countryCode) ||
+      !isCurrency(city.currency) ||
+      !validTimeZone(city.timeZone) ||
+      (city.municipalityCode !== undefined &&
+        (city.countryCode !== 'SE' ||
+          typeof city.municipalityCode !== 'string' ||
+          !/^\d{4}$/.test(city.municipalityCode))) ||
+      (city.aliases !== undefined &&
+        (!Array.isArray(city.aliases) || !city.aliases.every(validLabel))) ||
+      !city.center ||
+      typeof city.center !== 'object' ||
+      !Number.isFinite(city.center.latitude) ||
+      !Number.isFinite(city.center.longitude) ||
+      !Array.isArray(city.bounds) ||
+      city.bounds.length !== 4 ||
+      !city.bounds.every(Number.isFinite)
+    )
+      throw new Error('Invalid catalogue cities');
+    const [west, south, east, north] = city.bounds;
+    if (
+      west < -180 ||
+      east > 180 ||
+      south < -90 ||
+      north > 90 ||
+      west >= east ||
+      south >= north ||
+      city.center.latitude < south ||
+      city.center.latitude > north ||
+      city.center.longitude < west ||
+      city.center.longitude > east
+    )
+      throw new Error('Invalid catalogue cities');
+    ids.add(city.id);
+    return {
+      id: city.id,
+      name: city.name,
+      localName: city.localName,
+      ...(city.aliases ? { aliases: [...city.aliases] } : {}),
+      country: city.country,
+      countryCode: city.countryCode,
+      currency: city.currency,
+      timeZone: city.timeZone,
+      ...(city.municipalityCode ? { municipalityCode: city.municipalityCode } : {}),
+      center: { ...city.center },
+      bounds: [...city.bounds],
+    };
+  });
+}
+export let CITIES: Record<CityId, City> = Object.fromEntries(
+  validateCities(undefined).map((city) => [city.id, city]),
+);
+export let CITY_IDS = Object.keys(CITIES);
+let activeCityIds = new Set(CITY_IDS);
+let revision = 0;
+let installedCities = JSON.stringify(Object.values(CITIES));
+const listeners = new Set<() => void>();
+export const getCitiesRevision = () => revision;
+export function subscribeCities(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+/** Install only after validating the complete catalogue and saving its metadata. */
+export function installCatalogueCities(catalogue: { cities?: City[] }): void {
+  const cities = validateCities(catalogue.cities);
+  const encoded = JSON.stringify(cities);
+  if (encoded === installedCities) return;
+  // Keep prior lookup definitions while React hands the old venue data over to
+  // the new packet. Only CITY_IDS remains selectable/visible as active coverage.
+  CITIES = { ...CITIES, ...Object.fromEntries(cities.map((city) => [city.id, city])) };
+  CITY_IDS = cities.map((city) => city.id);
+  activeCityIds = new Set(CITY_IDS);
+  installedCities = encoded;
+  revision++;
+  for (const listener of listeners) listener();
+}
 export function isCityId(value: unknown): value is CityId {
-  return typeof value === 'string' && Object.hasOwn(CITIES, value);
+  return typeof value === 'string' && activeCityIds.has(value);
 }
 export function isCurrency(value: unknown): value is Currency {
   return value === 'NOK' || value === 'SEK' || value === 'DKK';
 }
-export function cityForVenue(venue: { id: string; city?: CityId }): City {
-  if (isCityId(venue.city)) return CITIES[venue.city];
-  return CITIES[CITY_IDS.find((id) => venue.id.startsWith(`${id}-`)) || 'oslo'];
+export function cityForVenue(
+  venue: { id: string; city?: CityId },
+  registry: Readonly<Record<CityId, City>> = CITIES,
+): City {
+  if (venue.city !== undefined) {
+    if (typeof venue.city !== 'string' || !Object.hasOwn(registry, venue.city))
+      throw new Error('Invalid catalogue venue city');
+    return registry[venue.city];
+  }
+  const inferred = Object.keys(registry)
+    .sort((a, b) => b.length - a.length)
+    .find((id) => venue.id.startsWith(`${id}-`));
+  if (inferred) return registry[inferred];
+  // Original Oslo records predate explicit city IDs and retain unprefixed IDs.
+  if (Object.hasOwn(registry, 'oslo')) return registry.oslo;
+  throw new Error('Invalid catalogue venue city');
 }
 export function withinCity(point: { latitude: number; longitude: number }, city: CityId): boolean {
+  if (!Object.hasOwn(CITIES, city)) return false;
   const [west, south, east, north] = CITIES[city].bounds;
   return (
     Number.isFinite(point.latitude) &&

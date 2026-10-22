@@ -189,6 +189,49 @@ The pinned backend container uses `/var/lib/gaute/convex` and the Docker network
 
 The serialized production job runs `npx convex deploy --yes` using the `CONVEX_SELF_HOSTED_ADMIN_KEY` GitHub secret before activating web/OTA. It mirrors published venue IDs/names into the Convex venue index with the standard import command. Republish that index when independently publishing a catalogue. Native build selection and Play testing submission retain the existing fingerprint policy.
 
+## Publishing cities and venue data without an app release
+
+Installed clients request `/api/catalogue?full=1&cities=all`. The response includes a complete `cities` array alongside `venues`; city discovery, currency, names, bounds and search aliases come from that packet. Add a city by publishing data, without changing an app city list, building an APK, or publishing OTA. Existing installs predating this protocol need the one-time compatible app update; their embedded explicit city allowlists cannot discover arbitrary future cities.
+
+Keep reviewed catalogue files outside Git. Prepare one complete catalogue JSON containing all existing cities and venues plus the new city. Every city requires `id` (lowercase letters/digits separated by hyphens), `name`, `localName`, `country`, `countryCode`, supported `currency` (`NOK`, `SEK` or `DKK`), IANA `timeZone`, `center` (`latitude`, `longitude`) and geographic `bounds` (`[west,south,east,north]`). `aliases` is optional. Swedish licence evidence also requires the city's four-digit `municipalityCode`. Every venue must reference a city declared in that packet. Include the normal `fetchedAt`, `source`, `venues` and optional `beerTypes` fields. This is a full replacement: omitted venues are removed on refresh.
+
+The release includes a standalone publisher. Validate and stage the file on the server first, without changing the live catalogue:
+
+```sh
+node /opt/gaute/current/scripts/publish-catalogue.mjs \
+  --input /path/to/reviewed-catalogue.json \
+  --store /var/lib/gaute/catalogues
+```
+
+The command validates metadata, venue references and price/evidence fields, then writes an immutable content-addressed directory containing `catalogue.json` and the corresponding `venues.json` Convex index. It prints the hash and per-city counts. Existing metadata-less six-city files are accepted and enriched in the prepared output; original files are never rewritten.
+
+Before activating a new city, build its map archive and a new overview from the **staged upcoming catalogue**, then publish those immutable assets and their manifest through the independent map workflow. Building from the current live catalogue would omit the upcoming city. Set the workflow's `catalogue_url` to a staged catalogue/`{cities:[...]}` metadata URL, or prepare locally:
+
+```sh
+GAUTE_MAP_CATALOGUE=/path/to/reviewed-catalogue.json \
+GAUTE_MAP_SOURCE=https://build.protomaps.com/YYYYMMDD.pmtiles \
+GAUTE_MAP_VERSION=unique-new-version \
+  npm run maps:prepare
+```
+
+Publish the generated `releases/<version>/` files before atomically replacing `/var/lib/gaute/maps/manifest.json`, as the map workflow does. Venue/price corrections for existing cities reuse the current maps and need only the catalogue command below.
+
+Publish the reviewed file while holding the existing deployment lock:
+
+```sh
+flock --wait 60 /var/lib/gaute/deploy.lock \
+  node /opt/gaute/current/scripts/publish-catalogue.mjs \
+  --input /path/to/reviewed-catalogue.json \
+  --store /var/lib/gaute/catalogues \
+  --activate /var/lib/gaute/data-current \
+  --convex-env /etc/gaute/convex-deploy.env \
+  --convex-cli /opt/gaute/convex-cli/node_modules/.bin/convex
+```
+
+Run as an account permitted to read the protected Convex environment and switch the data pointer. Activation validates the live `/maps/manifest.json` and requires an archive for every city in the upcoming catalogue before importing or switching anything. Missing map coverage names the unpublished cities and leaves the current venue index/catalogue active. `--maps-manifest URL-or-path` supports a separately hosted manifest or local operational checks; production normally uses the live default. The publisher parses the protected environment literally, imports the new venue index with the official CLI, then atomically switches `/var/lib/gaute/data-current`. A failed validation/import leaves the active catalogue pointer unchanged. The running API detects the new immutable file; no service restart or code deployment is required. Verify the new city in `/api/catalogue?full=1&cities=all`, its filtered `cities=<id>` response and an already-running app's refreshed search. Retain the prior directory for rollback and use the same publisher to restore its matching catalogue/index together.
+
+Venue discovery must not wait for a new app build or an individual map archive download after publication. The API's missing `cities` query deliberately retains the original four-city projection for older incompatible clients; new clients must use `cities=all`, rather than an embedded explicit list.
+
 The server's protected `/etc/gaute/convex.env` contains the instance identity and root secret; `/etc/gaute/convex-deploy.env` contains local administrative CLI configuration. Neither belongs in Git or client environment variables. Install the pinned Compose definition at `/opt/gaute/convex/compose.yml` and start it with `docker compose -p gaute-convex -f /opt/gaute/convex/compose.yml up -d`. The backup service uses Convex CLI 1.47.0 installed under `/opt/gaute/convex-cli`.
 
 The backend currently uses the Functional Source License with an Apache 2.0 future grant. The JavaScript SDK uses Apache 2.0. See upstream licenses when redistributing infrastructure.
@@ -197,6 +240,6 @@ The backend currently uses the Functional Source License with an Apache 2.0 futu
 
 Map data is independent of application releases and remains outside Git, APKs, OTA assets, and web shell caches. The static `gaute-maps` service serves `/var/lib/gaute/maps` read-only through the managed Caddy `/maps/*` route. Install `scripts/deploy/maps.compose.yml` at `/opt/gaute/maps/compose.yml` and run `sudo docker compose -p gaute-maps -f /opt/gaute/maps/compose.yml up -d`. The service uses the existing Docker network and has bounded CPU/memory.
 
-The manual **Publish downloadable maps** workflow uses the official Protomaps extraction binary, verifies its GitHub release digest, extracts configured city bounds, and publishes immutable versioned files before atomically replacing `manifest.json`. It reuses the existing deployment secrets and SCP/SSH actions. Run it on `main`; normal main pushes do not regenerate maps. Regional extraction avoids downloading or processing a full planet on the server or developer PC.
+The manual **Publish downloadable maps** workflow uses the official Protomaps extraction binary, verifies its GitHub release digest, extracts configured city bounds, and publishes immutable versioned files before atomically replacing `manifest.json`. Its optional `catalogue_url` selects staged upcoming catalogue/city metadata for a new city; otherwise it reads the currently published catalogue. It reuses the existing deployment secrets and SCP/SSH actions. Run it on `main`; normal main pushes do not regenerate maps. Regional extraction avoids downloading or processing a full planet on the server or developer PC.
 
-For local preparation, set `GAUTE_MAP_SOURCE` to a dated Protomaps v4 build URL, `GAUTE_MAP_VERSION` to a new immutable identifier, and optionally `PMTILES_BIN` to the official CLI path, then run `npm run maps:prepare`. Output defaults to ignored `data/maps`. Fonts, sprites, and their license notices are published and downloaded separately from application bundles. Do not replace the bytes behind an already-published versioned URL. Older installed maps remain usable while a replacement downloads.
+For local preparation, set `GAUTE_MAP_SOURCE` to a dated Protomaps v4 build URL, `GAUTE_MAP_VERSION` to a new immutable identifier, `GAUTE_MAP_CATALOGUE` to the staged upcoming catalogue path/URL for a new city, and optionally `PMTILES_BIN` to the official CLI path, then run `npm run maps:prepare`. `GAUTE_MAP_CITIES` also accepts a JSON city-array/metadata path or URL. Output defaults to ignored `data/maps`. Fonts, sprites, and their license notices are published and downloaded separately from application bundles. Do not replace the bytes behind an already-published versioned URL. Older installed maps remain usable while a replacement downloads.

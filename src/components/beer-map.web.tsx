@@ -1,5 +1,5 @@
 import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
-import { CITY_AGGREGATE_ZOOM, SUPPORTED_MAP_BOUNDS, cityAggregates } from '@/lib/map-startup';
+import { CITY_AGGREGATE_ZOOM, supportedMapBounds, cityAggregates } from '@/lib/map-startup';
 import { createMapPriceFormatter } from '@/lib/currency';
 import { approximatePosition } from '@/lib/location-accuracy';
 import { useCurrency } from '@/lib/currency-context';
@@ -25,6 +25,7 @@ import { perHalf } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { conditionLabel } from '@/lib/copy';
 import { CITIES, cityForVenue } from '@/lib/cities';
+import { useCitiesRevision } from '@/lib/use-cities-revision';
 import {
   groupMapPoints,
   visibleMapPoints,
@@ -51,6 +52,7 @@ export default function BeerMap({
   target,
   onDismiss,
 }: MapProps) {
+  const citiesRevision = useCitiesRevision();
   const { t, number: money, locale } = useTranslation();
   const mapPrice = useMemo(() => createMapPriceFormatter(locale), [locale]);
   const { price } = useCurrency();
@@ -74,22 +76,22 @@ export default function BeerMap({
   const [viewport, setViewport] = useState<{ zoom: number; bounds?: Bounds }>({
     zoom: initial?.zoom ?? 6,
   });
-  const markerLabels = useMemo(
-    () =>
-      points.map((point) =>
-        comparisonPriceLabel(
-          point.offer,
-          mapPrice(
-            price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-              .amount,
-            price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-              .currency,
-          ),
-          point.comparisonEligible !== false,
+  const markerLabels = useMemo(() => {
+    // Currency defaults are read from the external city registry.
+    void citiesRevision;
+    return points.map((point) =>
+      comparisonPriceLabel(
+        point.offer,
+        mapPrice(
+          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+            .amount,
+          price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
+            .currency,
         ),
+        point.comparisonEligible !== false,
       ),
-    [points, price, mapPrice],
-  );
+    );
+  }, [points, price, mapPrice, citiesRevision]);
   const clusterSize = useMemo(
     () => mapClusterSize(markerLabels, points.length),
     [markerLabels, points.length],
@@ -98,10 +100,11 @@ export default function BeerMap({
     () => visibleMapPoints(points, unpricedVenues, viewport.zoom, viewport.bounds, target?.id),
     [points, unpricedVenues, viewport, target?.id],
   );
-  const cityGroups = useMemo(
-    () => cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]),
-    [points, unpricedVenues],
-  );
+  const cityGroups = useMemo(() => {
+    // Membership and centres can change while venue references stay cached.
+    void citiesRevision;
+    return cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]);
+  }, [points, unpricedVenues, citiesRevision]);
   const groups = useMemo(
     () =>
       !viewport.bounds || viewport.zoom < CITY_AGGREGATE_ZOOM
@@ -124,6 +127,8 @@ export default function BeerMap({
     ),
   ];
   const companionVenues = useMemo(() => {
+    // Currency defaults are read from the external city registry.
+    void citiesRevision;
     const placeBounds = {
       left: -MAP_PLACE_MARKER_WIDTH / 2,
       right: MAP_PLACE_MARKER_WIDTH / 2,
@@ -174,7 +179,7 @@ export default function BeerMap({
         },
       ];
     });
-  }, [groups, target, price, mapPrice]);
+  }, [groups, target, price, mapPrice, citiesRevision]);
   useEffect(() => {
     callback.current = onSelect;
     clusterCallback.current = onCluster;
@@ -189,7 +194,7 @@ export default function BeerMap({
     const m = createWebMap(root.current, initialDark.current);
     if (initial) m.jumpTo({ center: [initial.longitude, initial.latitude], zoom: initial.zoom });
     else {
-      const [west, south, east, north] = SUPPORTED_MAP_BOUNDS;
+      const [west, south, east, north] = supportedMapBounds();
       fitWebBounds(
         m,
         [
@@ -254,7 +259,13 @@ export default function BeerMap({
     if (viewport.zoom < CITY_AGGREGATE_ZOOM) {
       const specs = cityGroups.map(({ city: cityId, count }) => ({
         id: 'city-' + cityId,
-        revision: JSON.stringify([count, colors, money(count), t('barCount', { count })]),
+        revision: JSON.stringify([
+          count,
+          CITIES[cityId],
+          colors,
+          money(count),
+          t('barCount', { count }),
+        ]),
         create: () => {
           const city = CITIES[cityId],
             button = document.createElement('button');

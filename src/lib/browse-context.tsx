@@ -22,7 +22,9 @@ import { mapPointsForResults } from './map-points';
 import { cityAtPosition, cityForVenue, CITIES } from './cities';
 import { TAB_PATHS, type AppTab } from './navigation';
 import { useAppNavigation } from './use-app-navigation';
+import { useCitiesRevision } from './use-cities-revision';
 function useBrowseModel() {
+  const citiesRevision = useCitiesRevision();
   const { t, number: money } = useTranslation();
   const { format, price, preference: currencyPreference, currency, rates } = useCurrency();
   const { colors } = useAppTheme();
@@ -75,10 +77,10 @@ function useBrowseModel() {
     const t = setInterval(() => setClock(Date.now()), 60000);
     return () => clearInterval(t);
   }, []);
-  const date = useMemo(
-    () => filterOfferDate(filters.time, new Date(clock), CITIES[city].timeZone),
-    [clock, filters.time, city],
-  );
+  const date = useMemo(() => {
+    void citiesRevision;
+    return filterOfferDate(filters.time, new Date(clock), CITIES[city].timeZone);
+  }, [clock, filters.time, city, citiesRevision]);
   const filterPrice = React.useCallback(
     (amount: number, source: string) =>
       filters.budget

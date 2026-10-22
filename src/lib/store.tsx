@@ -13,7 +13,8 @@ import { readState, writeState } from './storage';
 import { GROUP_ACCESS_RECOVERY } from './credential-storage';
 import { clientCatalogue, emptyCatalogue } from './client-catalogue';
 import { PRICE_REFRESH_FAILED } from './copy';
-import { cityForVenue, isCityId, type CityId } from './cities';
+import { CITY_IDS, cityForVenue, installCatalogueCities, isCityId, type CityId } from './cities';
+import { useCitiesRevision } from './use-cities-revision';
 import { PERSONAL_COUNTER, movePlannedBar, reorderPlannedBar } from './tonight';
 import { publicPlannedBeer } from './public-prices';
 import { SharedQueueSync, type SharedStatus, type SavedGroup } from './shared-queue';
@@ -109,6 +110,7 @@ type Store = {
 };
 const C = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  useCitiesRevision();
   const usage = useLocalUsage();
   const { profile } = useProfile();
   const venueVisibility = useVenueVisibility();
@@ -153,7 +155,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (ready) await refetch({ cancelRefetch: false });
   }, [ready, refetch]);
   const planReadable = useRef(false);
-  const [city, updateCity] = useState<CityId>('oslo');
+  const [selectedCity, updateCity] = useState<CityId>('oslo');
+  const city = isCityId(selectedCity) ? selectedCity : CITY_IDS[0];
   const cityChosen = useRef(false);
   const cityWrites = useRef(Promise.resolve());
   const setCity = useCallback((next: CityId) => {
@@ -184,24 +187,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const local = await restoreState(readState);
       if (!live) return;
       planReadable.current = local.planReadable;
-      try {
-        const savedCity = await readState<CityId>('city');
-        if (live && !cityChosen.current && isCityId(savedCity)) updateCity(savedCity);
-      } catch {
-        /* City preference is optional. */
-      }
       if (!local.planReadable)
         setStorageMessage(
           'Saved plan could not be read. This session’s personal edits cannot be saved; your stored plan is preserved.',
         );
       try {
         if (local.catalogue) {
-          queryClient.setQueryData(catalogueQueryKey, clientCatalogue(local.catalogue), {
+          const restored = clientCatalogue(local.catalogue);
+          installCatalogueCities(restored);
+          queryClient.setQueryData(catalogueQueryKey, restored, {
             updatedAt: 0,
           });
         }
       } catch {
         /* A damaged price cache must not discard the saved plan. */
+      }
+      try {
+        const savedCity = await readState<CityId>('city');
+        if (live && !cityChosen.current && isCityId(savedCity)) updateCity(savedCity);
+      } catch {
+        /* City preference is optional. */
       }
       if (local.plan) setPlan(local.plan.map(publicPlannedBeer));
       try {

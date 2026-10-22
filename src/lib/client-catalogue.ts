@@ -1,6 +1,6 @@
 import { canonicalBeerCatalogue } from './beers';
 import type { Catalogue, Venue } from './domain';
-import { cityForVenue } from './cities';
+import { cityForVenue, isCurrency, validateCities } from './cities';
 import { publicOffer } from './public-prices';
 import { validPriceEstimate } from './price-estimates';
 import { validVenueAccess } from './venue-access';
@@ -8,11 +8,7 @@ import { validVenueClassification } from './venue-classification';
 import { validUndatedPrice, validUnsizedPrices, validVolumeEstimate } from './serving-evidence';
 import { validAlcoholLicences } from './alcohol-licences';
 import { validMunicipalAlcoholEvidence } from './municipal-alcohol-evidence';
-import {
-  validSwedishAlcoholLicences,
-  validSwedishAlcoholReview,
-  SWEDISH_MUNICIPALITY_CODES,
-} from './swedish-alcohol-licences';
+import { validSwedishAlcoholLicences, validSwedishAlcoholReview } from './swedish-alcohol-licences';
 
 // Research seeds belong to the server. A fresh install downloads the current
 // catalogue; subsequent launches can immediately use the last saved response.
@@ -45,6 +41,8 @@ export function clientCatalogue(value: unknown): Catalogue {
       new Set(catalogue.beerTypes.map((beer) => beer.id)).size !== catalogue.beerTypes.length)
   )
     throw new Error('Invalid beer catalogue');
+  const cities = validateCities(catalogue.cities);
+  const registry = Object.fromEntries(cities.map((city) => [city.id, city]));
   const ids = new Set<string>();
   const venues = catalogue.venues.map((venue: Venue) => {
     if (
@@ -59,17 +57,13 @@ export function clientCatalogue(value: unknown): Catalogue {
       !validMunicipalAlcoholEvidence(venue.municipalAlcoholEvidence) ||
       !validSwedishAlcoholLicences(venue.swedishAlcoholLicences) ||
       !validSwedishAlcoholReview(venue.swedishAlcoholReview) ||
-      ((venue.swedishAlcoholLicences?.length || venue.swedishAlcoholReview) &&
-        (!venue.city || !Object.hasOwn(SWEDISH_MUNICIPALITY_CODES, venue.city))) ||
-      venue.swedishAlcoholLicences?.some(
-        (reference) =>
-          reference.municipalityCode !==
-          SWEDISH_MUNICIPALITY_CODES[venue.city as keyof typeof SWEDISH_MUNICIPALITY_CODES],
-      ) ||
       (!!venue.swedishAlcoholLicences?.length && !!venue.swedishAlcoholReview) ||
       !validVenueAccess(venue.access) ||
       !validVenueClassification(venue.venueClassification) ||
       !validUnsizedPrices(venue.unsizedPrices) ||
+      venue.unsizedPrices?.some(
+        (price) => price.currency !== undefined && !isCurrency(price.currency),
+      ) ||
       (venue.aliases != null &&
         (!Array.isArray(venue.aliases) ||
           !venue.aliases.every((alias) => typeof alias === 'string'))) ||
@@ -87,6 +81,7 @@ export function clientCatalogue(value: unknown): Catalogue {
           offer &&
           typeof offer.id === 'string' &&
           typeof offer.beer === 'string' &&
+          (offer.currency === undefined || isCurrency(offer.currency)) &&
           (offer.beerTypeId == null || typeof offer.beerTypeId === 'string') &&
           (offer.menuBeer == null || typeof offer.menuBeer === 'string') &&
           typeof offer.condition === 'string' &&
@@ -103,21 +98,37 @@ export function clientCatalogue(value: unknown): Catalogue {
       throw new Error('Invalid catalogue venue');
     }
     ids.add(venue.id);
-    const city = cityForVenue(venue);
+    if (
+      catalogue.cities !== undefined &&
+      venue.city === undefined &&
+      !cities.some((city) => venue.id.startsWith(`${city.id}-`))
+    )
+      throw new Error('Invalid catalogue venue city');
+    const city = cityForVenue(venue, registry);
+    if (
+      ((venue.swedishAlcoholLicences?.length || venue.swedishAlcoholReview) &&
+        city.countryCode !== 'SE') ||
+      venue.swedishAlcoholLicences?.some(
+        (reference) => reference.municipalityCode !== city.municipalityCode,
+      )
+    )
+      throw new Error('Invalid catalogue venue municipality');
     return {
       ...venue,
       city: city.id,
-      offers: venue.offers.map((offer) => publicOffer({ ...offer, currency: city.currency })),
+      offers: venue.offers.map((offer) =>
+        publicOffer({ ...offer, currency: offer.currency ?? city.currency }),
+      ),
       ...(venue.unsizedPrices
         ? {
             unsizedPrices: venue.unsizedPrices.map((price) => ({
               ...price,
-              currency: city.currency,
+              currency: price.currency ?? city.currency,
             })),
           }
         : {}),
     };
   });
   // Replace the cache as a whole: server corrections and removals must win.
-  return canonicalBeerCatalogue({ ...catalogue, venues });
+  return canonicalBeerCatalogue({ ...catalogue, cities, venues });
 }

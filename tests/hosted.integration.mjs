@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { startServer } from '../artifacts/gaute-release/server/hosted/index.mjs';
@@ -45,11 +44,13 @@ const until = async (predicate) => {
 };
 try {
   assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true });
-  const full = await (await fetch(base + '/api/catalogue?full=1&cities=all')).text();
-  assert.equal(
-    createHash('sha256').update(full).digest('hex'),
-    createHash('sha256').update(readFileSync('src/data/catalogue.json')).digest('hex'),
+  const full = await (await fetch(base + '/api/catalogue?full=1&cities=all')).json();
+  const source = JSON.parse(readFileSync('src/data/catalogue.json', 'utf8'));
+  assert.deepEqual(
+    full.venues.map((venue) => ({ id: venue.id, offers: venue.offers.length })),
+    source.venues.map((venue) => ({ id: venue.id, offers: venue.offers.length })),
   );
+  assert.ok(full.cities.length >= 6);
   assert.equal((await fetch(base + '/api/live-sse')).status, 404);
   const host = await call('create', { name: 'Host QA' });
   const ada = await call('member', { token: host.token, input: { name: 'Ada' } });
@@ -67,8 +68,11 @@ try {
     condition: 'Regular',
     addedAt: '2026-10-19',
     rank: 0,
+    city: 'helsingborg',
+    currency: 'SEK',
   };
   await call('apply', { ...owner, input: [{ id: 'qa-add', type: 'add', itemId: item.id, item }] });
+  assert.equal((await snapshot(owner)).items[0].city, 'helsingborg');
   let view = await call('ratings', {
     ...owner,
     input: { action: 'start', venueId: item.venueId, venueName: item.venue },

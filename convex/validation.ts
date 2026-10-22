@@ -7,7 +7,7 @@ import { validUndatedPrice, validVolumeEstimate } from '../src/lib/serving-evide
 import { validVenueAccess } from '../src/lib/venue-access';
 import { validBeerCounts } from '../src/lib/tonight';
 import type { SharedItem } from '../src/lib/shared-protocol';
-import { CITY_IDS, isCurrency, type Currency } from '../src/lib/cities';
+import { isCanonicalCityId, isCurrency, type CityId, type Currency } from '../src/lib/cities';
 import { safeSharedText, SHARED_CONTENT_ERROR } from '../src/lib/content-safety';
 
 const validPushToken = (value: unknown) =>
@@ -54,7 +54,7 @@ const itemSchema = v.pipe(
     done: v.boolean(),
     rank,
     kind: v.optional(v.literal('bar')),
-    city: v.optional(v.picklist(CITY_IDS)),
+    city: v.optional(v.custom<CityId>(isCanonicalCityId)),
     currency: v.optional(v.custom<Currency>(isCurrency)),
     source: v.optional(text()),
     sourceKind: v.optional(v.picklist(['guide', 'menu', 'imported'])),
