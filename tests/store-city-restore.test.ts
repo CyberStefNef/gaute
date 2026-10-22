@@ -210,7 +210,17 @@ function mount(
     },
     './profile': { useProfile: () => ({ profile: { displayName: '' } }) },
     './local-usage': { useLocalUsage: () => usage },
-    './catalogue-query': { CatalogueWriter, catalogueOptions, catalogueQueryKey },
+    './catalogue-query': {
+      CatalogueWriter: class extends CatalogueWriter {
+        constructor(write: (catalogue: Catalogue) => Promise<void>) {
+          // Idle/timer scheduling has separate coverage. Store assertions wait
+          // for promise work, without depending on when Node runs its timers.
+          super(write, async () => {});
+        }
+      },
+      catalogueOptions,
+      catalogueQueryKey,
+    },
     './restore-state': { restoreState },
     './storage': storage,
     './credential-storage': { GROUP_ACCESS_RECOVERY: 'group-access-recovery' },
