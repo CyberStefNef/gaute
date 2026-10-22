@@ -208,6 +208,34 @@ export const CITY_PLACES: Record<CityId, RoutePlace[]> = {
     },
   ],
 };
+// Published cities do not need bundled landmarks. The map provides two editable
+// geographic defaults until the user chooses venues, addresses or map pins.
+export function cityPlaces(city: CityId): RoutePlace[] {
+  const config = CITIES[city];
+  const saved = (CITY_PLACES[city] ?? []).filter((place) => withinCity(place, city));
+  if (saved.length >= 2) return saved;
+  const [west, south, east, north] = config.bounds;
+  const start = saved[0] ?? {
+    id: city + '-center',
+    name: config.localName,
+    detail: 'City centre',
+    ...config.center,
+  };
+  const toward = (value: number, min: number, max: number) =>
+    value < (min + max) / 2
+      ? Math.min(max, value + Math.min((max - min) / 4, 0.005))
+      : Math.max(min, value - Math.min((max - min) / 4, 0.005));
+  return [
+    start,
+    {
+      id: city + '-map-point',
+      name: config.localName + ' map point',
+      detail: 'Choose a destination on the map',
+      latitude: toward(start.latitude, south, north),
+      longitude: toward(start.longitude, west, east),
+    },
+  ];
+}
 export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo'): RoutePlace[] {
   const q = searchText(query),
     cities = [city, ...CITY_IDS.filter((id) => id !== city)];
@@ -215,7 +243,7 @@ export function localPlaces(query: string, venues: Venue[], city: CityId = 'oslo
     const config = CITIES[id],
       detail = (value: string) => [value, config.name].filter(Boolean).join(' · ');
     return [
-      ...CITY_PLACES[id].map((place) => ({ ...place, detail: detail(place.detail || '') })),
+      ...cityPlaces(id).map((place) => ({ ...place, detail: detail(place.detail || '') })),
       ...venues
         .filter(
           (v) =>
@@ -258,7 +286,7 @@ export function selectRouteEndpoint(
   const companion =
     withinCity(other, city.id) && distanceKm(other, place) >= 0.03
       ? other
-      : CITY_PLACES[city.id].find((candidate) => distanceKm(candidate, place) >= 0.03)!;
+      : cityPlaces(city.id).find((candidate) => distanceKm(candidate, place) >= 0.03)!;
   return endpoint === 'start' ? { start: place, end: companion } : { start: companion, end: place };
 }
 export function venuePlace(v: Venue): RoutePlace {

@@ -1,21 +1,35 @@
-import { CITIES, CITY_IDS, cityAtPosition, isCityId, withinCity, type CityId } from './cities';
+import {
+  CITIES,
+  CITY_IDS,
+  cityAtPosition,
+  isCityId,
+  withinCity,
+  type City,
+  type CityId,
+} from './cities';
 import type { Venue } from './domain';
 
 export type MapView = { latitude: number; longitude: number; zoom: number };
 export type MapFocus = { latitude: number; longitude: number; zoom?: number };
 export const CITY_AGGREGATE_ZOOM = 8;
-export const SUPPORTED_MAP_BOUNDS: [number, number, number, number] = [
-  Math.min(...CITY_IDS.map((id) => CITIES[id].bounds[0])),
-  Math.min(...CITY_IDS.map((id) => CITIES[id].bounds[1])),
-  Math.max(...CITY_IDS.map((id) => CITIES[id].bounds[2])),
-  Math.max(...CITY_IDS.map((id) => CITIES[id].bounds[3])),
-];
+export function supportedMapBounds(
+  cities: readonly City[] = CITY_IDS.map((id) => CITIES[id]),
+): [number, number, number, number] {
+  if (!cities.length) throw new Error('Map coverage requires at least one city.');
+  return [
+    Math.min(...cities.map((city) => city.bounds[0])),
+    Math.min(...cities.map((city) => city.bounds[1])),
+    Math.max(...cities.map((city) => city.bounds[2])),
+    Math.max(...cities.map((city) => city.bounds[3])),
+  ];
+}
 export function cityMapView(city: CityId): MapView {
   return { ...CITIES[city].center, zoom: 12 };
 }
 export function savedMapView(value: unknown): MapView | null {
   if (!value || typeof value !== 'object') return null;
   const view = value as MapView;
+  const [west, south, east, north] = supportedMapBounds();
   return Number.isFinite(view.latitude) &&
     Math.abs(view.latitude) <= 85.051129 &&
     Number.isFinite(view.longitude) &&
@@ -25,10 +39,10 @@ export function savedMapView(value: unknown): MapView | null {
     view.zoom <= 20 &&
     (view.zoom >= CITY_AGGREGATE_ZOOM
       ? CITY_IDS.some((id) => withinCity(view, id))
-      : view.longitude >= SUPPORTED_MAP_BOUNDS[0] &&
-        view.latitude >= SUPPORTED_MAP_BOUNDS[1] &&
-        view.longitude <= SUPPORTED_MAP_BOUNDS[2] &&
-        view.latitude <= SUPPORTED_MAP_BOUNDS[3])
+      : view.longitude >= west &&
+        view.latitude >= south &&
+        view.longitude <= east &&
+        view.latitude <= north)
     ? { latitude: view.latitude, longitude: view.longitude, zoom: view.zoom }
     : null;
 }

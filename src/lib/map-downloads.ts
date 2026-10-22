@@ -1,5 +1,5 @@
 import type { PMTiles } from 'pmtiles';
-import { CITY_IDS, type CityId } from './cities';
+import type { CityId } from './cities';
 import {
   MAP_MANIFEST_URL,
   mapAsset,
@@ -36,11 +36,17 @@ export type MapDownloadState = SavedMaps & {
   error?: string;
 };
 
-export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetch) {
+export function createMapDownloads(
+  files: MapFiles,
+  fetcher: typeof fetch = fetch,
+  now: () => number = Date.now,
+) {
   let state: MapDownloadState = { cities: {}, ready: false, refreshing: false };
   let initialization: Promise<void> | undefined;
   let manifestChecked = false;
-  let manifestRequest: Promise<void> | undefined;
+  let manifestRequest: Promise<boolean> | undefined;
+  let lastManifestCheck: number | undefined;
+  let requestedCities = new Set<string>();
   let controller: AbortController | undefined;
   const listeners = new Set<() => void>();
   const update = (value: Partial<MapDownloadState>) => {
@@ -66,6 +72,7 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
   }
   function refresh() {
     if (manifestRequest) return manifestRequest;
+    lastManifestCheck = now();
     update({ refreshing: true, error: undefined });
     manifestRequest = Promise.resolve().then(async () => {
       try {
@@ -76,11 +83,14 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
         });
         if (!response.ok) throw new Error('Map manifest request failed');
         const manifest = parseMapManifest(await response.json());
-        await commit(() => ({ manifest }));
+        if (JSON.stringify(state.manifest) !== JSON.stringify(manifest))
+          await commit(() => ({ manifest }));
+        return true;
       } catch {
         update({
           error: 'Map downloads are unavailable. Check your connection and try again.',
         });
+        return false;
       } finally {
         manifestRequest = undefined;
         update({ refreshing: false });
@@ -97,7 +107,11 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
             const manifest = stored.manifest && parseMapManifest(stored.manifest);
             const shared = stored.shared && parseMapManifest(stored.shared);
             const cities: SavedMaps['cities'] = {};
-            for (const id of CITY_IDS)
+            const ids = new Set([
+              ...Object.keys(manifest?.cities ?? {}),
+              ...Object.keys(shared?.cities ?? {}),
+            ]);
+            for (const id of ids)
               if (stored.cities[id] && (await files.has(stored.cities[id]!)))
                 cities[id] = stored.cities[id];
             update({
@@ -228,10 +242,21 @@ export function createMapDownloads(files: MapFiles, fetcher: typeof fetch = fetc
       manifestChecked = true;
       await refresh();
     },
-    recover: async () => {
-      // Lifecycle/connectivity events get one attempt, without polling offline.
-      if (!state.ready || state.manifest || state.shared) return;
-      await refresh();
+    recover: async (cities: readonly CityId[] = []) => {
+      if (!state.ready) return;
+      // New catalogue cities need their map manifest immediately. Otherwise,
+      // foreground/connectivity events revalidate at most every five minutes.
+      const newCity = cities.some((id) => !requestedCities.has(id) && !state.manifest?.cities[id]);
+      if (
+        (state.manifest || state.shared) &&
+        !newCity &&
+        lastManifestCheck !== undefined &&
+        now() - lastManifestCheck < 5 * 60_000
+      )
+        return;
+      // Failed attempts must leave new cities eligible for the next genuine
+      // foreground/connectivity event. Pending events still share one request.
+      if (await refresh()) requestedCities = new Set(cities);
     },
     getSnapshot: () => state,
     subscribe: (listener: () => void) => {

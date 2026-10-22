@@ -10,7 +10,7 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
-import { MAP_IDS } from './map-download-schema';
+import { mapIds } from './map-download-schema';
 import { offlineMaps } from './offline-maps';
 import { createMapStyle, useOfflineMapStyle } from './map-theme';
 
@@ -18,7 +18,7 @@ setWorkerUrl(`/maplibre-worker.mjs?v=${getVersion()}`);
 const protocol = new Protocol();
 addProtocol('pmtiles', protocol.tile);
 offlineMaps.subscribe(() => {
-  for (const id of MAP_IDS) {
+  for (const id of mapIds(offlineMaps.getSnapshot())) {
     const archive = offlineMaps.archive(id);
     if (archive) protocol.add(archive);
   }

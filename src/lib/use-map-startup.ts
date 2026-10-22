@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPositionIfGranted, type Position } from './location';
 import { cityAtPosition, type CityId } from './cities';
 import { readState, writeState } from './storage';
+import { useCitiesRevision } from './use-cities-revision';
 import {
   cityMapView,
   MapStartupPriority,
@@ -24,6 +25,7 @@ export function useMapStartup({
   setFocus: (focus: MapFocus) => void;
   setPosition: (position: Position) => void;
 }) {
+  const citiesRevision = useCitiesRevision();
   const [loaded, setLoaded] = useState(false);
   const [initialView, setInitialView] = useState<MapView | null>(null);
   const choice = useRef(new MapStartupPriority());
@@ -50,8 +52,7 @@ export function useMapStartup({
       ]);
       if (!active) return;
       const remembered = rememberedMapView(map, city);
-      if (remembered) {
-        choice.current.accept('saved');
+      if (remembered && choice.current.accept('saved')) {
         setInitialView(remembered);
       }
       setLoaded(true);
@@ -76,6 +77,6 @@ export function useMapStartup({
     return () => {
       active = false;
     };
-  }, [ready, automatic, setCity, setFocus, setPosition]);
+  }, [ready, automatic, setCity, setFocus, setPosition, citiesRevision]);
   return { loaded, initialView, interact, rememberView };
 }

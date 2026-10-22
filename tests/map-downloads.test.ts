@@ -5,7 +5,7 @@ import { CITY_IDS } from '../src/lib/cities';
 import { createMapDownloads, type MapFiles, type SavedMaps } from '../src/lib/map-downloads';
 import { parseMapManifest, resourcePath } from '../src/lib/map-download-schema';
 
-function manifest(version: string) {
+function manifest(version: string, cities: readonly string[] = CITY_IDS) {
   const file = (name: string) => ({
     path: `releases/${version}/${name}`,
     bytes: 10,
@@ -16,7 +16,7 @@ function manifest(version: string) {
     createdAt: '2026-10-19',
     resources: file('resources.zip'),
     overview: file('overview.pmtiles'),
-    cities: Object.fromEntries(CITY_IDS.map((id) => [id, file(id + '.pmtiles')])),
+    cities: Object.fromEntries(cities.map((id) => [id, file(id + '.pmtiles')])),
   });
 }
 function harness(initial?: SavedMaps) {
@@ -224,6 +224,92 @@ test('city downloads share resources, publish only completed files, and restore 
   assert.match(restored.sourceURL('copenhagen')!, /^remote:/);
   assert.match(restored.resourcesURL()!, /^local:/);
 });
+
+test('a city absent from the app bootstrap downloads and restores by its manifest key', async () => {
+  const city = 'server-city-7';
+  const h = harness();
+  h.offer(manifest('expanded', [...CITY_IDS, city]));
+  await h.manager.initialize();
+  await h.manager.download(city);
+  assert.match(h.manager.sourceURL(city)!, /^local:/);
+  assert.ok(h.downloaded.includes('releases/expanded/server-city-7.pmtiles'));
+  const restored = createMapDownloads(h.files, (async () => {
+    throw Error('offline');
+  }) as typeof fetch);
+  await restored.initialize();
+  assert.match(restored.sourceURL(city)!, /^local:/);
+  assert.equal(
+    restored.getSnapshot().cities[city]?.path,
+    'releases/expanded/server-city-7.pmtiles',
+  );
+  await restored.remove(city);
+  assert.equal(restored.getSnapshot().cities[city], undefined);
+});
+
+test('foreground refresh discovers changed manifests without polling or rebuilding unchanged map sources', async () => {
+  const h = harness(existing);
+  let now = 0;
+  let offered = old;
+  let requests = 0;
+  const manager = createMapDownloads(
+    h.files,
+    (async () => {
+      requests++;
+      return Response.json(offered);
+    }) as typeof fetch,
+    () => now,
+  );
+  await manager.initialize();
+  const unchanged = manager.getSnapshot().manifest;
+  await manager.recover(CITY_IDS);
+  assert.equal(requests, 1);
+  now = 5 * 60_000;
+  await manager.recover(CITY_IDS);
+  assert.equal(requests, 2);
+  assert.equal(manager.getSnapshot().manifest, unchanged);
+  offered = manifest('expanded', [...CITY_IDS, 'server-city-7']);
+  await manager.recover([...CITY_IDS, 'server-city-7']);
+  assert.equal(requests, 3);
+  assert.equal(manager.getSnapshot().manifest?.version, 'expanded');
+  assert.ok(manager.getSnapshot().manifest?.cities['server-city-7']);
+  assert.match(manager.sourceURL('oslo')!, /^local:/);
+  await manager.recover([...CITY_IDS, 'server-city-7']);
+  assert.equal(requests, 3);
+});
+
+test('a failed new-city refresh retries on the next online event without waiting for the freshness window', async () => {
+  const h = harness(existing);
+  let now = 0;
+  let offline = false;
+  let offered = old;
+  let requests = 0;
+  const manager = createMapDownloads(
+    h.files,
+    (async () => {
+      requests++;
+      if (offline) throw Error('offline');
+      return Response.json(offered);
+    }) as typeof fetch,
+    () => now,
+  );
+  await manager.initialize();
+  await manager.recover(CITY_IDS);
+  offline = true;
+  const expanded = [...CITY_IDS, 'server-city-7'];
+  await Promise.all([manager.recover(expanded), manager.recover(expanded)]);
+  assert.equal(requests, 2);
+  assert.equal(manager.getSnapshot().manifest?.version, 'old');
+  assert.ok(manager.getSnapshot().error);
+  now = 10_000;
+  offline = false;
+  offered = manifest('expanded', expanded);
+  await Promise.all([manager.recover(expanded), manager.recover(expanded)]);
+  assert.equal(requests, 3);
+  assert.equal(manager.getSnapshot().manifest?.version, 'expanded');
+  assert.equal(manager.getSnapshot().error, undefined);
+  await manager.recover(expanded);
+  assert.equal(requests, 3);
+});
 for (const failure of ['verify', 'save'])
   test(`a failed ${failure} keeps the previous map and removes incomplete replacement files`, async () => {
     const h = harness(existing);
@@ -293,6 +379,14 @@ test('manifest and resource paths cannot escape map storage or mix release versi
   const parent = manifest('new');
   parent.overview.path = 'releases/new/..';
   assert.throws(() => parseMapManifest(parent));
+  const mismatchedCity = manifest('new');
+  mismatchedCity.cities.oslo.path = 'releases/new/gothenburg.pmtiles';
+  assert.throws(() => parseMapManifest(mismatchedCity));
+  for (const id of ['overview', 'resources', 'constructor', 'prototype', '../escape']) {
+    const invalidCity = manifest('new');
+    invalidCity.cities[id] = { ...invalidCity.cities.oslo, path: `releases/new/${id}.pmtiles` };
+    assert.throws(() => parseMapManifest(invalidCity));
+  }
   for (const path of [
     '../credentials.json',
     '/private',

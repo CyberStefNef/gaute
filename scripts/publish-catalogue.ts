@@ -1,0 +1,144 @@
+import { execFileSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { hostedCatalogue } from '../server/hosted/catalogue';
+import { MAP_MANIFEST_URL, parseMapManifest } from '../src/lib/map-download-schema';
+
+type VenueIndex = { key: string; name: string }[];
+async function loadMapManifest(source = MAP_MANIFEST_URL): Promise<unknown> {
+  if (!/^https?:\/\//.test(source)) return JSON.parse(readFileSync(source, 'utf8'));
+  const response = await fetch(source, {
+    cache: 'no-store',
+    headers: { 'Cache-Control': 'no-cache' },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) throw Error('Could not verify published map coverage: HTTP ' + response.status);
+  return response.json();
+}
+export async function publishCatalogue(options: {
+  inputFile: string;
+  storeDir: string;
+  activeLink?: string;
+  importVenues?: (venues: VenueIndex, file: string) => Promise<void>;
+  loadMapManifest?: () => Promise<unknown>;
+}) {
+  const data = hostedCatalogue(JSON.parse(readFileSync(options.inputFile, 'utf8')));
+  const text = JSON.stringify(data);
+  const sha256 = createHash('sha256').update(text).digest('hex');
+  const directory = path.resolve(options.storeDir, 'catalogue-' + sha256);
+  const venues = data.venues.map((venue) => ({ key: venue.id, name: venue.name }));
+  if (options.activeLink && !options.importVenues)
+    throw Error('Activating a catalogue requires refreshing the Convex venue index');
+  if (options.activeLink) {
+    try {
+      if (!lstatSync(options.activeLink).isSymbolicLink())
+        throw Error('Active catalogue path must be a symlink');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  }
+  mkdirSync(options.storeDir, { recursive: true });
+  if (!existsSync(directory)) {
+    const staging = path.join(options.storeDir, '.catalogue-' + randomUUID());
+    mkdirSync(staging);
+    try {
+      writeFileSync(path.join(staging, 'catalogue.json'), text, { flag: 'wx' });
+      writeFileSync(path.join(staging, 'venues.json'), JSON.stringify(venues), { flag: 'wx' });
+      renameSync(staging, directory);
+    } finally {
+      rmSync(staging, { recursive: true, force: true });
+    }
+  } else if (readFileSync(path.join(directory, 'catalogue.json'), 'utf8') !== text) {
+    throw Error('Existing immutable catalogue does not match its content hash');
+  }
+  if (options.activeLink) {
+    const manifest = parseMapManifest(await (options.loadMapManifest || loadMapManifest)());
+    const missing = data.cities!.filter((city) => !Object.hasOwn(manifest.cities, city.id));
+    if (missing.length)
+      throw Error(
+        'Missing downloadable maps for catalogue cities: ' +
+          missing.map((city) => city.id).join(', ') +
+          '. Publish maps from the staged catalogue before activation.',
+      );
+    await options.importVenues!(venues, path.join(directory, 'venues.json'));
+    const pending = options.activeLink + '.pending-' + randomUUID();
+    try {
+      symlinkSync(directory, pending);
+      renameSync(pending, options.activeLink);
+    } finally {
+      rmSync(pending, { force: true });
+    }
+  }
+  return {
+    directory,
+    sha256,
+    activated: !!options.activeLink,
+    cities: data.cities!.map((city) => ({
+      id: city.id,
+      venues: data.venues.filter((venue) => venue.city === city.id).length,
+    })),
+    venues: venues.length,
+  };
+}
+
+function argument(name: string) {
+  const index = process.argv.indexOf(name);
+  return index < 0 ? undefined : process.argv[index + 1];
+}
+async function main() {
+  const inputFile = argument('--input');
+  const storeDir = argument('--store');
+  if (!inputFile || !storeDir)
+    throw Error(
+      'Usage: publish-catalogue --input catalogue.json --store /var/lib/gaute/catalogues [--activate /var/lib/gaute/data-current --convex-env /etc/gaute/convex-deploy.env --convex-cli /opt/gaute/convex-cli/node_modules/.bin/convex] [--maps-manifest URL-or-path]',
+    );
+  const activeLink = argument('--activate');
+  const envFile = argument('--convex-env');
+  const cli = argument('--convex-cli');
+  const mapsManifest = argument('--maps-manifest');
+  if (activeLink && (!envFile || !cli))
+    throw Error('Activation requires --convex-env and --convex-cli');
+  const result = await publishCatalogue({
+    inputFile,
+    storeDir,
+    ...(activeLink
+      ? {
+          activeLink,
+          loadMapManifest: () => loadMapManifest(mapsManifest),
+          importVenues: async (_venues: VenueIndex, file: string) => {
+            // Parse literal key=value pairs. Administrative keys can contain
+            // shell metacharacters; never source this file or log its values.
+            const env = { ...process.env };
+            for (const line of readFileSync(envFile!, 'utf8').split(/\r?\n/)) {
+              if (!line.trim() || line.trimStart().startsWith('#')) continue;
+              const match = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line);
+              if (!match) throw Error('Invalid Convex environment file');
+              env[match[1]] = match[2];
+            }
+            execFileSync(cli!, ['import', '--yes', '--replace', '--table', 'venues', file], {
+              env,
+              cwd: path.dirname(path.dirname(path.dirname(path.resolve(cli!)))),
+              stdio: 'inherit',
+            });
+          },
+        }
+      : {}),
+  });
+  console.log(JSON.stringify(result, null, 2));
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  void main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : 'Catalogue publication failed');
+    process.exitCode = 1;
+  });

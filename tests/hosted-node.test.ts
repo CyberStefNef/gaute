@@ -1,11 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  symlinkSync,
+  renameSync,
+  statSync,
+  utimesSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { startServer, createHostedApp, hostedConfig, type HostedConfig } from '../server/hosted';
 import { APP_PATHS } from '../src/lib/navigation';
+import { BOOTSTRAP_CITIES } from '../src/lib/cities';
+import { clientCatalogue } from '../src/lib/client-catalogue';
 
 function fixture() {
   const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-hosted-')),
@@ -123,7 +133,12 @@ test('catalogue coverage protects older apps from unknown cities and wrong curre
       assert.equal(current.venues[1].city, 'lund');
       assert.equal(current.venues[1].offers[0].currency, 'SEK');
     }
-    assert.equal(await (await get('?full=1&cities=all')).text(), JSON.stringify(seed));
+    const all = await (await get('?full=1&cities=all')).json();
+    assert.equal(all.venues.length, seed.venues.length);
+    assert.deepEqual(
+      all.cities.map((city: { id: string }) => city.id),
+      Object.keys(BOOTSTRAP_CITIES),
+    );
     assert.equal((await get('?full=1&cities=unknown')).status, 400);
     assert.equal((await get('?full=1&cities=')).status, 400);
     const subset = await (await get('?full=1&cities=lund')).json();
@@ -133,6 +148,83 @@ test('catalogue coverage protects older apps from unknown cities and wrong curre
     );
   } finally {
     app.close();
+    f.cleanup();
+  }
+});
+
+test('a running server and existing client discover a new city from atomic data publication', async () => {
+  const f = fixture();
+  const app = createHostedApp(f.config);
+  const get = (cities: string) =>
+    app.fetch(new Request('https://gaute.test/api/catalogue?full=1&cities=' + cities));
+  const futureCity = {
+    ...BOOTSTRAP_CITIES.lund,
+    id: 'helsingborg',
+    name: 'Helsingborg',
+    localName: 'Helsingborg',
+    municipalityCode: '1283',
+    center: { latitude: 56.0465, longitude: 12.6945 },
+    bounds: [12.62, 56.0, 12.85, 56.15],
+  };
+  try {
+    const installed = clientCatalogue(await (await get('all')).json());
+    assert.equal(installed.venues.length, 1);
+    assert.equal((await get('helsingborg')).status, 400);
+    const packet = JSON.parse(f.seed);
+    packet.venues[0].city = 'oslo';
+    packet.cities = [...Object.values(BOOTSTRAP_CITIES), futureCity];
+    packet.venues.push({
+      ...packet.venues[0],
+      id: 'helsingborg-pub',
+      name: 'New city pub',
+      city: 'helsingborg',
+      latitude: futureCity.center.latitude,
+      longitude: futureCity.center.longitude,
+      // Missing currency comes from this packet; explicit currencies survive.
+      offers: [
+        { ...packet.venues[0].offers[0] },
+        { ...packet.venues[0].offers[0], id: 'foreign-currency', currency: 'DKK' },
+      ],
+    });
+    const previous = statSync(f.config.catalogueFile);
+    const pending = f.config.catalogueFile + '.pending';
+    writeFileSync(pending, JSON.stringify(packet));
+    utimesSync(pending, previous.atime, previous.mtime);
+    renameSync(pending, f.config.catalogueFile);
+    const refreshed = clientCatalogue(await (await get('all')).json());
+    assert.equal(refreshed.venues.length, 2);
+    assert.equal(refreshed.cities!.find((city) => city.id === 'helsingborg')?.name, 'Helsingborg');
+    assert.equal(refreshed.venues[1].city, 'helsingborg');
+    assert.equal(refreshed.venues[1].offers[0].currency, 'SEK');
+    assert.equal(refreshed.venues[1].offers[1].currency, 'DKK');
+    const subset = await (await get('helsingborg')).json();
+    assert.deepEqual(
+      subset.venues.map((venue: { id: string }) => venue.id),
+      ['helsingborg-pub'],
+    );
+    assert.equal((await get('not-published')).status, 400);
+    const legacy = await app.fetch(new Request('https://gaute.test/api/catalogue?full=1'));
+    assert.equal((await legacy.json()).venues.length, 1);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('unknown city references cannot silently project into Oslo', () => {
+  const f = fixture();
+  const packet = JSON.parse(f.seed);
+  packet.venues[0].city = 'not-published';
+  writeFileSync(f.config.catalogueFile, JSON.stringify(packet));
+  try {
+    assert.throws(() => createHostedApp(f.config), /Unknown catalogue city/);
+    packet.venues[0].city = 'oslo';
+    packet.venues[0].offers[0].currency = 'USD';
+    writeFileSync(f.config.catalogueFile, JSON.stringify(packet));
+    assert.throws(() => createHostedApp(f.config), /Invalid catalogue venue/);
+    packet.venues[0].offers[0].currency = null;
+    writeFileSync(f.config.catalogueFile, JSON.stringify(packet));
+    assert.throws(() => createHostedApp(f.config), /Invalid catalogue venue/);
+  } finally {
     f.cleanup();
   }
 });
@@ -169,7 +261,7 @@ test('Android release metadata describes the actual downloadable APK and follows
     f.cleanup();
   }
 });
-test('HTTP static boundaries, exact catalogue, ranges and OTA retain protocols', async () => {
+test('HTTP static boundaries, complete catalogue, ranges and OTA retain protocols', async () => {
   const f = fixture(),
     service = await startServer(f.config),
     address = service.server.address();
@@ -177,11 +269,11 @@ test('HTTP static boundaries, exact catalogue, ranges and OTA retain protocols',
   const base = 'http://127.0.0.1:' + address.port;
   try {
     assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true });
-    const full = await (await fetch(base + '/api/catalogue?full=1')).text();
-    assert.equal(
-      createHash('sha256').update(full).digest('hex'),
-      createHash('sha256').update(f.seed).digest('hex'),
-    );
+    const full = await (await fetch(base + '/api/catalogue?full=1')).json();
+    assert.equal(full.venues[0].offers.length, 2, 'Full export retains every reviewed offer');
+    assert.equal(full.venues[0].city, 'oslo');
+    assert.equal(full.venues[0].offers[0].currency, 'NOK');
+    assert.equal(full.cities.length, 6);
     const catalogue = await (await fetch(base + '/api/catalogue')).json();
     assert.deepEqual(
       catalogue.venues[0].offers.map((o: { id: string }) => o.id),

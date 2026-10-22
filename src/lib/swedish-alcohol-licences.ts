@@ -1,9 +1,3 @@
-export const SWEDISH_MUNICIPALITY_CODES = {
-  gothenburg: '1480',
-  lund: '1281',
-  malmo: '1280',
-} as const;
-
 /** References to published Swedish municipal registers, separate from Norwegian licences.
  * Permanent permission does not establish current trading or unrestricted public access.
  */
@@ -13,7 +7,7 @@ export type SwedishAlcoholLicenceReference = {
   permitNumber?: string;
   registeredName: string;
   registeredAddress: string;
-  municipalityCode: (typeof SWEDISH_MUNICIPALITY_CODES)[keyof typeof SWEDISH_MUNICIPALITY_CODES];
+  municipalityCode: string;
   checkedAt: string;
   /** Only present when the authority publishes a register modification timestamp. */
   registerUpdatedAt?: string;
@@ -61,7 +55,13 @@ function municipalSource(reference: SwedishAlcoholLicenceReference): boolean {
       : reference.municipalityCode === '1280'
         ? 'https://restaurang.malmo.se/AlktWebbforms'
         : undefined;
-  return !!root && reference.source === root + '/Restaurants/Show/' + reference.id;
+  if (root) return reference.source === root + '/Restaurants/Show/' + reference.id;
+  // Future municipalities arrive with server-published city metadata. Validate
+  // their reference shape here; publication verifies the municipal source. A
+  // reference cannot reuse another municipality's known register endpoint.
+  if (!publicSource(reference.source)) return false;
+  const host = new URL(reference.source).hostname;
+  return !['catalog.goteborg.se', 'servering.lund.se', 'restaurang.malmo.se'].includes(host);
 }
 
 export function validSwedishAlcoholReview(
@@ -94,6 +94,8 @@ export function validSwedishAlcoholLicences(
       return false;
     ids.add(reference.id);
     return (
+      typeof reference.municipalityCode === 'string' &&
+      /^\d{4}$/.test(reference.municipalityCode) &&
       municipalSource(reference) &&
       (reference.permitNumber === undefined ||
         (typeof reference.permitNumber === 'string' && /^\d{8}$/.test(reference.permitNumber))) &&

@@ -6,9 +6,9 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cheapest, type Catalogue } from '../../src/lib/domain';
-import { cityForVenue, isCityId } from '../../src/lib/cities';
 import { conditionLabel } from '../../src/lib/copy';
 import { isAppPath } from '../../src/lib/navigation';
+import { hostedCatalogue, LEGACY_CITIES } from './catalogue';
 import {
   apkDownload,
   containedFile,
@@ -58,12 +58,11 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
 export function createHostedApp(config: HostedConfig = hostedConfig()) {
   let catalogue: { stamp: string; text: string; data: Catalogue } | undefined;
   function loadCatalogue() {
-    const stat = statSync(config.catalogueFile),
-      stamp = stat.mtimeMs + ':' + stat.size;
+    const stat = statSync(config.catalogueFile, { bigint: true }),
+      stamp = [stat.dev, stat.ino, stat.mtimeNs, stat.size].join(':');
     if (catalogue?.stamp !== stamp) {
-      const text = readFileSync(config.catalogueFile, 'utf8'),
-        data = JSON.parse(text) as Catalogue;
-      if (!Array.isArray(data.venues)) throw Error('Invalid catalogue');
+      const data = hostedCatalogue(JSON.parse(readFileSync(config.catalogueFile, 'utf8'))),
+        text = JSON.stringify(data);
       catalogue = { stamp, text, data };
     }
     return catalogue!;
@@ -96,17 +95,18 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     const seed = loadCatalogue();
     const requested = c.req.query('cities');
     // Older releases map unknown destinations to Oslo and overwrite their
-    // currency. Keep their request compatible; current apps list their cities.
-    const cities =
-      requested === undefined
-        ? ['oslo', 'gothenburg', 'copenhagen', 'alesund']
-        : requested.split(',');
-    if (requested !== 'all' && !cities.every(isCityId))
+    // currency. Keep their request compatible; current apps request cities=all.
+    const cities = requested === undefined ? LEGACY_CITIES : requested.split(',');
+    if (
+      requested !== undefined &&
+      requested !== 'all' &&
+      !cities.every((id) => seed.data.cities!.some((city) => city.id === id))
+    )
       return c.json({ error: 'Unknown city' }, 400);
     const venues =
       requested === 'all'
         ? seed.data.venues
-        : seed.data.venues.filter((venue) => cities.includes(cityForVenue(venue).id));
+        : seed.data.venues.filter((venue) => cities.includes(venue.city!));
     const data = venues.length === seed.data.venues.length ? seed.data : { ...seed.data, venues };
     if (c.req.query('full') === '1') {
       if (data !== seed.data) return c.json(data);

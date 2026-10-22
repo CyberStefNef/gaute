@@ -1,12 +1,12 @@
 import { VectorTerrainProvider } from '@gaute/companion-engine/terrain';
 import { offlineMaps } from './offline-maps';
-import { CITIES, CITY_IDS, cityAtPosition } from './cities';
+import { CITIES, CITY_IDS, cityAtPosition, getCitiesRevision } from './cities';
 
 // One lazy cache survives map remounts and tab switches. Requests never gate UI.
 export const gauteTerrain = new VectorTerrainProvider({
   sourceKey: () => {
     const state = offlineMaps.getSnapshot();
-    return JSON.stringify([state.manifest?.version, state.cities]);
+    return JSON.stringify([getCitiesRevision(), state.manifest?.version, state.cities]);
   },
   async tile(z, x, y, signal) {
     const longitude = ((x + 0.5) / 2 ** z) * 360 - 180;

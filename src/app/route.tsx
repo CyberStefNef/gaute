@@ -39,13 +39,14 @@ import { walkingRoutePosition } from '@/lib/location-accuracy';
 import { mapsPlatform } from '@/lib/map-platform';
 import { CITIES, cityAtPosition, cityForVenue, type CityId } from '@/lib/cities';
 import {
-  CITY_PLACES,
+  cityPlaces,
   planBeerRoute,
   selectRouteEndpoint,
   walkingDirectionsUrl,
   type RoutePlace,
   type RoutePlan,
 } from '@/lib/routes';
+import { useCitiesRevision } from '@/lib/use-cities-revision';
 
 export default function RoutePlannerScreen() {
   return (
@@ -97,6 +98,7 @@ function RoutePlanner({
   initialSaved?: SavedGroupRoute;
   city: CityId;
 }) {
+  const citiesRevision = useCitiesRevision();
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -115,14 +117,16 @@ function RoutePlanner({
     sharedError,
   } = useStore();
   const initialPlan = initialSaved?.plan;
-  const [start, setStart] = useState<RoutePlace>(initialPlan?.start || CITY_PLACES[initialCity][0]),
-    [end, setEnd] = useState<RoutePlace>(initialPlan?.end || CITY_PLACES[initialCity][1]);
+  const [start, setStart] = useState<RoutePlace>(
+      () => initialPlan?.start || cityPlaces(initialCity)[0],
+    ),
+    [end, setEnd] = useState<RoutePlace>(() => initialPlan?.end || cityPlaces(initialCity)[1]);
   const city = cityAtPosition(start)?.id || initialCity;
   const cityConfig = CITIES[city];
-  const venues = useMemo(
-    () => visibleVenues.filter((venue) => cityForVenue(venue).id === city),
-    [visibleVenues, city],
-  );
+  const venues = useMemo(() => {
+    void citiesRevision;
+    return visibleVenues.filter((venue) => cityForVenue(venue).id === city);
+  }, [visibleVenues, city, citiesRevision]);
   const [spacing, setSpacing] = useState(
     initialPlan ? (initialPlan.minSpacingMeters ?? (initialPlan.mode === 'spread' ? 500 : 0)) : 500,
   );

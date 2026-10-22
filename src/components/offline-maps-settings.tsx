@@ -7,10 +7,12 @@ import { Text } from './ui/text';
 import { CITY_IDS, CITIES } from '@/lib/cities';
 import { offlineMaps, useOfflineMaps } from '@/lib/offline-maps';
 import { useTranslation } from '@/lib/language';
+import { useCitiesRevision } from '@/lib/use-cities-revision';
 
 const megabytes = (bytes: number) => Math.ceil(bytes / 1_000_000) + ' MB';
 
 export function OfflineMapsSettings() {
+  useCitiesRevision();
   const state = useOfflineMaps();
   const [showCredits, setShowCredits] = useState(false);
   const { t } = useTranslation();
