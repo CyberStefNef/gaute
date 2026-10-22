@@ -16,8 +16,8 @@ import { useAppTheme } from './appearance';
 import { getPosition, type Position } from './location';
 import { approximatePosition } from './location-accuracy';
 import { useStore } from './store';
-import { perHalf, type Venue } from './domain';
-import { searchVenues, matchesSearch, venueSearchText } from './venue-search';
+import type { Venue } from './domain';
+import { searchVenues, searchClusterVenues } from './venue-search';
 import { mapPointsForResults } from './map-points';
 import { cityAtPosition, cityForVenue, CITIES } from './cities';
 import { TAB_PATHS, type AppTab } from './navigation';
@@ -124,18 +124,7 @@ function useBrowseModel() {
     [points],
   );
   const clusterMatches = useMemo(
-    () =>
-      clusterVenues
-        .filter((venue) => results.some((result) => result.venue.id === venue.id))
-        .filter((venue) => matchesSearch(venueSearchText(venue), clusterQuery))
-        .sort((a, b) => {
-          const aOffer = matchingOffers.get(a.id),
-            bOffer = matchingOffers.get(b.id);
-          return (
-            (aOffer ? perHalf(aOffer) : Infinity) - (bOffer ? perHalf(bOffer) : Infinity) ||
-            a.name.localeCompare(b.name)
-          );
-        }),
+    () => searchClusterVenues(clusterVenues, results, clusterQuery, matchingOffers),
     [clusterVenues, clusterQuery, matchingOffers, results],
   );
   const active = points.find((p) => p.venue.id === selected);

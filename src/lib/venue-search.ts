@@ -42,6 +42,31 @@ export type VenueResult = {
   distance?: number;
   distanceApproximate?: boolean;
 };
+
+export function searchClusterVenues(
+  venues: Venue[],
+  results: VenueResult[],
+  query: string,
+  offers: ReadonlyMap<string, Offer | undefined>,
+): Venue[] {
+  if (!venues.length) return [];
+  const matchingIds = new Set(results.map((result) => result.venue.id));
+  const hasQuery = !!query.trim();
+  return venues
+    .filter(
+      (venue) =>
+        matchingIds.has(venue.id) && (!hasQuery || matchesSearch(venueSearchText(venue), query)),
+    )
+    .sort((a, b) => {
+      const aOffer = offers.get(a.id),
+        bOffer = offers.get(b.id);
+      return (
+        (aOffer ? perHalf(aOffer) : Infinity) - (bOffer ? perHalf(bOffer) : Infinity) ||
+        compareText(a.name, b.name)
+      );
+    });
+}
+
 export function searchVenues(
   venues: Venue[],
   options: {
@@ -59,19 +84,22 @@ export function searchVenues(
   },
 ): VenueResult[] {
   const { query, date, regular, exact, beerId, max = Infinity, position, sort } = options;
-  const cityQuery = CITY_IDS.find((id) =>
-    [CITIES[id].name, CITIES[id].localName, ...(CITIES[id].aliases ?? [])].some(
-      (name) => searchText(name) === searchText(query),
-    ),
-  );
+  const hasQuery = !!query.trim();
+  const cityQuery = hasQuery
+    ? CITY_IDS.find((id) =>
+        [CITIES[id].name, CITIES[id].localName, ...(CITIES[id].aliases ?? [])].some(
+          (name) => searchText(name) === searchText(query),
+        ),
+      )
+    : undefined;
   return venues
     .flatMap((venue) => {
       if (!visibleVenue(venue, options.showRestrictedVenues)) return [];
       // A destination by itself selects that city, even when another city's
       // street address mentions it (for example Copenhagen's Oslo Plads).
       if (cityQuery && cityForVenue(venue).id !== cityQuery) return [];
-      const text = venueSearchText(venue);
-      const named = matchesSearch(text, query);
+      const text = hasQuery ? venueSearchText(venue) : '';
+      const named = !hasQuery || matchesSearch(text, query);
       const offer = (date ? eligibleOffers(venue, date, regular) : [])
         .filter(
           (o) =>

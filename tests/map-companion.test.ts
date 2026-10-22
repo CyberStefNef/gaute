@@ -192,6 +192,35 @@ test('map readiness retries an initial projection failure without a camera gestu
   f.actor.dispose();
 });
 
+test('layout changes refresh once while equivalent native props preserve pending projection work', async () => {
+  const f = fixture();
+  await f.actor.refresh();
+  f.actor.configure({ venues: [], size: { ...f.size } });
+  await flush();
+  let projections = 0;
+  let finish!: (point: { x: number; y: number }) => void;
+  f.adapter.project = () => {
+    projections++;
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  };
+  f.size.width = 500;
+  f.actor.configure({ venues: [], size: { ...f.size } });
+  assert.equal(projections, 1);
+  for (let i = 0; i < 10; i++) f.actor.configure({ venues: [], size: { ...f.size } });
+  assert.equal(projections, 1);
+  finish(f.project(f.last().coordinate));
+  await flush();
+  f.actor.configure({ venues: [], size: { ...f.size } });
+  assert.equal(projections, 1);
+  f.size.height = 600;
+  f.actor.configure({ venues: [], size: { ...f.size } });
+  assert.equal(projections, 2);
+  finish(f.project(f.last().coordinate));
+  await flush();
+});
+
 test('panning a long distance produces a bounded return from the nearest edge without moving the camera', async () => {
   const f = fixture();
   await f.actor.refresh();
