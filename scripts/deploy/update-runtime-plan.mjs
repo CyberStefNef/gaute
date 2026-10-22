@@ -25,7 +25,9 @@ export function updateRuntimePlan(updatesDirectory) {
     if (JSON.stringify(own) !== JSON.stringify(current))
       throw Error('Current OTA differs from its runtime file');
     plan.push([platform, current.runtimeVersion]);
-    const declared = current.metadata.compatibleRuntimeVersions ?? [];
+    if (Object.values(current.metadata).some((value) => typeof value !== 'string'))
+      throw Error('OTA metadata must contain only string values');
+    const declared = current.extra?.compatibleRuntimeVersions ?? [];
     const approved =
       platform === 'android'
         ? compatibleAndroidRuntimes(
@@ -40,6 +42,7 @@ export function updateRuntimePlan(updatesDirectory) {
       if (
         alias.runtimeVersion !== runtime ||
         alias.metadata?.platform !== 'android' ||
+        Object.values(alias.metadata).some((value) => typeof value !== 'string') ||
         alias.metadata.compatibleNativeRuntimeVersion !== current.runtimeVersion ||
         alias.extra?.expoClient?.runtimeVersion !== runtime ||
         alias.extra?.expoClient?.android?.package !== 'dev.stef.gaute' ||

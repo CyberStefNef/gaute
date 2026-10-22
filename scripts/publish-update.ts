@@ -111,9 +111,11 @@ for (const platformName of platforms) {
     metadata: {
       channel: 'production',
       platform: platformName,
+    },
+    extra: {
+      expoClient: { ...expoClient, runtimeVersion },
       ...(compatibleRuntimeVersions.length ? { compatibleRuntimeVersions } : {}),
     },
-    extra: { expoClient: { ...expoClient, runtimeVersion } },
   };
   const manifest = JSON.stringify(currentManifest);
   const key = readFileSync(
