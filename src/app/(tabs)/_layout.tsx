@@ -25,7 +25,8 @@ export default function TabLayout() {
         <View
           className="w-full flex-row self-center border-t border-border bg-card"
           style={{
-            paddingHorizontal: 8,
+            paddingLeft: insets.left + 8,
+            paddingRight: insets.right + 8,
             paddingTop: 4,
             paddingBottom: insets.bottom + 4,
             flexShrink: 0,
