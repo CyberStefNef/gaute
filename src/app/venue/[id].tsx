@@ -28,6 +28,7 @@ import { VenueAccessNote } from '@/components/venue-access-note';
 import { restrictedVenue } from '@/lib/venue-access';
 import { UnsizedPrices } from '@/components/unsized-prices';
 import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
+import { useLinkedVenue } from '@/lib/use-linked-venue';
 export default function VenueDetail() {
   const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
@@ -37,9 +38,8 @@ export default function VenueDetail() {
     id: string;
     offer?: string;
   }>();
-  const { catalogue, setCity, add, plan, readonly, sharedError, ready, refreshing, refresh } =
-    useStore();
-  const venue = catalogue.venues.find((row) => row.id === id);
+  const { setCity, add, plan, readonly, sharedError } = useStore();
+  const { venue, status, retry } = useLinkedVenue(id);
   const now = useNow();
   const [added, setAdded] = useState(false);
   useEffect(() => {
@@ -51,23 +51,15 @@ export default function VenueDetail() {
         <ScreenHeader title={t('Venue details')} />
         <ScreenScroll>
           <EmptyState
-            title={t(
-              !catalogue.fetchedAt && (!ready || refreshing)
-                ? 'Loading prices…'
-                : 'Venue unavailable',
-            )}
+            title={t(status === 'loading' ? 'Loading prices…' : 'Venue unavailable')}
             description={t(
-              !catalogue.fetchedAt
+              status === 'failed'
                 ? 'Connect to the internet to download prices. They will be saved for offline use.'
                 : 'This place is currently unavailable.',
             )}
           >
-            {!catalogue.fetchedAt && (
-              <Button
-                variant="outline"
-                disabled={refreshing || !ready}
-                onPress={() => void refresh()}
-              >
+            {status !== 'loading' && (
+              <Button variant="outline" onPress={() => void retry()}>
                 <Text>{t('Retry')}</Text>
               </Button>
             )}

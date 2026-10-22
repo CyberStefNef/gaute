@@ -40,6 +40,7 @@ import { mapsPlatform } from '@/lib/map-platform';
 import { CITIES, cityAtPosition, cityForVenue, type CityId } from '@/lib/cities';
 import {
   cityPlaces,
+  cityForRoutePlace,
   planBeerRoute,
   selectRouteEndpoint,
   walkingDirectionsUrl,
@@ -62,7 +63,12 @@ function RoutePlannerContent() {
     store = useStore();
   const savedId = Array.isArray(saved) ? saved[0] : saved;
   const route = savedId ? store.sharedRoutes.find((r) => r.id === savedId) : undefined;
-  if (savedId && (!route || !isRoutePlan(route.plan) || hasGpsRouteEndpoint(route.plan)))
+  if (
+    savedId &&
+    (!route ||
+      !isRoutePlan(route.plan, { requireCoverage: false }) ||
+      hasGpsRouteEndpoint(route.plan))
+  )
     return (
       <Screen>
         <RisingSheetHeader
@@ -88,8 +94,43 @@ function RoutePlannerContent() {
         </ScreenScroll>
       </Screen>
     );
-  const city = route ? cityAtPosition(route.plan.start)?.id || store.city : store.city;
+  if (route && !isRoutePlan(route.plan)) return <SavedRouteSnapshot route={route} />;
+  const city = route ? cityForRoutePlace(route.plan.start)?.id || store.city : store.city;
   return <RoutePlanner key={route?.id || 'new'} initialSaved={route} city={city} />;
+}
+function SavedRouteSnapshot({ route }: { route: SavedGroupRoute }) {
+  const appNavigation = useAppNavigation();
+  const { t } = useTranslation();
+  const { refresh, refreshing, catalogue, showRestrictedVenues } = useStore();
+  const { plan } = routeVenueAccess(route.plan, catalogue.venues, showRestrictedVenues);
+  return (
+    <Screen>
+      <RisingSheetHeader
+        title={route.name}
+        closeLabel={t('Close')}
+        onClose={() => appNavigation.back()}
+      />
+      <ScreenScroll>
+        <Text className="mb-4 text-sm text-muted-foreground">
+          {t('This saved route is outside current city coverage. You can still view its stops.')}
+        </Text>
+        <Button variant="outline" disabled={refreshing} onPress={() => void refresh()}>
+          <Text>{t('Refresh prices')}</Text>
+        </Button>
+        <View className="my-4">
+          <RouteSummary plan={plan} />
+        </View>
+        <RouteItinerary
+          plan={plan}
+          dismissDisabled
+          onDismiss={() => {}}
+          onStop={(id, offer) =>
+            appNavigation.open({ pathname: '/venue/[id]', params: { id, offer } })
+          }
+        />
+      </ScreenScroll>
+    </Screen>
+  );
 }
 function RoutePlanner({
   initialSaved,
@@ -121,7 +162,7 @@ function RoutePlanner({
       () => initialPlan?.start || cityPlaces(initialCity)[0],
     ),
     [end, setEnd] = useState<RoutePlace>(() => initialPlan?.end || cityPlaces(initialCity)[1]);
-  const city = cityAtPosition(start)?.id || initialCity;
+  const city = cityForRoutePlace(start)?.id || initialCity;
   const cityConfig = CITIES[city];
   const venues = useMemo(() => {
     void citiesRevision;
@@ -195,7 +236,7 @@ function RoutePlanner({
     setEnd(next.end);
     setStartValid(true);
     setEndValid(true);
-    setCity(cityAtPosition(place)!.id);
+    setCity(cityForRoutePlace(place)!.id);
     setPicking(undefined);
     setMapExpanded(false);
     setActiveField(undefined);

@@ -12,8 +12,9 @@ import {
   type CameraRef,
 } from '@maplibre/maplibre-react-native';
 import { queueMarkers, type QueueVisit } from '@/lib/queue-route';
-import type { WalkingRoute } from '@/lib/routes';
+import { cityForRoutePlace, type WalkingRoute } from '@/lib/routes';
 import { MapZoomControls } from '@/components/map-zoom-controls';
+import { MapLoadStatus } from './map-load-status';
 export type QueueRouteMapProps = {
   visits: QueueVisit[];
   walk?: WalkingRoute;
@@ -31,6 +32,7 @@ export default function QueueRouteMap({
   const { t } = useTranslation();
   const { isDark } = useAppTheme();
   const style = useOfflineMapStyle(isDark);
+  const [cameraReady, setCameraReady] = useState(false);
   const camera = useRef<CameraRef>(null),
     mapped = visits.filter((v) => v.latitude !== null && v.longitude !== null);
   const geometry = JSON.stringify(
@@ -53,97 +55,110 @@ export default function QueueRouteMap({
       );
   }, [geometry]);
   useEffect(() => {
-    fit();
-  }, [fit]);
+    if (cameraReady) fit();
+  }, [fit, cameraReady]);
   const [zoom, setZoom] = useState(14);
   const first = mapped[0];
   if (!first) return null;
   return (
     <View style={StyleSheet.absoluteFill} accessibilityLabel={t('Queue route map')}>
-      <Map
-        onRegionDidChange={(event) => setZoom(event.nativeEvent.zoom)}
-        mapStyle={style}
-        style={{ flex: 1 }}
-        onDidFinishLoadingMap={fit}
-        attributionPosition={{ bottom: 4, left: 4 }}
-      >
-        <Camera
-          ref={camera}
-          initialViewState={{ center: [first.longitude!, first.latitude!], zoom: 14 }}
-        />
-        {walk && walk.coordinates.length > 1 && (
-          <GeoJSONSource
-            id="queue-route"
-            data={{
-              type: 'Feature',
-              properties: {},
-              geometry: { type: 'LineString', coordinates: walk.coordinates },
-            }}
-          >
-            <Layer
-              id="queue-route-outline"
-              type="line"
-              paint={{ 'line-color': 'white', 'line-width': 8 }}
-            />
-            <Layer
-              id="queue-route-line"
-              type="line"
-              paint={{ 'line-color': '#2679DC', 'line-width': 5 }}
-            />
-          </GeoJSONSource>
-        )}
-        {queueMarkers(visits).map((marker) => {
-          const current = marker.visits.some((v) => v.venueId === currentVenueId),
-            done = marker.visits.every((v) => v.beers.every((b) => b.done)),
-            label = marker.visits
-              .map((v) => v.number + (v.beers.every((b) => b.done) ? '✓' : ''))
-              .join(' · '),
-            description = marker.visits
-              .map(
-                (v) =>
-                  v.number +
-                  ': ' +
-                  v.name +
-                  (v.venueId === currentVenueId ? t(', meeting point') : '') +
-                  (v.beers.every((b) => b.done) ? t(', done') : ''),
-              )
-              .join('; ');
-          return (
-            <Marker
-              key={marker.latitude + ',' + marker.longitude}
-              id={'queue-' + marker.latitude + ',' + marker.longitude}
-              lngLat={[marker.longitude, marker.latitude]}
-              onPress={() =>
-                onVisit(marker.visits.find((v) => v.beers.some((b) => !b.done)) || marker.visits[0])
-              }
+      {Object.keys(style.sources).length > 0 && (
+        <Map
+          onRegionDidChange={(event) => setZoom(event.nativeEvent.zoom)}
+          mapStyle={style}
+          style={{ flex: 1 }}
+          onDidFinishLoadingStyle={() => setCameraReady(true)}
+          attributionPosition={{ bottom: 4, left: 4 }}
+        >
+          <Camera
+            ref={camera}
+            initialViewState={{ center: [first.longitude!, first.latitude!], zoom: 14 }}
+          />
+          {walk && walk.coordinates.length > 1 && (
+            <GeoJSONSource
+              id="queue-route"
+              data={{
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: walk.coordinates },
+              }}
             >
-              <View
-                accessible
-                accessibilityLabel={description}
-                style={{
-                  minWidth: 34,
-                  height: 34,
-                  paddingHorizontal: 7,
-                  borderRadius: 17,
-                  borderWidth: current ? 3 : 2,
-                  borderColor: current ? '#6A0DAD' : 'white',
-                  backgroundColor: current ? '#FFD700' : done ? '#75647D' : '#6A0DAD',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  elevation: 3,
-                }}
+              <Layer
+                id="queue-route-outline"
+                type="line"
+                paint={{ 'line-color': 'white', 'line-width': 8 }}
+              />
+              <Layer
+                id="queue-route-line"
+                type="line"
+                paint={{ 'line-color': '#2679DC', 'line-width': 5 }}
+              />
+            </GeoJSONSource>
+          )}
+          {queueMarkers(visits).map((marker) => {
+            const current = marker.visits.some((v) => v.venueId === currentVenueId),
+              done = marker.visits.every((v) => v.beers.every((b) => b.done)),
+              label = marker.visits
+                .map((v) => v.number + (v.beers.every((b) => b.done) ? '✓' : ''))
+                .join(' · '),
+              description = marker.visits
+                .map(
+                  (v) =>
+                    v.number +
+                    ': ' +
+                    v.name +
+                    (v.venueId === currentVenueId ? t(', meeting point') : '') +
+                    (v.beers.every((b) => b.done) ? t(', done') : ''),
+                )
+                .join('; ');
+            return (
+              <Marker
+                key={marker.latitude + ',' + marker.longitude}
+                id={'queue-' + marker.latitude + ',' + marker.longitude}
+                lngLat={[marker.longitude, marker.latitude]}
+                onPress={() =>
+                  onVisit(
+                    marker.visits.find((v) => v.beers.some((b) => !b.done)) || marker.visits[0],
+                  )
+                }
               >
-                <Text style={{ color: current ? '#6A0DAD' : 'white', fontWeight: '700' }}>
-                  {label}
-                </Text>
-              </View>
-            </Marker>
-          );
-        })}
-      </Map>
+                <View
+                  accessible
+                  accessibilityLabel={description}
+                  style={{
+                    minWidth: 34,
+                    height: 34,
+                    paddingHorizontal: 7,
+                    borderRadius: 17,
+                    borderWidth: current ? 3 : 2,
+                    borderColor: current ? '#6A0DAD' : 'white',
+                    backgroundColor: current ? '#FFD700' : done ? '#75647D' : '#6A0DAD',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    elevation: 3,
+                  }}
+                >
+                  <Text style={{ color: current ? '#6A0DAD' : 'white', fontWeight: '700' }}>
+                    {label}
+                  </Text>
+                </View>
+              </Marker>
+            );
+          })}
+        </Map>
+      )}
+      <MapLoadStatus
+        city={
+          cityForRoutePlace({
+            latitude: first.latitude!,
+            longitude: first.longitude!,
+            city: first.city,
+          })?.id
+        }
+      />
       <MapZoomControls
-        canZoomIn={zoom < 19}
-        canZoomOut={zoom > 1}
+        canZoomIn={cameraReady && zoom < 19}
+        canZoomOut={cameraReady && zoom > 1}
         onZoomIn={() => {
           const next = Math.min(19, zoom + 1);
           setZoom(next);

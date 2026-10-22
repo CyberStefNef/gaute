@@ -93,6 +93,7 @@ export const BOOTSTRAP_CITIES: Readonly<Record<CityId, City>> = {
   },
 };
 const citySlug = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const mapLatitudeLimit = 85.051129;
 const reservedCityIds = new Set(['overview', 'resources', 'constructor', 'prototype']);
 export function isCanonicalCityId(value: unknown): value is CityId {
   return (
@@ -155,8 +156,8 @@ export function validateCities(value: unknown): City[] {
     if (
       west < -180 ||
       east > 180 ||
-      south < -90 ||
-      north > 90 ||
+      south < -mapLatitudeLimit ||
+      north > mapLatitudeLimit ||
       west >= east ||
       south >= north ||
       city.center.latitude < south ||
@@ -216,22 +217,39 @@ export function isCityId(value: unknown): value is CityId {
 export function isCurrency(value: unknown): value is Currency {
   return value === 'NOK' || value === 'SEK' || value === 'DKK';
 }
-export function cityForVenue(
+/** Saved/shared records may arrive before their catalogue city metadata. */
+export function findCityForVenue(
   venue: { id: string; city?: CityId },
   registry: Readonly<Record<CityId, City>> = CITIES,
-): City {
-  if (venue.city !== undefined) {
-    if (typeof venue.city !== 'string' || !Object.hasOwn(registry, venue.city))
-      throw new Error('Invalid catalogue venue city');
-    return registry[venue.city];
-  }
+): City | undefined {
+  if (venue.city !== undefined)
+    return typeof venue.city === 'string' && Object.hasOwn(registry, venue.city)
+      ? registry[venue.city]
+      : undefined;
   const inferred = Object.keys(registry)
     .sort((a, b) => b.length - a.length)
     .find((id) => venue.id.startsWith(`${id}-`));
   if (inferred) return registry[inferred];
   // Original Oslo records predate explicit city IDs and retain unprefixed IDs.
-  if (Object.hasOwn(registry, 'oslo')) return registry.oslo;
-  throw new Error('Invalid catalogue venue city');
+  return Object.hasOwn(registry, 'oslo') ? registry.oslo : undefined;
+}
+export function cityForVenue(
+  venue: { id: string; city?: CityId },
+  registry: Readonly<Record<CityId, City>> = CITIES,
+): City {
+  const city = findCityForVenue(venue, registry);
+  if (!city) throw new Error('Invalid catalogue venue city');
+  return city;
+}
+/** An unknown destination cannot establish the currency of a saved amount. */
+export function plannedCurrency(beer: {
+  currency?: Currency;
+  venueId: string;
+  city?: CityId;
+}): Currency | undefined {
+  return isCurrency(beer.currency)
+    ? beer.currency
+    : findCityForVenue({ id: beer.venueId, city: beer.city })?.currency;
 }
 export function withinCity(point: { latitude: number; longitude: number }, city: CityId): boolean {
   if (!Object.hasOwn(CITIES, city)) return false;

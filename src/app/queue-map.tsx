@@ -13,6 +13,7 @@ import { ExpandableMap } from '@/components/expandable-map';
 import { useStore } from '@/lib/store';
 import { plannedBars } from '@/lib/tonight';
 import { cityAtPosition } from '@/lib/cities';
+import { useCitiesRevision } from '@/lib/use-cities-revision';
 import {
   queueVisits,
   queueRouteKey,
@@ -23,6 +24,7 @@ import {
 import { walkingClient, type RoutePlace, type WalkingRoute } from '@/lib/routes';
 
 export default function QueueMapScreen() {
+  const citiesRevision = useCitiesRevision();
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const {
@@ -34,14 +36,13 @@ export default function QueueMapScreen() {
     groupTravel,
     shared,
   } = useStore();
-  const visits = useMemo(
-    () =>
-      queueVisits(
-        plannedBars(plan).map((entry) => ({ ...entry.bar, done: entry.done })),
-        catalogue.venues,
-      ),
-    [plan, catalogue.venues],
-  );
+  const visits = useMemo(() => {
+    void citiesRevision;
+    return queueVisits(
+      plannedBars(plan).map((entry) => ({ ...entry.bar, done: entry.done })),
+      catalogue.venues,
+    );
+  }, [plan, catalogue.venues, citiesRevision]);
   const signature = queueRouteKey(visits),
     points = useMemo(() => queueRoutePoints(signature), [signature]);
   const [retry, setRetry] = useState(0);
@@ -189,12 +190,14 @@ function QueueWalk({
   onRetry: () => void;
 }) {
   const { t, number } = useTranslation();
+  const citiesRevision = useCitiesRevision();
   const [result, setResult] = useState<{
     walk?: WalkingRoute;
     error?: string;
     loading: boolean;
   }>({ loading: points.length > 1 });
   useEffect(() => {
+    void citiesRevision;
     const controller = new AbortController();
     void walkQueue(points, walkingClient, controller.signal)
       .then((walk) => {
@@ -208,8 +211,9 @@ function QueueWalk({
           });
       });
     return () => controller.abort();
-  }, [points]);
-  const mixedCities = new Set(points.map((point) => cityAtPosition(point)?.id)).size > 1;
+  }, [points, citiesRevision]);
+  const mixedCities =
+    new Set(points.map((point) => point.city ?? cityAtPosition(point)?.id)).size > 1;
   return (
     <>
       <ExpandableMap title={t('Queue map')}>

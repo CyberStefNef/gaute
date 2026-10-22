@@ -1,0 +1,426 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { transformSync } from 'esbuild';
+import * as cities from '../src/lib/cities';
+import * as publicPrices from '../src/lib/public-prices';
+import * as tonight from '../src/lib/tonight';
+import * as venueAccess from '../src/lib/venue-access';
+import { restoreState } from '../src/lib/restore-state';
+import { clientCatalogue, emptyCatalogue } from '../src/lib/client-catalogue';
+import { catalogueOptions, catalogueQueryKey } from '../src/lib/catalogue-query';
+import type { Catalogue, Offer, PlannedBeer, Venue } from '../src/lib/domain';
+import type { SharedSession } from '../src/lib/shared-protocol';
+
+const code = transformSync(readFileSync('src/lib/store.tsx', 'utf8'), {
+  loader: 'tsx',
+  jsx: 'automatic',
+  format: 'cjs',
+}).code;
+const city: cities.City = {
+  ...cities.BOOTSTRAP_CITIES.lund,
+  id: 'restore-future-city',
+  name: 'Future City',
+  localName: 'Future City',
+  center: { latitude: 60, longitude: 17 },
+  bounds: [16.9, 59.9, 17.1, 60.1],
+};
+const venue: Venue = {
+  city: city.id,
+  id: city.id + '-pub',
+  name: 'Saved pub',
+  address: 'Main Street 1',
+  ...city.center,
+  offers: [],
+};
+const beer: PlannedBeer = {
+  city: city.id,
+  currency: 'SEK',
+  id: 'saved-beer',
+  kind: 'bar',
+  venueId: venue.id,
+  venue: venue.name,
+  beer: '',
+  price: 0,
+  ml: 0,
+  done: false,
+  note: '',
+  condition: '',
+  addedAt: '2026-10-22',
+};
+const packet: Catalogue = {
+  cities: [...Object.values(cities.BOOTSTRAP_CITIES), city],
+  fetchedAt: '2026-10-22T08:00:00Z',
+  source: 'Server data',
+  venues: [venue],
+};
+const flush = async () => {
+  for (let i = 0; i < 6; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+};
+// Execute the actual Provider with a small hook runner. This exercises async
+// effect ordering and successive renders without installing a native renderer.
+function mount(
+  options: {
+    state?: Record<string, unknown>;
+    queryData?: Catalogue;
+    sharedPlan?: PlannedBeer[];
+    shared?: boolean;
+    onCache?: (value: Catalogue) => void;
+    refreshed?: Catalogue;
+    refreshError?: boolean;
+    failCatalogueWrites?: boolean;
+    read?: (key: string) => Promise<unknown>;
+  } = {},
+) {
+  const hooks: any[] = [];
+  const writes: [string, unknown][] = [];
+  let index = 0;
+  let mounted = true;
+  let scheduled = false;
+  let queryData = options.queryData;
+  let current: any;
+  let effects: (() => void)[] = [];
+  const equal = (a: unknown[] | undefined, b: unknown[] | undefined) =>
+    !!a && !!b && a.length === b.length && a.every((item, i) => Object.is(item, b[i]));
+  const schedule = () => {
+    if (scheduled || !mounted) return;
+    scheduled = true;
+    queueMicrotask(() => {
+      scheduled = false;
+      if (mounted) render();
+    });
+  };
+  const provider = Symbol('Store');
+  const react = {
+    createContext: () => ({ Provider: provider }),
+    useContext: () => current,
+    useState: (initial: any) => {
+      const slot = index++;
+      if (!(slot in hooks))
+        hooks[slot] = { value: typeof initial === 'function' ? initial() : initial };
+      return [
+        hooks[slot].value,
+        (next: any) => {
+          const value = typeof next === 'function' ? next(hooks[slot].value) : next;
+          if (!Object.is(value, hooks[slot].value)) {
+            hooks[slot].value = value;
+            schedule();
+          }
+        },
+      ];
+    },
+    useRef: (initial: unknown) => {
+      const slot = index++;
+      return hooks[slot] ?? (hooks[slot] = { current: initial });
+    },
+    useMemo: (make: () => unknown, deps: unknown[]) => {
+      const slot = index++;
+      if (!hooks[slot] || !equal(hooks[slot].deps, deps)) hooks[slot] = { value: make(), deps };
+      return hooks[slot].value;
+    },
+    useCallback: (fn: unknown, deps: unknown[]) => react.useMemo(() => fn, deps),
+    useEffect: (effect: () => (() => void) | undefined, deps: unknown[]) => {
+      const slot = index++;
+      if (hooks[slot] && equal(hooks[slot].deps, deps)) return;
+      effects.push(() => {
+        hooks[slot]?.cleanup?.();
+        hooks[slot] = { deps, cleanup: effect() };
+      });
+    },
+  };
+  const state = options.state ?? {};
+  const storage = {
+    readState: async (key: string) => (options.read ? options.read(key) : (state[key] ?? null)),
+    writeState: async (key: string, value: unknown) => {
+      if (key === 'catalogue' && options.failCatalogueWrites) throw Error('Disk full');
+      writes.push([key, value]);
+      state[key] = value;
+    },
+  };
+  class Shared {
+    session: SharedSession | null = options.shared
+      ? ({ snapshot: { revision: 0, items: [] } } as unknown as SharedSession)
+      : null;
+    readonly = false;
+    savedGroups = [];
+    status = 'personal';
+    error = '';
+    pending = 0;
+    remainingSlots = Infinity;
+    changed: ((plan: PlannedBeer[] | null) => void) | null = null;
+    setListener(listener: Shared['changed']) {
+      this.changed = listener;
+    }
+    setActive() {}
+    async hydrate() {
+      if (options.sharedPlan) this.changed?.(options.sharedPlan);
+    }
+    add(item: PlannedBeer) {
+      this.changed?.([item]);
+      return true;
+    }
+  }
+  const usage = { record() {} };
+  const visibility = { showRestrictedVenues: false, flushVenueVisibility: async () => {} };
+  const client = {
+    setQueryData: (_key: unknown, value: Catalogue) => {
+      options.onCache?.(value);
+      queryData = value;
+      schedule();
+    },
+  };
+  const mocks: Record<string, unknown> = {
+    react,
+    'react/jsx-runtime': {
+      jsx: (type: unknown, props: any) => {
+        if (type === provider) current = props.value;
+        return null;
+      },
+    },
+    'react-native': {
+      Platform: { OS: 'android' },
+      AppState: { currentState: 'background', addEventListener: () => ({ remove() {} }) },
+    },
+    'expo-constants': {
+      __esModule: true,
+      default: { expoConfig: { extra: { apiUrl: 'https://gaute.beer' } } },
+    },
+    'expo-haptics': { selectionAsync: async () => {} },
+    '@tanstack/react-query': {
+      useQueryClient: () => client,
+      useQuery: (config: ReturnType<typeof catalogueOptions>) => ({
+        data: queryData,
+        isError: false,
+        dataUpdatedAt: 0,
+        refetch: async () => {
+          if (options.refreshed || options.refreshError)
+            return { isSuccess: !options.refreshError, data: options.refreshed };
+          try {
+            const result = await (
+              config.queryFn as (context: { signal: AbortSignal }) => Promise<Catalogue>
+            )({ signal: new AbortController().signal });
+            queryData = result;
+            schedule();
+            return { isSuccess: true, data: result };
+          } catch {
+            return { isSuccess: false, data: queryData };
+          }
+        },
+      }),
+    },
+    './profile': { useProfile: () => ({ profile: { displayName: '' } }) },
+    './local-usage': { useLocalUsage: () => usage },
+    './catalogue-query': { catalogueOptions, catalogueQueryKey },
+    './restore-state': { restoreState },
+    './storage': storage,
+    './credential-storage': { GROUP_ACCESS_RECOVERY: 'group-access-recovery' },
+    './client-catalogue': { clientCatalogue, emptyCatalogue },
+    './copy': { PRICE_REFRESH_FAILED: 'Price refresh failed' },
+    './cities': cities,
+    './use-cities-revision': { useCitiesRevision: () => cities.getCitiesRevision() },
+    './tonight': tonight,
+    './public-prices': publicPrices,
+    './shared-queue': { SharedQueueSync: Shared },
+    './route-privacy': { assertShareableRoute() {} },
+    './use-venue-visibility': { useVenueVisibility: () => visibility },
+    './venue-access': venueAccess,
+  };
+  const module = { exports: {} as { StoreProvider: (props: object) => unknown } };
+  new Function('require', 'module', 'exports', code)(
+    (name: string) => {
+      assert.ok(name in mocks, `Unexpected Store import: ${name}`);
+      return mocks[name];
+    },
+    module,
+    module.exports,
+  );
+  function render() {
+    index = 0;
+    effects = [];
+    module.exports.StoreProvider({ children: null });
+    for (const effect of effects) effect();
+  }
+  render();
+  return {
+    get value() {
+      return current;
+    },
+    writes,
+    render,
+    close: () => {
+      mounted = false;
+      for (const hook of hooks) hook?.cleanup?.();
+    },
+  };
+}
+function setup(t: { after: (fn: () => void) => void }) {
+  const previous = cities.CITY_IDS.map((id) => cities.CITIES[id]);
+  cities.installCatalogueCities({});
+  t.after(() => cities.installCatalogueCities({ cities: previous }));
+}
+
+test('Provider cold boot installs future metadata before publishing cached venues and restores its selected city', async (t) => {
+  setup(t);
+  const seen: string[] = [];
+  const app = mount({
+    state: { catalogue: packet, city: city.id, plan: [beer] },
+    onCache: (cache) => {
+      assert.equal(cities.isCityId(city.id), true);
+      assert.equal(cities.cityForVenue(cache.venues[0]).id, city.id);
+      seen.push('cache');
+    },
+  });
+  t.after(app.close);
+  await flush();
+  assert.deepEqual(seen, ['cache']);
+  assert.equal(app.value.ready, true);
+  assert.equal(app.value.city, city.id);
+  assert.equal(app.value.cityVenues.length, 1);
+  assert.equal(app.value.plan[0].city, city.id);
+  assert.equal(app.value.plan[0].currency, 'SEK');
+  assert.ok(app.writes.some(([key]) => key === 'plan'));
+});
+
+test('Provider restores future-city personal and shared items even when its catalogue cache is unreadable', async (t) => {
+  setup(t);
+  const undiscovered = {
+    ...beer,
+    city: 'not-restored-yet-city',
+    venueId: 'not-restored-yet-city-pub',
+  };
+  assert.equal(
+    cities.findCityForVenue({ id: undiscovered.venueId, city: undiscovered.city }),
+    undefined,
+  );
+  for (const sharedPlan of [undefined, [undiscovered]]) {
+    const app = mount({
+      state: { city: undiscovered.city, plan: [{ ...undiscovered, id: 'personal' }] },
+      sharedPlan,
+      read: async (key) => {
+        if (key === 'catalogue') throw Error('Unreadable catalogue');
+        if (key === 'plan') return [{ ...undiscovered, id: 'personal' }];
+        return null;
+      },
+    });
+    await flush();
+    assert.equal(app.value.ready, true);
+    assert.equal(app.value.plan.length, 1);
+    assert.equal(app.value.plan[0].id, sharedPlan ? beer.id : 'personal');
+    assert.equal(app.value.plan[0].currency, 'SEK');
+    assert.equal(app.value.catalogue.venues.length, 0);
+    app.close();
+  }
+});
+
+test('Provider keeps a chosen new city when an earlier saved preference finishes reading late', async (t) => {
+  setup(t);
+  let release!: (value: unknown) => void;
+  const savedCity = new Promise((resolve) => {
+    release = resolve;
+  });
+  const app = mount({
+    read: async (key) => (key === 'catalogue' ? packet : key === 'city' ? savedCity : null),
+  });
+  t.after(app.close);
+  await flush();
+  app.value.setCity(city.id);
+  release('oslo');
+  await flush();
+  assert.equal(app.value.city, city.id);
+});
+
+test('Provider falls back from a retired active city while preserving the saved personal plan', async (t) => {
+  setup(t);
+  const app = mount({ state: { catalogue: packet, city: city.id, plan: [beer] } });
+  t.after(app.close);
+  await flush();
+  cities.installCatalogueCities({});
+  app.render();
+  assert.equal(app.value.city, 'oslo');
+  assert.equal(app.value.plan[0].city, city.id);
+  assert.equal(app.value.plan[0].currency, 'SEK');
+});
+
+test('adding a venue preserves an explicitly priced currency in personal and shared Tonight items', async (t) => {
+  setup(t);
+  for (const shared of [false, true]) {
+    const app = mount({ state: { catalogue: packet }, shared });
+    await flush();
+    const offer: Offer = {
+      id: 'special',
+      beer: 'Pils',
+      price: 49,
+      ml: 400,
+      currency: 'DKK',
+      checkedAt: '2026-10-22',
+      condition: 'Regular',
+      sourceKind: 'imported',
+    };
+    app.value.add(venue, offer);
+    await flush();
+    assert.equal(app.value.plan[0].currency, 'DKK');
+    assert.equal(app.value.plan[0].city, city.id);
+    app.close();
+  }
+});
+
+test('Provider refresh exposes successful fresh data and withholds stale data on failure', async (t) => {
+  setup(t);
+  for (const refreshError of [false, true]) {
+    const app = mount({ state: {}, refreshed: packet, refreshError });
+    assert.equal(await app.value.refresh(), undefined, 'No refresh before hydration');
+    await flush();
+    assert.equal(await app.value.refresh(), refreshError ? undefined : packet);
+    app.close();
+  }
+});
+
+test('Provider protects malformed saved city context from replacement during hydration', async (t) => {
+  setup(t);
+  const app = mount({ state: { plan: [{ ...beer, city: { invalid: true } }] } });
+  t.after(app.close);
+  await flush();
+  assert.equal(app.value.ready, true);
+  assert.deepEqual(app.value.plan, []);
+  assert.match(app.value.message, /Saved plan could not be read/);
+  assert.equal(
+    app.writes.some(([key]) => key === 'plan'),
+    false,
+  );
+  await assert.rejects(app.value.prepareForRestart(), /Could not save your plan/);
+});
+
+test('Provider loads new city data in memory when disk saving fails and leaves the old offline cache intact', async (t) => {
+  setup(t);
+  const old: Catalogue = { fetchedAt: '2026-10-21', source: 'Previous offline cache', venues: [] };
+  const state = { catalogue: old };
+  const app = mount({ state, failCatalogueWrites: true });
+  t.after(app.close);
+  t.mock.method(globalThis, 'fetch', async () => Response.json(packet));
+  await flush();
+  const loaded = await app.value.refresh();
+  await flush();
+  assert.equal(loaded.venues[0].city, city.id);
+  assert.equal(app.value.catalogue.venues[0].city, city.id);
+  assert.equal(cities.isCityId(city.id), true);
+  assert.equal(state.catalogue, old);
+  assert.match(app.value.message, /could not be saved for offline use/);
+});
+
+test('Provider refresh keeps its usable catalogue, selected city and Tonight when new city metadata is invalid', async (t) => {
+  setup(t);
+  const app = mount({ state: { catalogue: packet, city: city.id, plan: [beer] } });
+  t.after(app.close);
+  await flush();
+  const old = app.value.catalogue;
+  const revision = cities.getCitiesRevision();
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ ...packet, venues: [{ ...venue, city: 'not-declared' }] }),
+  );
+  assert.equal(await app.value.refresh(), undefined);
+  await flush();
+  assert.equal(app.value.catalogue, old);
+  assert.equal(app.value.city, city.id);
+  assert.equal(app.value.plan[0].venueId, beer.venueId);
+  assert.equal(cities.getCitiesRevision(), revision);
+});

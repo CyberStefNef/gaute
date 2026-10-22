@@ -1,7 +1,7 @@
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { publicPages, serviceWorkerSource, escapeHtml } from './web-public';
+import { publicPages, publicSitemap, serviceWorkerSource } from './web-public';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import { appleAppAssociation } from './apple-app-links.cjs';
 
@@ -15,6 +15,9 @@ async function main() {
     ),
   );
   const template = await readFile(path.join(root, 'index.html'), 'utf8');
+  // The hosted API renders venue metadata from live catalogue data. Retain the
+  // untouched Expo shell so prices and direct links never depend on a code build.
+  await writeFile(path.join(root, '.app-template.html'), template);
   const catalogue = clientCatalogue(JSON.parse(await readFile('src/data/catalogue.json', 'utf8')));
   const pages = publicPages(template, catalogue);
   for (const [route, html] of pages) {
@@ -22,18 +25,7 @@ async function main() {
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, html);
   }
-  await writeFile(
-    path.join(root, 'sitemap.xml'),
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      [...pages.keys()]
-        .filter(
-          (p) =>
-            !['/account', '/join', '/queue-map', '/notifications', '/group-safety'].includes(p),
-        )
-        .map((p) => '<url><loc>' + escapeHtml('https://gaute.beer' + p) + '</loc></url>')
-        .join('') +
-      '</urlset>\n',
-  );
+  await writeFile(path.join(root, 'sitemap.xml'), publicSitemap(catalogue));
   const files = [
     '/index.html',
     '/manifest.webmanifest',

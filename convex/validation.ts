@@ -112,6 +112,7 @@ export const operationsSchema = v.message(
 const placeSchema = v.looseObject({
   id: text(200),
   name: sharedText(300),
+  city: v.optional(v.custom<CityId>(isCanonicalCityId)),
   latitude: finite(-90, 90),
   longitude: finite(-180, 180),
   access: v.optional(v.custom(validVenueAccess)),

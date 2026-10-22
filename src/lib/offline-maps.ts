@@ -6,6 +6,7 @@ import { CITY_IDS } from './cities';
 import { useCitiesRevision } from './use-cities-revision';
 
 export const offlineMaps = createMapDownloads(mapFiles);
+offlineMaps.setOnline(onlineManager.isOnline());
 export function useOfflineMaps() {
   const citiesRevision = useCitiesRevision();
   const state = useSyncExternalStore(
@@ -15,14 +16,17 @@ export function useOfflineMaps() {
   );
   useEffect(() => {
     const recover = () => {
-      if (onlineManager.isOnline() && focusManager.isFocused()) void offlineMaps.recover(CITY_IDS);
+      if (onlineManager.isOnline() && focusManager.isFocused())
+        void offlineMaps.recover(CITY_IDS, citiesRevision);
     };
     const unsubscribeOnline = onlineManager.subscribe((online) => {
+      offlineMaps.setOnline(online);
       if (online) recover();
     });
     const unsubscribeFocus = focusManager.subscribe((focused) => {
       if (focused) recover();
     });
+    offlineMaps.setOnline(onlineManager.isOnline());
     void offlineMaps.initialize().then(recover);
     return () => {
       unsubscribeOnline();

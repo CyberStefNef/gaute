@@ -14,23 +14,29 @@ const asset = v.object({
   bytes: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(150_000_000)),
   sha256: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)),
 });
+const cityId = v.pipe(
+  v.string(),
+  v.maxLength(64),
+  v.regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/),
+  v.check((id) => !reservedMapIds.has(id)),
+);
+const longitude = v.pipe(v.number(), v.minValue(-180), v.maxValue(180));
+const latitude = v.pipe(v.number(), v.minValue(-90), v.maxValue(90));
+const bounds = v.pipe(
+  v.tuple([longitude, latitude, longitude, latitude]),
+  v.check(([west, south, east, north]) => west < east && south < north),
+);
 export const mapManifestSchema = v.object({
   version: v.pipe(v.string(), v.regex(/^[a-zA-Z0-9_-]+$/)),
   createdAt: v.string(),
   resources: asset,
   overview: asset,
-  cities: v.record(
-    v.pipe(
-      v.string(),
-      v.maxLength(64),
-      v.regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/),
-      v.check((id) => !reservedMapIds.has(id)),
-    ),
-    asset,
-  ),
+  cities: v.record(cityId, asset),
+  cityBounds: v.optional(v.record(cityId, bounds)),
 });
 export type MapAsset = v.InferOutput<typeof asset>;
 export type MapManifest = v.InferOutput<typeof mapManifestSchema>;
+export type MapBounds = v.InferOutput<typeof bounds>;
 export type MapId = CityId | 'overview';
 export function mapIds(data: { manifest?: MapManifest; cities: Record<string, unknown> }): MapId[] {
   return [
@@ -41,23 +47,35 @@ export function mapIds(data: { manifest?: MapManifest; cities: Record<string, un
 export const mapURL = (file: MapAsset) => MAP_ORIGIN + '/maps/' + file.path;
 export const mapAsset = (manifest: MapManifest, id: MapId) =>
   id === 'overview' ? manifest.overview : manifest.cities[id];
+export function parseMapCityAsset(id: string, value: unknown): MapAsset {
+  v.parse(cityId, id);
+  const file = v.parse(asset, value);
+  if (!file.path.endsWith('/' + id + '.pmtiles'))
+    throw new Error('City maps must use the published city identifier.');
+  return file;
+}
 export function parseMapManifest(value: unknown): MapManifest {
   if (
     value &&
     typeof value === 'object' &&
-    'cities' in value &&
-    value.cities &&
-    typeof value.cities === 'object' &&
-    Object.keys(value.cities).some((id) => reservedMapIds.has(id))
+    ['cities', 'cityBounds'].some((field) => {
+      const record = (value as Record<string, unknown>)[field];
+      return (
+        record &&
+        typeof record === 'object' &&
+        Object.keys(record).some((id) => reservedMapIds.has(id))
+      );
+    })
   )
     throw new Error('Invalid map city identifier.');
   const result = v.parse(mapManifestSchema, value);
   for (const file of [result.resources, result.overview, ...Object.values(result.cities)])
     if (!file.path.startsWith('releases/' + result.version + '/'))
       throw new Error('Map files must belong to the published version.');
-  for (const [id, file] of Object.entries(result.cities))
-    if (!file.path.endsWith('/' + id + '.pmtiles'))
-      throw new Error('City maps must use the published city identifier.');
+  for (const [id, file] of Object.entries(result.cities)) parseMapCityAsset(id, file);
+  for (const id of Object.keys(result.cityBounds ?? {}))
+    if (!Object.hasOwn(result.cities, id))
+      throw new Error('Map bounds require a published city archive.');
   return result;
 }
 export function resourcePath(path: string): string {

@@ -111,6 +111,9 @@ test('offline worker falls back for navigation and never intercepts private APIs
   for (const url of [
     '/api/queue?token=private',
     '/api/catalogue',
+    '/api/catalogue?full=1&cities=all',
+    '/maps/manifest.json',
+    '/sitemap.xml',
     '/apk',
     '/updates',
     '/assets/update.hbc',

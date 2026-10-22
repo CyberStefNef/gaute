@@ -14,6 +14,7 @@ import { perHalf } from '../src/lib/domain';
 import * as priceEstimates from '../src/lib/price-estimates';
 import { conditionLabel } from '../src/lib/copy';
 import { THEME } from '../src/lib/theme';
+import { cityForRoutePlace } from '../src/lib/routes';
 
 type Element = { type: unknown; key?: string; props: Record<string, any>; children: any[] };
 const react = {
@@ -76,8 +77,9 @@ function load(
     './gaute-map-companion': { GauteMapCompanion: 'Companion' },
     '@/lib/map-theme': { useOfflineMapStyle: () => mapStyle },
     '@/lib/queue-route': { queueMarkers },
-    '@/lib/routes': { venuePlace: (v: any) => ({ ...v, name: v.name }) },
+    '@/lib/routes': { cityForRoutePlace, venuePlace: (v: any) => ({ ...v, name: v.name }) },
     '@/components/map-zoom-controls': { MapZoomControls: 'Zoom' },
+    './map-load-status': { MapLoadStatus: 'MapLoadStatus' },
   };
   const fallback = createRequire(import.meta.url);
   new Function('require', 'module', 'exports', code)(

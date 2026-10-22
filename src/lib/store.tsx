@@ -42,7 +42,7 @@ type Store = {
   ready: boolean;
   refreshing: boolean;
   message: string;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<Catalogue | undefined>;
   add: (v: Venue, o?: Offer) => boolean;
   countBeer: (id: string, delta: 1 | -1) => void;
   remainingSlots: number;
@@ -152,7 +152,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         : 'Loading prices…';
   const { refetch } = query;
   const refresh = useCallback(async () => {
-    if (ready) await refetch({ cancelRefetch: false });
+    if (!ready) return undefined;
+    const result = await refetch({ cancelRefetch: false });
+    return result.isSuccess ? result.data : undefined;
   }, [ready, refetch]);
   const planReadable = useRef(false);
   const [selectedCity, updateCity] = useState<CityId>('oslo');
@@ -287,7 +289,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         venueId: v.id,
         venue: v.name,
         city: cityForVenue(v).id,
-        currency: cityForVenue(v).currency,
+        currency: o?.currency ?? cityForVenue(v).currency,
         beer: o?.beer ?? '',
         price: o?.price ?? 0,
         ml: o?.ml ?? 0,

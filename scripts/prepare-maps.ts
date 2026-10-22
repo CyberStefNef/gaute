@@ -1,13 +1,18 @@
 import { layers, namedFlavor } from '@protomaps/basemaps';
 import { zipSync } from 'fflate';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { supportedMapBounds } from '../src/lib/map-startup';
-import { parseMapManifest, resourcePath, type MapAsset } from '../src/lib/map-download-schema';
-import { mapCities } from './map-city-config';
+import {
+  parseMapManifest,
+  resourcePath,
+  type MapAsset,
+  type MapBounds,
+} from '../src/lib/map-download-schema';
+import { mapArchiveBounds, mapCities } from './map-city-config';
 
 async function main() {
   // Map data has its own manual workflow. Never import this from an app build.
@@ -46,6 +51,7 @@ async function main() {
       sha256: createHash('sha256').update(bytes).digest('hex'),
     };
   };
+  const cityBounds: Record<string, MapBounds> = {};
   for (const [id, bounds, maxZoom] of [
     ['overview', supportedMapBounds(cities), 8],
     ...cities.map((city) => [city.id, city.bounds, 15]),
@@ -69,6 +75,15 @@ async function main() {
       ['verify', path.join(directory, id + '.pmtiles')],
       { stdio: 'inherit', env: { ...process.env, GOMAXPROCS: '1' } },
     );
+    const archive = await open(path.join(directory, id + '.pmtiles'), 'r');
+    try {
+      const bytes = new Uint8Array(127);
+      const { bytesRead } = await archive.read(bytes, 0, bytes.length, 0);
+      const extracted = mapArchiveBounds(bytes.subarray(0, bytesRead), bounds);
+      if (id !== 'overview') cityBounds[id] = extracted;
+    } finally {
+      await archive.close();
+    }
   }
 
   const styles = {
@@ -141,6 +156,7 @@ async function main() {
     cities: Object.fromEntries(
       await Promise.all(cities.map(async ({ id }) => [id, await asset(id + '.pmtiles')])),
     ),
+    cityBounds,
   });
   await writeFile(path.join(root, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   await writeFile(path.join(directory, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

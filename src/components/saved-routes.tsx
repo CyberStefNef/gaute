@@ -64,7 +64,9 @@ export default function SavedRoutes() {
               <Text>{t('New route')}</Text>
             </Button>
             {sharedRoutes.map((route) => {
-              const valid = isRoutePlan(route.plan) && !hasGpsRouteEndpoint(route.plan);
+              const valid =
+                isRoutePlan(route.plan, { requireCoverage: false }) &&
+                !hasGpsRouteEndpoint(route.plan);
               let invite = '';
               try {
                 if (shareUrl) invite = savedRouteInvite(shareUrl, route.id);

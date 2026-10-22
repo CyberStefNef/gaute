@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { mapIds, parseMapManifest } from '../src/lib/map-download-schema';
-import type { SavedMaps } from '../src/lib/map-downloads';
+import { selectedMapAsset, selectedMapResources, type SavedMaps } from '../src/lib/map-downloads';
 
 test('map styles use new published archives and retain offline archives outside the current manifest', () => {
   const file = (name: string) => ({
@@ -27,6 +27,7 @@ test('map styles use new published archives and retain offline archives outside 
   const mocks: Record<string, unknown> = {
     react: {},
     './map-download-schema': { mapIds },
+    './map-downloads': { selectedMapAsset, selectedMapResources },
     './offline-maps': { offlineMaps: { getSnapshot: () => state } },
     './map-layers.json': { light: layers, dark: layers },
     './map-files': {

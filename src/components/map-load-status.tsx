@@ -4,13 +4,20 @@ import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
+import type { CityId } from '@/lib/cities';
 
-export function MapLoadStatus() {
+export function MapLoadStatus({ city }: { city?: CityId } = {}) {
   const state = useOfflineMaps();
   const { colors } = useAppTheme();
   const { t } = useTranslation();
-  if (state.manifest || state.shared) return null;
-  const loading = !state.ready || state.refreshing || !state.error;
+  const saved =
+    !!state.shared && (city ? !!state.cities[city] : Object.keys(state.cities).length > 0);
+  const published = city ? !!state.manifest?.cities[city] : !!state.manifest;
+  const offlineUnavailable = state.ready && state.online === false && !saved;
+  if ((state.manifest || state.shared) && !offlineUnavailable && (saved || published)) return null;
+  const loading =
+    !offlineUnavailable &&
+    (!state.ready || state.refreshing || (!state.manifest && !state.shared && !state.error));
   return (
     <View className="absolute left-3 right-16 top-3 max-w-sm gap-2 rounded-xl border border-border bg-card p-3">
       {loading && <ActivityIndicator color={colors.primary} />}
@@ -20,9 +27,11 @@ export function MapLoadStatus() {
         className="text-sm text-muted-foreground"
       >
         {t(
-          loading
-            ? 'Loading map…'
-            : 'Map downloads are unavailable. Check your connection and try again.',
+          offlineUnavailable
+            ? 'Download a city to use its map without internet.'
+            : loading
+              ? 'Loading map…'
+              : 'Map downloads are unavailable. Check your connection and try again.',
         )}
       </Text>
       {!loading && (
