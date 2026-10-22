@@ -256,11 +256,13 @@ exit 99
   );
   const bridgePayload = JSON.parse(readFileSync(bridgeFile, 'utf8'));
   const bridge = JSON.parse(bridgePayload.manifest);
-  assert.deepEqual(current.metadata.compatibleRuntimeVersions, [approved.installedRuntime]);
+  assert.deepEqual(current.extra.compatibleRuntimeVersions, [approved.installedRuntime]);
+  assert.ok(Object.values(current.metadata).every((value) => typeof value === 'string'));
   assert.equal(bridge.runtimeVersion, approved.installedRuntime);
   assert.equal(bridge.extra.expoClient.runtimeVersion, approved.installedRuntime);
   assert.equal(bridge.metadata.platform, 'android');
   assert.equal(bridge.metadata.compatibleNativeRuntimeVersion, approved.publishedRuntime);
+  assert.ok(Object.values(bridge.metadata).every((value) => typeof value === 'string'));
   assert.notEqual(bridge.id, current.id);
   assert.deepEqual(bridge.launchAsset, current.launchAsset);
   assert.deepEqual(bridge.assets, current.assets);
@@ -298,7 +300,7 @@ exit 99
     );
     assert.equal(
       JSON.parse(JSON.parse(readFileSync(path.join(root, 'updates/current.json'), 'utf8')).manifest)
-        .metadata.compatibleRuntimeVersions,
+        .extra.compatibleRuntimeVersions,
       undefined,
     );
     assert.throws(() => readFileSync(bridgeFile), /ENOENT/);
