@@ -359,6 +359,10 @@ export default function BeerMap({
   function select({ point, count, members }: MapGroup<MapVenuePoint>) {
     if (count > 1) {
       onInteraction?.();
+      if (count <= 3 && onCluster) {
+        onCluster(members.map((member) => member.venue));
+        return;
+      }
       const expansion = mapClusterExpansion(members, viewport.zoom, clusterSize);
       if (expansion && camera.current) {
         onDismiss?.();
