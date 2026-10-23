@@ -6,6 +6,7 @@ import { transformSync } from 'esbuild';
 import { DatabaseSync } from 'node:sqlite';
 import { createCredentialStorage, isCredentialState } from '../src/lib/credential-storage';
 import * as notificationPolicy from '../src/lib/notification-policy';
+import * as cooperativeJson from '../src/lib/cooperative-json';
 
 function load(file: string, mocks: Record<string, unknown>) {
   const module = { exports: {} as any };
@@ -193,15 +194,22 @@ test('the SQLite store upgrade preserves offline plans and existing vault refere
       },
     },
     './credential-storage': { createCredentialStorage, isCredentialState },
+    './cooperative-json': cooperativeJson,
   };
   const upgraded = load('src/lib/storage.ts', mocks);
   assert.deepEqual(JSON.parse(JSON.stringify(await upgraded.readState('convexSession'))), session);
   await upgraded.writeState('tonight', { ids: ['one', 'two'] });
+  const catalogue = {
+    venues: [{ id: 'one', name: 'Øl 🍺', offers: [{ beer: 'Lager', price: 75 }] }],
+    updatedAt: '2026-10-23T00:00:00Z',
+  };
+  await upgraded.writeState('catalogue', catalogue);
   const restarted = load('src/lib/storage.ts', mocks);
   assert.deepEqual(JSON.parse(JSON.stringify(await restarted.readState('tonight'))), {
     ids: ['one', 'two'],
   });
   assert.deepEqual(JSON.parse(JSON.stringify(await restarted.readState('convexSession'))), session);
+  assert.deepEqual(await restarted.readState('catalogue'), catalogue);
   assert.equal(vault.size, 1);
   assert.ok(vault.has('gaute.credentials.existing-reference'));
   assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name = 'state'").get(), undefined);

@@ -149,11 +149,7 @@ function useCurrencyValue() {
 const CurrencyContext = createContext<ReturnType<typeof useCurrencyValue> | null>(null);
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const value = useCurrencyValue();
-  return (
-    <CurrencyContext.Provider value={value}>
-      {value.ready ? children : null}
-    </CurrencyContext.Provider>
-  );
+  return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }
 export function useCurrency() {
   const value = useContext(CurrencyContext);

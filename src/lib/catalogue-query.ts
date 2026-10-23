@@ -1,5 +1,7 @@
-import { queryOptions, replaceEqualDeep } from '@tanstack/react-query';
-import { clientCatalogue } from './client-catalogue';
+import { queryOptions } from '@tanstack/react-query';
+import { clientCatalogueInBackground } from './client-catalogue';
+import { parseJsonInBackground } from './cooperative-json';
+import { runSteps, shareSteps } from './cooperative-work';
 import type { Catalogue } from './domain';
 import { installCatalogueCities } from './cities';
 
@@ -55,7 +57,7 @@ export function catalogueOptions(base: string, save: (catalogue: Catalogue) => P
   };
   return queryOptions({
     queryKey: catalogueQueryKey,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal, client }) => {
       const params = new URLSearchParams({ full: '1', cities: 'all' });
       const response = await fetch(base + '/api/catalogue?' + params, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
@@ -67,7 +69,10 @@ export function catalogueOptions(base: string, save: (catalogue: Catalogue) => P
         return previous.catalogue;
       }
       if (!response.ok) throw new Error('Catalogue unavailable');
-      const catalogue = clientCatalogue(await response.json());
+      const decoded = await parseJsonInBackground(await response.text(), signal);
+      const validated = await clientCatalogueInBackground(decoded, signal);
+      const cached = client?.getQueryData(catalogueQueryKey) ?? previous?.catalogue;
+      const catalogue = await runSteps<Catalogue>(shareSteps(cached, validated), signal);
       installCatalogueCities(catalogue);
       const etag = response.headers.get('ETag');
       previous = etag ? { etag, catalogue, saved: false, saving: false } : undefined;
@@ -77,11 +82,11 @@ export function catalogueOptions(base: string, save: (catalogue: Catalogue) => P
       else void save(catalogue).catch(() => {});
       return catalogue;
     },
-    structuralSharing: (oldData, newData): Catalogue => {
-      const shared = replaceEqualDeep(oldData, newData) as Catalogue;
-      // Query can retain offline objects or merge changed branches. Point the
-      // validator at that result so 304s take the identity fast path and do not
-      // retain a second full packet. External cache writes invalidate the tag.
+    structuralSharing: (_oldData, newData): Catalogue => {
+      const shared = newData as Catalogue;
+      // Sharing already ran in interruptible slices before publication. Keep
+      // Query's synchronous publication cheap; external cache writes invalidate
+      // the validator so a later 304 cannot return an unrelated packet.
       if (previous && previous.catalogue === newData) previous.catalogue = shared;
       else previous = undefined;
       return shared;

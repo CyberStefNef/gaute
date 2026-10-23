@@ -139,6 +139,9 @@ export function GauteCompanion({
         : height - insets.bottom - 8,
   );
   const inFlight = !!flight || !!interaction;
+  const contentBottom = home
+    ? (presence.tabs.get(state.tab)?.top ?? height - insets.bottom - 52)
+    : height;
   const pose: CompanionMode =
     behavior.phase === 'reacting' ? (behavior.mode as CompanionMode) : 'idle';
   const x = useSharedValue(dockX),
@@ -192,7 +195,7 @@ export function GauteCompanion({
     width,
     height,
     top: insets.top,
-    bottom: keyboard || insets.bottom + (home ? 52 : 0),
+    bottom: keyboard || (home ? height - contentBottom : insets.bottom),
     revision: state.pageRevision,
   });
   const animationId =
@@ -201,7 +204,8 @@ export function GauteCompanion({
     (pose !== 'idle' ? behavior.token : undefined) ??
     -(roamMotion?.id ?? 0);
   const moving = throwing || !!rescue || ['walk', 'climb', 'jump'].includes(roamMotion?.mode ?? '');
-  const animated = useAnimatedStyle(() => {
+  const actorStyle = () => {
+    'worklet';
     const p = interaction
       ? gauteInteractionPose(
           interaction.kind,
@@ -248,7 +252,9 @@ export function GauteCompanion({
         { translateY: -24 },
       ],
     };
-  });
+  };
+  const animated = useAnimatedStyle(actorStyle);
+  const hitStyle = useAnimatedStyle(actorStyle);
   const normalSprite = useAnimatedStyle(() => ({
     opacity:
       interaction &&
@@ -338,7 +344,7 @@ export function GauteCompanion({
   useLayoutEffect(() => {
     if (!layerVisible && !preparingSheet) return;
     if (!interaction || !active || reduced || state.paused) {
-      sceneProgress.set(preparingSheet ? 0 : 1);
+      if (!transitionProgress) sceneProgress.set(preparingSheet ? 0 : 1);
       if (interaction) presence.finishInteraction(interaction.id);
       return;
     }
@@ -367,6 +373,10 @@ export function GauteCompanion({
       sceneExit.set(destination);
       x.set(destination.x);
       y.set(destination.y);
+      if (transitionProgress) {
+        if (sceneProgress.get() >= 1) scheduleOnRN(finishInteraction, interaction.id);
+        return;
+      }
       sceneProgress.set(0);
       const owner = interaction.kind === 'account' ? 'app' : interaction.kind;
       if (!layerVisible || owner !== layer) return;
@@ -388,7 +398,7 @@ export function GauteCompanion({
     return () => {
       scheduleOnUI(() => {
         'worklet';
-        cancelAnimation(sceneProgress);
+        if (!transitionProgress) cancelAnimation(sceneProgress);
       });
     };
   }, [
@@ -414,6 +424,7 @@ export function GauteCompanion({
     y,
     roamLift,
     roamScrollShift,
+    transitionProgress,
   ]);
   useEffect(() => {
     if (interaction?.kind !== 'account' || !state.profileIcon) return;
@@ -701,129 +712,150 @@ export function GauteCompanion({
             <CircleUserRound size={22} color={colors.primary} />
           </Animated.View>
         )}
-        <GestureDetector gesture={gesture}>
-          <Animated.View
-            pointerEvents="box-none"
-            style={[{ position: 'absolute', top: 0, left: 0, width: 48, height: 48 }, animated]}
-          >
-            <Pressable
-              ref={actorRef}
-              testID="gaute-app-companion"
-              {...webAttributes({
-                gauteBehavior: behavior.phase,
-                gauteOwner: behavior.owner,
-                gauteToken: String(behavior.token),
-                gauteInteraction: interaction?.kind ?? '',
-                gauteLayer: layer,
-              })}
-              disabled={inFlight}
-              pointerEvents={inFlight ? 'none' : 'auto'}
-              accessibilityRole="button"
-              accessibilityLabel={
-                state.paused ? t('Gaute is resting. Resume exploring.') : t('Gaute, your companion')
-              }
-              accessibilityHint={t('Tap for a greeting or glass trick. Hold to pause or resume.')}
-              onPress={(event) => {
-                event.stopPropagation();
-                if (isManipulating()) return;
-                if (state.paused) presence.togglePause();
-                else if (mode === 'inspect' && roamMotion?.spot?.action) roamMotion.spot.action();
-                else
-                  presence.react((['wave', 'flip', 'balance'] as const)[greetings.current++ % 3]);
-              }}
-              onLongPress={(event) => {
-                event.stopPropagation();
-                if (isManipulating()) return;
-                presence.togglePause();
-              }}
-              style={{ width: 48, height: 48, justifyContent: 'flex-end', alignItems: 'center' }}
+        <View
+          pointerEvents="box-none"
+          collapsable={false}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: contentBottom,
+            overflow: 'hidden',
+          }}
+        >
+          <GestureDetector gesture={gesture}>
+            <Animated.View
+              pointerEvents="box-none"
+              style={[{ position: 'absolute', top: 0, left: 0, width: 48, height: 48 }, hitStyle]}
             >
-              <Animated.View style={[{ flexShrink: 0 }, normalSprite]}>
-                <GauteAnimatedSprite
-                  mode={mode}
-                  animationId={animationId}
-                  animate={
-                    active &&
-                    !reduced &&
-                    !state.paused &&
-                    visible &&
-                    (inFlight || pose !== 'idle' || moving)
-                  }
-                  loop={mode === 'walk' || mode === 'climb' || throwing || !!rescue}
-                  facing={roamFacing}
-                  spriteSize={42}
-                  onLoad={layer === 'app' ? undefined : spriteReady}
-                />
+              <Pressable
+                ref={actorRef}
+                testID="gaute-app-companion"
+                {...webAttributes({
+                  gauteBehavior: behavior.phase,
+                  gauteOwner: behavior.owner,
+                  gauteToken: String(behavior.token),
+                  gauteInteraction: interaction?.kind ?? '',
+                  gauteLayer: layer,
+                })}
+                disabled={inFlight}
+                pointerEvents={inFlight ? 'none' : 'auto'}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  state.paused
+                    ? t('Gaute is resting. Resume exploring.')
+                    : t('Gaute, your companion')
+                }
+                accessibilityHint={t('Tap for a greeting or glass trick. Hold to pause or resume.')}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  if (isManipulating()) return;
+                  if (state.paused) presence.togglePause();
+                  else if (mode === 'inspect' && roamMotion?.spot?.action) roamMotion.spot.action();
+                  else
+                    presence.react((['wave', 'flip', 'balance'] as const)[greetings.current++ % 3]);
+                }}
+                onLongPress={(event) => {
+                  event.stopPropagation();
+                  if (isManipulating()) return;
+                  presence.togglePause();
+                }}
+                style={{ width: 48, height: 48, justifyContent: 'flex-end', alignItems: 'center' }}
+              ></Pressable>
+            </Animated.View>
+          </GestureDetector>
+        </View>
+        <Animated.View
+          pointerEvents="none"
+          style={[{ position: 'absolute', top: 0, left: 0, width: 48, height: 48 }, animated]}
+        >
+          <View style={{ width: 48, height: 48, justifyContent: 'flex-end', alignItems: 'center' }}>
+            <Animated.View style={[{ flexShrink: 0 }, normalSprite]}>
+              <GauteAnimatedSprite
+                mode={mode}
+                animationId={animationId}
+                animate={
+                  active &&
+                  !reduced &&
+                  !state.paused &&
+                  visible &&
+                  (inFlight || pose !== 'idle' || moving)
+                }
+                loop={mode === 'walk' || mode === 'climb' || throwing || !!rescue}
+                facing={roamFacing}
+                spriteSize={42}
+                onLoad={layer === 'app' ? undefined : spriteReady}
+              />
+            </Animated.View>
+            {interaction && interaction.kind !== 'account' && (
+              <Animated.View
+                pointerEvents="none"
+                style={[{ position: 'absolute', left: -8, bottom: 0 }, squashSprite]}
+              >
+                <GauteSprite mode="squash" frame={0} facing={roamFacing} spriteSize={64} />
               </Animated.View>
-              {interaction && interaction.kind !== 'account' && (
-                <Animated.View
-                  pointerEvents="none"
-                  style={[{ position: 'absolute', left: -8, bottom: 0 }, squashSprite]}
-                >
-                  <GauteSprite mode="squash" frame={0} facing={roamFacing} spriteSize={64} />
-                </Animated.View>
-              )}
-            </Pressable>
-            {state.paused && (
+            )}
+          </View>
+          {state.paused && (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                bottom: 50,
+                right: 0,
+                width: 112,
+                borderRadius: 12,
+                padding: 7,
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Text style={{ fontSize: 11, lineHeight: 14, color: colors.foreground }}>
+                {t('Resume exploring')}
+              </Text>
+            </View>
+          )}
+          {!state.paused && !inFlight && mode === 'inspect' && roamMotion?.spot && (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                bottom: 48,
+                ...(roamMotion.facing === 1 ? { left: 0 } : { right: 0 }),
+                width: 124,
+                borderRadius: 12,
+                padding: 7,
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
               <View
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  bottom: 50,
-                  right: 0,
-                  width: 112,
-                  borderRadius: 12,
-                  padding: 7,
+                  bottom: -4,
+                  left: roamMotion.facing === 1 ? 16 : 100,
+                  width: 7,
+                  height: 7,
                   backgroundColor: colors.card,
-                  borderWidth: 1,
+                  borderBottomWidth: 1,
+                  borderRightWidth: 1,
                   borderColor: colors.border,
+                  transform: [{ rotate: '45deg' }],
                 }}
+              />
+              <Text
+                numberOfLines={2}
+                style={{ fontSize: 11, lineHeight: 14, color: colors.foreground }}
               >
-                <Text style={{ fontSize: 11, lineHeight: 14, color: colors.foreground }}>
-                  {t('Resume exploring')}
-                </Text>
-              </View>
-            )}
-            {!state.paused && !inFlight && mode === 'inspect' && roamMotion?.spot && (
-              <View
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  bottom: 48,
-                  ...(roamMotion.facing === 1 ? { left: 0 } : { right: 0 }),
-                  width: 124,
-                  borderRadius: 12,
-                  padding: 7,
-                  backgroundColor: colors.card,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
-              >
-                <View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    bottom: -4,
-                    left: roamMotion.facing === 1 ? 16 : 100,
-                    width: 7,
-                    height: 7,
-                    backgroundColor: colors.card,
-                    borderBottomWidth: 1,
-                    borderRightWidth: 1,
-                    borderColor: colors.border,
-                    transform: [{ rotate: '45deg' }],
-                  }}
-                />
-                <Text
-                  numberOfLines={2}
-                  style={{ fontSize: 11, lineHeight: 14, color: colors.foreground }}
-                >
-                  {roamMotion.spot.label}
-                </Text>
-              </View>
-            )}
-          </Animated.View>
-        </GestureDetector>
+                {roamMotion.spot.label}
+              </Text>
+            </View>
+          )}
+        </Animated.View>
       </View>
     </Host>
   );

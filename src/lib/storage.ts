@@ -2,6 +2,7 @@ import * as SQLite from 'expo-sqlite';
 import { SQLiteStorage } from 'expo-sqlite/kv-store';
 import * as SecureStore from 'expo-secure-store';
 import { createCredentialStorage, isCredentialState } from './credential-storage';
+import { encodeJsonInBackground, parseJsonInBackground } from './cooperative-json';
 const storage = new SQLiteStorage('pils-oslo.sqlite');
 let initialized: Promise<void> | undefined;
 async function initialize() {
@@ -21,11 +22,19 @@ async function initialize() {
 async function readRaw(key: string): Promise<unknown> {
   await initialize();
   const value = await storage.getItem(key);
-  return value === null ? null : JSON.parse(value);
+  return value === null
+    ? null
+    : key === 'catalogue'
+      ? parseJsonInBackground(value)
+      : JSON.parse(value);
 }
 async function writeRaw(key: string, value: unknown) {
   await initialize();
-  await storage.setItem(key, JSON.stringify(value));
+  const encoded =
+    key === 'catalogue'
+      ? await encodeJsonInBackground(value as Record<string, unknown>)
+      : JSON.stringify(value);
+  await storage.setItem(key, encoded);
 }
 const credentials = createCredentialStorage({
   readRaw,

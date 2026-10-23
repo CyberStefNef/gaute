@@ -25,9 +25,12 @@ function validBeer(value: unknown): value is PlannedBeer {
   );
 }
 
-export async function restoreState(read: <T>(key: string) => Promise<T | null>) {
+export async function restoreState(
+  read: <T>(key: string) => Promise<T | null>,
+  includeCatalogue = true,
+) {
   const [catalogue, plan] = await Promise.allSettled([
-    read<Catalogue>('catalogue'),
+    includeCatalogue ? read<Catalogue>('catalogue') : Promise.resolve(null),
     read<PlannedBeer[]>('plan'),
   ]);
   const planReadable =

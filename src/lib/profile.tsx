@@ -20,14 +20,15 @@ const ProfileContext = createContext<{
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState(EMPTY_PROFILE);
-  const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const writes = useRef(Promise.resolve());
+  const revision = useRef(0);
   useEffect(() => {
     let active = true;
+    const request = revision.current;
     void readState<LocalProfile>('profile')
       .then((saved) => {
-        if (!active || saved == null) return;
+        if (!active || request !== revision.current || saved == null) return;
         if (
           saved.version !== 1 ||
           typeof saved.displayName !== 'string' ||
@@ -38,10 +39,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         setProfile({ version: 1, displayName: saved.displayName });
       })
       .catch(() => {
-        if (active) setError('Your profile couldn’t be loaded. Try saving your name again.');
-      })
-      .finally(() => {
-        if (active) setReady(true);
+        if (active && request === revision.current)
+          setError('Your profile couldn’t be loaded. Try saving your name again.');
       });
     return () => {
       active = false;
@@ -51,6 +50,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     const displayName = value.normalize('NFC').trim().replace(/\s+/g, ' ');
     if (!displayName || displayName.length > 40) throw new Error('Use a name of 1–40 characters.');
     const next: LocalProfile = { version: 1, displayName };
+    revision.current++;
     const write = writes.current.catch(() => {}).then(() => writeState('profile', next));
     writes.current = write;
     try {
@@ -62,6 +62,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     setError('');
   }, []);
   const clearProfile = useCallback(async () => {
+    revision.current++;
     const write = writes.current.catch(() => {}).then(() => writeState('profile', EMPTY_PROFILE));
     writes.current = write;
     await write;
@@ -72,7 +73,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     () => ({ profile, error, saveName, clearProfile }),
     [profile, error, saveName, clearProfile],
   );
-  return <ProfileContext.Provider value={value}>{ready ? children : null}</ProfileContext.Provider>;
+  return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 
 export function useProfile() {

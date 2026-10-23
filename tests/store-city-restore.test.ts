@@ -7,7 +7,11 @@ import * as publicPrices from '../src/lib/public-prices';
 import * as tonight from '../src/lib/tonight';
 import * as venueAccess from '../src/lib/venue-access';
 import { restoreState } from '../src/lib/restore-state';
-import { clientCatalogue, emptyCatalogue } from '../src/lib/client-catalogue';
+import {
+  clientCatalogue,
+  clientCatalogueInBackground,
+  emptyCatalogue,
+} from '../src/lib/client-catalogue';
 import { CatalogueWriter, catalogueOptions, catalogueQueryKey } from '../src/lib/catalogue-query';
 import type { Catalogue, Offer, PlannedBeer, Venue } from '../src/lib/domain';
 import type { SharedSession } from '../src/lib/shared-protocol';
@@ -55,7 +59,7 @@ const packet: Catalogue = {
   venues: [venue],
 };
 const flush = async () => {
-  for (let i = 0; i < 6; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 6; i++) await new Promise<void>((resolve) => setTimeout(resolve, 1));
 };
 // Execute the actual Provider with a small hook runner. This exercises async
 // effect ordering and successive renders without installing a native renderer.
@@ -70,6 +74,8 @@ function mount(
     refreshError?: boolean;
     failCatalogueWrites?: boolean;
     read?: (key: string) => Promise<unknown>;
+    sharedHydration?: Promise<void>;
+    autoFetch?: boolean;
   } = {},
 ) {
   const hooks: any[] = [];
@@ -78,6 +84,8 @@ function mount(
   let mounted = true;
   let scheduled = false;
   let queryData = options.queryData;
+  let fetching = false;
+  let observedQuery: ReturnType<typeof catalogueOptions>;
   let current: any;
   let effects: (() => void)[] = [];
   const equal = (a: unknown[] | undefined, b: unknown[] | undefined) =>
@@ -153,6 +161,7 @@ function mount(
     }
     setActive() {}
     async hydrate() {
+      await options.sharedHydration;
       if (options.sharedPlan) this.changed?.(options.sharedPlan);
     }
     add(item: PlannedBeer) {
@@ -163,6 +172,7 @@ function mount(
   const usage = { record() {} };
   const visibility = { showRestrictedVenues: false, flushVenueVisibility: async () => {} };
   const client = {
+    getQueryData: () => queryData,
     setQueryData: (_key: unknown, value: Catalogue) => {
       options.onCache?.(value);
       queryData = value;
@@ -188,25 +198,33 @@ function mount(
     'expo-haptics': { selectionAsync: async () => {} },
     '@tanstack/react-query': {
       useQueryClient: () => client,
-      useQuery: (config: ReturnType<typeof catalogueOptions>) => ({
-        data: queryData,
-        isError: false,
-        dataUpdatedAt: 0,
-        refetch: async () => {
-          if (options.refreshed || options.refreshError)
-            return { isSuccess: !options.refreshError, data: options.refreshed };
-          try {
-            const result = await (
-              config.queryFn as (context: { signal: AbortSignal }) => Promise<Catalogue>
-            )({ signal: new AbortController().signal });
-            queryData = result;
-            schedule();
-            return { isSuccess: true, data: result };
-          } catch {
-            return { isSuccess: false, data: queryData };
-          }
-        },
-      }),
+      useQuery: (config: ReturnType<typeof catalogueOptions>) => {
+        observedQuery = config;
+        const result = {
+          data: queryData,
+          isError: false,
+          dataUpdatedAt: 0,
+          refetch: async () => {
+            if (options.refreshed || options.refreshError)
+              return { isSuccess: !options.refreshError, data: options.refreshed };
+            try {
+              const result = await (
+                config.queryFn as (context: { signal: AbortSignal }) => Promise<Catalogue>
+              )({ signal: new AbortController().signal, client } as any);
+              queryData = result;
+              schedule();
+              return { isSuccess: true, data: result };
+            } catch {
+              return { isSuccess: false, data: queryData };
+            }
+          },
+        };
+        if (options.autoFetch && !fetching && (config as { enabled?: boolean }).enabled !== false) {
+          fetching = true;
+          void result.refetch();
+        }
+        return result;
+      },
     },
     './profile': { useProfile: () => ({ profile: { displayName: '' } }) },
     './local-usage': { useLocalUsage: () => usage },
@@ -224,7 +242,7 @@ function mount(
     './restore-state': { restoreState },
     './storage': storage,
     './credential-storage': { GROUP_ACCESS_RECOVERY: 'group-access-recovery' },
-    './client-catalogue': { clientCatalogue, emptyCatalogue },
+    './client-catalogue': { clientCatalogue, clientCatalogueInBackground, emptyCatalogue },
     './copy': { PRICE_REFRESH_FAILED: 'Price refresh failed' },
     './cities': cities,
     './use-cities-revision': { useCitiesRevision: () => cities.getCitiesRevision() },
@@ -256,6 +274,7 @@ function mount(
       return current;
     },
     writes,
+    query: () => observedQuery,
     render,
     close: () => {
       mounted = false;
@@ -289,6 +308,56 @@ test('Provider cold boot installs future metadata before publishing cached venue
   assert.equal(app.value.plan[0].city, city.id);
   assert.equal(app.value.plan[0].currency, 'SEK');
   assert.ok(app.writes.some(([key]) => key === 'plan'));
+});
+
+test('prices prefetch while catalogue storage, city and group restoration are still pending', async (t) => {
+  setup(t);
+  const pending = new Promise<never>(() => {});
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    return Response.json(packet);
+  });
+  const app = mount({
+    autoFetch: true,
+    sharedHydration: pending,
+    read: async (key) => (key === 'plan' ? null : pending),
+  });
+  t.after(app.close);
+  assert.notEqual((app.query() as { enabled?: boolean }).enabled, false);
+  for (let i = 0; i < 30 && !app.value.catalogue.fetchedAt; i++) await flush();
+  assert.equal(requests, 1);
+  assert.equal(app.value.catalogue.venues[0].id, venue.id);
+  assert.equal(app.value.ready, false, 'Only personal/group editing still depends on saved state');
+  assert.throws(() => app.value.add(venue), /still loading/);
+  assert.equal(
+    app.writes.some(([key]) => key === 'plan'),
+    false,
+  );
+});
+
+test('a late offline catalogue cannot replace a completed network prefetch', async (t) => {
+  setup(t);
+  let release!: (value: unknown) => void;
+  const offline = new Promise((resolve) => {
+    release = resolve;
+  });
+  const fresh = { ...packet, source: 'Fresh network', venues: [] };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(fresh));
+  const app = mount({
+    autoFetch: true,
+    read: async (key) => (key === 'catalogue' ? offline : null),
+  });
+  t.after(app.close);
+  for (let i = 0; i < 30 && app.value.catalogue.source !== fresh.source; i++) await flush();
+  release(packet);
+  await flush();
+  assert.equal(app.value.catalogue.source, fresh.source);
+  assert.equal(
+    app.value.catalogue.venues.length,
+    0,
+    'Removed venues cannot come back from an older cache',
+  );
 });
 
 test('Provider restores future-city personal and shared items even when its catalogue cache is unreadable', async (t) => {
@@ -378,7 +447,11 @@ test('Provider refresh exposes successful fresh data and withholds stale data on
   setup(t);
   for (const refreshError of [false, true]) {
     const app = mount({ state: {}, refreshed: packet, refreshError });
-    assert.equal(await app.value.refresh(), undefined, 'No refresh before hydration');
+    assert.equal(
+      await app.value.refresh(),
+      refreshError ? undefined : packet,
+      'Data refresh is independent of plan hydration',
+    );
     await flush();
     assert.equal(await app.value.refresh(), refreshError ? undefined : packet);
     app.close();

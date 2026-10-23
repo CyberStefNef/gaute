@@ -90,6 +90,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
     startup,
     interactWithMap,
     results,
+    resultsUpdating,
     points,
     unpricedVenues,
     matchingOffers,
@@ -105,30 +106,15 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
     clearPriceFilters,
     resetFilters,
   } = useBrowse();
-  if (!ready)
-    return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-background">
-        <Image
-          source={require('../../assets/icon.png')}
-          accessibilityLabel="Gaute"
-          style={{ width: 80, height: 80, borderRadius: 20 }}
-        />
-        <ActivityIndicator
-          accessibilityLabel={t('Loading prices')}
-          style={{ marginTop: 20 }}
-          color={colors.primary}
-        />
-      </SafeAreaView>
-    );
   const noMatches = !catalogue.fetchedAt ? (
     <EmptyState
-      title={t(!ready || refreshing ? 'Loading prices…' : 'Prices couldn’t load')}
+      title={t(refreshing ? 'Loading prices…' : 'Prices couldn’t load')}
       description={t(
-        !ready || refreshing ? 'This may take a moment.' : 'Check your connection and try again.',
+        refreshing ? 'This may take a moment.' : 'Check your connection and try again.',
       )}
       className="bg-card px-5 py-5"
     >
-      {!ready || refreshing ? (
+      {refreshing ? (
         <ActivityIndicator color={colors.primary} />
       ) : (
         <Button variant="outline" onPress={() => void refresh()}>
@@ -180,6 +166,13 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                   className={`min-w-0 flex-1 flex-row items-center rounded-xl border bg-background pl-3 web:focus-within:border-ring web:focus-within:ring-2 web:focus-within:ring-ring/30 ${searchFocused ? 'border-ring' : 'border-input'}`}
                 >
                   <Search size={17} color={colors.mutedForeground} />
+                  {resultsUpdating && (
+                    <ActivityIndicator
+                      size="small"
+                      accessibilityLabel={t('Loading prices')}
+                      color={colors.primary}
+                    />
+                  )}
                   <Input
                     accessibilityLabel={t('Search bars')}
                     placeholder={t('Search bars')}
@@ -218,7 +211,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                   variant={filterCount ? 'secondary' : 'ghost'}
                   size="icon"
                   accessibilityLabel={t('Filters%{v0}', { v0: filterCount ? t(', active') : '' })}
-                  onPressIn={() => gaute.prepare()}
+                  onPressIn={navigation.prepare}
                   onPress={() => navigation.open('/filters')}
                 >
                   <SlidersHorizontal size={20} color={colors.primary} />
@@ -238,7 +231,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                     gaute.accountIcon = { x: x + width / 2, y: y + height / 2 };
                   })
                 }
-                onPressIn={() => gaute.prepare()}
+                onPressIn={navigation.prepare}
                 onPress={() => {
                   navigation.open('/account');
                 }}
@@ -305,7 +298,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
             )}
             {tab === 'map' ? (
               <View className="min-h-0 flex-1 overflow-hidden">
-                {ready && startup.loaded && !!catalogue.fetchedAt && (
+                {startup.loaded && (
                   <BeerMap
                     city={city}
                     points={points}
@@ -628,8 +621,12 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
               </CompanionScrollProvider>
             )}
           </>
-        ) : (
+        ) : ready ? (
           <Tonight initialPanel={tonightPanel} onExplore={() => selectTab('map')} />
+        ) : (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator color={colors.primary} />
+          </View>
         )}
       </SafeAreaView>
     </CompanionSurfaceScope>
