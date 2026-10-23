@@ -9,14 +9,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { BrowseHeader } from './browse-header';
 import { BrowseVenueLink } from './browse-venue-link';
 import { TabActivity } from './tab-activity';
-import {
-  View,
-  ScrollView,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ActivityIndicator,
-} from 'react-native';
+import { View, ScrollView, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from './ui/safe-area';
 import { CITY_AGGREGATE_ZOOM } from '@/lib/map-startup';
 import Tonight from './tonight';
@@ -40,6 +33,8 @@ import { cityAtPosition, cityForVenue } from '@/lib/cities';
 import { useGaute } from '@/lib/gaute-context';
 import { webAttributes } from '@/lib/web-attributes';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import { FlashList } from '@shopify/flash-list';
+import type { VenueResult } from '@/lib/venue-search';
 import {
   CompanionSurfaceScope,
   CompanionScrollProvider,
@@ -48,6 +43,13 @@ import {
 import { useBrowse } from '@/lib/browse-context';
 import type { AppTab } from '@/lib/navigation';
 import { useAppNavigation } from '@/lib/use-app-navigation';
+const AnimatedPricesList = Animated.createAnimatedComponent(FlashList<VenueResult>);
+// Search and sorting replace/reorder results; preserving an item anchor would
+// move the viewport as the order changes. Tab switches retain the mounted list.
+const resultScrollPosition = { disabled: true };
+const resultKey = (result: VenueResult) => result.venue.id;
+const resultType = (result: VenueResult) => (result.offer ? 'priced' : 'unpriced');
+
 export const BrowseScreen = React.memo(function BrowseScreen({ tab }: { tab: AppTab }) {
   const interactWithMap = useBrowse((state) => state.interactWithMap);
   return (
@@ -361,14 +363,12 @@ function MapBrowseContent() {
               autoCorrect={false}
             />
           </View>
-          <FlatList
+          <FlashList
             showsVerticalScrollIndicator={false}
             data={clusterMatches}
             keyExtractor={(venue) => venue.id}
             keyboardShouldPersistTaps="handled"
-            initialNumToRender={6}
-            maxToRenderPerBatch={8}
-            windowSize={5}
+            maintainVisibleContentPosition={resultScrollPosition}
             ListEmptyComponent={
               <Text className="p-3 text-sm text-muted-foreground">
                 {t('No places found. Try another search.')}
@@ -469,7 +469,7 @@ function PricesBrowseContent() {
   const gaute = useGaute();
   const navigation = useAppNavigation();
   const { refresh, refreshing } = useCatalogueStatus();
-  const priceScrollRef = useAnimatedRef<FlatList>();
+  const priceScrollRef = useAnimatedRef<typeof AnimatedPricesList>();
   const priceScroll = useCompanionScroll('list', priceScrollRef);
   const noMatches = useResultsStatus();
   const { date, locating, position, sort, setSort, locate, results } = useBrowse(
@@ -489,16 +489,18 @@ function PricesBrowseContent() {
       activity={priceScroll.activity}
       readOffset={priceScroll.readOffset}
     >
-      <Animated.FlatList
+      <AnimatedPricesList
         ref={priceScrollRef}
         onScroll={priceScroll.onScroll}
         onScrollBeginDrag={priceScroll.begin}
         onMomentumScrollBegin={priceScroll.begin}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        className="flex-1"
+        style={{ flex: 1 }}
         data={results}
-        keyExtractor={(p) => p.venue.id}
+        keyExtractor={resultKey}
+        getItemType={resultType}
+        maintainVisibleContentPosition={resultScrollPosition}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={contentStyle}
@@ -563,11 +565,8 @@ function PricesBrowseContent() {
           </View>
         )}
         ListEmptyComponent={noMatches}
-        initialNumToRender={8}
         onScrollEndDrag={() => gaute.pageChanged()}
         onMomentumScrollEnd={() => gaute.pageChanged()}
-        maxToRenderPerBatch={8}
-        windowSize={7}
       />
     </CompanionScrollProvider>
   );
