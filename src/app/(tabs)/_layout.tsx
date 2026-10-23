@@ -1,8 +1,9 @@
-import { Tabs, TabList, TabSlot, TabTrigger } from 'expo-router/ui';
+import { Tabs, TabList, TabTrigger } from 'expo-router/ui';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTabButton } from '@/components/app-tab-bar';
 import { TAB_PATHS } from '@/lib/navigation';
+import { FrozenTabSlot } from '@/components/frozen-tab-slot';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
@@ -11,7 +12,7 @@ export default function TabLayout() {
       options={{ backBehavior: 'history' }}
       style={{ flex: 1, minHeight: 0, height: '100%', overflow: 'hidden' }}
     >
-      <TabSlot
+      <FrozenTabSlot
         style={{
           flexGrow: 1,
           flexShrink: 1,

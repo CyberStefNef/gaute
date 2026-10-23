@@ -30,4 +30,5 @@ export type SurfaceSource = {
 /** A renderer may measure a mounted group in one native frame/round trip. */
 export type SurfaceBatch = (
   sources: readonly SurfaceSource[],
+  signal?: AbortSignal,
 ) => Promise<(MeasuredSurface | undefined)[]>;

@@ -13,6 +13,12 @@ function sprite() {
     react: { memo: (component: unknown) => component },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { Image: 'Image', View: 'View', Text: 'Text', Pressable: 'Pressable' },
+    'react-native-reanimated': {
+      __esModule: true,
+      default: { Image: 'Image' },
+      useAnimatedStyle: (read: () => Record<string, unknown>) =>
+        new Proxy({}, { get: (_target, key: string) => read()[key] }),
+    },
     '@/lib/appearance': {},
     '@/lib/language': {},
     '@/lib/map-companion': companion,
@@ -33,6 +39,7 @@ function sprite() {
 }
 function imagePath(node: any): any[] {
   if (!node) return [];
+  if (typeof node.type === 'function') return imagePath(node.type(node.props));
   if (node.type === 'Image') return [node];
   for (const child of [node.props.children].flat()) {
     const path = imagePath(child);
@@ -55,6 +62,25 @@ test('zooming and animating Gaute reuse one native atlas request size', () => {
         assert.equal(tree.props.style.height, size * 1.5);
       }
   assert.equal(requests.size, 1, 'iOS must not request a newly sized atlas for each zoom step');
+});
+
+test('native clock updates preserve the same fixed atlas and crop as every static sprite frame', () => {
+  const draw = sprite();
+  for (const size of [32, 42, 48])
+    for (const facing of [-1, 1])
+      for (const mode of companion.COMPANION_MODES) {
+        const clock = { value: 0 };
+        const tree = draw({ mode, frame: clock, facing, spriteSize: size });
+        const image = imagePath(tree).at(-1);
+        const [layout, animated] = image.props.style;
+        for (let frame = 0; frame < 8; frame++) {
+          clock.value = frame;
+          const fixed = imagePath(draw({ mode, frame, facing, spriteSize: size })).at(-1);
+          assert.equal(layout.width, fixed.props.style.width);
+          assert.equal(layout.height, fixed.props.style.height);
+          assert.deepEqual(animated.transform, fixed.props.style.transform);
+        }
+      }
 });
 
 test('fixed-size atlas transforms preserve every frame, pose, and facing at each zoom size', () => {

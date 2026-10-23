@@ -59,7 +59,7 @@ function AppLayout() {
                     }}
                   >
                     <Stack.Screen name="index" options={{ animation: 'none' }} />
-                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="(tabs)" dangerouslySingular />
                     {SHEET_ROUTES.map((name) => (
                       <Stack.Screen
                         key={name}
