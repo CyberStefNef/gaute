@@ -47,6 +47,7 @@ function component() {
   const formatted: string[] = [];
   const jsx = (type: any, props: Record<string, any>): Element => ({ type, props });
   const mocks: Record<string, unknown> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: { useState: (value: unknown) => [value, () => {}] },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { Platform: { OS: 'android' }, Pressable: 'Pressable', View: 'View' },

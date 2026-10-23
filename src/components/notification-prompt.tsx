@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useEffect, useRef } from 'react';
 import { Alert, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
@@ -10,7 +11,16 @@ import { PLAY_TESTING_URL } from '@/lib/native-release';
 
 const storageKey = 'phoneNotificationPromptVersion';
 export function NotificationPrompt() {
-  const store = useStore(),
+  const store = useStore(
+      useShallow((state) => ({
+        enablePush: state.enablePush,
+        currentMemberId: state.currentMemberId,
+        pushEnabled: state.pushEnabled,
+        readonly: state.readonly,
+        ready: state.ready,
+        shared: state.shared,
+      })),
+    ),
     { t, language } = useTranslation();
   const latest = useRef(store),
     asked = useRef(false);

@@ -30,6 +30,7 @@ function launch(
   let locationChecks = 0;
   const mocks: Record<string, unknown> = {
     react: {
+      useMemo: (make: () => unknown) => make(),
       useCallback: (fn: unknown) => fn,
       useRef: (current: unknown) => ({ current }),
       useState: (initial: unknown) => {

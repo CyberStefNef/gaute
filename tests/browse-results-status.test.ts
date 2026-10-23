@@ -114,8 +114,9 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
     startup: { loaded: true },
   };
   const mocks: Record<string, any> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     '../../assets/icon.png': 1,
-    react: { useRef: () => ({ current: null }) },
+    react: { useRef: () => ({ current: null }), memo: (component: unknown) => component },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { View: 'View', ScrollView: 'ScrollView', ActivityIndicator: 'Spinner' },
     'react-native-reanimated': {
@@ -128,7 +129,16 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
       CompanionScrollProvider: 'ScrollProvider',
       useCompanionScroll: () => ({}),
     },
-    '@/lib/browse-context': { useBrowse: () => model },
+    'expo-router': { useLocalSearchParams: () => ({}) },
+    '@/lib/browse-context': { useBrowse: (select: (state: any) => any) => select(model) },
+    '@/lib/store': { useStore: () => model },
+    '@/lib/catalogue-provider': {
+      useCatalogueData: () => model.catalogue,
+      useCatalogueStatus: () => model,
+    },
+    '@/lib/appearance': { useAppTheme: () => ({ colors: {} }) },
+    '@/lib/currency-context': { useCurrency: () => ({ format: String }) },
+    '@/lib/language': { useTranslation: () => ({ t: model.t, number: String }) },
     '@/lib/gaute-context': { useGaute: () => ({}) },
     '@/lib/use-app-navigation': { useAppNavigation: () => ({}) },
     '@/lib/web-attributes': { webAttributes: () => ({}) },
@@ -139,7 +149,11 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
   for (const match of source.matchAll(/from ['"]([^'"]+)['"]/g))
     mocks[match[1]] ??= new Proxy({}, { get: (_target, key) => String(key) });
   const { BrowseScreen } = load('src/components/browse-screen.tsx', mocks);
-  const render = () => nodes(BrowseScreen({ tab: 'map' }));
+  const render = () => {
+    const root = nodes(BrowseScreen({ tab: 'map' }));
+    const content = root.find((node) => node.type?.name === 'MapBrowseContent');
+    return nodes(content.type(content.props));
+  };
   let tree = render();
   let status = tree.find((n) => n.type === BrowseResultsStatus);
   assert.equal(status.props.compact, true);

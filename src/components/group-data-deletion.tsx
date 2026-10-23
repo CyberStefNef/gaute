@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useStore } from '@/lib/store';
@@ -17,7 +18,13 @@ export function GroupDataDeletion({
   onDeleted?: () => void;
 }) {
   const { t } = useTranslation();
-  const { deleteGroupIdentity, deleteAllGroupData, ready } = useStore();
+  const { deleteGroupIdentity, deleteAllGroupData, ready } = useStore(
+    useShallow((state) => ({
+      deleteGroupIdentity: state.deleteGroupIdentity,
+      deleteAllGroupData: state.deleteAllGroupData,
+      ready: state.ready,
+    })),
+  );
   const { clearProfile } = useProfile();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);

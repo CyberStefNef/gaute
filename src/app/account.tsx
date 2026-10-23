@@ -1,3 +1,5 @@
+import { useShallow } from 'zustand/react/shallow';
+import { useCatalogueData, useCatalogueStatus } from '@/lib/catalogue-provider';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -28,7 +30,12 @@ export default function Account() {
   const profileIcon = useCompanionSurface({ scope: '/account', label: t('Your profile') });
   const { colors } = useAppTheme();
   const { profile, saveName, error: profileError } = useProfile();
-  const { refresh, refreshing, catalogue, message, savedGroups } = useStore();
+  const { message: storageMessage, savedGroups } = useStore(
+    useShallow((state) => ({ message: state.message, savedGroups: state.savedGroups })),
+  );
+  const catalogue = useCatalogueData();
+  const { refresh, refreshing, message: catalogueMessage } = useCatalogueStatus();
+  const message = storageMessage || catalogueMessage;
   const [draft, setDraft] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);

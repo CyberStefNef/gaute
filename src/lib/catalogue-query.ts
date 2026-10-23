@@ -58,6 +58,10 @@ export function catalogueOptions(base: string, save: (catalogue: Catalogue) => P
   return queryOptions({
     queryKey: catalogueQueryKey,
     queryFn: async ({ signal, client }) => {
+      // Observer selectors also use structuralSharing. Invalidate the validator
+      // only when the actual cached catalogue was replaced, never for a selection.
+      if (previous && client && client.getQueryData(catalogueQueryKey) !== previous.catalogue)
+        previous = undefined;
       const params = new URLSearchParams({ full: '1', cities: 'all' });
       const response = await fetch(base + '/api/catalogue?' + params, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
@@ -82,15 +86,9 @@ export function catalogueOptions(base: string, save: (catalogue: Catalogue) => P
       else void save(catalogue).catch(() => {});
       return catalogue;
     },
-    structuralSharing: (_oldData, newData): Catalogue => {
-      const shared = newData as Catalogue;
-      // Sharing already ran in interruptible slices before publication. Keep
-      // Query's synchronous publication cheap; external cache writes invalidate
-      // the validator so a later 304 cannot return an unrelated packet.
-      if (previous && previous.catalogue === newData) previous.catalogue = shared;
-      else previous = undefined;
-      return shared;
-    },
+    // Cooperative sharing already ran before publication. This callback also
+    // receives observer selections, so it must remain a pure identity function.
+    structuralSharing: (_oldData, newData): Catalogue => newData as Catalogue,
     staleTime: 5 * 60000,
     refetchInterval: 5 * 60000,
     retry: 2,

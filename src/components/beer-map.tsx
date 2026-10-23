@@ -99,6 +99,7 @@ export default function BeerMap({
   const mapStyle = useMemo(() => JSON.stringify(style), [style]);
   const [initial] = useState(() => initialView);
   const lastOverview = useRef(0);
+  const lastFocus = useRef<MapFocus | undefined>(undefined);
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const mapPressRevision = useRef(0);
@@ -148,12 +149,15 @@ export default function BeerMap({
     );
   }, [overview, points, overviewCity, cameraReady]);
   useEffect(() => {
-    if (focus && cameraReady)
-      camera.current?.flyTo({
-        center: [focus.longitude, focus.latitude],
-        zoom: focus.zoom ?? 14,
-        duration: 650,
-      });
+    // Activity reconnects effects on return; do not replay an already applied
+    // startup/selection focus over the viewport the user subsequently chose.
+    if (!focus || !cameraReady || !camera.current || focus === lastFocus.current) return;
+    lastFocus.current = focus;
+    camera.current.flyTo({
+      center: [focus.longitude, focus.latitude],
+      zoom: focus.zoom ?? 14,
+      duration: 650,
+    });
   }, [focus, cameraReady]);
   const markerPrice = (point: MapPoint) =>
     price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency);

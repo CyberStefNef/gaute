@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { CatalogueWriter, catalogueOptions, catalogueQueryKey } from '../src/lib/catalogue-query';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import type { Catalogue } from '../src/lib/domain';
@@ -373,4 +373,28 @@ test('unchanged prices retry a failed offline save without decoding again or dup
   await new Promise<void>((resolve) => setImmediate(resolve));
   await client.fetchQuery(options);
   assert.equal(writes, 2, 'A successful offline save is reused');
+});
+
+test('selected catalogue observers preserve the conditional validator and shared cache', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const validators: (string | null)[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
+    validators.push(new Headers(init.headers).get('If-None-Match'));
+    return validators.length === 1
+      ? Response.json(previous, { headers: { ETag: '"selected"' } })
+      : new Response(null, { status: 304 });
+  });
+  const options = { ...catalogueOptions('https://gaute.beer', async () => {}), staleTime: 0 };
+  const catalogue = await client.fetchQuery(options);
+  const observer = new QueryObserver(client, {
+    ...options,
+    staleTime: Infinity,
+    select: (data) => data.venues,
+  });
+  const unsubscribe = observer.subscribe(() => {});
+  t.after(unsubscribe);
+  assert.equal(observer.getCurrentResult().data, catalogue.venues);
+  assert.equal(await client.fetchQuery(options), catalogue);
+  assert.deepEqual(validators, [null, '"selected"']);
 });

@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
@@ -8,7 +9,17 @@ import type { DevicePushToken } from 'expo-notifications';
 
 export function NotificationObserver() {
   const appNavigation = useAppNavigation();
-  const store = useStore(),
+  const store = useStore(
+      useShallow((state) => ({
+        enablePush: state.enablePush,
+        disablePush: state.disablePush,
+        currentMemberId: state.currentMemberId,
+        pushEnabled: state.pushEnabled,
+        readonly: state.readonly,
+        ready: state.ready,
+        shared: state.shared,
+      })),
+    ),
     { language } = useTranslation(),
     latest = useRef(store);
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useProfile } from '@/lib/profile';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
@@ -20,7 +21,23 @@ export function SharedQueueControls() {
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      createShared: state.createShared,
+      currentMemberId: state.currentMemberId,
+      joinShared: state.joinShared,
+      leaveShared: state.leaveShared,
+      memberName: state.memberName,
+      pendingChanges: state.pendingChanges,
+      readonly: state.readonly,
+      ready: state.ready,
+      renameMember: state.renameMember,
+      shareUrl: state.shareUrl,
+      shared: state.shared,
+      sharedStatus: state.sharedStatus,
+      syncShared: state.syncShared,
+    })),
+  );
   const { profile } = useProfile();
   const [invite, setInvite] = useState(''),
     [expanded, setExpanded] = useState(false),

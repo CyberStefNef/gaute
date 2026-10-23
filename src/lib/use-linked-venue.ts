@@ -1,10 +1,14 @@
+import { useShallow } from 'zustand/react/shallow';
+import { useCatalogueData, useCatalogueStatus } from '@/lib/catalogue-provider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './store';
 import type { Catalogue, Venue } from './domain';
 
 // A link may name a venue published after this device saved its catalogue.
 export function useLinkedVenue(id: string | undefined) {
-  const { catalogue, ready, refresh, cataloguePaused } = useStore();
+  const { ready } = useStore(useShallow((state) => ({ ready: state.ready })));
+  const catalogue = useCatalogueData();
+  const { refresh, cataloguePaused } = useCatalogueStatus();
   const attempted = useRef<string | undefined>(undefined);
   const current = useRef(id);
   const latestCatalogue = useRef(catalogue);

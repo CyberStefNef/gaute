@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
@@ -22,7 +23,21 @@ import { NotificationPermissionError } from '@/lib/notification-policy';
 
 export default function NotificationsScreen() {
   const appNavigation = useAppNavigation();
-  const s = useStore(),
+  const s = useStore(
+      useShallow((state) => ({
+        openNotificationGroup: state.openNotificationGroup,
+        disablePush: state.disablePush,
+        enablePush: state.enablePush,
+        groupNotifications: state.groupNotifications,
+        notificationGroupId: state.notificationGroupId,
+        notificationsReadRevision: state.notificationsReadRevision,
+        pushEnabled: state.pushEnabled,
+        readNotifications: state.readNotifications,
+        readonly: state.readonly,
+        ready: state.ready,
+        shared: state.shared,
+      })),
+    ),
     { t, locale, language } = useTranslation(),
     { colors } = useAppTheme();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();

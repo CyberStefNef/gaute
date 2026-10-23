@@ -124,7 +124,12 @@ function mount(options: {
   };
   const module = { exports: {} as { useLinkedVenue: (id: string | undefined) => any } };
   const mocks: Record<string, unknown> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react,
+    '@/lib/catalogue-provider': {
+      useCatalogueData: () => catalogue,
+      useCatalogueStatus: () => ({ cataloguePaused, refresh: options.refresh }),
+    },
     './store': {
       useStore: () => ({ catalogue, ready, cataloguePaused, refresh: options.refresh }),
     },

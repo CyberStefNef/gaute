@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { InviteDialog } from '@/components/invite-dialog';
 import { RisingSheet } from '@/components/rising-sheet';
@@ -7,7 +8,16 @@ import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export default function InviteScreen() {
-  const store = useStore(),
+  const store = useStore(
+      useShallow((state) => ({
+        shared: state.shared,
+        shareUrl: state.shareUrl,
+        createShared: state.createShared,
+        createViewLink: state.createViewLink,
+        readonly: state.readonly,
+        ready: state.ready,
+      })),
+    ),
     usage = useLocalUsage(),
     { t } = useTranslation(),
     { back } = useAppNavigation();

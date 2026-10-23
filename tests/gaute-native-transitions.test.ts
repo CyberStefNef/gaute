@@ -58,6 +58,7 @@ function companion(
   const jsx = (type: unknown, props: unknown) => ({ type, props });
   const source = new URL('../src/components/gaute-companion.tsx', import.meta.url);
   const mocks: Record<string, unknown> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: {
       useState: (initial: any) => [typeof initial === 'function' ? initial() : initial, () => {}],
       useRef: (current: unknown) => ({ current }),

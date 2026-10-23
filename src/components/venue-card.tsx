@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useCurrency } from '@/lib/currency-context';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
@@ -43,13 +44,19 @@ export function VenueCard({
   const { t, number: money } = useTranslation();
   const { format } = useCurrency();
   const { colors } = useAppTheme();
-  const { add, plan, readonly, ready } = useStore();
+  const { add, readonly, ready } = useStore(
+    useShallow((state) => ({
+      add: state.add,
+      readonly: state.readonly,
+      ready: state.ready,
+    })),
+  );
   const spot = useGauteSpot(
     venue.name,
     () => appNavigation.open({ pathname: '/venue/[id]', params: { id: venue.id } }),
     'list',
   );
-  const count = plan.filter((p) => p.venueId === venue.id).length;
+  const count = useStore((state) => state.plan.filter((item) => item.venueId === venue.id).length);
   const AddIcon = count ? Check : Plus;
   const condition = conditionLabel(offer.condition);
   const city = cityForVenue(venue);
