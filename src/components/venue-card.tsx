@@ -3,6 +3,7 @@ import { useCurrency } from '@/lib/currency-context';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React from 'react';
+import { useCompanionWorldInvalidation } from '@gaute/companion-engine/react-native';
 import { View, Pressable } from 'react-native';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import Plus from 'lucide-react-native/icons/plus';
@@ -88,6 +89,12 @@ export function VenueCard({
     ready && !count && !readonly ? () => add(venue, offer) : undefined,
     'list',
   );
+  const invalidateWorld = useCompanionWorldInvalidation();
+  // FlashList reuses this mounted card for different bars. Surface hooks above
+  // commit their new labels/actions first, then discard any old inspection.
+  React.useEffect(() => {
+    invalidateWorld?.();
+  }, [invalidateWorld, venue, offer, count]);
   if (compact)
     return (
       <Card testID={'venue-card-' + venue.id} className="gap-0 p-3">
