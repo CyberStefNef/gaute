@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
 import {
@@ -17,13 +18,66 @@ import {
   type CompanionFrame,
 } from '@/lib/map-companion';
 
+const atlasLayout = {
+  position: 'absolute' as const,
+  top: 0,
+  left: 0,
+  width: (COMPANION_SPRITE_SIZE / COMPANION_ATLAS_FRAME) * COMPANION_ATLAS_STRIDE * 8,
+  height:
+    (COMPANION_SPRITE_SIZE / COMPANION_ATLAS_FRAME) *
+    COMPANION_ATLAS_ROW_STRIDE *
+    COMPANION_MODES.length,
+};
+type SpriteClock = Readonly<Pick<SharedValue<number>, 'value'>>;
+function atlasTransform(frame: number, row: number) {
+  'worklet';
+  return [
+    {
+      translateX:
+        -((frame * COMPANION_ATLAS_STRIDE + COMPANION_ATLAS_GUTTER) * COMPANION_SPRITE_SIZE) /
+        COMPANION_ATLAS_FRAME,
+    },
+    {
+      translateY:
+        -((row * COMPANION_ATLAS_ROW_STRIDE + COMPANION_ATLAS_GUTTER) * COMPANION_SPRITE_SIZE) /
+        COMPANION_ATLAS_FRAME,
+    },
+  ];
+}
+
+/** Only the atlas transform changes on UI. The image request and React tree stay fixed. */
+function AnimatedAtlas({
+  frame,
+  row,
+  onLoad,
+}: {
+  frame: SpriteClock;
+  row: number;
+  onLoad?: () => void;
+}) {
+  const style = useAnimatedStyle(() => ({ transform: atlasTransform(frame.value, row) }));
+  return (
+    <Animated.Image
+      source={require('../../assets/gaute/map-sprites.png')}
+      accessible={false}
+      fadeDuration={0}
+      onLoad={onLoad}
+      resizeMode="stretch"
+      style={[atlasLayout, style]}
+    />
+  );
+}
+
 export const GauteSprite = memo(function GauteSprite({
   mode,
   frame,
   facing,
   spriteSize: size,
   onLoad,
-}: Pick<CompanionFrame, 'mode' | 'frame' | 'facing' | 'spriteSize'> & { onLoad?: () => void }) {
+}: Pick<CompanionFrame, 'mode' | 'facing' | 'spriteSize'> & {
+  frame: number | SpriteClock;
+  onLoad?: () => void;
+}) {
   return (
     <View
       pointerEvents="none"
@@ -46,40 +100,21 @@ export const GauteSprite = memo(function GauteSprite({
           transform: [{ scale: size / COMPANION_SPRITE_SIZE }],
         }}
       >
-        <Image
-          source={require('../../assets/gaute/map-sprites.png')}
-          accessible={false}
-          fadeDuration={0}
-          onLoad={onLoad}
-          resizeMode="stretch"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: (COMPANION_SPRITE_SIZE / COMPANION_ATLAS_FRAME) * COMPANION_ATLAS_STRIDE * 8,
-            height:
-              (COMPANION_SPRITE_SIZE / COMPANION_ATLAS_FRAME) *
-              COMPANION_ATLAS_ROW_STRIDE *
-              COMPANION_MODES.length,
-            transform: [
-              {
-                translateX:
-                  -(
-                    (frame * COMPANION_ATLAS_STRIDE + COMPANION_ATLAS_GUTTER) *
-                    COMPANION_SPRITE_SIZE
-                  ) / COMPANION_ATLAS_FRAME,
-              },
-              {
-                translateY:
-                  -(
-                    (COMPANION_MODES.indexOf(mode) * COMPANION_ATLAS_ROW_STRIDE +
-                      COMPANION_ATLAS_GUTTER) *
-                    COMPANION_SPRITE_SIZE
-                  ) / COMPANION_ATLAS_FRAME,
-              },
-            ],
-          }}
-        />
+        {typeof frame === 'number' ? (
+          <Image
+            source={require('../../assets/gaute/map-sprites.png')}
+            accessible={false}
+            fadeDuration={0}
+            onLoad={onLoad}
+            resizeMode="stretch"
+            style={{
+              ...atlasLayout,
+              transform: atlasTransform(frame, COMPANION_MODES.indexOf(mode)),
+            }}
+          />
+        ) : (
+          <AnimatedAtlas frame={frame} row={COMPANION_MODES.indexOf(mode)} onLoad={onLoad} />
+        )}
       </View>
     </View>
   );

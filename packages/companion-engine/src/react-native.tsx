@@ -79,7 +79,7 @@ type NativeSurface = NativeSurfaceRef & {
   activity?: SharedValue<ScrollActivity>;
 };
 const nativeSurfaces = new WeakMap<SurfaceSource, NativeSurface>();
-const readNativeSurfaceBatch = async (sources: readonly SurfaceSource[]) => {
+const readNativeSurfaceBatch = async (sources: readonly SurfaceSource[], signal?: AbortSignal) => {
   const descriptors = sources.map((source) => nativeSurfaces.get(source)!);
   const values = await measureSurfaceBatch(
     descriptors.map(({ ref, scroll, readOffset }) => ({
@@ -87,6 +87,7 @@ const readNativeSurfaceBatch = async (sources: readonly SurfaceSource[]) => {
       scroll,
       readOffset,
     })),
+    signal,
   );
   return values.map((value, index): MeasuredSurface | undefined => {
     if (!value) return undefined;
@@ -995,6 +996,7 @@ export function useCompanionMotion({
     };
     const step = async () => {
       const measured = await readSurfaces().catch(() => []);
+      if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken) return;
       const snapshot = await readMotion();
       if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken) return;
       // Pose and surface rebasing use one native snapshot. A delayed JS plan

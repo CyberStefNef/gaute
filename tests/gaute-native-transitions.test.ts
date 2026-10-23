@@ -17,6 +17,7 @@ function companion(
   const cleanup: (() => void)[] = [],
     values: ReturnType<typeof shared>[] = [];
   const timings: { target: number; duration: number }[] = [];
+  let capture: presenceHelpers.GautePageCapture | undefined;
   function shared(initial: any) {
     let current = initial;
     const read = () => {
@@ -46,7 +47,12 @@ function companion(
     mapVisible: () => false,
     tabs: new Map(),
     setRoute: () => {},
-    attachPage: () => () => {},
+    attachPage: (read: presenceHelpers.GautePageCapture) => {
+      capture = read;
+      return () => {
+        capture = undefined;
+      };
+    },
   };
   const noopSubscription = () => ({ remove: () => {} });
   const jsx = (type: unknown, props: unknown) => ({ type, props });
@@ -131,6 +137,15 @@ function companion(
   return {
     values,
     timings,
+    capture(id: number) {
+      assert.ok(capture);
+      ui = true;
+      try {
+        return capture(id);
+      } finally {
+        ui = false;
+      }
+    },
     runEffects() {
       for (const effect of effects) {
         const end = effect();
@@ -176,4 +191,45 @@ test('account interaction setup samples its origin on UI and keeps the full anim
   assert.deepEqual(view.timings, [{ target: 1, duration: interactions.GAUTE_ACCOUNT_DURATION }]);
   view.cleanup();
   view.flushUI();
+});
+
+test('page origin is sampled once per handoff and shared by app and sheet presenters', () => {
+  const view = companion({});
+  view.values[0].set(123);
+  view.values[1].set(456);
+  view.runEffects();
+  view.flushUI();
+  assert.deepEqual(view.capture(10), { x: 123, y: 456 });
+  // The app presenter has installed the destination before the sheet runs.
+  view.values[0].set(210);
+  view.values[1].set(310);
+  view.flushUI();
+  assert.deepEqual(view.capture(10), { x: 123, y: 456 });
+  assert.deepEqual(view.capture(11), { x: 210, y: 310 });
+  view.cleanup();
+  view.flushUI();
+});
+
+test('tab and sheet transition setup evaluates the handed-off reader on UI', () => {
+  for (const kind of ['tab', 'sheet'] as const) {
+    let view: ReturnType<typeof companion>;
+    const readOrigin = () => ({ x: view.values[0].get(), y: view.values[1].get() });
+    view = companion(
+      kind === 'tab'
+        ? { flight: { id: 30, from: 'list', to: 'tonight', readOrigin } }
+        : { interaction: { id: 31, kind: 'filters', readOrigin } },
+    );
+    view.values[0].set(125);
+    view.values[1].set(435);
+    view.runEffects();
+    view.flushUI();
+    assert.deepEqual(
+      kind === 'tab'
+        ? { x: view.values[2].peek(), y: view.values[3].peek() }
+        : view.values[11].peek(),
+      { x: 125, y: 435 },
+    );
+    view.cleanup();
+    view.flushUI();
+  }
 });
