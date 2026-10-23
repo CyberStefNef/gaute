@@ -26,7 +26,7 @@ new Function('require', 'module', 'exports', readFileSync(stackSource, 'utf8'))(
 
 function navigation() {
   const options = {
-    routeNames: ['(tabs)', 'account', 'filters', 'venue/[id]'],
+    routeNames: ['(tabs)', 'index', 'account', 'filters', 'venue/[id]'],
     routeParamList: {},
     routeGetIdList: { '(tabs)': () => '(tabs)' },
   };
@@ -112,6 +112,7 @@ function navigation() {
     retainedTabs,
     handle: () => module.exports.useAppNavigation(),
     state: () => state,
+    router: mockRouter,
     dispatch,
     at(_path: string) {
       return module.exports.useAppNavigation();
@@ -173,4 +174,36 @@ test('the installed SDK demonstrates why navigate alone is insufficient for a ta
     nav.state().routes.map((route: { name: string }) => route.name),
     ['account', '(tabs)'],
   );
+});
+
+test('the home redirect reuses the anchored tab navigator on a cold launch', () => {
+  const nav = navigation();
+  nav.dispatch('PUSH', '/index');
+  const module = { exports: {} as { default: () => unknown } };
+  const mocks: Record<string, unknown> = {
+    react: { useCallback: (callback: unknown) => callback },
+    'expo-router': {
+      router: nav.router,
+      useFocusEffect: (callback: () => unknown) => callback(),
+    },
+  };
+  new Function(
+    'require',
+    'module',
+    'exports',
+    transformSync(readFileSync('src/app/index.tsx', 'utf8'), {
+      loader: 'tsx',
+      format: 'cjs',
+    }).code,
+  )((id: string) => mocks[id], module, module.exports);
+  module.exports.default();
+  assert.equal(nav.state().routes.length, 1);
+  assert.equal(nav.state().routes[0].key, nav.tabKey);
+  assert.equal(nav.state().routes[0].state, nav.retainedTabs);
+  assert.equal(nav.calls.at(-1), 'dismissTo');
+
+  const old = navigation();
+  old.dispatch('PUSH', '/index');
+  old.dispatch('REPLACE', '/explore');
+  assert.equal(old.state().routes.length, 2, 'replace duplicates the anchored navigator');
 });
