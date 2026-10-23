@@ -2,7 +2,9 @@ import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
 import {
   CITY_AGGREGATE_ZOOM,
   supportedMapBounds,
-  cityAggregates,
+  cityNavigationMarkers,
+  cityFromMapFeatures,
+  cityMapView,
   type MapView,
   type MapFocus,
 } from '@/lib/map-startup';
@@ -99,6 +101,7 @@ export default function BeerMap({
   const lastOverview = useRef(0);
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
+  const mapPressRevision = useRef(0);
   const container = useRef<ViewInstance>(null);
   const companion = useRef<GauteMapHandle>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -181,7 +184,7 @@ export default function BeerMap({
   const cityGroups = useMemo(() => {
     // Membership and centres can change while venue references stay cached.
     void citiesRevision;
-    return cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]);
+    return cityNavigationMarkers([...points.map((point) => point.venue), ...unpricedVenues]);
   }, [points, unpricedVenues, citiesRevision]);
   const [cityOffsets, setCityOffsets] = useState<Record<string, [number, number]>>({});
   useEffect(() => {
@@ -198,7 +201,7 @@ export default function BeerMap({
           id: city,
           x,
           y,
-          width: cityMarkerWidth(CITIES[city].localName + ' · ' + money(count)),
+          width: cityMarkerWidth(CITIES[city].localName + (count ? ' · ' + money(count) : '')),
         };
       }),
     )
@@ -330,11 +333,23 @@ export default function BeerMap({
           : '')
       : t(point.venue.offers.length ? 'No eligible price at this time' : 'No price yet'));
   function selectVenue(id: string) {
+    mapPressRevision.current++;
     onInteraction?.();
     onSelect(id);
   }
+  function cityLabel(id: CityId, count: number) {
+    return CITIES[id].localName + (count ? ' · ' + money(count) : '');
+  }
   function selectCity(id: CityId) {
+    mapPressRevision.current++;
     onInteraction?.();
+    onDismiss?.();
+    const view = cityMapView(id);
+    camera.current?.flyTo({
+      center: [view.longitude, view.latitude],
+      zoom: view.zoom,
+      duration: 650,
+    });
     onCitySelect?.(id);
   }
   function select({ point, count, members }: MapGroup<MapVenuePoint>) {
@@ -365,16 +380,42 @@ export default function BeerMap({
           old.width === width && old.height === height ? old : { width, height },
         );
       }}
-      onTouchStart={onInteraction}
+      onTouchStart={() => {
+        mapPressRevision.current++;
+        onInteraction?.();
+      }}
       accessibilityLabel={t('Beer prices and places map')}
     >
       {Object.keys(style.sources).length > 0 && (
         <Map
           ref={map}
           onPress={(event) => {
+            onInteraction?.();
             onDismiss?.();
             const [longitude, latitude] = event.nativeEvent.lngLat;
-            companion.current?.walkTo({ longitude, latitude });
+            const nativeMap = map.current;
+            const revision = ++mapPressRevision.current;
+            const current = () =>
+              map.current === nativeMap && mapPressRevision.current === revision;
+            const walk = () => {
+              if (current()) companion.current?.walkTo({ longitude, latitude });
+            };
+            if (!nativeMap || viewport.zoom >= 12) {
+              walk();
+              return;
+            }
+            // Only a tap queries labels; camera gestures and data loading never wait for it.
+            void nativeMap
+              .queryRenderedFeatures(event.nativeEvent.point, {
+                filter: ['==', 'kind', 'locality'],
+              })
+              .then((features) => {
+                if (!current()) return;
+                const city = cityFromMapFeatures(features);
+                if (city) selectCity(city);
+                else walk();
+              })
+              .catch(walk);
           }}
           style={{ flex: 1 }}
           mapStyle={mapStyle}
@@ -385,7 +426,10 @@ export default function BeerMap({
           onRegionWillChange={(e) => {
             companion.current?.moving();
             viewportUpdates.change(e.nativeEvent);
-            if (e.nativeEvent.userInteraction) onInteraction?.();
+            if (e.nativeEvent.userInteraction) {
+              mapPressRevision.current++;
+              onInteraction?.();
+            }
           }}
           onRegionDidChange={(e) => {
             companion.current?.zooming(e.nativeEvent.zoom);
@@ -462,10 +506,12 @@ export default function BeerMap({
                     accessible
                     accessibilityRole="button"
                     onAccessibilityTap={() => selectCity(cityId)}
-                    accessibilityLabel={CITIES[cityId].localName + ', ' + t('barCount', { count })}
+                    accessibilityLabel={
+                      CITIES[cityId].localName + (count ? ', ' + t('barCount', { count }) : '')
+                    }
                     style={{
                       minHeight: 44,
-                      width: cityMarkerWidth(CITIES[cityId].localName + ' · ' + money(count)),
+                      width: cityMarkerWidth(cityLabel(cityId, count)),
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
@@ -492,7 +538,7 @@ export default function BeerMap({
                           color: colors.primaryForeground,
                         }}
                       >
-                        {CITIES[cityId].localName} · {money(count)}
+                        {cityLabel(cityId, count)}
                       </Text>
                     </View>
                   </View>

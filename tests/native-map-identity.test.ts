@@ -389,6 +389,66 @@ test('VoiceOver can activate city, price, place, target and shared-premises map 
   );
 });
 
+test('native city markers fly directly to their city before any price results are ready', () => {
+  const moves: any[] = [];
+  const citiesSelected: string[] = [];
+  const tree = load('beer-map')({
+    points: [],
+    onSelect() {},
+    onCitySelect: (city: string) => citiesSelected.push(city),
+  });
+  assert.equal(markers(tree).length, cities.CITY_IDS.length);
+  find(tree, 'Camera')[0].props.ref.current = { flyTo: (view: unknown) => moves.push(view) };
+  const marker = markers(tree).find((marker) => marker.props.id === 'city-gothenburg')!;
+  let stopped = false;
+  marker.props.onPress({
+    stopPropagation: () => {
+      stopped = true;
+    },
+  });
+  assert.equal(stopped, true);
+  assert.equal(moves[0].zoom, 12);
+  assert.deepEqual(moves[0].center, [
+    cities.CITIES.gothenburg.center.longitude,
+    cities.CITIES.gothenburg.center.latitude,
+  ]);
+  assert.deepEqual(citiesSelected, ['gothenburg']);
+});
+
+test('native base-map label queries never block input or override a newer gesture', async () => {
+  const tree = load('beer-map')({ points: [], onSelect() {} });
+  const map = find(tree, 'Map')[0];
+  const moves: any[] = [];
+  find(tree, 'Camera')[0].props.ref.current = { flyTo: (view: unknown) => moves.push(view) };
+  let resolve!: (features: GeoJSON.Feature[]) => void;
+  map.props.ref.current = {
+    queryRenderedFeatures: () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  };
+  const press = { nativeEvent: { lngLat: [10.75, 59.91], point: [100, 100] } };
+  const city: GeoJSON.Feature = {
+    type: 'Feature',
+    properties: { kind: 'locality', name: 'Oslo' },
+    geometry: { type: 'Point', coordinates: [10.75, 59.91] },
+  };
+  assert.equal(
+    map.props.onPress(press),
+    undefined,
+    'the tap handler does not await the native query',
+  );
+  tree.props.onTouchStart();
+  resolve([city]);
+  await Promise.resolve();
+  assert.equal(moves.length, 0, 'a late label result cannot interrupt another touch');
+  map.props.onPress(press);
+  resolve([city]);
+  await Promise.resolve();
+  assert.equal(moves.length, 1);
+  assert.equal(moves[0].zoom, 12);
+});
+
 test('native map waits for tile sources before mounting its initial camera', () => {
   const style = { sources: {} as Record<string, unknown> };
   const render = load('beer-map', style);
