@@ -42,6 +42,7 @@ function load(
   name: string,
   mapStyle: { sources: Record<string, unknown> } = { sources: { overview: {} } },
   hooks = react,
+  screenReader = true,
 ) {
   const source = readFileSync(
     new URL('../src/components/' + name + '.tsx', import.meta.url),
@@ -78,6 +79,10 @@ function load(
       useCurrency: () => ({ price: (amount: number, currency: string) => ({ amount, currency }) }),
     },
     './gaute-map-companion': { GauteMapCompanion: 'Companion' },
+    './map-marker-pool': { MapMarkerPool: 'MapMarkerPool' },
+    './native-map-bubbles': { NativeMapBubbles: 'NativeMapBubbles' },
+    '@/lib/map-bubble-layers': { supportsMapBubble: () => true },
+    '@/lib/use-map-screen-reader': { useMapScreenReader: () => screenReader },
     '@/lib/map-theme': { useOfflineMapStyle: () => mapStyle },
     '@/lib/queue-route': { queueMarkers },
     '@/lib/routes': { cityForRoutePlace, venuePlace: (v: any) => ({ ...v, name: v.name }) },
@@ -105,6 +110,47 @@ function find(element: any, type: string): Element[] {
   if (Array.isArray(element)) return element.flatMap((child) => find(child, type));
   return [...(element.type === type ? [element] : []), ...find(element.children, type)];
 }
+
+test('ordinary native rendering uses map layers for bubbles and preserves cluster and venue actions', () => {
+  const venue = {
+    id: 'left',
+    name: 'Left',
+    address: '',
+    latitude: 59.91,
+    longitude: 10.75,
+    offers: [],
+  };
+  const points = [
+    { venue, offer: { price: 79, ml: 500, currency: 'NOK' } },
+    {
+      venue: { ...venue, id: 'right', longitude: 10.751 },
+      offer: { price: 89, ml: 500, currency: 'NOK' },
+    },
+  ];
+  for (const zoom of [12, 17]) {
+    const moves: any[] = [];
+    const selected: string[] = [];
+    const tree = load(
+      'beer-map',
+      { sources: { overview: {} } },
+      react,
+      false,
+    )({
+      points,
+      initialView: { ...venue, zoom },
+      onSelect: (id: string) => selected.push(id),
+    });
+    assert.equal(markers(tree).length, 0, 'ordinary bubbles create no native view annotations');
+    const bubbles = find(tree, 'NativeMapBubbles');
+    assert.equal(bubbles.length, 1);
+    const groups = bubbles[0].props.groups;
+    assert.equal(groups.length, zoom === 12 ? 1 : 2);
+    find(tree, 'Camera')[0].props.ref.current = { flyTo: (value: any) => moves.push(value) };
+    bubbles[0].props.onSelect(groups[0]);
+    assert.equal(moves.length, zoom === 12 ? 1 : 0);
+    assert.equal(selected.length, zoom === 17 ? 1 : 0);
+  }
+});
 
 test('native bubbles split during zoom, preserve the final camera, and never save intermediate views', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
@@ -318,6 +364,14 @@ test('VoiceOver can activate city, price, place, target and shared-premises map 
   ];
   for (const scenario of scenarios) {
     const tree = load('beer-map')({ ...base, ...scenario.props });
+    const pool = find(tree, 'MapMarkerPool');
+    assert.equal(pool.length, 1);
+    assert.ok(markers(pool).length > 0);
+    assert.equal(
+      markers(pool).length,
+      markers(tree).length,
+      'city, venue, cluster and target annotations must all use the pool',
+    );
     const marker = markers(tree).find((marker) => marker.props.id === scenario.marker);
     assert.ok(marker, scenario.marker);
     const button = find(marker, 'View').find((view) => view.props.accessibilityRole === 'button');

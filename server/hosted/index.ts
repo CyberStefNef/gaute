@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { getRequestListener } from '@hono/node-server';
 import { cors } from 'hono/cors';
@@ -62,14 +63,14 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
   };
 }
 export function createHostedApp(config: HostedConfig = hostedConfig()) {
-  let catalogue: { stamp: string; text: string; data: Catalogue } | undefined;
+  let catalogue: { stamp: string; text: string; data: Catalogue; hash: string } | undefined;
   function loadCatalogue() {
     const stat = statSync(config.catalogueFile, { bigint: true }),
       stamp = [stat.dev, stat.ino, stat.mtimeNs, stat.size].join(':');
     if (catalogue?.stamp !== stamp) {
       const data = hostedCatalogue(JSON.parse(readFileSync(config.catalogueFile, 'utf8'))),
         text = JSON.stringify(data);
-      catalogue = { stamp, text, data };
+      catalogue = { stamp, text, data, hash: createHash('sha256').update(text).digest('hex') };
     }
     return catalogue!;
   }
@@ -101,7 +102,8 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   const corsOptions = {
     origin: '*',
     allowMethods: ['GET', 'OPTIONS'],
-    allowHeaders: ['Content-Type'],
+    allowHeaders: ['Content-Type', 'If-None-Match'],
+    exposeHeaders: ['ETag'],
   };
   const api = new Hono();
   api.use('*', cors(corsOptions), async (c, next) => {
@@ -124,6 +126,26 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
         : seed.data.venues.filter((venue) => cities!.includes(venue.city!));
     const data = venues.length === seed.data.venues.length ? seed.data : { ...seed.data, venues };
     if (c.req.query('full') === '1') {
+      // The full packet is stable until publication. The cheapest-price
+      // projection below depends on the clock and must not share this validator.
+      const hash =
+        data === seed.data
+          ? seed.hash
+          : createHash('sha256')
+              .update(seed.hash + ':' + [...new Set(cities)].sort().join(','))
+              .digest('hex');
+      const etag = '"' + hash + '"';
+      c.header('ETag', etag);
+      if (
+        c.req
+          .header('If-None-Match')
+          ?.split(',')
+          .some((tag) => {
+            const value = tag.trim().replace(/^W\//, '');
+            return value === '*' || value === etag;
+          })
+      )
+        return c.body(null, 304);
       if (data !== seed.data) return c.json(data);
       return c.body(seed.text, 200, {
         'Content-Type': 'application/json; charset=utf-8',

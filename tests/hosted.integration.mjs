@@ -66,7 +66,16 @@ try {
     runtimeVersion: '0ac4c5310e30e8ff161253299ab56c63f72c8b1e',
     versionCode: 1051,
   });
-  const full = await (await fetch(base + '/api/catalogue?full=1&cities=all')).json();
+  const fullResponse = await fetch(base + '/api/catalogue?full=1&cities=all');
+  const full = await fullResponse.json();
+  const etag = fullResponse.headers.get('etag');
+  assert.ok(etag);
+  const unchanged = await fetch(base + '/api/catalogue?full=1&cities=all', {
+    headers: { 'If-None-Match': etag },
+  });
+  assert.equal(unchanged.status, 304);
+  assert.equal(unchanged.headers.get('etag'), etag);
+  assert.equal(await unchanged.text(), '');
   const source = JSON.parse(readFileSync('src/data/catalogue.json', 'utf8'));
   assert.deepEqual(
     full.venues.map((venue) => ({ id: venue.id, offers: venue.offers.length })),

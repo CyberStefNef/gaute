@@ -30,6 +30,7 @@
     "preserver": "npm run data:assemble",
     "check:unused": "knip",
     "companion:sprite": "node --import tsx scripts/generate-gaute-map-sprite.ts",
+    "maps:bubbles": "node --import tsx scripts/generate-map-bubble-images.ts",
     "postinstall": "node scripts/prepare-map-worker.mjs",
     "maps:prepare": "node --import tsx scripts/prepare-maps.ts",
     "appstore:build": "npx eas-cli@latest build --platform ios --profile production",
@@ -99,6 +100,7 @@
     "valibot": "^1.5.0"
   },
   "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "26.2.1",
     "@protomaps/basemaps": "5.7.2",
     "@types/node": "^24",
     "@types/react": "~19.3.0",
