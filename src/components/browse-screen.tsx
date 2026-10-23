@@ -8,6 +8,7 @@ import React from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { BrowseHeader } from './browse-header';
 import { BrowseVenueLink } from './browse-venue-link';
+import { TabActivity } from './tab-activity';
 import {
   View,
   ScrollView,
@@ -125,83 +126,50 @@ function useResultsStatus(compact = false) {
     />
   );
 }
-function MapBrowseContent() {
-  const { t, number: money } = useTranslation();
-  const { format } = useCurrency();
-  const { colors } = useAppTheme();
+function MapCanvas() {
   const catalogue = useCatalogueData();
-  const navigation = useAppNavigation();
   const { city, setCity } = useStore(
     useShallow((state) => ({ city: state.city, setCity: state.setCity })),
   );
-  const noMatches = useResultsStatus(true);
   const {
-    date,
     focus,
     setFocus,
     setMapTarget,
     filters,
     overview,
-    clusterVenues,
     setClusterVenues,
-    clusterQuery,
     setClusterQuery,
-    query,
     selected,
     setSelected,
     position,
     startup,
     interactWithMap,
-    results,
     points,
     unpricedVenues,
-    matchingOffers,
-    clusterMatches,
-    active,
     unpricedTarget,
-    locating,
-    locate,
-    openRoute,
-    selectTab,
     dismissSelection,
-    showOnMap,
-    clearPriceFilters,
   } = useBrowse(
     useShallow((state) => ({
-      date: state.date,
       focus: state.focus,
       setFocus: state.setFocus,
       setMapTarget: state.setMapTarget,
       filters: state.filters,
       overview: state.overview,
-      clusterVenues: state.clusterVenues,
       setClusterVenues: state.setClusterVenues,
-      clusterQuery: state.clusterQuery,
       setClusterQuery: state.setClusterQuery,
-      query: state.query,
       selected: state.selected,
       setSelected: state.setSelected,
       position: state.position,
       startup: state.startup,
       interactWithMap: state.interactWithMap,
-      results: state.results,
       points: state.points,
       unpricedVenues: state.unpricedVenues,
-      matchingOffers: state.matchingOffers,
-      clusterMatches: state.clusterMatches,
-      active: state.active,
       unpricedTarget: state.unpricedTarget,
-      locating: state.locating,
-      locate: state.locate,
-      openRoute: state.openRoute,
-      selectTab: state.selectTab,
       dismissSelection: state.dismissSelection,
-      showOnMap: state.showOnMap,
-      clearPriceFilters: state.clearPriceFilters,
     })),
   );
   return (
-    <View className="min-h-0 flex-1 overflow-hidden">
+    <>
       {startup.loaded && (
         <BeerMap
           city={city}
@@ -246,6 +214,64 @@ function MapBrowseContent() {
           onDismiss={dismissSelection}
         />
       )}
+    </>
+  );
+}
+function MapBrowseContent() {
+  const { t, number: money } = useTranslation();
+  const { format } = useCurrency();
+  const { colors } = useAppTheme();
+  const navigation = useAppNavigation();
+  const city = useStore((state) => state.city);
+  const noMatches = useResultsStatus(true);
+  const {
+    date,
+    clusterVenues,
+    setClusterVenues,
+    clusterQuery,
+    setClusterQuery,
+    query,
+    position,
+    results,
+    matchingOffers,
+    clusterMatches,
+    active,
+    unpricedTarget,
+    locating,
+    locate,
+    openRoute,
+    selectTab,
+    dismissSelection,
+    showOnMap,
+    clearPriceFilters,
+  } = useBrowse(
+    useShallow((state) => ({
+      date: state.date,
+      clusterVenues: state.clusterVenues,
+      setClusterVenues: state.setClusterVenues,
+      clusterQuery: state.clusterQuery,
+      setClusterQuery: state.setClusterQuery,
+      query: state.query,
+      position: state.position,
+      results: state.results,
+      matchingOffers: state.matchingOffers,
+      clusterMatches: state.clusterMatches,
+      active: state.active,
+      unpricedTarget: state.unpricedTarget,
+      locating: state.locating,
+      locate: state.locate,
+      openRoute: state.openRoute,
+      selectTab: state.selectTab,
+      dismissSelection: state.dismissSelection,
+      showOnMap: state.showOnMap,
+      clearPriceFilters: state.clearPriceFilters,
+    })),
+  );
+  return (
+    <View className="min-h-0 flex-1 overflow-hidden">
+      <TabActivity>
+        <MapCanvas />
+      </TabActivity>
       {!!query.trim() &&
         results.length > 0 &&
         !active &&
@@ -475,7 +501,8 @@ function PricesBrowseContent() {
         keyExtractor={(p) => p.venue.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ ...contentStyle, gap: 12 }}
+        contentContainerStyle={contentStyle}
+        ListHeaderComponentStyle={{ paddingBottom: 12 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -506,7 +533,7 @@ function PricesBrowseContent() {
           </View>
         }
         renderItem={({ item: p }) => (
-          <View className="gap-3">
+          <View className="pb-3">
             {p.offer ? (
               <VenueCard
                 venue={p.venue}

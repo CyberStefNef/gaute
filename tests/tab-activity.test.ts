@@ -6,12 +6,22 @@ import { transformSync } from 'esbuild';
 import * as React from 'react';
 
 function layout(platform = 'android') {
-  let selected: string | undefined;
+  const values = new Map<unknown, unknown>();
+  let selectedContext: unknown;
   const source = new URL('../src/components/tab-activity.tsx', import.meta.url);
   const module = { exports: {} as any };
   const require = createRequire(source);
   const mocks: Record<string, unknown> = {
-    react: { ...React, useContext: () => selected },
+    react: {
+      ...React,
+      createContext(value: unknown) {
+        const context = React.createContext(value);
+        selectedContext ??= context;
+        values.set(context, value);
+        return context;
+      },
+      useContext: (context: unknown) => values.get(context),
+    },
     'react-native': { Platform: { OS: platform }, View: 'View' },
   };
   new Function(
@@ -32,7 +42,7 @@ function layout(platform = 'android') {
         state: { index, routes: [{ key: 'explore' }, { key: 'prices' }, { key: 'tonight' }] },
         children: child,
       });
-      selected = provider.props.value;
+      values.set(selectedContext, provider.props.value);
     },
     screen(key: string, parentFocused = true) {
       const element = module.exports.tabScreenLayout({
@@ -42,21 +52,26 @@ function layout(platform = 'android') {
       });
       return element.type(element.props);
     },
+    resource(key: string, parentFocused = true) {
+      const screen = this.screen(key, parentFocused);
+      values.set(screen.type, screen.props.value);
+      return module.exports.TabActivity({ children: child });
+    },
   };
 }
 
-test('only the selected native tab keeps effects active, including beneath transparent sheets', () => {
+test('only the selected native map resource keeps effects active, including beneath transparent sheets', () => {
   for (const platform of ['android', 'ios']) {
     const tabs = layout(platform);
     tabs.select(0);
-    assert.equal(tabs.screen('explore').props.mode, 'visible');
-    assert.equal(tabs.screen('prices').props.mode, 'hidden');
-    assert.equal(tabs.screen('tonight').props.mode, 'hidden');
-    assert.equal(tabs.screen('explore', false).props.mode, 'visible');
-    assert.equal(tabs.screen('prices', false).props.mode, 'hidden');
+    assert.equal(tabs.resource('explore').props.mode, 'visible');
+    assert.equal(tabs.resource('prices').props.mode, 'hidden');
+    assert.equal(tabs.resource('tonight').props.mode, 'hidden');
+    assert.equal(tabs.resource('explore', false).props.mode, 'visible');
+    assert.equal(tabs.resource('prices', false).props.mode, 'hidden');
     tabs.select(1);
-    assert.equal(tabs.screen('explore').props.mode, 'hidden');
-    const prices = tabs.screen('prices', false);
+    assert.equal(tabs.resource('explore').props.mode, 'hidden');
+    const prices = tabs.resource('prices', false);
     assert.equal(prices.type, React.Activity);
     assert.equal(prices.props.mode, 'visible');
     assert.equal(prices.props.children.props.children, tabs.child);
@@ -66,6 +81,20 @@ test('only the selected native tab keeps effects active, including beneath trans
 test('web tabs retain their effect-owned MapLibre canvas', () => {
   const tabs = layout('web');
   tabs.select(1);
-  assert.equal(tabs.screen('explore', false), tabs.child);
-  assert.equal(tabs.screen('prices', false), tabs.child);
+  assert.equal(tabs.resource('explore', false), tabs.child);
+  assert.equal(tabs.resource('prices', false), tabs.child);
+});
+
+test('whole tab screens keep their list lifecycle when sibling tabs are selected', () => {
+  for (const platform of ['android', 'ios']) {
+    const tabs = layout(platform);
+    for (const index of [0, 1, 2, 0]) {
+      tabs.select(index);
+      for (const key of ['explore', 'prices', 'tonight']) {
+        const screen = tabs.screen(key, false);
+        assert.notEqual(screen.type, React.Activity);
+        assert.equal(screen.props.children, tabs.child);
+      }
+    }
+  }
 });
