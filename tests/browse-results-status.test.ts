@@ -168,4 +168,30 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
   assert.equal(refreshes, 0, 'A projection retry uses the already downloaded catalogue');
   model.results = [{ venue: { id: 'oslo-bar' } }];
   assert.equal(render().filter((n) => n.type === BrowseResultsStatus).length, 0);
+
+  // Only the canvas can reconnect effects. Native lists must remain outside it:
+  // VirtualizedList's unmount cleanup can strand a scheduled render batch.
+  model.clusterVenues = [{ id: 'oslo-bar' }];
+  model.clusterMatches = model.clusterVenues;
+  mocks['react-native'].FlatList = 'NativeList';
+  tree = render();
+  const boundary = tree.find((node) => node.type === 'TabActivity');
+  assert.ok(boundary);
+  const suspended = nodes(boundary.props.children);
+  assert.deepEqual(
+    suspended.map((node) => node.type?.name),
+    ['MapCanvas'],
+  );
+  assert.equal(suspended.filter((node) => node.type === 'NativeList').length, 0);
+  assert.equal(tree.find((node) => node.type === 'NativeList').props.data, model.clusterMatches);
+
+  model.results = Array.from({ length: 40 }, (_, index) => ({ venue: { id: String(index) } }));
+  const pricesRoot = nodes(BrowseScreen({ tab: 'list' }));
+  const prices = pricesRoot.find((node) => node.type?.name === 'PricesBrowseContent');
+  const pricesTree = nodes(prices.type(prices.props));
+  assert.equal(pricesTree.filter((node) => node.type === 'TabActivity').length, 0);
+  const list = pricesTree.find((node) => node.type === 'List');
+  assert.equal(list.props.data, model.results);
+  assert.equal(list.props.contentContainerStyle.gap, undefined);
+  assert.equal(list.props.renderItem({ item: model.results[0] }).props.className, 'pb-3');
 });
