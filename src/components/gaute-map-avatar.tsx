@@ -35,36 +35,52 @@ export const GauteSprite = memo(function GauteSprite({
         transform: [{ scaleX: facing }],
       }}
     >
-      <Image
-        source={require('../../assets/gaute/map-sprites.png')}
-        accessible={false}
-        fadeDuration={0}
-        onLoad={onLoad}
-        resizeMode="stretch"
+      {/* Keep the native atlas request size stable: iOS resizes the entire image
+          when its layout changes. Zoom the clipped frame with a transform. */}
+      <View
         style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: (size / COMPANION_ATLAS_FRAME) * COMPANION_ATLAS_STRIDE * 8,
-          height:
-            (size / COMPANION_ATLAS_FRAME) * COMPANION_ATLAS_ROW_STRIDE * COMPANION_MODES.length,
-          transform: [
-            {
-              translateX:
-                -((frame * COMPANION_ATLAS_STRIDE + COMPANION_ATLAS_GUTTER) * size) /
-                COMPANION_ATLAS_FRAME,
-            },
-            {
-              translateY:
-                -(
-                  (COMPANION_MODES.indexOf(mode) * COMPANION_ATLAS_ROW_STRIDE +
-                    COMPANION_ATLAS_GUTTER) *
-                  size
-                ) / COMPANION_ATLAS_FRAME,
-            },
-          ],
+          width: COMPANION_SPRITE_SIZE,
+          height: (COMPANION_SPRITE_SIZE / COMPANION_ATLAS_FRAME) * COMPANION_ATLAS_FRAME_HEIGHT,
+          overflow: 'hidden',
+          transformOrigin: [0, 0, 0],
+          transform: [{ scale: size / COMPANION_SPRITE_SIZE }],
         }}
-      />
+      >
+        <Image
+          source={require('../../assets/gaute/map-sprites.png')}
+          accessible={false}
+          fadeDuration={0}
+          onLoad={onLoad}
+          resizeMode="stretch"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: (COMPANION_SPRITE_SIZE / COMPANION_ATLAS_FRAME) * COMPANION_ATLAS_STRIDE * 8,
+            height:
+              (COMPANION_SPRITE_SIZE / COMPANION_ATLAS_FRAME) *
+              COMPANION_ATLAS_ROW_STRIDE *
+              COMPANION_MODES.length,
+            transform: [
+              {
+                translateX:
+                  -(
+                    (frame * COMPANION_ATLAS_STRIDE + COMPANION_ATLAS_GUTTER) *
+                    COMPANION_SPRITE_SIZE
+                  ) / COMPANION_ATLAS_FRAME,
+              },
+              {
+                translateY:
+                  -(
+                    (COMPANION_MODES.indexOf(mode) * COMPANION_ATLAS_ROW_STRIDE +
+                      COMPANION_ATLAS_GUTTER) *
+                    COMPANION_SPRITE_SIZE
+                  ) / COMPANION_ATLAS_FRAME,
+              },
+            ],
+          }}
+        />
+      </View>
     </View>
   );
 });

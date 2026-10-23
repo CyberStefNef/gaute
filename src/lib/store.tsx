@@ -124,10 +124,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       new CatalogueWriter(async (catalogue) => {
         try {
           await writeState('catalogue', catalogue);
-        } catch {
+        } catch (error) {
           setStorageMessage(
             'Latest prices loaded, but could not be saved for offline use. Check available storage.',
           );
+          throw error;
         }
       }),
   );
@@ -138,8 +139,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       !['localhost', '127.0.0.1'].includes(window.location.hostname))
       ? window.location.origin
       : Constants.expoConfig?.extra?.apiUrl;
+  const catalogueQuery = React.useMemo(
+    () => catalogueOptions(base, catalogueWriter.save),
+    [base, catalogueWriter],
+  );
   const query = useQuery({
-    ...catalogueOptions(base, catalogueWriter.save),
+    ...catalogueQuery,
     enabled: ready,
   });
   const catalogue = query.data ?? emptyCatalogue;
