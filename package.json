@@ -102,7 +102,7 @@
   "devDependencies": {
     "@maplibre/maplibre-gl-style-spec": "26.2.1",
     "@protomaps/basemaps": "5.7.2",
-    "@types/node": "^24",
+    "@types/node": "^26",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
     "convex-test": "^0.0.62",
