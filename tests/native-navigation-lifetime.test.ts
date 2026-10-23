@@ -44,8 +44,12 @@ function navigation() {
   const tabKey = state.routes[0].key;
   const calls: string[] = [];
   const gaute = {
-    switchTab: (tab: string) => calls.push('flight:' + tab),
-    interactWith: (kind: string) => calls.push('interaction:' + kind),
+    stageNavigation: (path: string) => () =>
+      calls.push(
+        tabForPath(path)
+          ? 'flight:' + tabForPath(path)
+          : 'interaction:' + (sheetForPath(path) ?? 'account'),
+      ),
   };
   const dispatch = (type: string, href: string | { pathname: string; params?: object }) => {
     const path = typeof href === 'string' ? href.split('?')[0] : href.pathname;
@@ -122,7 +126,7 @@ test('repeated account-to-tab returns release stack screens and retain the origi
     assert.equal(nav.state().routes[0].key, nav.tabKey);
     assert.equal(nav.state().routes[0].state, nav.retainedTabs);
     assert.deepEqual(nav.state().routes[0].params, { section: 'people' });
-    assert.deepEqual(nav.calls.slice(-2), ['flight:tonight', 'dismissTo']);
+    assert.deepEqual(nav.calls.slice(-2), ['dismissTo', 'flight:tonight']);
   }
 });
 
@@ -130,16 +134,16 @@ test('tab selection uses navigate inside tabs and dismisses stack screens for al
   const nav = navigation();
   for (const mode of ['push', 'navigate', 'replace'] as const) {
     nav.at('/prices').open('/explore', mode);
-    assert.deepEqual(nav.calls.slice(-2), ['flight:map', 'navigate']);
+    assert.deepEqual(nav.calls.slice(-2), ['navigate', 'flight:map']);
     assert.equal(nav.state().routes.length, 1);
     nav.at('/explore').open('/venue/[id]');
     nav.at('/venue/example').open('/prices', mode);
-    assert.deepEqual(nav.calls.slice(-2), ['flight:list', 'dismissTo']);
+    assert.deepEqual(nav.calls.slice(-2), ['dismissTo', 'flight:list']);
     assert.equal(nav.state().routes.length, 1);
     assert.equal(nav.state().routes[0].key, nav.tabKey);
   }
   nav.at('/explore').open('/filters');
-  assert.deepEqual(nav.calls.slice(-2), ['interaction:filters', 'push']);
+  assert.deepEqual(nav.calls.slice(-2), ['push', 'interaction:filters']);
   assert.equal(nav.state().routes[1].name, 'filters');
 });
 
