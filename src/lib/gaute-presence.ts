@@ -11,17 +11,21 @@ import { GAUTE_ACCOUNT_DURATION } from './gaute-interactions';
 export type GauteTab = 'map' | 'list' | 'tonight';
 export type GauteMapPose = { point: CompanionPixel; frame: CompanionFrame };
 type Capture = () => GauteMapPose | undefined | Promise<GauteMapPose | undefined>;
+/** Native presenters invoke this on UI, once per handoff, never in a JS press handler. */
+export type GautePageCapture = (handoff: number) => CompanionPixel;
 export type GauteFlight = {
   id: number;
   from: GauteTab;
   to: GauteTab;
   origin?: { point: CompanionPixel; frame?: CompanionFrame };
+  readOrigin?: GautePageCapture;
 };
 export type GauteReaction = 'wave' | 'flip' | 'balance' | 'slide';
 export type GauteInteraction = {
   id: number;
   kind: 'account' | 'filters' | 'route' | 'invite';
   origin?: CompanionPixel;
+  readOrigin?: GautePageCapture;
   anchor?: CompanionPixel;
 };
 export type GautePresenceState = {
@@ -55,7 +59,7 @@ export class GautePresence {
   private prepared?: GauteMapPose;
   private mapCoordinate?: CompanionCoordinate;
   private prepareId = 0;
-  private page?: () => CompanionPixel;
+  private page?: GautePageCapture;
   accountIcon?: CompanionPixel;
   readonly tabs = new Map<GauteTab, CompanionRect>();
   readonly world = new SurfaceRegistry();
@@ -134,7 +138,7 @@ export class GautePresence {
     });
     if (!enteringInteraction && !flight) this.behavior.enter(tab ?? route);
   }
-  attachPage(capture: () => CompanionPixel) {
+  attachPage(capture: GautePageCapture) {
     this.page = capture;
     return () => {
       if (this.page === capture) this.page = undefined;
@@ -154,11 +158,12 @@ export class GautePresence {
   }
   interactWith(kind: GauteInteraction['kind']) {
     this.prepare();
-    const origin = this.mapVisible() ? this.prepared?.point : this.page?.();
+    const onMap = this.mapVisible();
     const interaction: GauteInteraction = {
       id: ++this.sequence,
       kind,
-      origin,
+      origin: onMap ? this.prepared?.point : undefined,
+      readOrigin: onMap ? undefined : this.page,
       anchor: kind === 'account' ? this.accountIcon : undefined,
     };
     this.prepared = undefined;
@@ -227,11 +232,8 @@ export class GautePresence {
       id: ++this.sequence,
       from: this.state.tab,
       to,
-      origin: this.mapVisible()
-        ? this.prepared
-        : !this.state.flight && this.page
-          ? { point: this.page() }
-          : undefined,
+      origin: this.mapVisible() ? this.prepared : undefined,
+      readOrigin: !this.mapVisible() && !this.state.flight ? this.page : undefined,
     };
     this.prepared = undefined;
     this.prepareId++;

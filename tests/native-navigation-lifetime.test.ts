@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { transformSync } from 'esbuild';
+import { sheetForPath, tabForPath } from '../src/lib/navigation';
+
+// Exercise the installed SDK's stack reducer, without loading its native UI barrel.
+const stackSource = new URL(
+  '../node_modules/expo-router/build/layouts/stack-router.js',
+  import.meta.url,
+);
+const sdkRequire = createRequire(stackSource);
+const nativeRouter = {
+  ...sdkRequire('../react-navigation/routers/types'),
+  ...sdkRequire('../react-navigation/routers/extendRouter'),
+  ...sdkRequire('../react-navigation/routers/StackRouter'),
+};
+const sdk = { exports: {} as { StackRouter: (options: object) => any } };
+new Function('require', 'module', 'exports', readFileSync(stackSource, 'utf8'))(
+  (id: string) => (id === '../react-navigation/native' ? nativeRouter : sdkRequire(id)),
+  sdk,
+  sdk.exports,
+);
+
+function navigation() {
+  const options = {
+    routeNames: ['(tabs)', 'account', 'filters', 'venue/[id]'],
+    routeParamList: {},
+    routeGetIdList: { '(tabs)': () => '(tabs)' },
+  };
+  const router = sdk.exports.StackRouter({ initialRouteName: '(tabs)' });
+  let state = {
+    ...sdkRequire('../react-navigation/core/createInitialState').createInitialState({
+      ...options,
+      initialRouteName: '(tabs)',
+      parentChain: '0',
+    }),
+    type: 'stack',
+  };
+  const retainedTabs = { prices: { scroll: 420 }, tonight: { section: 'plan' } };
+  state.routes[0].state = retainedTabs;
+  const tabKey = state.routes[0].key;
+  const calls: string[] = [];
+  const gaute = {
+    switchTab: (tab: string) => calls.push('flight:' + tab),
+    interactWith: (kind: string) => calls.push('interaction:' + kind),
+  };
+  const dispatch = (type: string, href: string | { pathname: string; params?: object }) => {
+    const path = typeof href === 'string' ? href.split('?')[0] : href.pathname;
+    const result = router.getStateForAction(
+      state,
+      {
+        type,
+        payload: {
+          name: tabForPath(path) ? '(tabs)' : path.slice(1),
+          params: typeof href === 'string' ? undefined : href.params,
+        },
+      },
+      options,
+    );
+    assert.ok(result.state, `${type} must be handled`);
+    state = result.state;
+  };
+  const mockRouter = Object.fromEntries(
+    [
+      ['push', 'PUSH'],
+      ['navigate', 'NAVIGATE'],
+      ['replace', 'REPLACE'],
+      ['dismissTo', 'POP_TO'],
+    ].map(([method, type]) => [
+      method,
+      (href: string) => {
+        calls.push(method);
+        dispatch(type, href);
+      },
+    ]),
+  );
+  const source = new URL('../src/lib/use-app-navigation.ts', import.meta.url);
+  let pathname = '/explore';
+  const module = { exports: {} as { useAppNavigation: () => any } };
+  const mocks: Record<string, unknown> = {
+    react: {
+      useCallback: (callback: unknown) => callback,
+      useMemo: (factory: () => unknown) => factory(),
+    },
+    'expo-router': { router: mockRouter, usePathname: () => pathname },
+    './gaute-context': { useGaute: () => gaute },
+    './navigation': { tabForPath, sheetForPath },
+  };
+  new Function(
+    'require',
+    'module',
+    'exports',
+    transformSync(readFileSync(source, 'utf8'), {
+      loader: 'ts',
+      format: 'cjs',
+      sourcefile: fileURLToPath(source),
+    }).code,
+  )((id: string) => mocks[id], module, module.exports);
+  return {
+    calls,
+    tabKey,
+    retainedTabs,
+    state: () => state,
+    dispatch,
+    at(path: string) {
+      pathname = path;
+      return module.exports.useAppNavigation();
+    },
+  };
+}
+
+test('repeated account-to-tab returns release stack screens and retain the original tab tree', () => {
+  const nav = navigation();
+  for (let i = 0; i < 100; i++) {
+    nav.at('/explore').open('/account');
+    assert.equal(nav.state().routes.length, 2);
+    nav.at('/account').open({ pathname: '/tonight', params: { section: 'people' } }, 'navigate');
+    assert.equal(nav.state().routes.length, 1);
+    assert.equal(nav.state().routes[0].key, nav.tabKey);
+    assert.equal(nav.state().routes[0].state, nav.retainedTabs);
+    assert.deepEqual(nav.state().routes[0].params, { section: 'people' });
+    assert.deepEqual(nav.calls.slice(-2), ['flight:tonight', 'dismissTo']);
+  }
+});
+
+test('tab selection uses navigate inside tabs and dismisses stack screens for all return modes', () => {
+  const nav = navigation();
+  for (const mode of ['push', 'navigate', 'replace'] as const) {
+    nav.at('/prices').open('/explore', mode);
+    assert.deepEqual(nav.calls.slice(-2), ['flight:map', 'navigate']);
+    assert.equal(nav.state().routes.length, 1);
+    nav.at('/explore').open('/venue/[id]');
+    nav.at('/venue/example').open('/prices', mode);
+    assert.deepEqual(nav.calls.slice(-2), ['flight:list', 'dismissTo']);
+    assert.equal(nav.state().routes.length, 1);
+    assert.equal(nav.state().routes[0].key, nav.tabKey);
+  }
+  nav.at('/explore').open('/filters');
+  assert.deepEqual(nav.calls.slice(-2), ['interaction:filters', 'push']);
+  assert.equal(nav.state().routes[1].name, 'filters');
+});
+
+test('the installed SDK demonstrates why navigate alone is insufficient for a tab return', () => {
+  const nav = navigation();
+  nav.dispatch('PUSH', '/account');
+  nav.dispatch('NAVIGATE', '/tonight');
+  // Even a singular tab route moves to the top and leaves Account underneath.
+  assert.deepEqual(
+    nav.state().routes.map((route: { name: string }) => route.name),
+    ['account', '(tabs)'],
+  );
+});

@@ -97,3 +97,72 @@ test('native physics retains its UI callback across pose and data rerenders but 
   assert.equal(y.get(), 150);
   assert.notEqual(render({ ...props, owner: 'sheet' }), initial);
 });
+
+test('a cancelled native plan does not queue a pose read after its surface measurement returns', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const effects: (() => void | (() => void))[] = [];
+  const queuedUI: (() => void)[] = [];
+  const state = { owner: 'page', phase: 'ready', token: 1 };
+  const pan: any = new Proxy({}, { get: () => () => pan });
+  const source = new URL('../packages/companion-engine/src/react-native.tsx', import.meta.url);
+  const mocks: Record<string, unknown> = {
+    react: {
+      createContext: () => ({}),
+      useState: (initial: any) => [typeof initial === 'function' ? initial() : initial, () => {}],
+      useRef: (initial: unknown) => ({ current: initial }),
+      useMemo: (factory: () => unknown) => factory(),
+      useCallback: (callback: unknown) => callback,
+      useSyncExternalStore: () => state,
+      useEffect: (effect: (typeof effects)[number]) => effects.push(effect),
+    },
+    'react-native': { Platform: { OS: 'ios' } },
+    'react-native-gesture-handler': { Gesture: { Pan: () => pan } },
+    'react-native-worklets': {
+      scheduleOnUI: (work: () => void) => queuedUI.push(work),
+    },
+    'react-native-reanimated': {
+      useSharedValue: shared,
+      useDerivedValue: (read: () => unknown) => shared(read()),
+      useFrameCallback: () => ({ setActive: () => {} }),
+    },
+    './measure': {},
+  };
+  const module = { exports: {} as { useCompanionMotion(props: any): unknown } };
+  const fallback = createRequire(source);
+  new Function(
+    'require',
+    'module',
+    'exports',
+    transformSync(readFileSync(source, 'utf8'), { loader: 'tsx', format: 'cjs' }).code,
+  )((id: string) => (id in mocks ? mocks[id] : fallback(id)), module, module.exports);
+  let release!: () => void;
+  let reads = 0;
+  module.exports.useCompanionMotion({
+    x: shared(100),
+    y: shared(500),
+    bounds: { left: 0, right: 300, top: 0, bottom: 600 },
+    enabled: true,
+    interactive: true,
+    revision: 0,
+    owner: 'page',
+    behavior: { getSnapshot: () => state, owns: () => true, cancel: () => {} },
+    readSurfaces: () => {
+      reads++;
+      return new Promise<[]>((resolve) => {
+        release = () => resolve([]);
+      });
+    },
+  });
+  const cleanups = effects.map((effect) => effect());
+  t.mock.timers.tick(40);
+  assert.equal(reads, 1);
+  for (const cleanup of cleanups) cleanup?.();
+  queuedUI.length = 0;
+  release();
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  assert.equal(
+    queuedUI.length,
+    0,
+    'A stale plan must stop before scheduling its next UI round trip',
+  );
+});

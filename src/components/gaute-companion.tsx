@@ -40,7 +40,7 @@ import { gauteFlightPose, gauteTabPoint } from '@/lib/gaute-presence';
 import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import type { CompanionMode } from '@/lib/map-companion';
+import type { CompanionMode, CompanionPixel } from '@/lib/map-companion';
 import { GauteSprite } from './gaute-map-avatar';
 import { GauteAnimatedSprite } from './gaute-animated-sprite';
 import { Text } from './ui/text';
@@ -157,6 +157,10 @@ export function GauteCompanion({
   const sceneAnchor = useSharedValue({ x: dockX, y: dockY });
   const sceneDestination = useSharedValue({ x: dockX, y: dockY });
   const sceneExit = useSharedValue({ x: dockX, y: dockY });
+  const capturedOrigin = useSharedValue<{ id: number; point: CompanionPixel } | null>(null);
+  // Capture scalars rather than the previous handoff and its reader. Repeated
+  // navigation must not retain a chain of old worklet closures and hosts.
+  const interactionKind = interaction?.kind;
   const surface = layer !== 'app' ? '/' + layer : home ? state.tab : path;
   const {
     actorRef,
@@ -277,24 +281,48 @@ export function GauteCompanion({
   }, [presence, active, reduced, layer]);
   useEffect(() => {
     if (!visible) return;
-    return presence.attachPage(() => {
-      if (interaction)
-        return gauteInteractionPose(
-          interaction.kind,
-          sceneProgress.get(),
-          sceneOrigin.get(),
-          sceneAnchor.get(),
-          sceneDestination.get(),
-          insets.top + 8,
-          height,
-          sceneExit.get(),
-        );
-      return { x: x.get(), y: y.get() + roamLift.get() - roamScrollShift.get() };
+    return presence.attachPage((id) => {
+      'worklet';
+      if (capturedOrigin.value?.id === id) return capturedOrigin.value.point;
+      const current = interactionKind
+        ? gauteInteractionPose(
+            interactionKind,
+            sceneProgress.get(),
+            sceneOrigin.get(),
+            sceneAnchor.get(),
+            sceneDestination.get(),
+            insets.top + 8,
+            height,
+            sceneExit.get(),
+          )
+        : flying.value
+          ? gauteFlightPose(
+              progress.value,
+              { x: startX.value, y: startY.value },
+              { x: entranceX.value, y: entranceY.value },
+              { x: exitX.value, y: exitY.value },
+              { x: x.value, y: y.value },
+            )
+          : { x: x.value, y: y.value + roamLift.value - roamScrollShift.value };
+      const point = { x: current.x, y: current.y };
+      // App and sheet presenters share this sample even if the first presenter
+      // has already installed the destination before the other one runs.
+      capturedOrigin.set({ id, point });
+      return point;
     });
   }, [
     visible,
     presence,
-    interaction,
+    interactionKind,
+    capturedOrigin,
+    flying,
+    progress,
+    startX,
+    startY,
+    entranceX,
+    entranceY,
+    exitX,
+    exitY,
     sceneProgress,
     sceneOrigin,
     sceneAnchor,
@@ -318,10 +346,11 @@ export function GauteCompanion({
       'worklet';
       cancelAnimation(x);
       cancelAnimation(y);
-      const origin = interaction.origin ?? {
-        x: x.get(),
-        y: y.get() + roamLift.get() - roamScrollShift.get(),
-      };
+      const origin = interaction.origin ??
+        interaction.readOrigin?.(interaction.id) ?? {
+          x: x.get(),
+          y: y.get() + roamLift.get() - roamScrollShift.get(),
+        };
       sceneOrigin.set({
         x: Math.max(32, Math.min(width - 32, origin.x)),
         y: Math.max(insets.top + 50, Math.min(height - insets.bottom - 12, origin.y)),
@@ -536,13 +565,9 @@ export function GauteCompanion({
             { x: x.value, y: y.value },
           )
         : { x: x.value, y: y.value };
-      startX.set(Math.max(24, Math.min(width - 24, flight.origin?.point.x ?? current.x)));
-      startY.set(
-        Math.max(
-          insets.top + 48,
-          Math.min(height - insets.bottom - 24, flight.origin?.point.y ?? current.y),
-        ),
-      );
+      const origin = flight.origin?.point ?? flight.readOrigin?.(flight.id) ?? current;
+      startX.set(Math.max(24, Math.min(width - 24, origin.x)));
+      startY.set(Math.max(insets.top + 48, Math.min(height - insets.bottom - 24, origin.y)));
       entranceX.set(entrance.x);
       entranceY.set(entrance.y);
       exitX.set(exit.x);
