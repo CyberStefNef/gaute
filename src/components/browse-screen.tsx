@@ -14,7 +14,7 @@ import { CITY_AGGREGATE_ZOOM } from '@/lib/map-startup';
 import { NotificationButton } from './notification-button';
 import Tonight from './tonight';
 import { Card } from './ui/card';
-import { contentStyle, EmptyState } from './screen';
+import { contentStyle } from './screen';
 import Search from 'lucide-react-native/icons/search';
 import LocateFixed from 'lucide-react-native/icons/locate-fixed';
 import Route from 'lucide-react-native/icons/route';
@@ -27,12 +27,13 @@ import { Input } from './ui/input';
 import { Separator } from './ui/separator';
 import BeerMap from './beer-map';
 import { MapLoadStatus } from './map-load-status';
+import { BrowseResultsStatus } from './browse-results-status';
 import { VenueCard } from './venue-card';
 import { UnavailablePrice } from './unavailable-price';
 import { perHalf } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { needsSyncNotice } from '@/lib/copy';
-import { cityAtPosition, cityForVenue, CITIES } from '@/lib/cities';
+import { cityAtPosition, cityForVenue } from '@/lib/cities';
 import { useGaute } from '@/lib/gaute-context';
 import { webAttributes } from '@/lib/web-attributes';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
@@ -91,6 +92,8 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
     interactWithMap,
     results,
     resultsUpdating,
+    resultsError,
+    retryResults,
     points,
     unpricedVenues,
     matchingOffers,
@@ -106,34 +109,19 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
     clearPriceFilters,
     resetFilters,
   } = useBrowse();
-  const noMatches = !catalogue.fetchedAt ? (
-    <EmptyState
-      title={t(refreshing ? 'Loading prices…' : 'Prices couldn’t load')}
-      description={t(
-        refreshing ? 'This may take a moment.' : 'Check your connection and try again.',
-      )}
-      className="bg-card px-5 py-5"
-    >
-      {refreshing ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : (
-        <Button variant="outline" onPress={() => void refresh()}>
-          <Text>{t('Retry')}</Text>
-        </Button>
-      )}
-    </EmptyState>
-  ) : (
-    <EmptyState
-      title={t('No matching places or beers')}
-      description={t('Try another search or fewer filters.')}
-      className="px-5 py-5"
-    >
-      <View className="gap-2">
-        <Button variant="outline" onPress={resetFilters}>
-          <Text>{t('Reset search & filters')}</Text>
-        </Button>
-      </View>
-    </EmptyState>
+  const noMatches = (
+    <BrowseResultsStatus
+      compact={tab === 'map'}
+      catalogueLoaded={!!catalogue.fetchedAt}
+      fetching={refreshing}
+      updating={resultsUpdating}
+      failed={resultsError !== undefined}
+      onRetry={() => {
+        if (!catalogue.fetchedAt) void refresh();
+        retryResults();
+      }}
+      onReset={resetFilters}
+    />
   );
   return (
     <CompanionSurfaceScope scope={tab}>
@@ -314,10 +302,8 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                       if (visibleCity && visibleCity.id !== city) setCity(visibleCity.id);
                     }}
                     onCitySelect={(next) => {
-                      interactWithMap();
                       setCity(next);
-                      dismissSelection();
-                      setFocus({ ...CITIES[next].center, zoom: 12 });
+                      setFocus(undefined);
                     }}
                     onSelect={(id) => {
                       if (selected === id) {
@@ -473,7 +459,15 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                     />
                   </View>
                 )}
-                {(unpricedTarget || active || results.length === 0) && (
+                {!unpricedTarget && !active && !clusterVenues.length && results.length === 0 && (
+                  <View
+                    pointerEvents="box-none"
+                    className="absolute bottom-3 left-3 right-16 max-w-sm"
+                  >
+                    {noMatches}
+                  </View>
+                )}
+                {(unpricedTarget || active) && (
                   <ScrollView
                     className="absolute bottom-6 left-3 right-3 max-w-sm"
                     style={{ maxHeight: '75%' }}
@@ -527,9 +521,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                         compact
                         onDismiss={dismissSelection}
                       />
-                    ) : (
-                      noMatches
-                    )}
+                    ) : null}
                   </ScrollView>
                 )}
               </View>
