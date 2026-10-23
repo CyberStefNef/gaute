@@ -133,8 +133,9 @@ function companion(
       jsx: 'automatic',
     }).code,
   )((id: string) => (id in mocks ? mocks[id] : fallback(id)), module, module.exports);
-  module.exports.GauteCompanion({ layer });
+  const tree = module.exports.GauteCompanion({ layer });
   return {
+    tree,
     values,
     timings,
     capture(id: number) {
@@ -177,6 +178,32 @@ test('tab flights sample their current UI position without blocking JavaScript',
   assert.deepEqual(view.timings, [{ target: 1, duration: 780 }]);
   view.cleanup();
   view.flushUI();
+});
+
+test('avatar hit targets are clipped above the tabs while its full visuals remain independent', () => {
+  const view = companion({});
+  const ancestors: any[] = [];
+  let hitParents: any[] = [],
+    visuals: any;
+  function visit(node: any) {
+    if (!node || typeof node !== 'object') return;
+    if (node.props?.testID === 'gaute-app-companion') {
+      hitParents = [...ancestors];
+      assert.equal(node.props.children, undefined);
+    }
+    if (node.props?.pointerEvents === 'none' && Array.isArray(node.props.style)) visuals = node;
+    ancestors.push(node);
+    for (const child of [node.props?.children].flat()) visit(child);
+    ancestors.pop();
+  }
+  visit(view.tree);
+  assert.ok(
+    hitParents.some(
+      (node) => node.props.style?.overflow === 'hidden' && node.props.style.height === 758,
+    ),
+  );
+  assert.ok(visuals, 'The visual actor is outside the clipped touch surface');
+  assert.ok(!hitParents.includes(visuals));
 });
 
 test('account interaction setup samples its origin on UI and keeps the full animation', (t) => {

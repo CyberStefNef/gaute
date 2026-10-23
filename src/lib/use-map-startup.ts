@@ -13,20 +13,17 @@ import {
 } from './map-startup';
 
 export function useMapStartup({
-  ready,
   automatic,
   setCity,
   setFocus,
   setPosition,
 }: {
-  ready: boolean;
   automatic: boolean;
   setCity: (city: CityId) => void;
   setFocus: (focus: MapFocus) => void;
   setPosition: (position: Position) => void;
 }) {
   const citiesRevision = useCitiesRevision();
-  const [loaded, setLoaded] = useState(false);
   const [initialView, setInitialView] = useState<MapView | null>(null);
   const choice = useRef(new MapStartupPriority());
   const writes = useRef(Promise.resolve());
@@ -42,7 +39,6 @@ export function useMapStartup({
       .catch(() => {});
   }, []);
   useEffect(() => {
-    if (!ready) return;
     let active = true;
     if (!automatic) choice.current.interact();
     async function start() {
@@ -54,10 +50,12 @@ export function useMapStartup({
       const remembered = rememberedMapView(map, city);
       if (remembered && choice.current.accept('saved')) {
         setInitialView(remembered);
+        setFocus(remembered);
       }
-      setLoaded(true);
-      if (!automatic || choice.current.interacted) return;
-      // Existing permission only: startup never opens a native/browser prompt.
+    }
+    void start();
+    if (automatic && !choice.current.interacted) {
+      // Independent prefetch with existing permission; no prompt or disk wait.
       void getPositionIfGranted()
         .then((position) => {
           if (!active || !position) return;
@@ -70,13 +68,10 @@ export function useMapStartup({
           setFocus(view);
         })
         .catch(() => {});
-      // Otherwise keep the supported-city overview. No IP geolocation service
-      // is contacted; choosing a city or Near me is always available.
     }
-    void start();
     return () => {
       active = false;
     };
-  }, [ready, automatic, setCity, setFocus, setPosition, citiesRevision]);
-  return { loaded, initialView, interact, rememberView };
+  }, [automatic, setCity, setFocus, setPosition, citiesRevision]);
+  return { loaded: true, initialView, interact, rememberView };
 }

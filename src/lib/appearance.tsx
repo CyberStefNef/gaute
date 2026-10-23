@@ -29,14 +29,16 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
   const [preference, updatePreference] = useState(initialPreference);
   const [ready, setReady] = useState(Platform.OS === 'web');
   const writes = useRef(Promise.resolve());
+  const revision = useRef(0);
   const isDark = theme === 'dark';
   const colors = THEME[isDark ? 'dark' : 'light'];
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let active = true;
+    const request = revision.current;
     void readState('appearance')
       .then((value) => {
-        if (active) updatePreference(appearancePreference(value));
+        if (active && request === revision.current) updatePreference(appearancePreference(value));
       })
       .catch(() => {})
       .finally(() => {
@@ -62,13 +64,15 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
     }
   }, [isDark, colors.background, preference]);
   function setPreference(value: AppearancePreference) {
+    revision.current++;
     updatePreference(value);
+    setReady(true);
     writes.current = writes.current.catch(() => {}).then(() => writeState('appearance', value));
     void writes.current.catch(() => {});
   }
   return (
     <AppearanceContext.Provider value={{ preference, setPreference, isDark, colors }}>
-      <View className="flex-1 bg-background">{ready ? children : null}</View>
+      <View className="flex-1 bg-background">{children}</View>
     </AppearanceContext.Provider>
   );
 }

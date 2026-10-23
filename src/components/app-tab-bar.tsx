@@ -37,17 +37,17 @@ export function AppTabButton({
       aria-selected={isFocused}
       accessibilityState={{ selected: isFocused }}
       onPressIn={(event) => {
-        navigation.prepare();
         onPressIn?.(event);
+        navigation.prepare();
       }}
       onLayout={() =>
         button.current?.measureInWindow((x, y, width, height) =>
-          gaute.tabs.set(tab, { left: x, right: x + width, top: y, bottom: y + height }),
+          gaute.setTabRect(tab, { left: x, right: x + width, top: y, bottom: y + height }),
         )
       }
       onPress={(event) => {
-        if (!isFocused) navigation.beforeTab(tab);
-        onPress?.(event);
+        if (isFocused) onPress?.(event);
+        else navigation.selectTab(tab, () => onPress?.(event));
       }}
       className={
         'min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl ' +

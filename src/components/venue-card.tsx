@@ -43,7 +43,7 @@ export function VenueCard({
   const { t, number: money } = useTranslation();
   const { format } = useCurrency();
   const { colors } = useAppTheme();
-  const { add, plan, readonly } = useStore();
+  const { add, plan, readonly, ready } = useStore();
   const spot = useGauteSpot(
     venue.name,
     () => appNavigation.open({ pathname: '/venue/[id]', params: { id: venue.id } }),
@@ -78,7 +78,7 @@ export function VenueCard({
     count
       ? t('%{bar} is in Tonight', { bar: venue.name })
       : t('Add %{bar} to Tonight', { bar: venue.name }),
-    !count && !readonly ? () => add(venue, offer) : undefined,
+    ready && !count && !readonly ? () => add(venue, offer) : undefined,
     'list',
   );
   if (compact)
@@ -144,7 +144,7 @@ export function VenueCard({
                   ? t('%{bar} is in Tonight', { bar: venue.name })
                   : t('Add %{bar} to Tonight', { bar: venue.name })
               }
-              disabled={count > 0}
+              disabled={!ready || count > 0}
               onPress={() => add(venue, offer)}
             >
               <AddIcon size={20} color={count ? colors.primary : colors.primaryForeground} />
@@ -225,7 +225,7 @@ export function VenueCard({
                     ? t('%{bar} is in Tonight', { bar: venue.name })
                     : t('Add %{bar} to Tonight', { bar: venue.name })
                 }
-                disabled={count > 0}
+                disabled={!ready || count > 0}
                 onPress={() => add(venue, offer)}
               >
                 <AddIcon size={17} color={count ? colors.primary : colors.primaryForeground} />

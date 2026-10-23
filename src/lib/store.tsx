@@ -11,7 +11,7 @@ import type { Catalogue, Venue, Offer, PlannedBeer } from './domain';
 import { restoreState } from './restore-state';
 import { readState, writeState } from './storage';
 import { GROUP_ACCESS_RECOVERY } from './credential-storage';
-import { clientCatalogue, emptyCatalogue } from './client-catalogue';
+import { clientCatalogueInBackground, emptyCatalogue } from './client-catalogue';
 import { PRICE_REFRESH_FAILED } from './copy';
 import { CITY_IDS, cityForVenue, installCatalogueCities, isCityId, type CityId } from './cities';
 import { useCitiesRevision } from './use-cities-revision';
@@ -111,7 +111,7 @@ type Store = {
 };
 const C = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  useCitiesRevision();
+  const citiesRevision = useCitiesRevision();
   const usage = useLocalUsage();
   const { profile } = useProfile();
   const venueVisibility = useVenueVisibility();
@@ -143,10 +143,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     () => catalogueOptions(base, catalogueWriter.save),
     [base, catalogueWriter],
   );
-  const query = useQuery({
-    ...catalogueQuery,
-    enabled: ready,
-  });
+  // App-wide prefetch starts immediately, independently of local/group restore.
+  const query = useQuery(catalogueQuery);
   const catalogue = query.data ?? emptyCatalogue;
   const visibleVenues = React.useMemo(
     () =>
@@ -162,14 +160,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         : 'Loading prices…';
   const { refetch } = query;
   const refresh = useCallback(async () => {
-    if (!ready) return undefined;
     const result = await refetch({ cancelRefetch: false });
     return result.isSuccess ? result.data : undefined;
-  }, [ready, refetch]);
+  }, [refetch]);
   const planReadable = useRef(false);
   const [selectedCity, updateCity] = useState<CityId>('oslo');
   const city = isCityId(selectedCity) ? selectedCity : CITY_IDS[0];
   const cityChosen = useRef(false);
+  const savedCity = useRef<unknown>(null);
   const cityWrites = useRef(Promise.resolve());
   const setCity = useCallback((next: CityId) => {
     if (!isCityId(next)) return;
@@ -184,6 +182,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [shared] = useState(() => new SharedQueueSync(() => {}));
   const writes = useRef(Promise.resolve());
   useEffect(() => {
+    const controller = new AbortController();
+    void readState('catalogue')
+      .then(async (value) => {
+        if (!value || controller.signal.aborted || queryClient.getQueryData(catalogueQueryKey))
+          return;
+        const restored = await clientCatalogueInBackground(value, controller.signal);
+        if (controller.signal.aborted || queryClient.getQueryData(catalogueQueryKey)) return;
+        installCatalogueCities(restored);
+        queryClient.setQueryData(catalogueQueryKey, restored, { updatedAt: 0 });
+      })
+      .catch(() => {
+        /* Prices and personal plans recover independently. */
+      });
+    void readState('city')
+      .then((value) => {
+        if (controller.signal.aborted) return;
+        savedCity.current = value;
+        if (!cityChosen.current && isCityId(value)) updateCity(value);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [queryClient]);
+  useEffect(() => {
+    if (!cityChosen.current && isCityId(savedCity.current)) updateCity(savedCity.current);
+  }, [citiesRevision]);
+  useEffect(() => {
     shared.setListener((p) => {
       if (p) setPlan(p.map(publicPlannedBeer));
       sharedTick((n) => n + 1);
@@ -196,37 +220,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let live = true;
     const restore = async () => {
-      const local = await restoreState(readState);
+      const local = await restoreState(readState, false);
       if (!live) return;
       planReadable.current = local.planReadable;
       if (!local.planReadable)
         setStorageMessage(
           'Saved plan could not be read. This session’s personal edits cannot be saved; your stored plan is preserved.',
         );
-      try {
-        if (local.catalogue) {
-          const restored = clientCatalogue(local.catalogue);
-          installCatalogueCities(restored);
-          queryClient.setQueryData(catalogueQueryKey, restored, {
-            updatedAt: 0,
-          });
-        }
-      } catch {
-        /* A damaged price cache must not discard the saved plan. */
-      }
-      try {
-        const savedCity = await readState<CityId>('city');
-        if (live && !cityChosen.current && isCityId(savedCity)) updateCity(savedCity);
-      } catch {
-        /* City preference is optional. */
-      }
       if (local.plan) setPlan(local.plan.map(publicPlannedBeer));
       try {
         await shared.hydrate();
-        if (live && (await readState<unknown[]>(GROUP_ACCESS_RECOVERY))?.length)
-          setStorageMessage(
-            'Some saved group access could not be restored. Your saved plan is kept on this device. Reopen an invite to join again.',
-          );
+        void readState<unknown[]>(GROUP_ACCESS_RECOVERY)
+          .then((recovery) => {
+            if (live && recovery?.length)
+              setStorageMessage(
+                'Some saved group access could not be restored. Your saved plan is kept on this device. Reopen an invite to join again.',
+              );
+          })
+          .catch(() => {});
       } catch {
         if (live)
           setStorageMessage(
@@ -248,7 +259,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => {
       live = false;
     };
-  }, [shared, queryClient]);
+  }, [shared]);
   useEffect(() => {
     if (ready && planReadable.current)
       writes.current = writes.current
@@ -292,6 +303,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, shared]);
   const add = useCallback(
     (v: Venue, o?: Offer) => {
+      if (!ready) throw new Error('Your saved plan is still loading.');
       if (shared.readonly) throw new Error('This group is view-only.');
       const item: PlannedBeer = publicPlannedBeer({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
@@ -322,12 +334,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
       return true;
     },
-    [shared, usage],
+    [shared, usage, ready],
+  );
+  const cityVenues = React.useMemo(
+    () => visibleVenues.filter((venue) => cityForVenue(venue).id === city),
+    [visibleVenues, city],
   );
   const value: Store = {
     city,
     setCity,
-    cityVenues: visibleVenues.filter((venue) => cityForVenue(venue).id === city),
+    cityVenues,
     visibleVenues,
     ...venueVisibility,
     catalogue,

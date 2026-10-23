@@ -38,7 +38,7 @@ export default function VenueDetail() {
     id: string;
     offer?: string;
   }>();
-  const { setCity, add, plan, readonly, sharedError } = useStore();
+  const { setCity, add, plan, readonly, sharedError, ready } = useStore();
   const { venue, status, retry } = useLinkedVenue(id);
   const now = useNow();
   const [added, setAdded] = useState(false);
@@ -152,7 +152,7 @@ export default function VenueDetail() {
             {!readonly && (
               <Button
                 className="mt-4"
-                disabled={plan.some((p) => p.venueId === venue.id)}
+                disabled={!ready || plan.some((p) => p.venueId === venue.id)}
                 onPress={() => {
                   setAdded(add(venue, offer));
                 }}
@@ -196,7 +196,7 @@ export default function VenueDetail() {
         {!offer && !closed && !readonly && (
           <Button
             className="mb-5"
-            disabled={plan.some((p) => p.venueId === venue.id)}
+            disabled={!ready || plan.some((p) => p.venueId === venue.id)}
             onPress={() => setAdded(add(venue))}
           >
             <Plus size={16} color={colors.primaryForeground} />

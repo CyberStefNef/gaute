@@ -2,7 +2,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { router, usePathname, useGlobalSearchParams } from 'expo-router';
 import { useMapStartup } from './use-map-startup';
 import { locationMapFocus, type MapFocus } from './map-startup';
-import { beerOptions } from './beers';
+import { beerOptionsInBackground, type BeerOption } from './beers';
+import { useBackgroundValue } from './use-background-value';
 import {
   activeMapFilterCount,
   DEFAULT_MAP_FILTERS,
@@ -17,7 +18,7 @@ import { getPosition, type Position } from './location';
 import { approximatePosition } from './location-accuracy';
 import { useStore } from './store';
 import type { Venue } from './domain';
-import { searchVenues, searchClusterVenues } from './venue-search';
+import { searchVenuesInBackground, searchClusterVenues, type VenueResult } from './venue-search';
 import { mapPointsForResults } from './map-points';
 import { cityAtPosition, cityForVenue, CITIES } from './cities';
 import { TAB_PATHS, type AppTab } from './navigation';
@@ -69,7 +70,6 @@ function useBrowseModel() {
     [locationMessage, setLocationMessage] = useState(''),
     [clock, setClock] = useState(() => Date.now());
   const startup = useMapStartup({
-    ready,
     automatic: initialMapView,
     setCity,
     setFocus,
@@ -91,25 +91,36 @@ function useBrowseModel() {
         : price(amount, source).amount,
     [filters.budget, rates, price],
   );
-  const results = useMemo(
-    () =>
-      searchVenues(catalogue.venues, {
-        query,
-        date,
-        regular: filters.regular,
-        beerId: filters.beerId,
-        max: filters.budget?.amount ?? Infinity,
-        position,
-        sort,
-        preferredCity: city,
-        priceAmount: filterPrice,
-        showRestrictedVenues,
-      }),
-    [catalogue, date, filters, query, position, sort, city, filterPrice, showRestrictedVenues],
+  const { value: results, pending: resultsUpdating } = useBackgroundValue(
+    React.useCallback(
+      (signal: AbortSignal) =>
+        searchVenuesInBackground(
+          catalogue.venues,
+          {
+            query,
+            date,
+            regular: filters.regular,
+            beerId: filters.beerId,
+            max: filters.budget?.amount ?? Infinity,
+            position,
+            sort,
+            preferredCity: city,
+            priceAmount: filterPrice,
+            showRestrictedVenues,
+          },
+          signal,
+        ),
+      [catalogue, date, filters, query, position, sort, city, filterPrice, showRestrictedVenues],
+    ),
+    [] as VenueResult[],
   );
-  const beers = useMemo(
-    () => beerOptions(visibleVenues, catalogue.beerTypes),
-    [visibleVenues, catalogue.beerTypes],
+  const { value: beers } = useBackgroundValue(
+    React.useCallback(
+      (signal: AbortSignal) =>
+        beerOptionsInBackground(visibleVenues, catalogue.beerTypes ?? [], signal),
+      [visibleVenues, catalogue.beerTypes],
+    ),
+    [] as BeerOption[],
   );
   const points = useMemo(() => mapPointsForResults(results, date, false), [results, date]);
   const unpricedVenues = useMemo(
@@ -285,6 +296,7 @@ function useBrowseModel() {
     startup,
     interactWithMap,
     results,
+    resultsUpdating,
     beers,
     date,
     points,
