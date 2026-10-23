@@ -1,5 +1,11 @@
 import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
-import { CITY_AGGREGATE_ZOOM, supportedMapBounds, cityAggregates } from '@/lib/map-startup';
+import {
+  CITY_AGGREGATE_ZOOM,
+  supportedMapBounds,
+  cityNavigationMarkers,
+  cityFromMapFeatures,
+  cityMapView,
+} from '@/lib/map-startup';
 import { createMapPriceFormatter } from '@/lib/currency';
 import { approximatePosition } from '@/lib/location-accuracy';
 import { useCurrency } from '@/lib/currency-context';
@@ -12,7 +18,7 @@ import {
 } from '@/lib/map-markers';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import type { Map, Marker } from 'maplibre-gl';
 import { createWebMap, addWebMarker, fitWebBounds, useWebMapStyle } from '@/lib/web-map.web';
 import { reconcileWebMarkers, type WebMapMarkers } from '@/lib/web-map-markers';
@@ -104,7 +110,7 @@ export default function BeerMap({
   const cityGroups = useMemo(() => {
     // Membership and centres can change while venue references stay cached.
     void citiesRevision;
-    return cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]);
+    return cityNavigationMarkers([...points.map((point) => point.venue), ...unpricedVenues]);
   }, [points, unpricedVenues, citiesRevision]);
   const groups = useMemo(
     () =>
@@ -190,6 +196,13 @@ export default function BeerMap({
     viewChange.current = onViewChange;
     selectCity.current = onCitySelect;
   }, [onSelect, onCluster, onDismiss, onRegionChange, onInteraction, onViewChange, onCitySelect]);
+  const zoomToCity = useCallback((id: string) => {
+    interaction.current?.();
+    dismiss.current?.();
+    const view = cityMapView(id);
+    map.current?.flyTo({ center: [view.longitude, view.latitude], zoom: view.zoom, duration: 650 });
+    selectCity.current?.(id);
+  }, []);
   useEffect(() => {
     if (!root.current) return;
     const m = createWebMap(root.current, initialDark.current);
@@ -223,7 +236,22 @@ export default function BeerMap({
       regionChange.current?.({ latitude: center.lat, longitude: center.lng });
     };
     m.on('moveend', changed);
-    m.on('click', () => dismiss.current?.());
+    m.on('click', (event) => {
+      if (m.getZoom() < 12) {
+        try {
+          const city = cityFromMapFeatures(
+            m.queryRenderedFeatures(event.point, { filter: ['==', 'kind', 'locality'] }),
+          );
+          if (city) {
+            zoomToCity(city);
+            return;
+          }
+        } catch {
+          // A style that is still loading must not prevent ordinary map taps.
+        }
+      }
+      dismiss.current?.();
+    });
     changed();
     const interacted = () => interaction.current?.();
     const element = root.current;
@@ -240,7 +268,7 @@ export default function BeerMap({
       markers.current.clear();
       map.current = null;
     };
-  }, [initial]);
+  }, [initial, zoomToCity]);
   useEffect(() => {
     if (!overview || overview === lastOverview.current || !map.current) return;
     const local = overviewCity
@@ -277,9 +305,12 @@ export default function BeerMap({
             button = document.createElement('button');
           button.type = 'button';
           const pill = document.createElement('span');
-          pill.textContent = city.localName + ' · ' + money(count);
+          pill.textContent = city.localName + (count ? ' · ' + money(count) : '');
           button.appendChild(pill);
-          button.setAttribute('aria-label', city.localName + ', ' + t('barCount', { count }));
+          button.setAttribute(
+            'aria-label',
+            city.localName + (count ? ', ' + t('barCount', { count }) : ''),
+          );
           Object.assign(button.style, {
             display: 'flex',
             alignItems: 'center',
@@ -310,10 +341,9 @@ export default function BeerMap({
           });
 
           button.onclick = () => {
-            interaction.current?.();
-            selectCity.current?.(cityId);
+            zoomToCity(cityId);
           };
-          const width = cityMarkerWidth(city.localName + ' · ' + money(count));
+          const width = cityMarkerWidth(pill.textContent);
           button.style.width = width + 'px';
           return addWebMarker(map.current!, button, city.center.latitude, city.center.longitude);
         },
@@ -323,7 +353,7 @@ export default function BeerMap({
         cityGroups.map(({ city, count }) => ({
           id: 'city-' + city,
           ...map.current!.project([CITIES[city].center.longitude, CITIES[city].center.latitude]),
-          width: cityMarkerWidth(CITIES[city].localName + ' · ' + money(count)),
+          width: cityMarkerWidth(CITIES[city].localName + (count ? ' · ' + money(count) : '')),
         })),
         {
           width: map.current.getContainer().clientWidth,
@@ -548,7 +578,19 @@ export default function BeerMap({
       };
     });
     markers.current = reconcileWebMarkers(markers.current, specs);
-  }, [groups, cityGroups, viewport, selected, colors, money, t, price, mapPrice, clusterSize]);
+  }, [
+    groups,
+    cityGroups,
+    viewport,
+    selected,
+    colors,
+    money,
+    t,
+    price,
+    mapPrice,
+    clusterSize,
+    zoomToCity,
+  ]);
   useEffect(() => {
     if (focus)
       map.current?.flyTo({ center: [focus.longitude, focus.latitude], zoom: focus.zoom ?? 14 });

@@ -91,7 +91,12 @@ function useBrowseModel() {
         : price(amount, source).amount,
     [filters.budget, rates, price],
   );
-  const { value: results, pending: resultsUpdating } = useBackgroundValue(
+  const {
+    value: results,
+    pending: resultsUpdating,
+    error: resultsError,
+    retry: retryResults,
+  } = useBackgroundValue(
     React.useCallback(
       (signal: AbortSignal) =>
         searchVenuesInBackground(
@@ -297,6 +302,8 @@ function useBrowseModel() {
     interactWithMap,
     results,
     resultsUpdating,
+    resultsError,
+    retryResults,
     beers,
     date,
     points,

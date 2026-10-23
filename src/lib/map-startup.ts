@@ -95,3 +95,29 @@ export function cityAggregates(venues: Venue[]): { city: CityId; count: number }
     groups.has(city) ? [{ city, count: groups.get(city)!.size }] : [],
   );
 }
+
+// Destinations remain navigable before prices arrive and with restrictive filters.
+export function cityNavigationMarkers(venues: Venue[]): { city: CityId; count: number }[] {
+  const counts = new Map(cityAggregates(venues).map(({ city, count }) => [city, count]));
+  return CITY_IDS.map((city) => ({ city, count: counts.get(city) ?? 0 }));
+}
+
+export function cityFromMapFeatures(
+  features: readonly Pick<GeoJSON.Feature, 'geometry' | 'properties'>[],
+): CityId | undefined {
+  for (const { geometry, properties } of features) {
+    if (geometry?.type !== 'Point' || properties?.kind !== 'locality') continue;
+    const [longitude, latitude] = geometry.coordinates;
+    const names = [properties.name, properties['name:en'], properties.name2, properties.name3]
+      .filter((name): name is string => typeof name === 'string')
+      .map((name) => name.trim().toLocaleLowerCase());
+    const city = CITY_IDS.find(
+      (id) =>
+        withinCity({ longitude, latitude }, id) &&
+        [CITIES[id].name, CITIES[id].localName, ...(CITIES[id].aliases ?? [])].some((name) =>
+          names.includes(name.toLocaleLowerCase()),
+        ),
+    );
+    if (city) return city;
+  }
+}

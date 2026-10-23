@@ -61,10 +61,11 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
   let pendingEffects: (() => void)[] = [];
   const root = new Element();
   const mounted: { element: Element; removed: boolean; remove: () => void }[] = [];
-  const listeners = new Map<string, (() => void)[]>();
+  const listeners = new Map<string, ((event?: any) => void)[]>();
   const flights: { center: [number, number]; zoom: number; duration: number }[] = [];
   const clusters: unknown[][] = [];
   const selected: string[] = [];
+  const selectedCities: string[] = [];
   let dismissed = 0,
     interactions = 0;
   const restrictions = { dragRotate: 0, touchRotation: 0, touchPitch: 0, keyboardRotation: 0 };
@@ -87,8 +88,9 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
       getNorth: () => 60,
     }),
     getContainer: () => root,
+    queryRenderedFeatures: (_point: unknown, _options: unknown): GeoJSON.Feature[] => [],
     project: () => ({ x: 100, y: 100 }),
-    on: (name: string, listener: () => void) =>
+    on: (name: string, listener: (event?: any) => void) =>
       listeners.set(name, [...(listeners.get(name) ?? []), listener]),
     flyTo: (view: (typeof flights)[number]) => flights.push(view),
     resize() {},
@@ -101,6 +103,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     onCluster: (venues: unknown[]) => clusters.push(venues),
     onDismiss: () => dismissed++,
     onInteraction: () => interactions++,
+    onCitySelect: (id: string) => selectedCities.push(id),
   };
   const same = (a: unknown[] | undefined, b: unknown[] | undefined) =>
     a !== undefined &&
@@ -124,6 +127,8 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
       ];
     },
     useRef: (initial: any) => (slots[cursor++] ??= { current: initial }),
+    useCallback: (fn: unknown, dependencies?: unknown[]): unknown =>
+      react.useMemo(() => fn, dependencies),
     useMemo: (read: () => unknown, dependencies?: unknown[]) => {
       const index = cursor++;
       if (!slots[index] || !same(slots[index].dependencies, dependencies))
@@ -155,7 +160,12 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     '@/lib/web-map.web': {
       createWebMap: () => map,
       addWebMarker: (_map: unknown, element: Element) => {
-        const marker = { element, removed: false, remove: () => (marker.removed = true) };
+        const marker = {
+          element,
+          removed: false,
+          remove: () => (marker.removed = true),
+          setOffset() {},
+        };
         mounted.push(marker);
         return marker;
       },
@@ -212,6 +222,9 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     flights,
     clusters,
     selected,
+    selectedCities,
+    clickMap: () =>
+      listeners.get('click')?.forEach((listener) => listener({ point: { x: 100, y: 100 } })),
     restrictions,
     dismissed: () => dismissed,
     interactions: () => interactions,
@@ -223,6 +236,48 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     },
   };
 }
+
+test('city buttons zoom immediately before prices load, independently of the parent callback', () => {
+  const h = harness([], 6);
+  assert.equal(h.markers().length, cities.CITY_IDS.length);
+  const marker = h.markers().find(({ element }) => element.attributes['aria-label'] === 'Göteborg');
+  assert.ok(marker);
+  marker.element.onclick!();
+  assert.deepEqual(h.selectedCities, ['gothenburg']);
+  assert.equal(h.flights.length, 1);
+  assert.deepEqual(Array.from(h.flights[0].center), [
+    cities.CITIES.gothenburg.center.longitude,
+    cities.CITIES.gothenburg.center.latitude,
+  ]);
+  assert.equal(h.flights[0].zoom, 12);
+  assert.equal(h.dismissed(), 1);
+  assert.equal(h.interactions(), 1);
+});
+
+test('supported base-map city labels zoom in, while ordinary map taps only dismiss the panel', () => {
+  const h = harness([], 9);
+  const { longitude, latitude } = cities.CITIES.oslo.center;
+  h.map.queryRenderedFeatures = () => [
+    {
+      type: 'Feature',
+      properties: { kind: 'locality', name: 'Oslo' },
+      geometry: { type: 'Point', coordinates: [longitude, latitude] },
+    },
+  ];
+  h.clickMap();
+  assert.deepEqual(h.selectedCities, ['oslo']);
+  assert.equal(h.flights[0].zoom, 12);
+  h.map.queryRenderedFeatures = () => [];
+  h.clickMap();
+  assert.equal(h.flights.length, 1);
+  assert.equal(h.dismissed(), 2);
+  h.map.zoom = 14;
+  h.map.queryRenderedFeatures = () => {
+    throw Error('close map taps must not query labels');
+  };
+  h.clickMap();
+  assert.equal(h.dismissed(), 3);
+});
 
 test('a dense web bubble zooms straight to its first split without opening the venue picker', () => {
   const h = harness([point('cheap'), point('nearby', 10.7501, 80)]);
