@@ -220,6 +220,7 @@ function MapCanvas() {
   );
 }
 function MapBrowseContent() {
+  const [clusterContentHeight, setClusterContentHeight] = React.useState<number>();
   const { t, number: money } = useTranslation();
   const { format } = useCurrency();
   const { colors } = useAppTheme();
@@ -339,7 +340,7 @@ function MapBrowseContent() {
       {clusterVenues.length > 0 && (
         <View
           className="absolute bottom-3 left-3 right-3 max-w-sm overflow-hidden rounded-xl border border-border bg-card shadow-xs"
-          style={{ height: '55%' }}
+          style={{ maxHeight: '55%' }}
         >
           <View className="flex-row items-center px-3 pt-2">
             <Text accessibilityRole="header" className="flex-1 text-base font-bold">
@@ -364,6 +365,17 @@ function MapBrowseContent() {
             />
           </View>
           <FlashList
+            // Start with enough room to measure; then fit the actual rows. The
+            // panel cap and flexShrink keep longer lists bounded and scrollable.
+            style={{
+              height: clusterContentHeight ?? 200,
+              flexBasis: 'auto',
+              flexGrow: 0,
+              flexShrink: 1,
+            }}
+            onContentSizeChange={(_width, height) => {
+              if (height > 0) setClusterContentHeight(Math.ceil(height));
+            }}
             showsVerticalScrollIndicator={false}
             data={clusterMatches}
             keyExtractor={(venue) => venue.id}

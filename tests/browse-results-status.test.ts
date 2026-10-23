@@ -94,6 +94,7 @@ test('network loading and failed result preparation never appear as a successful
 test('the actual map screen wires pending/error results to a compact non-scrolling notice and removes it when rows arrive', () => {
   let retries = 0,
     refreshes = 0;
+  let clusterContentHeight: number | undefined;
   const model: any = {
     t: (value: string) => value,
     colors: {},
@@ -116,7 +117,11 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
   const mocks: Record<string, any> = {
     'zustand/react/shallow': { useShallow: (select: unknown) => select },
     '../../assets/icon.png': 1,
-    react: { useRef: () => ({ current: null }), memo: (component: unknown) => component },
+    react: {
+      useState: () => [clusterContentHeight, (height: number) => (clusterContentHeight = height)],
+      useRef: () => ({ current: null }),
+      memo: (component: unknown) => component,
+    },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { View: 'View', ScrollView: 'ScrollView', ActivityIndicator: 'Spinner' },
     'react-native-reanimated': {
@@ -205,6 +210,35 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
   const cluster = tree.find((node) => node.type === 'NativeList');
   assert.deepEqual(cluster.props.maintainVisibleContentPosition, { disabled: true });
   assert.equal(cluster.props.keyExtractor({ id: 'cluster-bar' }), 'cluster-bar');
+  for (const height of [176.2, 88, 3000, 44]) {
+    cluster.props.onContentSizeChange(320, height);
+    const resized = render();
+    const panel = resized.find((node) => node.props?.style?.maxHeight === '55%');
+    assert.ok(panel, 'the panel stays capped to the available map area');
+    assert.equal(
+      panel.props.style.height,
+      undefined,
+      'short lists must not have a fixed panel height',
+    );
+    const list = resized.find((node) => node.type === 'NativeList');
+    assert.equal(list.props.style.height, Math.ceil(height));
+    assert.equal(
+      list.props.style.flexGrow,
+      0,
+      'do not stretch below short results or the empty state',
+    );
+    assert.equal(
+      list.props.style.flexShrink,
+      1,
+      'long lists shrink into the capped panel and scroll',
+    );
+  }
+  cluster.props.onContentSizeChange(320, 0);
+  assert.equal(
+    render().find((node) => node.type === 'NativeList').props.style.height,
+    44,
+    'a preliminary zero-size measurement must not collapse the list before rows can be measured',
+  );
   assert.equal(list.props.contentContainerStyle.gap, undefined);
   assert.equal(list.props.renderItem({ item: model.results[0] }).props.className, 'pb-3');
 });
