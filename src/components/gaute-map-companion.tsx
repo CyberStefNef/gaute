@@ -168,15 +168,15 @@ export function GauteMapCompanion({
       })
       .catch(() => {});
     const lifecycle = AppState.addEventListener('change', (state) => {
-      actor.setActive(state === 'active' && presence.mapActive());
       actor.setPaused(presence.getSnapshot().paused);
+      actor.setActive(state === 'active' && presence.mapActive());
     });
     const synchronize = () => {
+      actor.setPaused(presence.getSnapshot().paused);
       actor.setActive(
         presence.mapActive() &&
           (AppState.currentState === 'active' || AppState.currentState === null),
       );
-      actor.setPaused(presence.getSnapshot().paused);
     };
     const unsubscribe = presence.subscribe(synchronize);
     actor.start();
@@ -210,7 +210,7 @@ export function GauteMapCompanion({
       settled: () => director.current?.cameraSettled(),
       zooming: (value) => director.current?.setZoom(value),
       walkTo: (coordinate) => {
-        presence.setPaused(false);
+        if (presence.getSnapshot().paused) return;
         void director.current?.walkTo(coordinate);
       },
     }),

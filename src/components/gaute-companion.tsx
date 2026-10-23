@@ -42,6 +42,7 @@ import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import type { CompanionMode } from '@/lib/map-companion';
 import { GauteSprite } from './gaute-map-avatar';
+import { GauteAnimatedSprite } from './gaute-animated-sprite';
 import { Text } from './ui/text';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useGauteRoaming } from './use-gaute-roaming';
@@ -83,7 +84,6 @@ export function GauteCompanion({
   );
   const [reduced, setReduced] = useState(false);
   const [keyboard, setKeyboard] = useState(0);
-  const [tick, setTick] = useState({ sequence: 0, frame: 0 });
   const greetings = useRef(0);
   const previousPlan = useRef<typeof plan | undefined>(undefined);
   const home = (path === '/' || !!tabForPath(path)) && layer === 'app';
@@ -314,45 +314,54 @@ export function GauteCompanion({
       if (interaction) presence.finishInteraction(interaction.id);
       return;
     }
-    cancelAnimation(x);
-    cancelAnimation(y);
-    const origin = interaction.origin ?? {
-      x: x.get(),
-      y: y.get() + roamLift.get() - roamScrollShift.get(),
-    };
-    sceneOrigin.set({
-      x: Math.max(32, Math.min(width - 32, origin.x)),
-      y: Math.max(insets.top + 50, Math.min(height - insets.bottom - 12, origin.y)),
+    scheduleOnUI(() => {
+      'worklet';
+      cancelAnimation(x);
+      cancelAnimation(y);
+      const origin = interaction.origin ?? {
+        x: x.get(),
+        y: y.get() + roamLift.get() - roamScrollShift.get(),
+      };
+      sceneOrigin.set({
+        x: Math.max(32, Math.min(width - 32, origin.x)),
+        y: Math.max(insets.top + 50, Math.min(height - insets.bottom - 12, origin.y)),
+      });
+      sceneAnchor.set(interaction.anchor ?? { x: width - 44, y: insets.top + 31 });
+      const destination =
+        interaction.kind === 'account'
+          ? { x: Math.max(48, (width - Math.min(width, 760)) / 2 + 48), y: insets.top + 150 }
+          : {
+              x: Math.max(48, Math.min(width - 48, origin.x + (origin.x < width / 2 ? 95 : -95))),
+              y: insets.top + 140,
+            };
+      sceneDestination.set(destination);
+      sceneExit.set(destination);
+      x.set(destination.x);
+      y.set(destination.y);
+      sceneProgress.set(0);
+      const owner = interaction.kind === 'account' ? 'app' : interaction.kind;
+      if (!layerVisible || owner !== layer) return;
+      const id = interaction.id;
+      sceneProgress.set(
+        withTiming(
+          1,
+          {
+            duration:
+              interaction.kind === 'account' ? GAUTE_ACCOUNT_DURATION : GAUTE_SHEET_DURATION,
+            easing: Easing.linear,
+          },
+          (finished) => {
+            if (finished && owner !== 'app') scheduleOnRN(finishInteraction, id);
+          },
+        ),
+      );
     });
-    sceneAnchor.set(interaction.anchor ?? { x: width - 44, y: insets.top + 31 });
-    const destination =
-      interaction.kind === 'account'
-        ? { x: Math.max(48, (width - Math.min(width, 760)) / 2 + 48), y: insets.top + 150 }
-        : {
-            x: Math.max(48, Math.min(width - 48, origin.x + (origin.x < width / 2 ? 95 : -95))),
-            y: insets.top + 140,
-          };
-    sceneDestination.set(destination);
-    sceneExit.set(destination);
-    x.set(destination.x);
-    y.set(destination.y);
-    sceneProgress.set(0);
-    const owner = interaction.kind === 'account' ? 'app' : interaction.kind;
-    if (!layerVisible || owner !== layer) return;
-    const id = interaction.id;
-    sceneProgress.set(
-      withTiming(
-        1,
-        {
-          duration: interaction.kind === 'account' ? GAUTE_ACCOUNT_DURATION : GAUTE_SHEET_DURATION,
-          easing: Easing.linear,
-        },
-        (finished) => {
-          if (finished && owner !== 'app') scheduleOnRN(finishInteraction, id);
-        },
-      ),
-    );
-    return () => cancelAnimation(sceneProgress);
+    return () => {
+      scheduleOnUI(() => {
+        'worklet';
+        cancelAnimation(sceneProgress);
+      });
+    };
   }, [
     interaction,
     layerVisible,
@@ -431,16 +440,19 @@ export function GauteCompanion({
               )
               .sort((a, b) => a.rect.top - b.rect.top)[0];
             if (!landing) return;
-            const point = {
-              x: Math.max(
-                landing.rect.left + 20,
-                Math.min(landing.rect.right - 20, sceneDestination.get().x),
-              ),
-              y: landing.rect.top,
-            };
-            sceneDestination.set(point);
-            x.set(point.x);
-            y.set(point.y);
+            scheduleOnUI(() => {
+              'worklet';
+              const point = {
+                x: Math.max(
+                  landing.rect.left + 20,
+                  Math.min(landing.rect.right - 20, sceneDestination.get().x),
+                ),
+                y: landing.rect.top,
+              };
+              sceneDestination.set(point);
+              x.set(point.x);
+              y.set(point.y);
+            });
           })
           .catch(() => {});
       },
@@ -463,19 +475,6 @@ export function GauteCompanion({
     x,
     y,
   ]);
-  useEffect(() => {
-    if (!active || reduced || state.paused || !visible || (!inFlight && pose === 'idle' && !moving))
-      return;
-    const timer = setInterval(
-      () =>
-        setTick((value) => ({
-          sequence: animationId,
-          frame: value.sequence === animationId ? value.frame + 1 : 0,
-        })),
-      110,
-    );
-    return () => clearInterval(timer);
-  }, [active, reduced, state.paused, visible, inFlight, animationId, pose, moving]);
   useEffect(() => {
     if (layer !== 'app' || !ready) return;
     const previous = previousPlan.current;
@@ -526,37 +525,43 @@ export function GauteCompanion({
       insets.bottom,
       presence.tabs.get(flight.to),
     );
-    const current = flying.value
-      ? gauteFlightPose(
-          progress.value,
-          { x: startX.value, y: startY.value },
-          { x: entranceX.value, y: entranceY.value },
-          { x: exitX.value, y: exitY.value },
-          { x: x.value, y: y.value },
-        )
-      : { x: x.value, y: y.value };
-    startX.set(Math.max(24, Math.min(width - 24, flight.origin?.point.x ?? current.x)));
-    startY.set(
-      Math.max(
-        insets.top + 48,
-        Math.min(height - insets.bottom - 24, flight.origin?.point.y ?? current.y),
-      ),
-    );
-    entranceX.set(entrance.x);
-    entranceY.set(entrance.y);
-    exitX.set(exit.x);
-    exitY.set(exit.y);
-    flying.set(true);
-    progress.set(0);
-    const id = flight.id;
-    const target = flight.to === 'map' ? 0.5 : 1;
-    progress.set(
-      withTiming(target, { duration: 780 * target, easing: Easing.linear }, (finished) => {
-        if (finished && target === 1) scheduleOnRN(finishFlight, id);
-      }),
-    );
+    scheduleOnUI(() => {
+      'worklet';
+      const current = flying.value
+        ? gauteFlightPose(
+            progress.value,
+            { x: startX.value, y: startY.value },
+            { x: entranceX.value, y: entranceY.value },
+            { x: exitX.value, y: exitY.value },
+            { x: x.value, y: y.value },
+          )
+        : { x: x.value, y: y.value };
+      startX.set(Math.max(24, Math.min(width - 24, flight.origin?.point.x ?? current.x)));
+      startY.set(
+        Math.max(
+          insets.top + 48,
+          Math.min(height - insets.bottom - 24, flight.origin?.point.y ?? current.y),
+        ),
+      );
+      entranceX.set(entrance.x);
+      entranceY.set(entrance.y);
+      exitX.set(exit.x);
+      exitY.set(exit.y);
+      flying.set(true);
+      progress.set(0);
+      const id = flight.id;
+      const target = flight.to === 'map' ? 0.5 : 1;
+      progress.set(
+        withTiming(target, { duration: 780 * target, easing: Easing.linear }, (finished) => {
+          if (finished && target === 1) scheduleOnRN(finishFlight, id);
+        }),
+      );
+    });
     return () => {
-      cancelAnimation(progress);
+      scheduleOnUI(() => {
+        'worklet';
+        cancelAnimation(progress);
+      });
     };
     // Arrival measurements retarget the flight, rather than restarting it.
   }, [
@@ -709,17 +714,17 @@ export function GauteCompanion({
               style={{ width: 48, height: 48, justifyContent: 'flex-end', alignItems: 'center' }}
             >
               <Animated.View style={[{ flexShrink: 0 }, normalSprite]}>
-                <GauteSprite
+                <GauteAnimatedSprite
                   mode={mode}
-                  frame={
-                    reduced || state.paused || mode === 'idle'
-                      ? 0
-                      : tick.sequence === animationId
-                        ? mode === 'walk' || mode === 'climb' || throwing || !!rescue
-                          ? tick.frame % 8
-                          : Math.min(tick.frame, 7)
-                        : 0
+                  animationId={animationId}
+                  animate={
+                    active &&
+                    !reduced &&
+                    !state.paused &&
+                    visible &&
+                    (inFlight || pose !== 'idle' || moving)
                   }
+                  loop={mode === 'walk' || mode === 'climb' || throwing || !!rescue}
                   facing={roamFacing}
                   spriteSize={42}
                   onLoad={layer === 'app' ? undefined : spriteReady}

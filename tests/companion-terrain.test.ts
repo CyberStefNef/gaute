@@ -99,6 +99,48 @@ test('concurrent terrain reads share archive loading and decoding', async () => 
     provider.dispose();
   }
 });
+
+test('a stationary avatar reuses terrain classification instead of rescanning geometry every tick', async () => {
+  let geometryReads = 0;
+  const tile = new Proxy(ocean, {
+    get(target, key, receiver) {
+      if (key === 'water') geometryReads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const provider = new VectorTerrainProvider({
+    sourceKey: () => 'one',
+    tile: async () => new Uint8Array([1]),
+    decode: () => tile,
+  });
+  try {
+    const initial = await provider.sample(point, 14);
+    const firstReads = geometryReads;
+    assert.ok(firstReads > 0);
+    for (let i = 0; i < 500; i++) assert.equal(await provider.sample(point, 14), initial);
+    assert.equal(geometryReads, firstReads);
+    await provider.sample({ ...point, longitude: point.longitude + 0.00001 }, 14);
+    assert.ok(geometryReads > firstReads, 'moving must reclassify the new location');
+  } finally {
+    provider.dispose();
+  }
+});
+
+test('stationary terrain results are invalidated when the map source changes', async () => {
+  let source = 'water';
+  const provider = new VectorTerrainProvider({
+    sourceKey: () => source,
+    tile: async () => new Uint8Array([1]),
+    decode: () => (source === 'water' ? ocean : { extent: 4096, water: [], bridges: [] }),
+  });
+  try {
+    assert.equal((await provider.sample(point, 14)).kind, 'water');
+    source = 'land';
+    assert.equal((await provider.sample(point, 14)).kind, 'land');
+  } finally {
+    provider.dispose();
+  }
+});
 test('failed terrain reads back off, invalid coordinates do no work, and old tiles are evicted', async () => {
   let reads = 0,
     now = 0,

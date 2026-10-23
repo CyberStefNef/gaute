@@ -607,3 +607,61 @@ test('Android OTA serves only the current published Play runtime with explicit p
     f.cleanup();
   }
 });
+
+test('full catalogue refreshes support conditional requests and invalidate after publication', async (t) => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const seed = JSON.parse(f.seed);
+  seed.venues.push({ ...seed.venues[0], id: 'lund-pub', city: 'lund' });
+  writeFileSync(f.config.catalogueFile, JSON.stringify(seed));
+  const app = createHostedApp(f.config);
+  const get = (query = '?full=1&cities=all', etag?: string) =>
+    app.fetch(
+      new Request('https://gaute.test/api/catalogue' + query, {
+        headers: etag ? { 'If-None-Match': etag } : {},
+      }),
+    );
+  const first = await get();
+  const etag = first.headers.get('ETag')!;
+  assert.match(etag, /^"[a-f0-9]{64}"$/);
+  assert.match(first.headers.get('Access-Control-Expose-Headers')!, /ETag/i);
+  for (const validator of [etag, 'W/' + etag, '"other", W/' + etag, '*']) {
+    const unchanged = await get(undefined, validator);
+    assert.equal(unchanged.status, 304);
+    assert.equal(unchanged.headers.get('ETag'), etag);
+    assert.equal(await unchanged.text(), '');
+  }
+  assert.equal((await get(undefined, '"different"')).status, 200);
+  const subset = await get('?full=1&cities=oslo', etag);
+  assert.equal(subset.status, 200, 'All-city validators cannot validate a subset');
+  const subsetTag = subset.headers.get('ETag')!;
+  assert.notEqual(subsetTag, etag);
+  assert.equal((await get('?full=1&cities=oslo,oslo', subsetTag)).status, 304);
+  assert.equal((await get('?full=1&cities=unknown', '*')).status, 400);
+  const projection = await get('?full=0&cities=all', etag);
+  assert.equal(projection.status, 200);
+  assert.equal(projection.headers.get('ETag'), null);
+  // Same-sized atomic publications are detected even when mtime is preserved.
+  const before = statSync(f.config.catalogueFile);
+  const replacement = f.config.catalogueFile + '.next';
+  seed.venues[0].name = 'Oslo Pub';
+  writeFileSync(replacement, JSON.stringify(seed));
+  utimesSync(replacement, before.atime, before.mtime);
+  renameSync(replacement, f.config.catalogueFile);
+  const changed = await get(undefined, etag);
+  assert.equal(changed.status, 200);
+  assert.notEqual(changed.headers.get('ETag'), etag);
+  assert.equal((await changed.json()).venues[0].name, 'Oslo Pub');
+  const cors = await app.fetch(
+    new Request('https://gaute.test/api/catalogue?full=1', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://gaute.test',
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'if-none-match',
+      },
+    }),
+  );
+  assert.equal(cors.status, 204);
+  assert.match(cors.headers.get('Access-Control-Allow-Headers')!, /If-None-Match/i);
+});

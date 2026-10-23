@@ -231,3 +231,149 @@ test('Query cancellation aborts the catalogue request before writing offline sto
   assert.equal(writes, 0);
   client.clear();
 });
+
+test('unchanged refreshes reuse validated prices without decoding or saving the catalogue', async (t) => {
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+  t.after(() => client.clear());
+  let requests = 0,
+    writes = 0;
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
+    requests++;
+    assert.equal(new Headers(init.headers).get('If-None-Match'), requests === 1 ? null : '"first"');
+    if (requests === 1) return Response.json(previous, { headers: { ETag: '"first"' } });
+    const unchanged = new Response(null, { status: 304 });
+    t.mock.method(unchanged, 'json', () => {
+      throw new Error('304 has no body to decode');
+    });
+    return unchanged;
+  });
+  const options = {
+    ...catalogueOptions('https://gaute.beer', async () => {
+      writes++;
+    }),
+    staleTime: 0,
+  };
+  const first = await client.fetchQuery(options);
+  for (let i = 0; i < 25; i++) assert.equal(await client.fetchQuery(options), first);
+  assert.equal(requests, 26);
+  assert.equal(writes, 1);
+});
+
+test('changed catalogue validators replace removed venues and invalid packets cannot poison the validator', async (t) => {
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+  t.after(() => client.clear());
+  const replies = [
+    Response.json(previous, { headers: { ETag: '"first"' } }),
+    Response.json({ venues: [null] }, { headers: { ETag: '"invalid"' } }),
+    new Response(null, { status: 304 }),
+    Response.json(response, { headers: { ETag: '"second"' } }),
+    new Response(null, { status: 304 }),
+  ];
+  const validators: (string | null)[] = [];
+  const saved: Catalogue[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
+    validators.push(new Headers(init.headers).get('If-None-Match'));
+    return replies.shift()!;
+  });
+  const options = {
+    ...catalogueOptions('https://gaute.beer', async (value) => {
+      saved.push(value);
+    }),
+    staleTime: 0,
+    retry: false,
+  };
+  const first = await client.fetchQuery(options);
+  await assert.rejects(client.fetchQuery(options), /Invalid catalogue/);
+  assert.equal(await client.fetchQuery(options), first);
+  const second = await client.fetchQuery(options);
+  assert.deepEqual(second.venues, []);
+  assert.equal(await client.fetchQuery(options), client.getQueryData(catalogueQueryKey));
+  assert.deepEqual(validators, [null, '"first"', '"first"', '"first"', '"second"']);
+  assert.equal(saved.length, 2);
+});
+
+test('a conditional response without a previously validated packet is rejected', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  let writes = 0;
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 304 }));
+  await assert.rejects(
+    client.fetchQuery({
+      ...catalogueOptions('https://gaute.beer', async () => {
+        writes++;
+      }),
+      retry: false,
+    }),
+    /Catalogue unavailable/,
+  );
+  assert.equal(writes, 0);
+});
+
+test('conditional refreshes reuse the shared offline object instead of retaining a second catalogue', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  client.setQueryData(catalogueQueryKey, previous, { updatedAt: 0 });
+  const cached = client.getQueryData(catalogueQueryKey);
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
+    requests++;
+    if (requests === 1) return Response.json(previous, { headers: { ETag: '"first"' } });
+    assert.equal(new Headers(init.headers).get('If-None-Match'), '"first"');
+    return new Response(null, { status: 304 });
+  });
+  const options = { ...catalogueOptions('https://gaute.beer', async () => {}), staleTime: 0 };
+  await client.fetchQuery(options);
+  assert.equal(client.getQueryData(catalogueQueryKey), cached);
+  for (let i = 0; i < 25; i++) assert.equal(await client.fetchQuery(options), cached);
+});
+
+test('external catalogue replacement invalidates the conditional response validator', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const validators: (string | null)[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
+    validators.push(new Headers(init.headers).get('If-None-Match'));
+    return Response.json(response, { headers: { ETag: '"server"' } });
+  });
+  const options = { ...catalogueOptions('https://gaute.beer', async () => {}), staleTime: 0 };
+  await client.fetchQuery(options);
+  client.setQueryData(catalogueQueryKey, previous);
+  await client.fetchQuery(options);
+  assert.deepEqual(validators, [null, null]);
+  assert.deepEqual(client.getQueryData<Catalogue>(catalogueQueryKey)?.venues, []);
+});
+
+test('unchanged prices retry a failed offline save without decoding again or duplicating pending writes', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  let requests = 0,
+    writes = 0;
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    return requests === 1
+      ? Response.json(response, { headers: { ETag: '"prices"' } })
+      : new Response(null, { status: 304 });
+  });
+  const options = {
+    ...catalogueOptions('https://gaute.beer', async () => {
+      writes++;
+      if (writes === 1) throw new Error('Disk temporarily unavailable');
+      await pending;
+    }),
+    staleTime: 0,
+  };
+  await client.fetchQuery(options);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  await client.fetchQuery(options);
+  assert.equal(writes, 2, 'An unchanged response must retry failed offline storage');
+  for (let i = 0; i < 10; i++) await client.fetchQuery(options);
+  assert.equal(writes, 2, 'A pending write must not be queued again');
+  finish();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  await client.fetchQuery(options);
+  assert.equal(writes, 2, 'A successful offline save is reused');
+});
