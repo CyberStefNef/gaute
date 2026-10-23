@@ -558,6 +558,10 @@ export default function BeerMap({
           button.onclick = () => {
             interaction.current?.();
             if (count > 1) {
+              if (count <= 3 && clusterCallback.current) {
+                clusterCallback.current(members.map((point) => point.venue));
+                return;
+              }
               const nativeMap = map.current;
               const expansion =
                 nativeMap && mapClusterExpansion(members, nativeMap.getZoom(), clusterSize);

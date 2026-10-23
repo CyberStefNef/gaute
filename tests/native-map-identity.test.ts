@@ -290,12 +290,14 @@ test('native map effect reconnection preserves a panned viewport and accepts new
   assert.deepEqual(moves[1], { center: [12.56, 55.68], zoom: 14, duration: 650 });
 });
 
-test('native cluster taps zoom toward their members and retain the picker for shared premises', () => {
-  for (const [zoom, separation] of [
-    [12, 0.001],
-    [12, 0],
-    [20, 0],
-    [21, 0],
+test('native cluster taps list up to three places, expand larger groups and retain shared premises', () => {
+  for (const [count, zoom, separation] of [
+    [2, 12, 0.001],
+    [3, 12, 0.001],
+    [4, 12, 0.001],
+    [4, 12, 0],
+    [4, 20, 0],
+    [4, 21, 0],
   ]) {
     const venue = {
       id: 'oslo-cheap',
@@ -305,7 +307,14 @@ test('native cluster taps zoom toward their members and retain the picker for sh
       longitude: 10.75,
       offers: [],
     };
-    const venues = [venue, { ...venue, id: 'oslo-other', longitude: 10.75 + separation }];
+    const venues = [
+      venue,
+      ...Array.from({ length: count - 1 }, (_, i) => ({
+        ...venue,
+        id: 'oslo-other-' + i,
+        longitude: 10.75 + separation,
+      })),
+    ];
     const moves: any[] = [];
     const clusters: any[] = [];
     let interactions = 0;
@@ -321,14 +330,15 @@ test('native cluster taps zoom toward their members and retain the picker for sh
     find(tree, 'Camera')[0].props.ref.current = { flyTo: (move: any) => moves.push(move) };
     markers(tree)[0].props.onPress({ stopPropagation() {} });
     assert.equal(interactions, 1);
-    if (zoom < 20 && separation > 0) {
+    if (count > 3 && zoom < 20 && separation > 0) {
       assert.equal(moves[0].zoom, 15, 'choose a zoom that really separates this dense cluster');
       assert.equal(moves[0].center[0], (venues[0].longitude + venues[1].longitude) / 2);
       assert.equal(clusters.length, 0, 'expanding a cluster keeps the map visible');
       assert.equal(dismissals, 1);
     } else {
-      assert.equal(moves.length, 0, 'shared premises or high zoom use the venue picker');
+      assert.equal(moves.length, 0, 'small clusters, shared premises or high zoom use the list');
       assert.deepEqual(clusters[0], venues);
+      assert.equal(dismissals, 0, 'keep the map still while showing the list');
     }
   }
 });

@@ -97,83 +97,96 @@ export function VenueCard({
   }, [invalidateWorld, venue, offer, count]);
   if (compact)
     return (
-      <Card testID={'venue-card-' + venue.id} className="gap-0 p-3">
-        <View className="flex-row items-start gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Details for ') + venue.name}
-            className="min-h-11 min-w-0 flex-1 justify-center"
-            onPress={() =>
-              appNavigation.open({
-                pathname: '/venue/[id]',
-                params: { id: venue.id, offer: offer.id },
-              })
-            }
-          >
-            <Text numberOfLines={2} className="text-base font-semibold leading-5">
-              {venue.name}
-            </Text>
-          </Pressable>
-          {onDismiss && (
-            <Button variant="ghost" size="icon" accessibilityLabel={t('Close')} onPress={onDismiss}>
-              <X size={19} color={colors.mutedForeground} />
-            </Button>
-          )}
-        </View>
-        <View className="flex-row items-center gap-3">
-          <View className="min-w-0 flex-1">
-            <Text numberOfLines={1} className="text-sm text-muted-foreground">
-              {offer.beer}
-            </Text>
-            {offer.ml !== 500 && (
-              <Text className="text-xs text-muted-foreground">
-                {servingPrice} · {servingUnit}
-              </Text>
-            )}
-            {distance !== undefined && (
-              <Text className="text-xs text-muted-foreground">
-                {distanceApproximate && t('About ')}
-                {distance < 1
-                  ? Math.round(distance * 1000) + t(' m away')
-                  : money(distance) + t(' km away')}
-              </Text>
-            )}
-          </View>
-          <View className="items-end">
-            <Text className="text-xl font-bold text-primary">{priceText}</Text>
-            <Text className="text-xs text-muted-foreground">{priceUnit}</Text>
-            <PriceEstimateNote offer={offer} currency={city.currency} />
-            {!comparisonEligible && (
-              <Text className="text-xs text-muted-foreground">
-                {t('Check access and availability')}
-              </Text>
-            )}
-          </View>
-          {!readonly && (
-            <Button
-              size="icon"
-              variant={count ? 'secondary' : 'default'}
-              accessibilityLabel={
-                count
-                  ? t('%{bar} is in Tonight', { bar: venue.name })
-                  : t('Add %{bar} to Tonight', { bar: venue.name })
-              }
-              disabled={!ready || count > 0}
-              onPress={() => add(venue, offer)}
+      <Pressable accessible={false} onPress={showDetails} className="rounded-xl active:opacity-70">
+        <Card testID={'venue-card-' + venue.id} className="gap-0 p-3">
+          <View className="flex-row items-start gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('Details for ') + venue.name}
+              className="min-h-11 min-w-0 flex-1 justify-center"
+              onPress={(event) => {
+                event.stopPropagation();
+                showDetails();
+              }}
             >
-              <AddIcon size={20} color={count ? colors.primary : colors.primaryForeground} />
-            </Button>
+              <Text numberOfLines={2} className="text-base font-semibold leading-5">
+                {venue.name}
+              </Text>
+            </Pressable>
+            {onDismiss && (
+              <Button
+                variant="ghost"
+                size="icon"
+                accessibilityLabel={t('Close')}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  onDismiss();
+                }}
+              >
+                <X size={19} color={colors.mutedForeground} />
+              </Button>
+            )}
+          </View>
+          <View className="flex-row items-center gap-3">
+            <View className="min-w-0 flex-1">
+              <Text numberOfLines={1} className="text-sm text-muted-foreground">
+                {offer.beer}
+              </Text>
+              {offer.ml !== 500 && (
+                <Text className="text-xs text-muted-foreground">
+                  {servingPrice} · {servingUnit}
+                </Text>
+              )}
+              {distance !== undefined && (
+                <Text className="text-xs text-muted-foreground">
+                  {distanceApproximate && t('About ')}
+                  {distance < 1
+                    ? Math.round(distance * 1000) + t(' m away')
+                    : money(distance) + t(' km away')}
+                </Text>
+              )}
+            </View>
+            <View className="items-end">
+              <Text className="text-xl font-bold text-primary">{priceText}</Text>
+              <Text className="text-xs text-muted-foreground">{priceUnit}</Text>
+              <PriceEstimateNote offer={offer} currency={city.currency} />
+              {!comparisonEligible && (
+                <Text className="text-xs text-muted-foreground">
+                  {t('Check access and availability')}
+                </Text>
+              )}
+            </View>
+            {!readonly && (
+              <Button
+                size="icon"
+                variant={count ? 'secondary' : 'default'}
+                accessibilityLabel={
+                  count
+                    ? t('%{bar} is in Tonight', { bar: venue.name })
+                    : t('Add %{bar} to Tonight', { bar: venue.name })
+                }
+                disabled={!ready || count > 0}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  add(venue, offer);
+                }}
+              >
+                <AddIcon size={20} color={count ? colors.primary : colors.primaryForeground} />
+              </Button>
+            )}
+          </View>
+          {!!condition && (
+            <Text className="mt-1 text-xs text-muted-foreground">{t(condition)}</Text>
           )}
-        </View>
-        {!!condition && <Text className="mt-1 text-xs text-muted-foreground">{t(condition)}</Text>}
-        <PriceSourceNote offer={offer} />
-        <VenueAccessNote venue={venue} />
-        {!comparisonEligible && (
-          <Text className="mt-1 text-xs text-muted-foreground">
-            {t('Not included in price comparisons')}
-          </Text>
-        )}
-      </Card>
+          <PriceSourceNote offer={offer} />
+          <VenueAccessNote venue={venue} />
+          {!comparisonEligible && (
+            <Text className="mt-1 text-xs text-muted-foreground">
+              {t('Not included in price comparisons')}
+            </Text>
+          )}
+        </Card>
+      </Pressable>
     );
   return (
     <Card ref={spot} collapsable={false} testID={'venue-card-' + venue.id} className="gap-0 py-0">
