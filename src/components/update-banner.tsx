@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import * as Updates from 'expo-updates';
@@ -16,7 +17,9 @@ export function UpdateBanner() {
 
 function NativeUpdateBanner() {
   const { t } = useTranslation();
-  const { prepareForRestart } = useStore();
+  const { prepareForRestart } = useStore(
+    useShallow((state) => ({ prepareForRestart: state.prepareForRestart })),
+  );
   const insets = useSafeAreaInsets();
   const { isUpdatePending, isChecking, isDownloading } = Updates.useUpdates();
   const [restarting, setRestarting] = useState(false);

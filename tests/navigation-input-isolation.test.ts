@@ -22,7 +22,15 @@ function navigation(presence: GautePresence) {
   );
   const mocks: Record<string, unknown> = {
     react: { useCallback: (fn: unknown) => fn, useMemo: (make: () => unknown) => make() },
-    'expo-router': { router, usePathname: () => path },
+    'expo-router': {
+      router,
+      useNavigationContainerRef: () => ({
+        getRootState: () => ({
+          index: 0,
+          routes: [{ name: paths.tabForPath(path) ? '(tabs)' : path.slice(1) }],
+        }),
+      }),
+    },
     './gaute-context': { useGaute: () => presence },
     './navigation': paths,
   };

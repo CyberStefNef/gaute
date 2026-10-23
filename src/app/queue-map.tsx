@@ -1,3 +1,5 @@
+import { useShallow } from 'zustand/react/shallow';
+import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { Card } from '@/components/ui/card';
@@ -27,15 +29,17 @@ export default function QueueMapScreen() {
   const citiesRevision = useCitiesRevision();
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
-  const {
-    plan,
-    catalogue,
-    ready,
-    groupCurrentVenueId,
-    groupCurrentVenueName,
-    groupTravel,
-    shared,
-  } = useStore();
+  const { plan, ready, groupCurrentVenueId, groupCurrentVenueName, groupTravel, shared } = useStore(
+    useShallow((state) => ({
+      plan: state.plan,
+      ready: state.ready,
+      groupCurrentVenueId: state.groupCurrentVenueId,
+      groupCurrentVenueName: state.groupCurrentVenueName,
+      groupTravel: state.groupTravel,
+      shared: state.shared,
+    })),
+  );
+  const catalogue = useCatalogueData();
   const visits = useMemo(() => {
     void citiesRevision;
     return queueVisits(

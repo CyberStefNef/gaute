@@ -6,6 +6,7 @@ import * as cities from '../src/lib/cities';
 import * as publicPrices from '../src/lib/public-prices';
 import * as tonight from '../src/lib/tonight';
 import * as venueAccess from '../src/lib/venue-access';
+import { createAppStore, sharedState } from '../src/lib/app-state';
 import { restoreState } from '../src/lib/restore-state';
 import {
   clientCatalogue,
@@ -16,6 +17,11 @@ import { CatalogueWriter, catalogueOptions, catalogueQueryKey } from '../src/lib
 import type { Catalogue, Offer, PlannedBeer, Venue } from '../src/lib/domain';
 import type { SharedSession } from '../src/lib/shared-protocol';
 
+const catalogueCode = transformSync(readFileSync('src/lib/catalogue-provider.tsx', 'utf8'), {
+  loader: 'tsx',
+  jsx: 'automatic',
+  format: 'cjs',
+}).code;
 const code = transformSync(readFileSync('src/lib/store.tsx', 'utf8'), {
   loader: 'tsx',
   jsx: 'automatic',
@@ -86,7 +92,6 @@ function mount(
   let queryData = options.queryData;
   let fetching = false;
   let observedQuery: ReturnType<typeof catalogueOptions>;
-  let current: any;
   let effects: (() => void)[] = [];
   const equal = (a: unknown[] | undefined, b: unknown[] | undefined) =>
     !!a && !!b && a.length === b.length && a.every((item, i) => Object.is(item, b[i]));
@@ -98,10 +103,16 @@ function mount(
       if (mounted) render();
     });
   };
-  const provider = Symbol('Store');
+  const contexts = new Map<unknown, unknown>();
+  let appStore: ReturnType<typeof createAppStore>;
+  let catalogueStatus: any;
   const react = {
-    createContext: () => ({ Provider: provider }),
-    useContext: () => current,
+    createContext: (initial: unknown) => {
+      const context = { Provider: Symbol('Provider') };
+      contexts.set(context, initial);
+      return context;
+    },
+    useContext: (context: unknown) => contexts.get(context),
     useState: (initial: any) => {
       const slot = index++;
       if (!(slot in hooks))
@@ -181,9 +192,19 @@ function mount(
   };
   const mocks: Record<string, unknown> = {
     react,
+    zustand: {
+      useStore: (store: ReturnType<typeof createAppStore>, select: (state: unknown) => unknown) => {
+        react.useEffect(() => store.subscribe(schedule), [store]);
+        return select(store.getState());
+      },
+    },
+    './app-state': { createAppStore, sharedState },
     'react/jsx-runtime': {
       jsx: (type: unknown, props: any) => {
-        if (type === provider) current = props.value;
+        contexts.forEach((_value, context: any) => {
+          if (context.Provider === type) contexts.set(context, props.value);
+        });
+        if (props.value?.getState) appStore = props.value;
         return null;
       },
     },
@@ -253,25 +274,40 @@ function mount(
     './use-venue-visibility': { useVenueVisibility: () => visibility },
     './venue-access': venueAccess,
   };
-  const module = { exports: {} as { StoreProvider: (props: object) => unknown } };
-  new Function('require', 'module', 'exports', code)(
-    (name: string) => {
-      assert.ok(name in mocks, `Unexpected Store import: ${name}`);
-      return mocks[name];
-    },
-    module,
-    module.exports,
-  );
+  function loadModule(source: string) {
+    const module = { exports: {} as any };
+    new Function('require', 'module', 'exports', source)(
+      (name: string) => {
+        assert.ok(name in mocks, `Unexpected Provider import: ${name}`);
+        return mocks[name];
+      },
+      module,
+      module.exports,
+    );
+    return module.exports;
+  }
+  const session = loadModule(code);
+  const catalogueModule = loadModule(catalogueCode);
   function render() {
     index = 0;
     effects = [];
-    module.exports.StoreProvider({ children: null });
+    catalogueModule.CatalogueProvider({ children: null });
+    session.StoreProvider({ children: null });
+    catalogueStatus = catalogueModule.useCatalogueStatus();
     for (const effect of effects) effect();
   }
   render();
   return {
     get value() {
-      return current;
+      const state = appStore.getState();
+      const catalogue = queryData ?? emptyCatalogue;
+      return {
+        ...state,
+        ...catalogueStatus,
+        catalogue,
+        message: state.message || catalogueStatus.message,
+        cityVenues: catalogue.venues.filter((row) => cities.cityForVenue(row).id === state.city),
+      };
     },
     writes,
     query: () => observedQuery,

@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import {
   useCallback,
   useEffect,
@@ -78,7 +79,9 @@ export function GauteCompanion({
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
   const { t } = useTranslation();
-  const { plan, ready } = useStore();
+  const { plan, ready } = useStore(
+    useShallow((state) => ({ plan: state.plan, ready: state.ready })),
+  );
   const [active, setActive] = useState(
     AppState.currentState !== 'background' && AppState.currentState !== 'inactive',
   );

@@ -34,7 +34,7 @@ const react = {
   useMemo: <T>(read: () => T) => read(),
   useRef: () => ({ current: null }),
   useCallback: <T>(fn: T) => fn,
-  useEffect: () => {},
+  useEffect: (_effect: () => unknown) => {},
 };
 // Render the actual component bodies without native views. Reconcile marker keys
 // exactly as React does, enforcing MapLibre's useFrozenId contract across renders.
@@ -232,6 +232,62 @@ test('native bubbles split during zoom, preserve the final camera, and never sav
   assert.equal(markers(tree).length, 1, 'a pending zoom cannot replace the final camera');
   assert.equal(views.length, 1);
   assert.equal(views[0].zoom, 12);
+});
+
+test('native map effect reconnection preserves a panned viewport and accepts new focus requests', () => {
+  const slots: any[] = [];
+  let cursor = 0;
+  let effects: (() => unknown)[] = [];
+  const hooks = {
+    ...react,
+    useState: (initial: any): any => {
+      const index = cursor++;
+      if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial;
+      return [
+        slots[index],
+        (next: any) => {
+          slots[index] = typeof next === 'function' ? next(slots[index]) : next;
+        },
+      ];
+    },
+    useRef: (initial?: any): any => {
+      const index = cursor++;
+      return (slots[index] ??= { current: initial });
+    },
+    // Activity reconnects effects even when their dependency arrays are unchanged.
+    useEffect: (effect: () => unknown) => {
+      effects.push(effect);
+    },
+  };
+  const render = load('beer-map', { sources: { overview: {} } }, hooks);
+  const moves: unknown[] = [];
+  const props = {
+    points: [],
+    focus: { latitude: 59.91, longitude: 10.75, zoom: 13 },
+    onSelect() {},
+  };
+  const draw = () => {
+    cursor = 0;
+    effects = [];
+    const tree = render(props);
+    find(tree, 'Camera')[0].props.ref.current = { flyTo: (view: unknown) => moves.push(view) };
+    effects.forEach((effect) => effect());
+    return tree;
+  };
+  const tree = draw();
+  assert.equal(moves.length, 0, 'focus waits for the native camera');
+  find(tree, 'Map')[0].props.onDidFinishLoadingStyle();
+  const readyTree = draw();
+  assert.equal(moves.length, 1, 'the first ready camera applies startup focus');
+  find(readyTree, 'Map')[0].props.onRegionDidChange({
+    nativeEvent: { center: [10.8, 59.95], zoom: 16, bounds: [10.7, 59.9, 10.9, 60] },
+  });
+  draw();
+  assert.equal(moves.length, 1, 'reconnecting after a tab return does not replay old focus');
+  props.focus = { latitude: 55.68, longitude: 12.56, zoom: 14 };
+  draw();
+  assert.equal(moves.length, 2, 'a focus requested while hidden still applies on return');
+  assert.deepEqual(moves[1], { center: [12.56, 55.68], zoom: 14, duration: 650 });
 });
 
 test('native cluster taps zoom toward their members and retain the picker for shared premises', () => {

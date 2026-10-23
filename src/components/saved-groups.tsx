@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
@@ -12,7 +13,14 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 export default function SavedGroups() {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const { savedGroups, shared, pendingChanges, joinShared } = useStore();
+  const { savedGroups, shared, pendingChanges, joinShared } = useStore(
+    useShallow((state) => ({
+      savedGroups: state.savedGroups,
+      shared: state.shared,
+      pendingChanges: state.pendingChanges,
+      joinShared: state.joinShared,
+    })),
+  );
   const [expanded, setExpanded] = useState(false),
     [busy, setBusy] = useState(''),
     [error, setError] = useState('');
