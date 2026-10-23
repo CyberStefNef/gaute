@@ -5,6 +5,9 @@
   "ignoreBinaries": ["magick", "rsvg-convert", "openssl", "flock"],
   "workspaces": {
     ".": {
+      // Regression tests exercise the RN layout algorithm and Flow preset
+      // supplied by the installed SDK, rather than independently pinning them.
+      "ignoreDependencies": ["@react-native/virtualized-lists", "@react-native/babel-preset"],
       "entry": [
         "fingerprint.config.js",
         "public/*.js",
