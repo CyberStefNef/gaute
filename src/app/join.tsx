@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useProfile } from '@/lib/profile';
 import { useTranslation } from '@/lib/language';
@@ -29,7 +30,15 @@ export default function JoinQueue() {
       route?: string;
       '#'?: string;
     }>(),
-    s = useStore(),
+    s = useStore(
+      useShallow((state) => ({
+        joinShared: state.joinShared,
+        pendingChanges: state.pendingChanges,
+        ready: state.ready,
+        shareUrl: state.shareUrl,
+        shared: state.shared,
+      })),
+    ),
     [name, setName] = useState(profile.displayName),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);

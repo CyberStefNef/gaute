@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useNow } from '@/lib/use-now';
 import { useCurrency } from '@/lib/currency-context';
@@ -38,7 +39,16 @@ export default function VenueDetail() {
     id: string;
     offer?: string;
   }>();
-  const { setCity, add, plan, readonly, sharedError, ready } = useStore();
+  const { setCity, add, plan, readonly, sharedError, ready } = useStore(
+    useShallow((state) => ({
+      setCity: state.setCity,
+      add: state.add,
+      plan: state.plan,
+      readonly: state.readonly,
+      sharedError: state.sharedError,
+      ready: state.ready,
+    })),
+  );
   const { venue, status, retry } = useLinkedVenue(id);
   const now = useNow();
   const [added, setAdded] = useState(false);

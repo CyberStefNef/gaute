@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getPositionIfGranted, type Position } from './location';
 import { cityAtPosition, type CityId } from './cities';
 import { readState, writeState } from './storage';
@@ -73,5 +73,8 @@ export function useMapStartup({
       active = false;
     };
   }, [automatic, setCity, setFocus, setPosition, citiesRevision]);
-  return { loaded: true, initialView, interact, rememberView };
+  return useMemo(
+    () => ({ loaded: true, initialView, interact, rememberView }),
+    [initialView, interact, rememberView],
+  );
 }

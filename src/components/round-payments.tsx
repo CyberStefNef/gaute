@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Wallet from 'lucide-react-native/icons/wallet';
@@ -10,7 +11,17 @@ import { Card } from './ui/card';
 import { Text } from './ui/text';
 
 export function RoundPayments() {
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      groupMembers: state.groupMembers,
+      paymentRound: state.paymentRound,
+      paymentRounds: state.paymentRounds,
+      readonly: state.readonly,
+      shared: state.shared,
+      sharedStatus: state.sharedStatus,
+      syncShared: state.syncShared,
+    })),
+  );
   const { t, number } = useTranslation();
   const { colors } = useAppTheme();
   const [busy, setBusy] = useState(false);

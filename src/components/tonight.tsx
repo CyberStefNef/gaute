@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
@@ -38,7 +39,23 @@ export default function Tonight({
   const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
   const { colors } = useAppTheme();
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      currentMemberId: state.currentMemberId,
+      groupMembers: state.groupMembers,
+      groupRounds: state.groupRounds,
+      memberName: state.memberName,
+      pendingChanges: state.pendingChanges,
+      plan: state.plan,
+      readonly: state.readonly,
+      remove: state.remove,
+      savedGroups: state.savedGroups,
+      shared: state.shared,
+      sharedError: state.sharedError,
+      sharedStatus: state.sharedStatus,
+      syncShared: state.syncShared,
+    })),
+  );
   const gaute = useGaute();
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
   const scroll = useCompanionScroll('tonight', scrollableRef);

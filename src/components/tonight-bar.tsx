@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { type ReactNode, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
@@ -42,7 +43,18 @@ export function TonightBar({
   const { t, number } = useTranslation();
   const { format } = useCurrency();
   const { colors } = useAppTheme();
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      countBeer: state.countBeer,
+      currentMemberId: state.currentMemberId,
+      groupMembers: state.groupMembers,
+      moveBar: state.moveBar,
+      readonly: state.readonly,
+      remove: state.remove,
+      shared: state.shared,
+      toggle: state.toggle,
+    })),
+  );
   const city = findCityForVenue({ id: bar.venueId, city: bar.city });
   const currency = plannedCurrency(bar);
   const spot = useGauteSpot(

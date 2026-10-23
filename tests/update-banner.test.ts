@@ -48,6 +48,7 @@ function banner() {
   const jsx = (type: any, props: any) =>
     typeof type === 'function' ? type(props) : { type, props };
   const mocks: Record<string, unknown> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react,
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': {

@@ -81,15 +81,18 @@ function navigation() {
       },
     ]),
   );
+  const rootNavigation = { getRootState: () => state };
   const source = new URL('../src/lib/use-app-navigation.ts', import.meta.url);
-  let pathname = '/explore';
   const module = { exports: {} as { useAppNavigation: () => any } };
   const mocks: Record<string, unknown> = {
     react: {
       useCallback: (callback: unknown) => callback,
       useMemo: (factory: () => unknown) => factory(),
     },
-    'expo-router': { router: mockRouter, usePathname: () => pathname },
+    'expo-router': {
+      router: mockRouter,
+      useNavigationContainerRef: () => rootNavigation,
+    },
     './gaute-context': { useGaute: () => gaute },
     './navigation': { tabForPath, sheetForPath },
   };
@@ -107,10 +110,10 @@ function navigation() {
     calls,
     tabKey,
     retainedTabs,
+    handle: () => module.exports.useAppNavigation(),
     state: () => state,
     dispatch,
-    at(path: string) {
-      pathname = path;
+    at(_path: string) {
       return module.exports.useAppNavigation();
     },
   };
@@ -127,6 +130,20 @@ test('repeated account-to-tab returns release stack screens and retain the origi
     assert.equal(nav.state().routes[0].state, nav.retainedTabs);
     assert.deepEqual(nav.state().routes[0].params, { section: 'people' });
     assert.deepEqual(nav.calls.slice(-2), ['dismissTo', 'flight:tonight']);
+  }
+});
+
+test('a retained navigation handler reads the live stack without a pathname subscription', () => {
+  const nav = navigation();
+  const handle = nav.handle();
+  for (let i = 0; i < 10; i++) {
+    handle.open('/account');
+    handle.open('/prices');
+    assert.deepEqual(nav.calls.slice(-2), ['dismissTo', 'flight:list']);
+    assert.equal(nav.state().routes.length, 1);
+    assert.equal(nav.state().routes[0].key, nav.tabKey);
+    handle.open('/explore');
+    assert.deepEqual(nav.calls.slice(-2), ['navigate', 'flight:map']);
   }
 });
 
