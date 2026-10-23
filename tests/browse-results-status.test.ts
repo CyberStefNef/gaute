@@ -121,9 +121,10 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
     'react-native': { View: 'View', ScrollView: 'ScrollView', ActivityIndicator: 'Spinner' },
     'react-native-reanimated': {
       __esModule: true,
-      default: { FlatList: 'List' },
+      default: { createAnimatedComponent: () => 'List' },
       useAnimatedRef: () => ({}),
     },
+    '@shopify/flash-list': { FlashList: 'NativeList' },
     '@gaute/companion-engine/react-native': {
       CompanionSurfaceScope: 'Scope',
       CompanionScrollProvider: 'ScrollProvider',
@@ -169,11 +170,9 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
   model.results = [{ venue: { id: 'oslo-bar' } }];
   assert.equal(render().filter((n) => n.type === BrowseResultsStatus).length, 0);
 
-  // Only the canvas can reconnect effects. Native lists must remain outside it:
-  // VirtualizedList's unmount cleanup can strand a scheduled render batch.
+  // Only the map canvas reconnects effects; list viewports retain their lifetimes.
   model.clusterVenues = [{ id: 'oslo-bar' }];
   model.clusterMatches = model.clusterVenues;
-  mocks['react-native'].FlatList = 'NativeList';
   tree = render();
   const boundary = tree.find((node) => node.type === 'TabActivity');
   assert.ok(boundary);
@@ -192,6 +191,20 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
   assert.equal(pricesTree.filter((node) => node.type === 'TabActivity').length, 0);
   const list = pricesTree.find((node) => node.type === 'List');
   assert.equal(list.props.data, model.results);
+  assert.deepEqual(list.props.maintainVisibleContentPosition, { disabled: true });
+  assert.equal(list.props.keyExtractor(model.results[30]), '30');
+  assert.equal(list.props.getItemType(model.results[0]), 'unpriced');
+  assert.equal(list.props.getItemType({ ...model.results[0], offer: {} }), 'priced');
+  for (const prop of [
+    'initialNumToRender',
+    'maxToRenderPerBatch',
+    'windowSize',
+    'estimatedItemSize',
+  ])
+    assert.equal(list.props[prop], undefined, `${prop} must remain owned by FlashList v2`);
+  const cluster = tree.find((node) => node.type === 'NativeList');
+  assert.deepEqual(cluster.props.maintainVisibleContentPosition, { disabled: true });
+  assert.equal(cluster.props.keyExtractor({ id: 'cluster-bar' }), 'cluster-bar');
   assert.equal(list.props.contentContainerStyle.gap, undefined);
   assert.equal(list.props.renderItem({ item: model.results[0] }).props.className, 'pb-3');
 });
