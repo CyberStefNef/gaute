@@ -52,6 +52,13 @@ const point = (id: string, longitude = 10.75, price = 75): mapPoints.MapPoint =>
   },
 });
 
+const largeCluster = (separation = 0.001) => [
+  point('cheap'),
+  point('nearby', 10.75 + separation, 80),
+  point('shared-a', 10.75 + separation, 81),
+  point('shared-b', 10.75 + separation, 82),
+];
+
 // Execute the real component, effects, grouping and marker reconciliation. Only
 // the browser/native boundary and React hook scheduling are replaced.
 function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
@@ -279,8 +286,25 @@ test('supported base-map city labels zoom in, while ordinary map taps only dismi
   assert.equal(h.dismissed(), 3);
 });
 
-test('a dense web bubble zooms straight to its first split without opening the venue picker', () => {
-  const h = harness([point('cheap'), point('nearby', 10.7501, 80)]);
+test('two- and three-place web bubbles open the complete list without moving the map', () => {
+  for (const count of [2, 3]) {
+    const points = largeCluster().slice(0, count);
+    const h = harness(points);
+    assert.equal(h.markers().length, 1);
+    h.markers()[0].element.onclick!();
+    assert.equal(h.flights.length, 0);
+    assert.equal(h.dismissed(), 0);
+    assert.equal(h.interactions(), 1);
+    assert.deepEqual(
+      Array.from(h.clusters[0]),
+      points.map(({ venue }) => venue),
+    );
+    assert.equal(h.selected.length, 0);
+  }
+});
+
+test('a dense web bubble with four places zooms straight to its first split without opening the venue picker', () => {
+  const h = harness(largeCluster(0.0001));
   assert.equal(h.markers().length, 1);
   h.markers()[0].element.onclick!();
   assert.equal(h.flights.length, 1);
@@ -302,7 +326,7 @@ test('shared premises and unexpandable web bubbles retain the complete venue pic
     [0.00001, 20, 22],
     [0.001, 12, 14],
   ]) {
-    const points = [point('cheap'), point('nearby', 10.75 + separation, 80)];
+    const points = largeCluster(separation);
     const h = harness(points, zoom, maxZoom);
     assert.equal(h.markers().length, 1);
     h.markers()[0].element.onclick!();
@@ -318,7 +342,7 @@ test('shared premises and unexpandable web bubbles retain the complete venue pic
 });
 
 test('retained web bubble buttons use the current map zoom when a camera move is still underway', () => {
-  const h = harness([point('cheap'), point('nearby', 10.751, 80)]);
+  const h = harness(largeCluster());
   const original = h.markers()[0];
   h.moveTo(13);
   assert.equal(h.markers()[0], original, 'an unchanged cluster retains its DOM button');
@@ -329,7 +353,7 @@ test('retained web bubble buttons use the current map zoom when a camera move is
 });
 
 test('changing the global price footprint replaces a cached web cluster click handler', () => {
-  const points = [point('cheap'), point('nearby', 10.751, 80)];
+  const points = largeCluster();
   const h = harness(points);
   const original = h.markers()[0];
   original.element.onclick!();

@@ -1,13 +1,7 @@
-import { useShallow } from 'zustand/react/shallow';
-import { useCatalogueData, useCatalogueStatus } from '@/lib/catalogue-provider';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import UserRound from 'lucide-react-native/icons/user-round';
-import Users from 'lucide-react-native/icons/users';
-import MapPin from 'lucide-react-native/icons/map-pin';
-import Route from 'lucide-react-native/icons/route';
-import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -17,11 +11,8 @@ import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { useProfile } from '@/lib/profile';
-import { useStore } from '@/lib/store';
-import { PRICE_REFRESH_FAILED } from '@/lib/copy';
 import { useGaute } from '@/lib/gaute-context';
 import { useCompanionSurface } from '@gaute/companion-engine/react-native';
-import { GroupDataDeletion } from '@/components/group-data-deletion';
 
 export default function Account() {
   const appNavigation = useAppNavigation();
@@ -30,18 +21,22 @@ export default function Account() {
   const profileIcon = useCompanionSurface({ scope: '/account', label: t('Your profile') });
   const { colors } = useAppTheme();
   const { profile, saveName, error: profileError } = useProfile();
-  const { message: storageMessage, savedGroups } = useStore(
-    useShallow((state) => ({ message: state.message, savedGroups: state.savedGroups })),
-  );
-  const catalogue = useCatalogueData();
-  const { refresh, refreshing, message: catalogueMessage } = useCatalogueStatus();
-  const message = storageMessage || catalogueMessage;
   const [draft, setDraft] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [lastProfile, setLastProfile] = useState(profile);
   const name = draft ?? profile.displayName;
   const changed = name.trim() !== profile.displayName;
+  // Settings can delete the profile while Account remains in the stack.
+  if (lastProfile !== profile) {
+    setLastProfile(profile);
+    if (!profile.displayName) {
+      setDraft(undefined);
+      setSaved(false);
+      setError('');
+    }
+  }
   useEffect(() => {
     let alive = true;
     // The stack transition can still be moving during its first layout.
@@ -73,9 +68,6 @@ export default function Account() {
     } finally {
       setBusy(false);
     }
-  }
-  function openTonight(section: 'plan' | 'people') {
-    appNavigation.open({ pathname: '/tonight', params: { section } }, 'navigate');
   }
   return (
     <Screen>
@@ -140,50 +132,9 @@ export default function Account() {
             </Text>
           )}
         </Card>
-        <Card className="mt-4 gap-1 p-3">
-          <Button variant="ghost" className="justify-start" onPress={() => openTonight('plan')}>
-            <MapPin size={19} color={colors.primary} />
-            <Text>{t('Tonight')}</Text>
-          </Button>
-          <Button variant="ghost" className="justify-start" onPress={() => openTonight('people')}>
-            <Users size={19} color={colors.primary} />
-            <Text>{t('Your groups')}</Text>
-          </Button>
-          <Button
-            variant="ghost"
-            className="justify-start"
-            onPress={() => {
-              appNavigation.open('/route');
-            }}
-          >
-            <Route size={19} color={colors.primary} />
-            <Text>{t('Plan a route')}</Text>
-          </Button>
-          <Button
-            variant="ghost"
-            className="justify-start"
-            disabled={refreshing}
-            onPress={() => void refresh()}
-          >
-            <RefreshCw size={19} color={colors.primary} />
-            <Text>{t(refreshing ? 'Refreshing…' : 'Refresh prices')}</Text>
-          </Button>
-          {message === PRICE_REFRESH_FAILED && !!catalogue.fetchedAt && (
-            <Text className="px-4 pb-2 text-xs text-muted-foreground">{t('Saved prices')}</Text>
-          )}
-        </Card>
         <Button variant="outline" className="mt-4" onPress={() => appNavigation.open('/settings')}>
           <Text>{t('Settings')}</Text>
         </Button>
-        {savedGroups.map((group) => (
-          <GroupDataDeletion key={group.invite} invite={group.invite} label={group.label} />
-        ))}
-        <GroupDataDeletion
-          onDeleted={() => {
-            setDraft(undefined);
-            setSaved(false);
-          }}
-        />
       </ScreenScroll>
     </Screen>
   );
