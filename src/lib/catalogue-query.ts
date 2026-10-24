@@ -3,7 +3,7 @@ import { clientCatalogueInBackground } from './client-catalogue';
 import { parseJsonInBackground } from './cooperative-json';
 import { runSteps, shareSteps } from './cooperative-work';
 import type { Catalogue } from './domain';
-import { installCatalogueCities } from './cities';
+import { CATALOGUE_CURRENCIES, installCatalogueCities } from './cities';
 
 export const catalogueQueryKey = ['catalogue'] as const;
 
@@ -62,7 +62,11 @@ export function catalogueOptions(base: string, save: (catalogue: Catalogue) => P
       // only when the actual cached catalogue was replaced, never for a selection.
       if (previous && client && client.getQueryData(catalogueQueryKey) !== previous.catalogue)
         previous = undefined;
-      const params = new URLSearchParams({ full: '1', cities: 'all' });
+      const params = new URLSearchParams({
+        full: '1',
+        cities: 'all',
+        supportedCurrencies: CATALOGUE_CURRENCIES.join(','),
+      });
       const response = await fetch(base + '/api/catalogue?' + params, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
         headers: previous ? { 'If-None-Match': previous.etag } : undefined,

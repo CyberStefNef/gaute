@@ -10,6 +10,7 @@ import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { conditionLabel } from '../../src/lib/copy';
 import { isAppPath } from '../../src/lib/navigation';
 import { hostedCatalogue } from './catalogue';
+import { isCurrency } from '../../src/lib/cities';
 import {
   publicPages,
   publicSitemap,
@@ -120,20 +121,51 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
       !cities!.every((id) => seed.data.cities!.some((city) => city.id === id))
     )
       return c.json({ error: 'Unknown city' }, 400);
-    const venues =
-      requested === undefined || requested === 'all'
-        ? seed.data.venues
-        : seed.data.venues.filter((venue) => cities!.includes(venue.city!));
-    const data = venues.length === seed.data.venues.length ? seed.data : { ...seed.data, venues };
+    // Absent capability means the original clients, which reject the entire
+    // packet when any city or price uses a currency they do not understand.
+    const capability = c.req.query('supportedCurrencies');
+    const currencies = capability === undefined ? ['NOK', 'SEK', 'DKK'] : capability.split(',');
+    if (!currencies.length || !currencies.every(isCurrency))
+      return c.json({ error: 'Invalid supportedCurrencies' }, 400);
+    const metadata = seed.data.cities!.filter((city) => currencies.includes(city.currency));
+    if (!metadata.length) return c.json({ error: 'No supported cities' }, 400);
+    const allowedCities = new Set(metadata.map((city) => city.id));
+    if (
+      requested !== undefined &&
+      requested !== 'all' &&
+      !cities!.every((id) => allowedCities.has(id))
+    )
+      return c.json({ error: 'City requires an unsupported currency' }, 400);
+    const venues = seed.data.venues
+      .filter(
+        (venue) =>
+          allowedCities.has(venue.city!) &&
+          (requested === undefined || requested === 'all' || cities!.includes(venue.city!)),
+      )
+      .map((venue) => ({
+        ...venue,
+        offers: venue.offers.filter((offer) => currencies.includes(offer.currency!)),
+        ...(venue.unsizedPrices
+          ? {
+              unsizedPrices: venue.unsizedPrices.filter((price) =>
+                currencies.includes(price.currency!),
+              ),
+            }
+          : {}),
+      }));
+    const data = { ...seed.data, cities: metadata, venues };
     if (c.req.query('full') === '1') {
-      // The full packet is stable until publication. The cheapest-price
-      // projection below depends on the clock and must not share this validator.
-      const hash =
-        data === seed.data
-          ? seed.hash
-          : createHash('sha256')
-              .update(seed.hash + ':' + [...new Set(cities)].sort().join(','))
-              .digest('hex');
+      // Bind validators to both filters; a legacy validator cannot hide EUR
+      // discovery after a client upgrade, even when the underlying file is unchanged.
+      const hash = createHash('sha256')
+        .update(
+          JSON.stringify([
+            seed.hash,
+            [...new Set(currencies)].sort(),
+            requested === undefined || requested === 'all' ? 'all' : [...new Set(cities)].sort(),
+          ]),
+        )
+        .digest('hex');
       const etag = '"' + hash + '"';
       c.header('ETag', etag);
       if (
@@ -146,10 +178,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
           })
       )
         return c.body(null, 304);
-      if (data !== seed.data) return c.json(data);
-      return c.body(seed.text, 200, {
-        'Content-Type': 'application/json; charset=utf-8',
-      });
+      return c.json(data);
     }
     return c.json({
       ...data,

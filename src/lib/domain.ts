@@ -213,7 +213,7 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
   if (/historical|historic price|current price unconfirmed|historisk|tidigare pris/.test(c))
     return false;
   if (
-    /student|studerend|studiepris|medlem|vennepris|\b(?:members?|memberships?)\b|nightpay|loyalty|ticket|entry|admission|billet|entr[eé]|inngang|intrade|indgang|aldersgr|\bage\s*\d|\b\d{2}\+|years? old|private|privat|selskab|reserv|booking|gruppe|group|minimum|\bmin\.?\s*\d|season|sasong|sæson|saeson|selected dates?/.test(
+    /restaurant[- ]only|meal required|food purchase required|student|studerend|studiepris|medlem|vennepris|\b(?:members?|memberships?)\b|nightpay|loyalty|ticket|entry|admission|billet|entr[eé]|inngang|intrade|indgang|aldersgr|\bage\s*\d|\b\d{2}\+|years? old|private|privat|selskab|reserv|booking|gruppe|group|minimum|\bmin\.?\s*\d|season|sasong|sæson|saeson|selected dates?/.test(
       c,
     )
   )
@@ -236,6 +236,8 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
   const regular = /alltid|ingen annen|utenom happy|ordinær|regular/.test(c);
   if (regular && !estimated) return true;
   if (regularOnly && !estimated) return false;
+  // Standalone offers have no city context. The fallback is CET/CEST, which
+  // also matches Hamburg/Berlin; EUR itself does not identify a time zone.
   const clock = osloClock(
     date,
     offer.currency === 'SEK'

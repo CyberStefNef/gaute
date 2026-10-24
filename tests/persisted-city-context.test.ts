@@ -5,6 +5,7 @@ import {
   CITY_IDS,
   CITIES,
   cityForVenue,
+  currencyTotals,
   findCityForVenue,
   installCatalogueCities,
   plannedCurrency,
@@ -28,7 +29,7 @@ const planned = {
   id: 'beer',
   venueId: city.id + '-pub',
   city: city.id,
-  currency: 'SEK' as const,
+  currency: 'EUR' as const,
   venue: 'Future pub',
   beer: 'Pils',
   price: 65,
@@ -67,7 +68,18 @@ test('saved and incoming group items can identify an unavailable city without in
   const registry = BOOTSTRAP_CITIES;
   assert.equal(findCityForVenue({ id: planned.venueId, city: planned.city }, registry), undefined);
   assert.throws(() => cityForVenue({ id: planned.venueId, city: planned.city }, registry));
-  assert.equal(plannedCurrency(planned), 'SEK');
+  assert.equal(plannedCurrency(planned), 'EUR');
+  assert.deepEqual(
+    currencyTotals([
+      planned,
+      { ...planned, id: 'second', price: 4.5 },
+      { ...planned, currency: 'NOK', price: 80 },
+    ]),
+    [
+      { currency: 'EUR', total: 69.5 },
+      { currency: 'NOK', total: 80 },
+    ],
+  );
   assert.equal(plannedCurrency({ venueId: 'unseen-pub', city: 'not-downloaded' }), undefined);
   assert.equal(
     plannedCurrency({ venueId: '759' }),
@@ -120,6 +132,7 @@ test('future city IDs survive offline personal restore while malformed city or c
   );
   assert.equal(restored.planReadable, true);
   assert.equal(restored.plan?.[0].city, city.id);
+  assert.equal(restored.plan?.[0].currency, 'EUR');
   for (const broken of [
     { ...planned, city: {} },
     { ...planned, city: '__proto__' },
@@ -178,7 +191,7 @@ test('offline shared hydration retains future-city items and saved routes before
   await queue.hydrate();
   assert.equal(requests, 0);
   assert.equal(visible[0].city, city.id);
-  assert.equal(visible[0].currency, 'SEK');
+  assert.equal(visible[0].currency, 'EUR');
   assert.equal(queue.session?.snapshot.metadata?.routes[0].plan, route);
   assert.equal(
     isRoutePlan(queue.session?.snapshot.metadata?.routes[0].plan, { requireCoverage: false }),

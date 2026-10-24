@@ -75,3 +75,29 @@ test('ineligible official price does not resurrect an obsolete guide price', () 
   } as Venue;
   assert.equal(cheapest(v, new Date('2026-10-16T18:00Z')), undefined);
 });
+
+test('German EUR offers keep decimal comparisons and CET/CEST boundaries without granting restricted prices', () => {
+  const offer = o({ currency: 'EUR', price: 4.5, ml: 400 });
+  assert.equal(perHalf(offer), 5.625);
+  const venue = {
+    offers: [offer, o({ id: 'half', currency: 'EUR', price: 5.5, ml: 500 })],
+  } as Venue;
+  assert.equal(cheapest(venue, new Date())?.id, 'half');
+  const timed = { ...offer, condition: 'Happy hour Friday 16–18' };
+  for (const [inside, outside] of [
+    ['2026-07-17T15:59:00Z', '2026-07-17T16:00:00Z'],
+    ['2026-12-18T16:59:00Z', '2026-12-18T17:00:00Z'],
+  ]) {
+    assert.equal(eligible(timed, new Date(inside)), true);
+    assert.equal(eligible(timed, new Date(outside)), false);
+    assert.equal(eligible(timed, new Date(inside), true), false);
+  }
+  for (const condition of [
+    'Regular price; restaurant-only',
+    'Regular price; meal required',
+    'Regular price; food purchase required',
+    'Members only',
+    'Booking required',
+  ])
+    assert.equal(eligible({ ...offer, condition }, new Date()), false);
+});

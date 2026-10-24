@@ -129,8 +129,8 @@ test('time, deals, and glass choices select the matching price without treating 
 });
 
 test('a budget compares converted amounts in one labelled currency across countries', () => {
-  const venues: Venue[] = ['NOK', 'SEK', 'DKK'].map((currency, index) => ({
-    id: ['oslo-test', 'gothenburg-test', 'copenhagen-test'][index],
+  const venues: Venue[] = (['NOK', 'SEK', 'DKK', 'EUR'] as const).map((currency, index) => ({
+    id: ['oslo-test', 'gothenburg-test', 'copenhagen-test', 'berlin-test'][index],
     name: 'Test',
     address: '',
     latitude: null,
@@ -139,9 +139,9 @@ test('a budget compares converted amounts in one labelled currency across countr
       {
         id: currency,
         beer: 'Pils',
-        price: 100,
+        price: currency === 'EUR' ? 4.5 : 100,
         ml: 500,
-        currency: currency as 'NOK' | 'SEK' | 'DKK',
+        currency,
         condition: 'Regular',
         checkedAt: '2026-10-18',
         sourceKind: 'menu' as const,
@@ -155,8 +155,12 @@ test('a budget compares converted amounts in one labelled currency across countr
     priceAmount: (amount, source) => displayPrice(amount, source, 'EUR').amount,
   });
   for (const row of results) {
-    const amount = displayPrice(100, row.venue.offers[0].currency!, 'EUR').amount;
+    const amount = displayPrice(
+      row.venue.offers[0].price,
+      row.venue.offers[0].currency!,
+      'EUR',
+    ).amount;
     assert.equal(!!row.offer, amount <= 10);
   }
-  assert.equal(results.filter((row) => row.offer).length, 2);
+  assert.equal(results.filter((row) => row.offer).length, 3);
 });

@@ -78,6 +78,7 @@ test('the same app query discovers a seventh server city and saves it for offlin
   let saved = '';
   const requests: string[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(new URL(url).searchParams.get('supportedCurrencies'), 'NOK,SEK,DKK,EUR');
     requests.push(new URL(url).searchParams.get('cities')!);
     return Response.json(response);
   });
@@ -260,4 +261,46 @@ test('retired cities leave active coverage while previous venue lookups remain u
     /Invalid catalogue venue city/,
     'Previously installed metadata cannot accidentally validate a different packet',
   );
+});
+
+test('EUR cities and inherited or explicit EUR prices validate and restore without a bootstrap entry', () => {
+  const city = {
+    ...newCity,
+    id: 'hamburg',
+    country: 'Germany',
+    countryCode: 'DE',
+    municipalityCode: undefined,
+    currency: 'EUR' as const,
+    timeZone: 'Europe/Berlin',
+  };
+  const venue = {
+    ...newVenue,
+    id: 'hamburg-pub',
+    city: city.id,
+    offers: [{ ...newVenue.offers[0], price: 4.5 }],
+    unsizedPrices: [
+      { ...newVenue.offers[0], id: 'unsized', ml: undefined, currency: 'EUR' as const, price: 5 },
+    ],
+  };
+  const downloaded = clientCatalogue({
+    ...packet(),
+    cities: [...Object.values(BOOTSTRAP_CITIES), city],
+    venues: [venue],
+  });
+  assert.equal(downloaded.venues[0].offers[0].currency, 'EUR');
+  assert.equal(downloaded.venues[0].unsizedPrices![0].currency, 'EUR');
+  assert.deepEqual(
+    clientCatalogue(JSON.parse(JSON.stringify(downloaded))),
+    JSON.parse(JSON.stringify(downloaded)),
+  );
+  for (const currency of ['USD', 'eur', 'unknown']) {
+    assert.throws(
+      () =>
+        clientCatalogue({
+          ...downloaded,
+          venues: [{ ...venue, offers: [{ ...venue.offers[0], currency }] }],
+        }),
+      /Invalid catalogue venue/,
+    );
+  }
 });
