@@ -665,3 +665,112 @@ test('full catalogue refreshes support conditional requests and invalidate after
   assert.equal(cors.status, 204);
   assert.match(cors.headers.get('Access-Control-Allow-Headers')!, /If-None-Match/i);
 });
+
+test('currency capabilities protect legacy packets, explicit filters and validators while public pages retain EUR', async (t) => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const seed = JSON.parse(f.seed);
+  writeFileSync(
+    path.join(f.config.webDir, '.app-template.html'),
+    readFileSync('public/index.html', 'utf8'),
+  );
+  const germanCities = ['hamburg', 'berlin'].map((id, index) => ({
+    id,
+    name: id,
+    localName: id,
+    country: 'Germany',
+    countryCode: 'DE',
+    currency: 'EUR',
+    timeZone: 'Europe/Berlin',
+    center: { latitude: 53 - index, longitude: 10 + index * 3 },
+    bounds: [9 + index * 3, 52 - index, 11 + index * 3, 54 - index],
+  }));
+  seed.cities = [...Object.values(BOOTSTRAP_CITIES), ...germanCities];
+  seed.venues[0].city = 'oslo';
+  seed.venues[0].offers.push({ ...seed.venues[0].offers[0], id: 'eur-in-oslo', currency: 'EUR' });
+  seed.venues[0].unsizedPrices = [
+    { ...seed.venues[0].offers[0], id: 'unsized-eur', ml: undefined, currency: 'EUR' },
+  ];
+  seed.venues.push(
+    ...germanCities.map((city) => ({
+      ...seed.venues[0],
+      id: city.id + '-pub',
+      city: city.id,
+      name: city.id + ' pub',
+      ...city.center,
+      unsizedPrices: [],
+      offers: [{ ...seed.venues[0].offers[0], currency: 'EUR', price: 4.5, ml: 500 }],
+    })),
+  );
+  writeFileSync(f.config.catalogueFile, JSON.stringify(seed));
+  const app = createHostedApp(f.config);
+  t.after(() => app.close());
+  const get = (query: string, etag?: string) =>
+    app.fetch(
+      new Request('https://gaute.test/api/catalogue' + query, {
+        headers: etag ? { 'If-None-Match': etag } : {},
+      }),
+    );
+  const capability = '&supportedCurrencies=NOK,SEK,DKK,EUR';
+  for (const full of ['0', '1']) {
+    for (const cities of ['', '&cities=all', '&cities=oslo']) {
+      const response = await get('?full=' + full + cities);
+      assert.equal(response.status, 200);
+      const legacy = await response.json();
+      assert.deepEqual(
+        legacy.cities.map((city: { id: string }) => city.id),
+        Object.keys(BOOTSTRAP_CITIES),
+      );
+      assert.equal(legacy.venues.length, 1);
+      assert.ok(
+        legacy.venues[0].offers.every((offer: { currency: string }) => offer.currency !== 'EUR'),
+      );
+      assert.deepEqual(legacy.venues[0].unsizedPrices, []);
+      clientCatalogue(legacy);
+    }
+    const updated = clientCatalogue(
+      await (await get('?full=' + full + '&cities=all' + capability)).json(),
+    );
+    assert.equal(updated.cities!.length, 8);
+    assert.equal(updated.venues.length, 3);
+    assert.equal(updated.venues[2].offers[0].currency, 'EUR');
+    assert.equal((await get('?full=' + full + '&cities=berlin')).status, 400);
+    const subset = clientCatalogue(
+      await (await get('?full=' + full + '&cities=berlin' + capability)).json(),
+    );
+    assert.deepEqual(
+      subset.venues.map((venue) => venue.city),
+      ['berlin'],
+    );
+    assert.equal(
+      subset.cities!.length,
+      8,
+      'Metadata retains complete compatible coverage for maps',
+    );
+  }
+  const euros = clientCatalogue(await (await get('?full=1&supportedCurrencies=EUR')).json());
+  assert.deepEqual(
+    euros.cities!.map((city) => city.id),
+    ['hamburg', 'berlin'],
+  );
+  assert.equal(euros.venues.length, 2);
+  const legacy = await get('?full=1');
+  const updated = await get('?full=1' + capability, legacy.headers.get('ETag')!);
+  assert.equal(updated.status, 200);
+  assert.notEqual(updated.headers.get('ETag'), legacy.headers.get('ETag'));
+  assert.equal(
+    (await get('?full=1&supportedCurrencies=EUR,DKK,SEK,NOK,EUR', updated.headers.get('ETag')!))
+      .status,
+    304,
+  );
+  for (const query of [
+    '&supportedCurrencies=',
+    '&supportedCurrencies=USD',
+    '&cities=unknown' + capability,
+  ])
+    assert.equal((await get('?full=1' + query)).status, 400);
+  const html = await (await app.fetch(new Request('https://gaute.test/venue/berlin-pub'))).text();
+  assert.match(html, /4,5 EUR \/ 500 ml/);
+  const sitemap = await (await app.fetch(new Request('https://gaute.test/sitemap.xml'))).text();
+  assert.match(sitemap, /venue\/berlin-pub/);
+});
