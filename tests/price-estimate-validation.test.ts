@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validOperation } from '../convex/model';
+import { validOperation } from '../convex/queueState';
 import { parseInput, routeSchema } from '../convex/validation';
 
 const estimate = {

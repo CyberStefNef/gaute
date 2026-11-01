@@ -7,10 +7,8 @@ import * as v from 'valibot';
 import { QueueError } from './error';
 import {
   parseInput,
-  nameSchema,
   creationPreparationSchema,
   memberSchema,
-  operationSchema,
   operationsSchema,
   normalizeStoredItem,
   ratingSchema,
@@ -21,22 +19,18 @@ import {
 } from './validation';
 import {
   type GroupNotification,
-  type TravelStatus,
   applyOperations,
   type QueueOperation,
   type QueueSnapshot,
   type SharedItem,
   type ContentReport,
-  type PushConsent,
 } from '../src/lib/shared-protocol';
 import {
   startRoundPayments,
   includeRoundMembers,
   updateRoundPayments,
   RoundPaymentError,
-  type RoundPayments,
 } from '../src/lib/round-payments';
-import { conditionLabel } from '../src/lib/copy';
 import {
   canonicalActionInput,
   presenceActionState,
@@ -44,339 +38,38 @@ import {
   ratingStartActionState,
   invitationActionState,
 } from '../src/lib/online-action';
-import { publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
 import { groupPrivacyPolicy, stampGroupPublication } from './groupPrivacyPolicy';
 import { resolveSocialNight } from '../src/lib/social-night';
 import { sharingEnabled } from './sharingPolicy';
-import { visibleSharedText } from '../src/lib/content-safety';
 import { advanceLiveStatus } from './personLiveStatus';
-export type QueueHeaders = {
-  eveningRevision?: number;
-  participationRevision?: number;
-  manageEvening?: boolean;
-  memberToken?: string;
-  adminToken?: string;
-  // Internal authority only: public groups.* validators never accept this field.
-  socialActor?: {
-    personId: Id<'people'>;
-    privacyRevision: number;
-    exceptionConfirmed: boolean;
-    reviewChanges?: boolean;
-    timeZone: string;
-  };
-  viewerPerson?: Id<'people'>;
-};
-type Member = {
-  leftTonight?: boolean;
-  participationRevision?: number;
-  id: string;
-  name: string;
-  tokenHash: string;
-  presenceVersion?: number;
-  pushConsent?: PushConsent;
-  checkedInVenueId?: string;
-  checkedInVenueName?: string;
-  checkedInAt?: string;
-  travel?: TravelStatus;
-  notificationsReadRevision?: number;
-  lastInviteAt?: number;
-  blockedMemberIds?: string[];
-  suspended?: boolean;
-};
-type RatingRound = {
-  id: string;
-  venueId: string;
-  venueName: string;
-  status: 'voting' | 'revealed' | 'closed';
-  eligibleMemberIds: string[];
-  scores: Record<string, number>;
-  scoreVersions?: Record<string, number>;
-};
-type SavedRoute = {
-  id: string;
-  name: string;
-  plan: RoutePlan;
-  createdAt: string;
-  createdByMemberId?: string;
-};
-type StoredNotification = GroupNotification & { recipientIds: string[] };
-export type Metadata = {
-  nameMemberId?: string;
-  name?: string;
-  saved?: boolean;
-  eveningRevision?: number;
-  eveningClosedAt?: number;
-  lastStartId?: string;
-  journeyVersion?: number;
-  planProgressVersion?: number;
-  travel?: TravelStatus;
-  notifications?: StoredNotification[];
-  paymentRounds?: RoundPayments;
-  members: Member[];
-  adminMemberId: string;
-  currentVenueId?: string;
-  currentVenueName?: string;
-  currentRoundId?: string;
-  viewTokenHash?: string;
-  joinSecret?: string;
-  rounds: RatingRound[];
-  routes: SavedRoute[];
-  deletion?: {
-    memberId: string;
-    reportCursor: string | null;
-    reportsDone: boolean;
-    pushDone?: boolean;
-    continuation?: string;
-  };
-};
-const RECORD_TABLES = ['members', 'items', 'rounds', 'routes', 'notifications'] as const;
-type RecordTable = (typeof RECORD_TABLES)[number];
-type RecordRow = Doc<RecordTable>;
-type InternalState = {
-  metadata: Metadata;
-  items: SharedItem[];
-  group: Doc<'groups'>;
-  records: Partial<Record<RecordTable, RecordRow[]>>;
-};
-const EDIT_TOKEN = /^[A-Za-z0-9_-]{43}$/;
-const VIEW_TOKEN = /^view\.([a-f0-9]{64})\.[A-Za-z0-9_-]{43}$/;
-function assertEditable(token: string) {
-  if (VIEW_TOKEN.test(token)) throw new QueueError(403, 'This invite is view-only');
-}
-const encodeToken = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-const randomToken = () => encodeToken(crypto.getRandomValues(new Uint8Array(32)));
-const joinSigningKey = (secret: string) =>
-  crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  );
-async function validJoinToken(token: string, groupKey: string, secret?: string) {
-  if (!secret) return false;
-  const match = /^join\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/.exec(token);
-  if (!match) return false;
-  const signature = Uint8Array.from(
-    atob(match[2].replace(/-/g, '+').replace(/_/g, '/') + '='),
-    (character) => character.charCodeAt(0),
-  );
-  if (encodeToken(signature) !== match[2]) return false;
-  return crypto.subtle.verify(
-    'HMAC',
-    await joinSigningKey(secret),
-    signature,
-    new TextEncoder().encode(groupKey + '.' + match[1]),
-  );
-}
-async function digest(token?: string) {
-  if (!token) return '';
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return [...new Uint8Array(bytes)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
-function cleanName(value: unknown, fallback?: string) {
-  return value === undefined && fallback ? fallback : parseInput(nameSchema, value);
-}
-export const validOperation = (value: unknown): value is QueueOperation =>
-  v.is(operationSchema, value);
-function memberForHash(state: InternalState, hash: string) {
-  return state.metadata.members.find((member) => member.tokenHash === hash);
-}
-function project(
-  state: InternalState,
-  memberHash: string,
-  access: 'view' | 'edit' = 'edit',
-  privacy?: Awaited<ReturnType<typeof groupPrivacyPolicy>>,
-) {
-  const me = memberForHash(state, memberHash);
-  const blocked = new Set([
-    ...(me?.blockedMemberIds || []),
-    ...state.metadata.members.filter((m) => m.suspended).map((m) => m.id),
-  ]);
-  const visibleMember = (id: string | undefined) =>
-    !id || (!blocked.has(id) && (privacy?.identityVisible(id) ?? true));
-  const visibleField = (id: string | undefined, cell: string) =>
-    visibleMember(id) && (privacy?.field(id, cell) ?? true);
-  // A block removes that member from the order; a privacy limit hides the whole round.
-  const paymentLimited =
-    state.metadata.paymentRounds?.order.some(
-      (id) => visibleMember(id) && !visibleField(id, 'payment'),
-    ) ?? false;
-  const payments = state.metadata.paymentRounds;
-  const paymentOrder = payments?.order.filter(visibleMember) || [];
-  return {
-    access,
-    ...(me ? { memberId: me.id } : {}),
-    revision: state.group.revision,
-    items: state.items
-      .filter((x) => visibleMember(x.createdByMemberId))
-      .map((x) => ({
-        ...publicPlannedBeer(x),
-        createdByMemberId: visibleField(x.createdByMemberId, 'item:' + x.id + ':create')
-          ? x.createdByMemberId
-          : undefined,
-        noteByMemberId: visibleField(x.noteByMemberId, 'item:' + x.id + ':note')
-          ? x.noteByMemberId
-          : undefined,
-        venue: visibleSharedText(x.venue),
-        beer: visibleSharedText(x.beer),
-        note: visibleField(x.noteByMemberId, 'item:' + x.id + ':note')
-          ? visibleSharedText(x.note, '')
-          : '',
-        beerCounts: Object.fromEntries(
-          Object.entries(x.beerCounts || {})
-            .filter(([id]) => visibleMember(id))
-            .map(([id, value]) => [id, privacy?.count(id, x.id, value) ?? value])
-            .filter(
-              ([id, value]) =>
-                Boolean(value) ||
-                ((x.beerCounts?.[String(id)] ?? 0) === 0 && (privacy?.allowed(String(id)) ?? true)),
-            ),
-        ),
-        displayCondition: conditionLabel(x.condition),
-      })),
-    metadata: {
-      name:
-        privacy?.global('group:name') === false ||
-        (state.metadata.nameMemberId && !visibleMember(state.metadata.nameMemberId))
-          ? undefined
-          : state.metadata.name,
-      saved: state.metadata.saved ?? false,
-      eveningRevision: state.metadata.eveningRevision ?? 1,
-      eveningClosedAt: state.metadata.eveningClosedAt,
-      participationRevision: me?.participationRevision ?? 1,
-      leftTonight: me?.leftTonight ?? false,
-      journeyVersion: state.metadata.journeyVersion,
-      planProgressVersion: state.metadata.planProgressVersion,
-      travel: privacy?.global('group:travel') === false ? undefined : state.metadata.travel,
-      notificationGroupId: state.group.key,
-      notifications:
-        access === 'edit' && me
-          ? (state.metadata.notifications || [])
-              .filter(
-                (n) =>
-                  n.recipientIds.includes(me.id) &&
-                  visibleField(n.memberId, 'notification:' + n.id),
-              )
-              .map(({ recipientIds: _, ...event }) => ({
-                ...event,
-                memberName: visibleSharedText(event.memberName),
-                venueName: visibleSharedText(event.venueName),
-              }))
-          : [],
-      notificationsReadRevision: me?.notificationsReadRevision || 0,
-      ...(me?.pushConsent ? { myPushConsent: me.pushConsent } : {}),
-      paymentRounds:
-        payments && paymentOrder.length && !paymentLimited
-          ? {
-              ...payments,
-              order: paymentOrder,
-              nextIndex: paymentOrder.indexOf(payments.order[payments.nextIndex]),
-              counts: Object.fromEntries(
-                Object.entries(payments.counts).filter(([id]) => visibleMember(id)),
-              ),
-              lastPayment:
-                payments.lastPayment && visibleMember(payments.lastPayment.memberId)
-                  ? payments.lastPayment
-                  : undefined,
-            }
-          : undefined,
-      ...(privacy?.links.size ? { privacyLimited: true, paymentsHidden: paymentLimited } : {}),
-      blockedMemberIds: me?.blockedMemberIds || [],
-      members: state.metadata.members
-        .filter((m) => visibleMember(m.id))
-        .map(
-          ({
-            id,
-            name,
-            presenceVersion,
-            checkedInVenueId,
-            checkedInVenueName,
-            checkedInAt,
-            travel,
-            leftTonight,
-          }) => ({
-            leftTonight: id === me?.id || privacy?.allowed(id) !== false ? leftTonight : undefined,
-            id,
-            presenceVersion,
-            name: visibleSharedText(name),
-            checkedInVenueId: visibleField(id, 'member:presence') ? checkedInVenueId : undefined,
-            checkedInVenueName: visibleField(id, 'member:presence')
-              ? checkedInVenueName
-              : undefined,
-            checkedInAt: visibleField(id, 'member:presence') ? checkedInAt : undefined,
-            travel: visibleField(id, 'member:travel') ? travel : undefined,
-          }),
-        ),
-      adminMemberId: state.metadata.adminMemberId,
-      currentVenueId:
-        privacy?.global('group:venue') === false ? undefined : state.metadata.currentVenueId,
-      currentVenueName:
-        state.metadata.currentVenueId && privacy?.global('group:venue') !== false
-          ? visibleSharedText(
-              state.metadata.currentVenueName ||
-                state.items.find((x) => !x.deleted && x.venueId === state.metadata.currentVenueId)
-                  ?.venue ||
-                '',
-            )
-          : undefined,
-      currentRoundId: state.metadata.currentRoundId,
-      rounds: state.metadata.rounds.map((round) => ({
-        id: round.id,
-        venueId: round.venueId,
-        venueName: visibleSharedText(round.venueName),
-        status: round.status,
-        eligibleMemberIds: round.eligibleMemberIds.filter((id) =>
-          visibleField(id, 'score:' + round.id),
-        ),
-        submittedMemberIds: Object.keys(round.scores).filter((id) =>
-          visibleField(id, 'score:' + round.id),
-        ),
-        ...(me ? { myScoreVersion: round.scoreVersions?.[me.id] ?? 0 } : {}),
-        ...(me && round.scores[me.id] !== undefined ? { myScore: round.scores[me.id] } : {}),
-        ...(round.status === 'revealed'
-          ? {
-              ratings: Object.entries(round.scores)
-                .filter(([id]) => visibleField(id, 'score:' + round.id))
-                .map(([memberId, score]) => ({
-                  memberId,
-                  score,
-                })),
-            }
-          : {}),
-      })),
-      // Legacy GPS routes must not be returned to members or view-only links.
-      routes: state.metadata.routes
-        .filter(
-          (route) =>
-            !hasGpsRouteEndpoint(route.plan) &&
-            visibleField(route.createdByMemberId, 'route:' + route.id),
-        )
-        .map((route) => ({
-          ...route,
-          name: visibleSharedText(route.name),
-          plan: publicSavedPlan(route.plan),
-        })),
-    },
-  };
-}
-function requireMember(state: InternalState, memberHash: string) {
-  const member = memberForHash(state, memberHash);
-  if (!member || member.suspended)
-    throw new QueueError(403, 'This group membership is unavailable.');
-  return member;
-}
-function requireAdmin(state: InternalState, adminHash: string, memberHash = '') {
-  if (
-    (!adminHash || adminHash !== state.group.adminHash) &&
-    memberForHash(state, memberHash)?.id !== state.metadata.adminMemberId
-  )
-    throw new QueueError(403, 'Only the queue creator can do this');
-}
+import { project } from './queueProjection';
+import {
+  EDIT_TOKEN,
+  type InternalState,
+  type Member,
+  type Metadata,
+  type QueueHeaders,
+  RECORD_TABLES,
+  type RatingRound,
+  type RecordTable,
+  type SavedRoute,
+  type StoredNotification,
+  VIEW_TOKEN,
+  assertEditable,
+  clean,
+  cleanName,
+  digest,
+  encodeToken,
+  joinSigningKey,
+  memberForHash,
+  randomToken,
+  requireAdmin,
+  requireMember,
+  validJoinToken,
+  validOperation,
+} from './queueState';
+export type { QueueHeaders } from './queueState';
+
 export class SharedQueue {
   constructor(private ctx: QueryCtx | MutationCtx) {}
   private get writer(): MutationCtx {
@@ -2343,8 +2036,4 @@ export class SharedQueue {
       },
     );
   }
-}
-
-function clean<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
 }

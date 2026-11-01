@@ -7,7 +7,7 @@ import {
   publicPlannedBeer,
   publicSavedPlan,
 } from '../src/lib/public-prices';
-import { validOperation } from '../convex/model';
+import { validOperation } from '../convex/queueState';
 import { database } from './convex-fixture';
 import type { Offer, PlannedBeer } from '../src/lib/domain';
 import { routeFixture } from './route-fixture';

@@ -1,14 +1,12 @@
+import { writeFileAtomic } from './atomic-file.mjs';
 import {
   existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
   realpathSync,
-  renameSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
-import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -73,16 +71,7 @@ function sameIdentity(left, right) {
 }
 
 function atomicRecord(destination, record) {
-  const temporary = destination + '.' + randomUUID() + '.tmp';
-  try {
-    writeFileSync(temporary, JSON.stringify(record, null, 2) + '\n', {
-      mode: 0o644,
-      flag: 'wx',
-    });
-    renameSync(temporary, destination);
-  } finally {
-    rmSync(temporary, { force: true });
-  }
+  writeFileAtomic(destination, JSON.stringify(record, null, 2) + '\n');
 }
 
 export function collectPlayCandidates(directory) {

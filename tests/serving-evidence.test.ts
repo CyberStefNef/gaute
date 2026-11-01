@@ -6,7 +6,7 @@ import { publicOffer, publicPlannedBeer } from '../src/lib/public-prices';
 import { comparisonPriceLabel, priceLabel } from '../src/lib/price-estimates';
 import { unsizedPricesForDisplay } from '../src/lib/serving-evidence';
 import { searchVenues } from '../src/lib/venue-search';
-import { validOperation } from '../convex/model';
+import { validOperation } from '../convex/queueState';
 import { visibleMapPoints } from '../src/lib/map-points';
 
 const date = new Date('2026-10-21T18:00:00Z');

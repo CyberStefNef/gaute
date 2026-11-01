@@ -1,5 +1,6 @@
+import { writeFileAtomic } from './deploy/atomic-file.mjs';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, renameSync } from 'node:fs';
+import { readFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { createHash, randomUUID, sign, createPublicKey, X509Certificate } from 'node:crypto';
 import path from 'node:path';
 import { nativeReleaseNeeded, publishedNativeFromOutput } from './native-release-needed.mjs';
@@ -126,12 +127,7 @@ for (const platformName of platforms) {
   const signature = sign('RSA-SHA256', Buffer.from(manifest), key).toString('base64');
   mkdirSync(path.join(platformRoot, 'runtimes'), { recursive: true });
   const payload = JSON.stringify({ manifest, signature });
-  writeFileSync(path.join(platformRoot, 'runtimes', runtimeVersion + '.tmp'), payload);
-  renameSync(
-    path.join(platformRoot, 'runtimes', runtimeVersion + '.tmp'),
-    path.join(platformRoot, 'runtimes', runtimeVersion + '.json'),
-  );
-  writeFileSync(path.join(platformRoot, 'current.tmp'), payload);
-  renameSync(path.join(platformRoot, 'current.tmp'), path.join(platformRoot, 'current.json'));
+  writeFileAtomic(path.join(platformRoot, 'runtimes', runtimeVersion + '.json'), payload);
+  writeFileAtomic(path.join(platformRoot, 'current.json'), payload);
   console.log(`Signed ${platformName} OTA prepared:`, JSON.parse(manifest).id);
 }
