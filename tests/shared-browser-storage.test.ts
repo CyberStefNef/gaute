@@ -99,6 +99,8 @@ function browser() {
       readState: storage.readState,
       writeState: storage.writeState,
       persistSession: storage.persistSharedSession,
+      replaceGroups: storage.replaceRememberedGroups,
+
       request: async (method, _credentials, input) => {
         if (method === 'deleteMembership') return { deleted: true };
         if (method === 'apply') {
@@ -209,6 +211,28 @@ test('deleted group snapshots and offline edits cannot be restored by another st
   assert.equal(stored.includes(initial().token), false);
   assert.equal(stored.includes(initial().memberToken!), false);
   assert.equal(stored.includes('Private deleted content'), false);
+});
+
+test('switching identity hides the previous groups and switching back restores them', async () => {
+  const h = browser();
+  const a = h.controller();
+  await a.hydrate();
+  await a.flushForRestart();
+  const archived = {
+    session: await h.storage.readState<SharedSession>('convexSession'),
+    groups: (await h.storage.readState<Record<string, unknown>>('convexGroupIdentities')) ?? {},
+  };
+  assert.ok(Object.keys(archived.groups).length);
+  await a.restoreIdentitySession(null, {});
+  assert.equal(await h.storage.readState('convexSession'), null);
+  assert.deepEqual(await h.storage.readState('convexGroupIdentities'), {});
+  assert.deepEqual(a.savedGroups, []);
+  await a.restoreIdentitySession(archived.session, archived.groups);
+  assert.equal((await h.storage.readState<SharedSession>('convexSession'))?.token, initial().token);
+  assert.deepEqual(
+    Object.keys((await h.storage.readState('convexGroupIdentities')) as object),
+    Object.keys(archived.groups),
+  );
 });
 
 test('person deletion removes remembered group credentials from browser storage', async () => {

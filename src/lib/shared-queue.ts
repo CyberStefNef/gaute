@@ -75,12 +75,14 @@ export type SharedQueueDependencies = Pick<GroupBackend, 'request' | 'subscribe'
     session: SharedSession | null,
     changes: SessionChanges,
   ) => Promise<SharedSession | null>;
+  replaceGroups?: (groups: Record<string, unknown>) => Promise<void>;
   readState: <T>(key: string) => Promise<T | null>;
   writeState: (key: string, value: unknown) => Promise<void>;
 };
 const defaults: SharedQueueDependencies = {
   persistSession: async (session, changes) =>
     (await import('./storage')).persistSharedSession(session, changes),
+  replaceGroups: async (groups) => (await import('./storage')).replaceRememberedGroups(groups),
   readState: async <T>(key: string) => (await import('./storage')).readState<T>(key),
   writeState: async (key, value) => (await import('./storage')).writeState(key, value),
   request: (...args) => groupBackend.request(...args),
@@ -454,7 +456,8 @@ export class SharedQueueSync {
     this.forgottenIdentities.clear();
     this.status = session ? 'offline' : 'personal';
     await this.deps.writeState('convexSession', null);
-    await this.deps.writeState('convexGroupIdentities', groups);
+    if (this.deps.replaceGroups) await this.deps.replaceGroups(groups);
+    else await this.deps.writeState('convexGroupIdentities', groups);
     await this.save();
     this.emit();
     this.setActive(true);
