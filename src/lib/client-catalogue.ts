@@ -1,3 +1,4 @@
+import { catalogueVenue } from './catalogue-fields';
 import { canonicalBeerSteps } from './beers';
 import { finishSteps, runSteps } from './cooperative-work';
 import type { Catalogue, Venue } from './domain';
@@ -5,11 +6,7 @@ import { cityForVenue, isCurrency, validateCities } from './cities';
 import { publicOffer } from './public-prices';
 import { validPriceEstimate } from './price-estimates';
 import { validVenueAccess } from './venue-access';
-import { validVenueClassification } from './venue-classification';
 import { validUndatedPrice, validUnsizedPrices, validVolumeEstimate } from './serving-evidence';
-import { validAlcoholLicences } from './alcohol-licences';
-import { validMunicipalAlcoholEvidence } from './municipal-alcohol-evidence';
-import { validSwedishAlcoholLicences, validSwedishAlcoholReview } from './swedish-alcohol-licences';
 
 // Research seeds belong to the server. A fresh install downloads the current
 // catalogue; subsequent launches can immediately use the last saved response.
@@ -62,13 +59,7 @@ function* catalogueSteps(value: unknown): Generator<void, Catalogue> {
       typeof venue.name !== 'string' ||
       !venue.name ||
       typeof venue.address !== 'string' ||
-      !validAlcoholLicences(venue.alcoholLicences) ||
-      !validMunicipalAlcoholEvidence(venue.municipalAlcoholEvidence) ||
-      !validSwedishAlcoholLicences(venue.swedishAlcoholLicences) ||
-      !validSwedishAlcoholReview(venue.swedishAlcoholReview) ||
-      (!!venue.swedishAlcoholLicences?.length && !!venue.swedishAlcoholReview) ||
       !validVenueAccess(venue.access) ||
-      !validVenueClassification(venue.venueClassification) ||
       !validUnsizedPrices(venue.unsizedPrices) ||
       venue.unsizedPrices?.some(
         (price) => price.currency !== undefined && !isCurrency(price.currency),
@@ -114,16 +105,8 @@ function* catalogueSteps(value: unknown): Generator<void, Catalogue> {
     )
       throw new Error('Invalid catalogue venue city');
     const city = cityForVenue(venue, registry);
-    if (
-      ((venue.swedishAlcoholLicences?.length || venue.swedishAlcoholReview) &&
-        city.countryCode !== 'SE') ||
-      venue.swedishAlcoholLicences?.some(
-        (reference) => reference.municipalityCode !== city.municipalityCode,
-      )
-    )
-      throw new Error('Invalid catalogue venue municipality');
     venues.push({
-      ...venue,
+      ...catalogueVenue(venue),
       city: city.id,
       offers: venue.offers.map((offer) =>
         publicOffer({ ...offer, currency: offer.currency ?? city.currency }),

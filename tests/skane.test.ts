@@ -6,10 +6,9 @@ import { CITIES, cityAtPosition, cityForVenue, withinCity } from '../src/lib/cit
 import { localPlaces, CITY_PLACES } from '../src/lib/routes';
 import { cityAggregates } from '../src/lib/map-startup';
 import { searchVenues } from '../src/lib/venue-search';
-import { validSwedishAlcoholLicences } from '../src/lib/swedish-alcohol-licences';
 import { cheapest, eligible, type Venue } from '../src/lib/domain';
 
-test('Lund and Malmö retain their municipality, currency, references and routes after download', () => {
+test('Lund and Malmö retain their currency and routes after download', () => {
   const restored = clientCatalogue(JSON.parse(JSON.stringify(bundledCatalogue)));
   for (const city of ['lund', 'malmo'] as const) {
     assert.equal(CITIES[city].currency, 'SEK');
@@ -18,23 +17,12 @@ test('Lund and Malmö retain their municipality, currency, references and routes
     const venues = restored.venues.filter((venue) => cityForVenue(venue).id === city);
     assert.ok(venues.length > 100, city);
     for (const venue of venues) {
-      assert.equal(validSwedishAlcoholLicences(venue.swedishAlcoholLicences), true, venue.id);
-      assert.ok(venue.swedishAlcoholLicences?.length, venue.id);
-      for (const ref of venue.swedishAlcoholLicences!) {
-        assert.equal(ref.municipalityCode, city === 'lund' ? '1281' : '1280');
-        assert.ok(ref.source.endsWith('/Restaurants/Show/' + ref.id));
-        assert.match(ref.permittedDrinks || '', /Starköl/);
-        assert.equal(ref.registerUpdatedAt, undefined, 'No invented modification timestamp');
-        assert.equal(ref.permitType, 'unspecified', 'A current register row is not a full grant');
-        if (ref.audience === 'closed-society') assert.ok(venue.access, venue.id);
-      }
       if (venue.latitude !== null && venue.longitude !== null) {
         assert.ok(
           withinCity({ latitude: venue.latitude, longitude: venue.longitude }, city),
           venue.id,
         );
-        assert.ok(venue.locationSource && venue.locationPrecision, venue.id);
-      } else assert.ok(venue.discoveryUrl && venue.reviewNotes, venue.id);
+      }
       assert.ok(venue.offers.every((offer) => offer.currency === 'SEK'));
     }
     assert.ok(localPlaces(CITIES[city].name, restored.venues, 'oslo').length);
@@ -66,21 +54,6 @@ test('overlapping Skåne bounds preserve venue ownership and choose the nearby c
     { city: 'malmo', count: 1 },
   ]);
   assert.deepEqual(cityAggregates([{ ...venue('lund'), latitude: 40, longitude: 10 }]), []);
-});
-
-test('municipal record links cannot be forged or moved between cities', () => {
-  const venue = bundledCatalogue.venues.find((venue) => venue.city === 'lund')!;
-  const ref = venue.swedishAlcoholLicences![0];
-  for (const changed of [
-    { ...ref, id: '999999999' },
-    { ...ref, municipalityCode: '1280' },
-    { ...ref, source: ref.source.replace('servering.lund.se', 'servering.lund.se.evil.example') },
-  ])
-    assert.equal(validSwedishAlcoholLicences([changed]), false);
-  assert.throws(
-    () => clientCatalogue({ ...bundledCatalogue, venues: [{ ...venue, city: 'malmo' }] }),
-    /Invalid catalogue venue/,
-  );
 });
 
 test('new venue prices keep branch differences and unsized evidence without transferring tariffs', () => {

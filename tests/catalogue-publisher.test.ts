@@ -49,7 +49,6 @@ function fixture() {
         ...BOOTSTRAP_CITIES.lund,
         id: 'helsingborg',
         name: 'Helsingborg',
-        municipalityCode: '1283',
         center: { latitude: 56.0465, longitude: 12.6945 },
         bounds: helsingborgBounds,
       },

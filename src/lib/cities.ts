@@ -11,7 +11,6 @@ export type City = {
   countryCode: string;
   currency: Currency;
   timeZone: string;
-  municipalityCode?: string;
   center: { latitude: number; longitude: number };
   bounds: [number, number, number, number];
 };
@@ -33,7 +32,6 @@ export const BOOTSTRAP_CITIES: Readonly<Record<CityId, City>> = {
     id: 'gothenburg',
     name: 'Gothenburg',
     localName: 'Göteborg',
-    municipalityCode: '1480',
     country: 'Sweden',
     countryCode: 'SE',
     currency: 'SEK',
@@ -70,7 +68,6 @@ export const BOOTSTRAP_CITIES: Readonly<Record<CityId, City>> = {
     id: 'lund',
     name: 'Lund',
     localName: 'Lund',
-    municipalityCode: '1281',
     country: 'Sweden',
     countryCode: 'SE',
     currency: 'SEK',
@@ -83,7 +80,6 @@ export const BOOTSTRAP_CITIES: Readonly<Record<CityId, City>> = {
     id: 'malmo',
     name: 'Malmö',
     localName: 'Malmö',
-    municipalityCode: '1280',
     aliases: ['Malmo', 'Malmoe'],
     country: 'Sweden',
     countryCode: 'SE',
@@ -138,10 +134,6 @@ export function validateCities(value: unknown): City[] {
       !/^[A-Z]{2}$/.test(city.countryCode) ||
       !isCurrency(city.currency) ||
       !validTimeZone(city.timeZone) ||
-      (city.municipalityCode !== undefined &&
-        (city.countryCode !== 'SE' ||
-          typeof city.municipalityCode !== 'string' ||
-          !/^\d{4}$/.test(city.municipalityCode))) ||
       (city.aliases !== undefined &&
         (!Array.isArray(city.aliases) || !city.aliases.every(validLabel))) ||
       !city.center ||
@@ -177,7 +169,6 @@ export function validateCities(value: unknown): City[] {
       countryCode: city.countryCode,
       currency: city.currency,
       timeZone: city.timeZone,
-      ...(city.municipalityCode ? { municipalityCode: city.municipalityCode } : {}),
       center: { ...city.center },
       bounds: [...city.bounds],
     };

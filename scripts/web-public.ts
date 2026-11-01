@@ -174,9 +174,6 @@ export function publicPages(template: string, catalogue: Catalogue) {
           unsized +
           '</ul><p>Not included in price comparisons.</p>'
         : '') +
-      (venue.openingHours
-        ? '<h2>Opening hours</h2><p>' + escapeHtml(venue.openingHours.text) + '</p>'
-        : '') +
       '<p><a href="/">Back to map</a></p>';
     pages.set(
       venuePath(venue),

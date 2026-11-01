@@ -5,12 +5,11 @@ import { useCurrency } from '@/lib/currency-context';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useEffect, useState } from 'react';
-import { View, Linking } from 'react-native';
+import { View } from 'react-native';
 import { Screen, ScreenHeader, ScreenScroll, EmptyState } from '@/components/screen';
 import { Card } from '@/components/ui/card';
 import { router, useLocalSearchParams } from 'expo-router';
 import MapPin from 'lucide-react-native/icons/map-pin';
-import ExternalLink from 'lucide-react-native/icons/external-link';
 import Plus from 'lucide-react-native/icons/plus';
 import Heart from 'lucide-react-native/icons/heart';
 import { Text } from '@/components/ui/text';
@@ -110,7 +109,6 @@ export default function VenueDetail() {
       : undefined;
   const condition = offer ? conditionLabel(offer.condition) : '';
   const hasLocation = venue.latitude !== null && venue.longitude !== null;
-  const website = venue.website || venue.discoveryWebsite;
   const closed =
     venue.availability?.status === 'temporarily-closed' ||
     venue.availability?.status === 'permanently-closed';
@@ -294,30 +292,6 @@ export default function VenueDetail() {
           <Text accessibilityRole="alert" className="mb-4 text-sm text-destructive">
             {t(sharedError)}
           </Text>
-        )}
-        {!closed && (
-          <Card className="mb-5 gap-0 p-5">
-            <Text className="text-lg font-bold">{t('Opening hours')}</Text>
-            <Text className="mt-2 text-sm leading-6">
-              {venue.openingHours?.text || t('Opening hours unavailable.')}
-            </Text>
-          </Card>
-        )}
-        {(!!website || !!venue.menuUrl) && (
-          <View className="flex-row flex-wrap gap-3">
-            {!!website && (
-              <Button variant="ghost" onPress={() => void Linking.openURL(website)}>
-                <Text>{t('Venue website')}</Text>
-                <ExternalLink size={15} color={colors.primary} />
-              </Button>
-            )}
-            {!!venue.menuUrl && (
-              <Button variant="ghost" onPress={() => void Linking.openURL(venue.menuUrl!)}>
-                <Text>{t('Venue menu')}</Text>
-                <ExternalLink size={15} color={colors.primary} />
-              </Button>
-            )}
-          </View>
         )}
       </ScreenScroll>
     </Screen>
