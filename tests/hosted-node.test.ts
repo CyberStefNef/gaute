@@ -176,7 +176,6 @@ test('a running server and existing client discover a new city from atomic data 
     id: 'helsingborg',
     name: 'Helsingborg',
     localName: 'Helsingborg',
-    municipalityCode: '1283',
     center: { latitude: 56.0465, longitude: 12.6945 },
     bounds: [12.62, 56.0, 12.85, 56.15],
   };
@@ -270,7 +269,6 @@ test('live data publication refreshes venue HTML, direct links and the sitemap w
         ...BOOTSTRAP_CITIES.lund,
         id: 'helsingborg',
         name: 'Helsingborg',
-        municipalityCode: '1283',
       },
     ];
     packet.venues[0].city = 'oslo';

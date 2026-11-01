@@ -1,3 +1,4 @@
+import { catalogueVenue } from '../../src/lib/catalogue-fields';
 import { cityForVenue, validateCities } from '../../src/lib/cities';
 import { clientCatalogue } from '../../src/lib/client-catalogue';
 import type { Catalogue } from '../../src/lib/domain';
@@ -27,7 +28,7 @@ export function hostedCatalogue(value: unknown): Catalogue {
     venues: packet.venues.map((venue) => {
       const city = cityForVenue(venue, registry);
       return {
-        ...venue,
+        ...catalogueVenue(venue),
         city: city.id,
         offers: venue.offers.map((offer) => ({
           ...offer,
@@ -44,8 +45,8 @@ export function hostedCatalogue(value: unknown): Catalogue {
       };
     }),
   };
-  // Reuse the same evidence/price validation that installed clients apply, but
-  // retain complete reviewed records and every offer in the full server export.
+  // Reuse the same price validation that installed clients apply, while keeping
+  // every offer in the full server export.
   clientCatalogue(data);
   return data;
 }

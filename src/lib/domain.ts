@@ -6,17 +6,9 @@ import {
   hasOfferExceptions,
   unresolvedOfferApplicability,
 } from './offer-schedule';
-import type { AlcoholLicenceReference } from './alcohol-licences';
-import type { MunicipalAlcoholEvidence } from './municipal-alcohol-evidence';
-import type {
-  SwedishAlcoholLicenceReference,
-  SwedishAlcoholReview,
-} from './swedish-alcohol-licences';
 import { validPriceEstimate } from './price-estimates';
 import { restrictedVenue } from './venue-access';
 import { validUndatedPrice, validVolumeEstimate } from './serving-evidence';
-import type { VenueClassification } from './venue-classification';
-export type { VenueClassification } from './venue-classification';
 export type BeerType = { id: string; name: string; aliases: string[] };
 export type PriceEstimate = {
   low: number;
@@ -60,21 +52,6 @@ export type Venue = {
   latitude: number | null;
   longitude: number | null;
   aliases?: string[];
-  alcoholLicences?: AlcoholLicenceReference[];
-  municipalAlcoholEvidence?: MunicipalAlcoholEvidence[];
-  swedishAlcoholLicences?: SwedishAlcoholLicenceReference[];
-  swedishAlcoholReview?: SwedishAlcoholReview;
-  venueClassification?: VenueClassification;
-  locationSource?: string;
-  locationCheckedAt?: string;
-  locationPrecision?: 'entrance' | 'venue' | 'address' | 'building' | 'premises';
-  locationNotes?: string;
-  googleMapsUrl?: string;
-  googlePlaceId?: string;
-  googleMapsCheckedAt?: string;
-  googleMapsSource?: string;
-  googleMapsKind?: 'venue' | 'premises';
-  googleMapsNotes?: string;
   access?: {
     type:
       | 'public'
@@ -95,27 +72,8 @@ export type Venue = {
     source: string;
     notes?: string;
   };
-  beerService?: { status: 'confirmed'; source: string; checkedAt: string; notes?: string };
   offers: Offer[];
   unsizedPrices?: UnsizedPrice[];
-  menuUrl?: string;
-  menuStatus?: string;
-  menuCheckedAt?: string;
-  evidenceUrl?: string;
-  reviewNotes?: string;
-  discoveryUrl?: string;
-  discoveryWebsite?: string;
-  discoveryMenuUrl?: string;
-  discoveryReviewStatus?: 'pending' | 'reviewed';
-  website?: string;
-  openingHours?: {
-    text: string;
-    source: string;
-    sourceKind: 'official' | 'listing' | 'osm';
-    checkedAt: string;
-    notes?: string;
-  };
-  notices?: { text: string; source: string; checkedAt: string }[];
 };
 export type Catalogue = {
   cities?: City[];

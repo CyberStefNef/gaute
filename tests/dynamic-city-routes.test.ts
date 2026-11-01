@@ -20,7 +20,6 @@ import {
   planBeerRoute,
 } from '../src/lib/routes';
 import { searchVenues } from '../src/lib/venue-search';
-import { validSwedishAlcoholLicences } from '../src/lib/swedish-alcohol-licences';
 
 const futureCity: City = {
   id: 'future-test-city',
@@ -29,7 +28,6 @@ const futureCity: City = {
   aliases: ['Futureville'],
   country: 'Sweden',
   countryCode: 'SE',
-  municipalityCode: '0180',
   currency: 'SEK',
   timeZone: 'Europe/Stockholm',
   center: { latitude: 59.3, longitude: 18.1 },
@@ -42,20 +40,6 @@ const venue: Venue = {
   address: 'Example Street',
   ...futureCity.center,
   offers: [],
-  swedishAlcoholLicences: [
-    {
-      id: '1234',
-      source: 'https://municipal.example.se/permits/1234',
-      registeredName: 'Test Pub',
-      registeredAddress: 'Example Street',
-      municipalityCode: '0180',
-      checkedAt: '2026-10-22',
-      permitType: 'permanent',
-      audience: 'public',
-      scope: 'venue',
-      matchBasis: 'name-and-address',
-    },
-  ],
 };
 const packet: Catalogue = {
   fetchedAt: '2026-10-22',
@@ -93,31 +77,6 @@ test('a server city without bundled landmarks supports search and route endpoint
   assert.ok(withinCity(endpoints.start, futureCity.id));
   assert.ok(withinCity(endpoints.end, futureCity.id));
   assert.ok(distanceKm(endpoints.start, endpoints.end) >= 0.03);
-});
-
-test('future Swedish licence references use server municipality metadata', () => {
-  assert.equal(validSwedishAlcoholLicences(venue.swedishAlcoholLicences), true);
-  assert.equal(
-    clientCatalogue(packet).venues[0].swedishAlcoholLicences?.[0].municipalityCode,
-    '0180',
-  );
-  assert.throws(
-    () =>
-      clientCatalogue({
-        ...packet,
-        cities: packet.cities!.map((city) => ({
-          ...city,
-          ...(city.id === futureCity.id ? { municipalityCode: '0199' } : {}),
-        })),
-      }),
-    /Invalid catalogue venue/,
-  );
-  assert.equal(
-    validSwedishAlcoholLicences([
-      { ...venue.swedishAlcoholLicences![0], source: 'javascript:alert(1)' },
-    ]),
-    false,
-  );
 });
 
 test('published route assignments survive overlapping city centres and corridor selection', async (t) => {

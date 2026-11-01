@@ -26,7 +26,6 @@ const newCity: City = {
   aliases: ['New City'],
   country: 'Sweden',
   countryCode: 'SE',
-  municipalityCode: '0180',
   currency: 'SEK',
   timeZone: 'Europe/Stockholm',
   center: { latitude: 59.3, longitude: 18.1 },
@@ -198,7 +197,7 @@ test('a failed offline write keeps the complete validated new city usable in the
   assert.equal(client.getQueryData(catalogueQueryKey), downloaded);
 });
 
-test('city metadata validates identifiers, bounds, labels, time zones and municipality context', () => {
+test('city metadata validates identifiers, bounds, labels, and time zones', () => {
   for (const city of [
     { ...newCity, id: '../city' },
     { ...newCity, id: 'overview' },
@@ -216,8 +215,6 @@ test('city metadata validates identifiers, bounds, labels, time zones and munici
     { ...newCity, center: { latitude: -86, longitude: 18.1 }, bounds: [18, -87, 18.2, -85] },
     { ...newCity, center: { latitude: 0, longitude: 18.1 } },
     { ...newCity, center: { latitude: 59.3, longitude: Infinity } },
-    { ...newCity, municipalityCode: '180' },
-    { ...newCity, countryCode: 'NO', municipalityCode: '0180' },
   ])
     assert.throws(() => validateCities([city]), /Invalid catalogue cities/);
   assert.throws(() => validateCities([]), /Invalid catalogue cities/);
@@ -269,7 +266,6 @@ test('EUR cities and inherited or explicit EUR prices validate and restore witho
     id: 'hamburg',
     country: 'Germany',
     countryCode: 'DE',
-    municipalityCode: undefined,
     currency: 'EUR' as const,
     timeZone: 'Europe/Berlin',
   };
