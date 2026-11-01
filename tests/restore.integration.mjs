@@ -92,10 +92,10 @@ async function inspect(body) {
   return jsonToConvex(result.value);
 }
 
-function importDelivery(row, replace = false) {
+function importRow(table, row, replace = false) {
   const temporary = mkdtempSync(path.join(os.tmpdir(), 'gaute-restore-delivery-'));
   try {
-    const file = path.join(temporary, 'deliveries.json');
+    const file = path.join(temporary, 'row.json');
     writeFileSync(file, JSON.stringify([row]), { mode: 0o600 });
     const environment = {
       ...process.env,
@@ -111,7 +111,7 @@ function importDelivery(row, replace = false) {
         'import',
         replace ? '--replace' : '--append',
         '--table',
-        'pushDeliveries',
+        table,
         '--yes',
         file,
       ],
@@ -229,7 +229,17 @@ async function seed() {
     ticketId: marker + '-ticket',
     nextAttemptAt: Date.now() + 6 * 3600000,
   };
-  importDelivery(delivery);
+  // Delivery rechecks the notification that authorized this job.
+  importRow('notifications', {
+    groupId: group._id,
+    key: marker,
+    value: {
+      ...delivery.event,
+      createdAt: new Date().toISOString(),
+      recipientIds: [friend.memberId],
+    },
+  });
+  importRow('pushDeliveries', delivery);
   const stored = await onlyDelivery(marker);
   const receipt = {
     version: 1,
@@ -326,7 +336,7 @@ async function verify() {
   // Same-backend import may retain scheduled functions, and cron may run between
   // seed and export. Explicitly inject a missing reference after proving the
   // durable roundtrip, rather than treating command success as recovery proof.
-  importDelivery(durable, true);
+  importRow('pushDeliveries', durable, true);
   await admin.mutation(makeFunctionReference('push:recover'), {});
   const recovered = await onlyDelivery(receipt.marker);
   assert.ok(recovered.scheduledJob, 'Durable delivery did not recreate its missing schedule');
