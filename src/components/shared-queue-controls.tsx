@@ -1,4 +1,5 @@
-import { useProfile } from '@/lib/profile';
+import { useAccountName } from '@/lib/use-account-name';
+import { isViewToken, parseInvite } from '@/lib/shared-protocol';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
@@ -7,7 +8,6 @@ import { useAppNavigation } from '@/lib/use-app-navigation';
 import ScanLine from 'lucide-react-native/icons/scan-line';
 import Users from 'lucide-react-native/icons/users';
 import Smartphone from 'lucide-react-native/icons/smartphone';
-import Link from 'lucide-react-native/icons/link';
 import { Text } from './ui/text';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
@@ -16,26 +16,23 @@ import { Card } from './ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { openQueueInApp } from '@/lib/link-actions';
 
-export function SharedQueueControls() {
+export function SharedQueueControls({
+  expandedByDefault = false,
+}: { expandedByDefault?: boolean } = {}) {
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const s = useStore();
-  const { profile } = useProfile();
+  const { displayName: name, ready: nameReady } = useAccountName();
+  const manualInvite = Platform.OS === 'web';
   const [invite, setInvite] = useState(''),
-    [expanded, setExpanded] = useState(false),
-    [joining, setJoining] = useState(false);
+    [expanded, setExpanded] = useState(expandedByDefault);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const [nameDraft, setNameDraft] = useState<{
-    member?: string;
-    value?: string;
-  }>({});
-  const name =
-    nameDraft.member === s.currentMemberId && nameDraft.value !== undefined
-      ? nameDraft.value
-      : s.memberName || profile.displayName;
-  const setName = (value: string) => setNameDraft({ member: s.currentMemberId, value });
+  let viewer = false;
+  try {
+    viewer = isViewToken(parseInvite(invite).token);
+  } catch {}
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -54,105 +51,63 @@ export function SharedQueueControls() {
     }
   }
   return (
-    <Card className="mb-3 gap-0 p-3">
+    <Card className="mb-3 gap-0 px-3 py-1">
       <Accordion
         type="single"
         collapsible
-        value={expanded ? 'settings' : ''}
-        onValueChange={(value) => setExpanded(value === 'settings')}
+        value={expandedByDefault || expanded ? 'settings' : ''}
+        onValueChange={(value) => {
+          if (!expandedByDefault) setExpanded(value === 'settings');
+        }}
       >
         <AccordionItem value="settings" className="border-0">
-          <AccordionTrigger
-            className="min-h-11 items-center gap-2 py-2"
-            accessibilityLabel={s.shared ? t('Group settings') : t('Plan with friends')}
-          >
-            <Users size={18} color={colors.primary} />
-            <Text className="flex-1 text-left">
-              {s.shared ? t('Group settings') : t('Plan with friends')}
-            </Text>
-          </AccordionTrigger>
+          {!expandedByDefault && (
+            <AccordionTrigger
+              className="min-h-11 items-center gap-2 py-2"
+              accessibilityLabel={s.shared ? t('Group settings') : t('Plan with friends')}
+            >
+              <Users size={18} color={colors.primary} />
+              <Text className="flex-1 text-left text-sm font-medium">
+                {s.shared ? t('Group settings') : t('Plan with friends')}
+              </Text>
+            </AccordionTrigger>
+          )}
           <AccordionContent className="pb-0">
-            <View className="gap-3 border-t border-border pt-3">
-              {s.shared && (
-                <>
-                  <Text className="text-xs text-muted-foreground">
-                    {s.readonly ? t('View only') : s.memberName}
-                  </Text>
-                  {s.sharedStatus === 'offline' && (
+            <View
+              className={expandedByDefault ? 'gap-3 py-3' : 'gap-3 border-t border-border pt-3'}
+            >
+              {!name && (
+                <Button variant="outline" onPress={() => appNavigation.open('/account')}>
+                  <Text>{t('Add your name in Account')}</Text>
+                </Button>
+              )}
+              {!s.shared && !s.readonly && (
+                <Button
+                  disabled={busy || !s.ready || !nameReady || !name.trim()}
+                  onPress={() =>
+                    void run(async () => {
+                      await s.createShared(name.trim());
+                      setExpanded(false);
+                    })
+                  }
+                >
+                  <Text>{busy ? t('Creating…') : t('Create shared plan')}</Text>
+                </Button>
+              )}
+              <View className="gap-3 border-t border-border pt-3">
+                <View className="gap-3">
+                  {Platform.OS !== 'web' && (
                     <Button
                       variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onPress={() => void run(s.syncShared)}
+                      disabled={busy || !s.ready || !!s.pendingChanges}
+                      onPress={() => appNavigation.open('/scan')}
                     >
-                      <Text>{t('Retry connection')}</Text>
+                      <ScanLine size={18} color={colors.primary} />
+                      <Text>{t('Join')}</Text>
                     </Button>
                   )}
-                </>
-              )}
-              {!s.readonly && (
-                <>
-                  <Text className="text-xs text-muted-foreground">{t('Your name')}</Text>
-                  <Input
-                    accessibilityLabel={t('Your name')}
-                    value={name}
-                    onChangeText={setName}
-                    placeholder={t('Your name')}
-                    maxLength={40}
-                    autoCorrect={false}
-                  />
-                  {s.shared ? (
-                    name.trim() !== s.memberName && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={busy || !name.trim()}
-                        onPress={() => void run(() => s.renameMember(name))}
-                      >
-                        <Text>{t('Save name')}</Text>
-                      </Button>
-                    )
-                  ) : (
-                    <Button
-                      disabled={busy || !s.ready || !name.trim()}
-                      onPress={() =>
-                        void run(async () => {
-                          await s.createShared(name.trim());
-                          setExpanded(false);
-                        })
-                      }
-                    >
-                      <Text>{busy ? t('Creating…') : t('Create shared plan')}</Text>
-                    </Button>
-                  )}
-                </>
-              )}
-              <Accordion
-                type="single"
-                collapsible
-                value={joining ? 'join' : ''}
-                onValueChange={(value) => setJoining(value === 'join')}
-              >
-                <AccordionItem value="join" className="border-0">
-                  <AccordionTrigger
-                    className="min-h-11 items-center gap-2 py-2"
-                    accessibilityLabel={t('Join with an invite')}
-                  >
-                    <Link size={15} color={colors.primary} />
-                    <Text className="flex-1">{t('Join with an invite')}</Text>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-0">
-                    <View className="gap-3">
-                      {Platform.OS !== 'web' && (
-                        <Button
-                          variant="outline"
-                          disabled={busy || !s.ready || !!s.pendingChanges}
-                          onPress={() => appNavigation.open('/scan')}
-                        >
-                          <ScanLine size={18} color={colors.primary} />
-                          <Text>{t('Scan to join')}</Text>
-                        </Button>
-                      )}
+                  {manualInvite && (
+                    <>
                       <Input
                         accessibilityLabel={t('Friend invite link')}
                         value={invite}
@@ -165,23 +120,29 @@ export function SharedQueueControls() {
                       <Button
                         variant="outline"
                         disabled={
-                          busy || !s.ready || !!s.pendingChanges || !invite.trim() || !name.trim()
+                          busy ||
+                          !s.ready ||
+                          !!s.pendingChanges ||
+                          !invite.trim() ||
+                          (!viewer && (!nameReady || !name.trim()))
                         }
                         onPress={() =>
                           void run(async () => {
-                            await s.joinShared(invite, name.trim() || undefined);
+                            await s.joinShared(
+                              invite,
+                              viewer ? undefined : name.trim() || undefined,
+                            );
                             setInvite('');
-                            setJoining(false);
                             setExpanded(false);
                           })
                         }
                       >
                         <Text>{busy ? t('Opening…') : t('Open shared plan')}</Text>
                       </Button>
-                    </View>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
+                    </>
+                  )}
+                </View>
+              </View>
               {s.shared && (
                 <View className="gap-1 border-t border-border pt-2">
                   <Button

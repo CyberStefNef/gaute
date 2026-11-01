@@ -6,7 +6,7 @@ export default function ScanInvite() {
   const { t } = useTranslation();
   return (
     <Screen>
-      <ScreenHeader title={t('Scan to join')} fallback={'/tonight'} />
+      <ScreenHeader title={t('Join')} fallback={'/tonight'} />
       <InviteScanner />
     </Screen>
   );

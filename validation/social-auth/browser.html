@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gaute guest validation</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+      margin: 1rem;
+      max-width: 40rem;
+    }
+    button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0.5rem;
+      margin: 0.25rem;
+      font: inherit;
+    }
+    #owner {
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <body>
+    <h1>Local guest validation</h1>
+    <p>Disposable technical proof. This is not the social pilot.</p>
+    <button id="start">Start guest</button>
+    <button id="read">Read saved identity</button>
+    <button id="signout">Sign out</button>
+    <p id="status" role="status" aria-live="polite">Checking session…</p>
+    <p id="owner"></p>
+    <script>
+      const authPath = '/convex-http/api/auth';
+      const status = document.getElementById('status');
+      const owner = document.getElementById('owner');
+      async function auth(endpoint, body) {
+        const response = await fetch(authPath + endpoint, {
+          method: body === undefined ? 'GET' : 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        if (!response.ok) throw new Error('Authentication unavailable.');
+        return response.json();
+      }
+      async function domain(method, name, args) {
+        const { token } = await auth('/convex/token');
+        const response = await fetch('/api/' + method, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+          body: JSON.stringify({ path: name, args, format: 'json' }),
+        });
+        const result = await response.json();
+        if (result.status !== 'success') throw new Error('Ownership unavailable.');
+        return result.value;
+      }
+      async function read() {
+        const saved = localStorage.getItem('proof-person');
+        owner.textContent = saved ? 'Saved person: ' + saved : 'No saved person.';
+        const session = await auth('/get-session');
+        if (!session) {
+          status.textContent = saved
+            ? 'Session unavailable. Saved person preserved; no replacement created.'
+            : 'No session. Start a guest explicitly.';
+          return;
+        }
+        if (!saved) {
+          status.textContent = 'Guest authenticated. Start to initialize private ownership.';
+          return;
+        }
+        const record = await domain('query', 'identity:read', { personId: saved });
+        status.textContent = 'Same guest owns the saved private record: ' + record.note;
+      }
+      async function safely(work) {
+        try {
+          await work();
+        } catch {
+          status.textContent = 'Connection or ownership unavailable. Saved person preserved.';
+        }
+      }
+      document.getElementById('start').onclick = () =>
+        safely(async () => {
+          const session = await auth('/get-session');
+          // Never overwrite local ownership just because browser credentials were lost.
+          const saved = localStorage.getItem('proof-person');
+          if (saved) {
+            if (session) {
+              // Another tab may have changed the authenticated identity.
+              try {
+                await domain('query', 'identity:read', { personId: saved });
+                await read();
+                return;
+              } catch {}
+            }
+            status.textContent =
+              'Saved person needs an explicit transition. No replacement created.';
+            return;
+          }
+          if (!session) await auth('/sign-in/anonymous', {});
+          const person = await domain('mutation', 'identity:ensure', {});
+          localStorage.setItem('proof-person', person);
+          await read();
+        });
+      document.getElementById('read').onclick = () => safely(read);
+      document.getElementById('signout').onclick = () =>
+        safely(async () => {
+          await auth('/sign-out', {});
+          await read();
+        });
+      void safely(read);
+    </script>
+  </body>
+</html>

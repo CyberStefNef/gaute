@@ -1,11 +1,9 @@
 import { Tabs, TabList, TabSlot, TabTrigger } from 'expo-router/ui';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppTabButton } from '@/components/app-tab-bar';
-import { TAB_PATHS } from '@/lib/navigation';
+import { TAB_ORDER, TAB_PATHS } from '@/lib/navigation';
+import { useSocial } from '@/lib/social-context';
 
 export default function TabLayout() {
-  const insets = useSafeAreaInsets();
+  const { enabled } = useSocial();
   return (
     <Tabs
       options={{ backBehavior: 'history' }}
@@ -21,25 +19,10 @@ export default function TabLayout() {
           overflow: 'hidden',
         }}
       />
-      <TabList asChild>
-        <View
-          className="w-full flex-row self-center border-t border-border bg-card"
-          style={{
-            paddingLeft: insets.left + 8,
-            paddingRight: insets.right + 8,
-            paddingTop: 4,
-            paddingBottom: insets.bottom + 4,
-            flexShrink: 0,
-          }}
-        >
-          <View className="hidden flex-1 md:flex" />
-          {(['map', 'list', 'tonight'] as const).map((tab) => (
-            <TabTrigger key={tab} name={tab} href={TAB_PATHS[tab]} asChild>
-              <AppTabButton tab={tab} />
-            </TabTrigger>
-          ))}
-          <View className="hidden flex-1 md:flex" />
-        </View>
+      <TabList style={{ display: 'none' }}>
+        {TAB_ORDER.filter((tab) => tab !== 'friends' || enabled).map((tab) => (
+          <TabTrigger key={tab} name={tab} href={TAB_PATHS[tab]} />
+        ))}
       </TabList>
     </Tabs>
   );

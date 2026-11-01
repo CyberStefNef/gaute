@@ -1,0 +1,561 @@
+import test, { type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { database } from './convex-fixture';
+import { SharedQueue, type QueueHeaders } from '../convex/model';
+import { SocialModel } from '../convex/socialModel';
+import { ensurePerson } from '../convex/personIdentity';
+import { internal } from '../convex/_generated/api';
+import { exportPersonPage } from '../convex/personalData';
+import type { Id } from '../convex/_generated/dataModel';
+async function fixture(context: TestContext) {
+  const prior = process.env.GAUTE_SHARING_ENABLED;
+  const socialPrior = process.env.GAUTE_SOCIAL_ENABLED;
+  process.env.GAUTE_SOCIAL_ENABLED = '1';
+  process.env.GAUTE_SHARING_ENABLED = '1';
+  context.after(() => {
+    if (socialPrior === undefined) delete process.env.GAUTE_SOCIAL_ENABLED;
+    else process.env.GAUTE_SOCIAL_ENABLED = socialPrior;
+    if (prior === undefined) delete process.env.GAUTE_SHARING_ENABLED;
+    else process.env.GAUTE_SHARING_ENABLED = prior;
+  });
+  context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
+  const f = database(),
+    { t, queue } = f;
+  await f.seedVenue('bar', 'The Bar');
+  const host = await queue.create('Same name'),
+    other = await queue.member(host.token, { name: 'Same name' });
+  const [a, b] = await t.run(async (ctx) =>
+    Promise.all(['group-alice', 'group-bob'].map((id) => ensurePerson(ctx, id))),
+  );
+  async function link(personId: Id<'people'>, memberToken: string) {
+    return t.run(async (ctx) =>
+      new SharedQueue(ctx).linkPerson(host.token, memberToken, (await ctx.db.get(personId))!),
+    );
+  }
+  await link(a, host.memberToken);
+  await link(b, other.memberToken);
+  const social = <T>(id: Id<'people'>, work: (model: SocialModel) => Promise<T>) =>
+    t.run(async (ctx) => work(new SocialModel(ctx, (await ctx.db.get(id))!)));
+  async function auth(id = a, exceptionConfirmed = false): Promise<QueueHeaders> {
+    const person = await t.run((ctx) => ctx.db.get(id));
+    return {
+      memberToken: id === a ? host.memberToken : other.memberToken,
+      viewerPerson: id,
+      socialActor: {
+        personId: id,
+        privacyRevision: person!.privacyRevision,
+        exceptionConfirmed,
+        timeZone: 'Europe/Oslo',
+      },
+    };
+  }
+  const item = {
+    id: 'bar-item',
+    venueId: 'bar',
+    venue: 'The Bar',
+    beer: 'Lager',
+    price: 50,
+    ml: 500,
+    rank: 0,
+    note: 'A group note',
+    condition: 'Regular menu price',
+    done: false,
+    addedAt: new Date().toISOString(),
+  };
+  await queue.apply(
+    host.token,
+    [
+      {
+        id: 'add-item',
+        itemId: item.id,
+        type: 'add',
+        item,
+        occurredAt: Date.now(),
+        privacyRevision: 0,
+      },
+    ],
+    await auth(),
+  );
+  return { ...f, host, other, a, b, auth, social, link, item };
+}
+test('group identity adoption proves member-secret possession and never matches names or overwrites a binding', async (context) => {
+  const { t, host, other, a, b, link } = await fixture(context);
+  await assert.rejects(link(b, host.memberToken), /another Gaute identity/);
+  await assert.rejects(
+    t.run(async (ctx) =>
+      new SharedQueue(ctx).linkPerson(
+        host.token,
+        other.memberToken + 'wrong',
+        (await ctx.db.get(a))!,
+      ),
+    ),
+    /unavailable/,
+  );
+  assert.equal((await t.run((ctx) => ctx.db.query('personGroupLinks').collect())).length, 2);
+});
+test('Ghost withdraws legacy group presence, notes and counts while preserving owner data and preventing later backfill', async (context) => {
+  const { queue, t, host, other, a, b, auth, social, item } = await fixture(context);
+  await queue.apply(
+    host.token,
+    [
+      {
+        id: 'drink-1',
+        itemId: item.id,
+        type: 'drink',
+        memberId: host.memberId,
+        delta: 1,
+        occurredAt: Date.now(),
+        privacyRevision: 0,
+      },
+    ],
+    await auth(),
+  );
+  await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth());
+  let visible = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(
+    visible.metadata.members.find((member) => member.id === host.memberId)?.checkedInVenueId,
+    'bar',
+  );
+  assert.equal(visible.items[0].beerCounts?.[host.memberId], 1);
+  await social(a, (model) => model.setGhost('tonight', 'Europe/Oslo', 0));
+  visible = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(
+    visible.metadata.members.find((member) => member.id === host.memberId)?.checkedInVenueId,
+    undefined,
+  );
+  assert.equal(visible.items[0].note, '');
+  assert.equal(visible.items[0].beerCounts?.[host.memberId], undefined);
+  assert.equal(
+    (await queue.get(host.token, { memberToken: host.memberToken })).items[0].beerCounts?.[
+      host.memberId
+    ],
+    1,
+  );
+  await queue.apply(
+    host.token,
+    [{ id: 'private-drink', itemId: item.id, type: 'drink', memberId: host.memberId, delta: 1 }],
+    { memberToken: host.memberToken },
+  );
+  assert.equal(
+    (await queue.get(host.token, { memberToken: other.memberToken })).items[0].beerCounts?.[
+      host.memberId
+    ],
+    undefined,
+  );
+  await social(a, (model) => model.setGhost('off', 'Europe/Oslo', 1));
+  await queue.apply(
+    host.token,
+    [
+      {
+        id: 'new-drink',
+        itemId: item.id,
+        type: 'drink',
+        memberId: host.memberId,
+        delta: 1,
+        occurredAt: Date.now() + 1,
+        privacyRevision: 2,
+      },
+    ],
+    await auth(),
+  );
+  visible = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(visible.items[0].beerCounts?.[host.memberId], 1);
+  assert.equal(
+    (await queue.get(host.token, { memberToken: host.memberToken })).items[0].beerCounts?.[
+      host.memberId
+    ],
+    3,
+  );
+  assert.equal(visible.items[0].note, '');
+  assert.equal((await t.run((ctx) => ctx.db.get(b)))?.privacyRevision, 0);
+});
+test('neither a group admin nor an old capability can grant a Ghost exception; authenticated approval is action-scoped', async (context) => {
+  const { queue, host, other, a, auth, social } = await fixture(context);
+  await social(a, (model) => model.setGhost('indefinite', 'Europe/Oslo', 0));
+  await assert.rejects(
+    queue.presence(
+      host.token,
+      { scope: 'member', venueId: 'bar' },
+      { memberToken: host.memberToken, adminToken: host.adminToken },
+    ),
+    /Review/,
+  );
+  await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth(a, true));
+  const visible = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(
+    visible.metadata.members.find((member) => member.id === host.memberId)?.checkedInVenueId,
+    'bar',
+  );
+  assert.equal(visible.items[0].note, '');
+  const after = await social(a, (model) => model.ghostStatus());
+  assert.equal(after.mode, 'indefinite');
+});
+test('blocks suppress both group directions and unblocking cannot republish old actor fields or counts', async (context) => {
+  const { queue, host, other, a, b, auth, social, item } = await fixture(context);
+  await queue.apply(
+    host.token,
+    [
+      {
+        id: 'first-drink',
+        itemId: item.id,
+        type: 'drink',
+        memberId: host.memberId,
+        delta: 1,
+        occurredAt: Date.now(),
+        privacyRevision: 0,
+      },
+    ],
+    await auth(),
+  );
+  await social(b, (model) => model.setBlock(a, true));
+  assert.ok(
+    !(await queue.get(host.token, { memberToken: other.memberToken })).metadata.members.some(
+      (member) => member.id === host.memberId,
+    ),
+  );
+  await social(b, (model) => model.setBlock(a, false));
+  const restored = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(restored.items[0].beerCounts?.[host.memberId], undefined);
+  await queue.apply(
+    host.token,
+    [
+      {
+        id: 'after-unblock',
+        itemId: item.id,
+        type: 'drink',
+        memberId: host.memberId,
+        delta: 1,
+        occurredAt: Date.now(),
+        privacyRevision: 1,
+      },
+    ],
+    await auth(),
+  );
+  assert.equal(
+    (await queue.get(host.token, { memberToken: other.memberToken })).items[0].beerCounts?.[
+      host.memberId
+    ],
+    1,
+  );
+});
+test('linked group check-in expires at the frozen night boundary and queued push delivery rechecks Ghost', async (context) => {
+  const { queue, t, host, other, a, auth, social } = await fixture(context);
+  await queue.notifications(
+    host.token,
+    { action: 'subscribe', pushToken: 'ExpoPushToken[aaaaaaaaaaaaaaaaaaaaaa]' },
+    { memberToken: other.memberToken },
+  );
+  await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth());
+  const [job] = await t.run((ctx) => ctx.db.query('pushDeliveries').collect());
+  assert.ok(await t.query(internal.push.pending, { id: job._id }));
+  await social(a, (model) => model.setGhost('tonight', 'Europe/Oslo', 0));
+  assert.equal(await t.query(internal.push.pending, { id: job._id }), null);
+  context.mock.timers.tick(12 * 3600000);
+  const view = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(
+    view.metadata.members.find((member) => member.id === host.memberId)?.checkedInVenueId,
+    undefined,
+  );
+});
+
+test('a deliberate same-venue check-in can be refreshed after expiry without reviving prior-night status', async (context) => {
+  const { queue, host, other, auth, t } = await fixture(context);
+  await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth());
+  const original = (await queue.get(host.token, { memberToken: other.memberToken })).metadata
+    .members[0].checkedInAt;
+  context.mock.timers.tick(12 * 3600000);
+  await t.mutation(internal.groupPrivacy.expire, {});
+  const after = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(after.metadata.members.find((m) => m.id === host.memberId)?.checkedInAt, undefined);
+  await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth());
+  const renewed = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(
+    renewed.metadata.members.find((m) => m.id === host.memberId)?.checkedInVenueId,
+    'bar',
+  );
+  // An explicit new check-in has a fresh occurrence and deadline; nothing is
+  // renewed merely because the old raw record remains.
+  assert.notEqual(
+    renewed.metadata.members.find((m) => m.id === host.memberId)?.checkedInAt,
+    original,
+  );
+  const links = await t.run((ctx) => ctx.db.query('personGroupLinks').collect());
+  assert.ok(links.find((link) => link.memberId === host.memberId)!.nextExpiryAt! > Date.now());
+});
+
+test('an authenticated invite viewer gains no person activity until they prove their own group membership', async (context) => {
+  const { queue, t, host, a, auth } = await fixture(context);
+  const stranger = await t.run((ctx) => ensurePerson(ctx, 'unjoined-invite-viewer'));
+  await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth());
+  const preview = await queue.get(host.token, { viewerPerson: stranger });
+  assert.equal(
+    preview.metadata.members.find((member) => member.id === host.memberId)?.checkedInVenueId,
+    undefined,
+  );
+  // It remains a usable invite preview: the itinerary is not attendance.
+  assert.equal(preview.items[0].venueId, 'bar');
+  const joined = await queue.member(host.token, { name: 'Stranger' });
+  await t.run(async (ctx) =>
+    new SharedQueue(ctx).linkPerson(host.token, joined.memberToken, (await ctx.db.get(stranger))!),
+  );
+  assert.equal(
+    (
+      await queue.get(host.token, { memberToken: joined.memberToken, viewerPerson: stranger })
+    ).metadata.members.find((member) => member.id === host.memberId)?.checkedInVenueId,
+    'bar',
+  );
+  assert.notEqual(stranger, a);
+});
+
+test('group-only visits keep person history, avoid friends publication and share one live venue with legacy groups', async (context) => {
+  const { t, queue, host, other, a, b, auth, social } = await fixture(context);
+  await t.run(async (ctx) => {
+    await ctx.db.patch(a, { displayName: 'Alice' });
+    await ctx.db.patch(b, { displayName: 'Bob' });
+  });
+  const invite = await social(a, (model) => model.createFriendInvite());
+  await social(b, (model) => model.acceptFriendInvite(invite.inviteId, invite.token));
+  await t.run((ctx) => ctx.db.patch(a, { displayName: 'Alice' }));
+  const choice = await t.run(async (ctx) =>
+    new SharedQueue(ctx).personGroupChoice(
+      host.snapshot.metadata!.notificationGroupId!,
+      (await ctx.db.get(a))!,
+    ),
+  );
+  assert.ok(choice);
+  const input = {
+    operationId: 'group-visit-one',
+    venueId: 'bar',
+    occurredAt: Date.now(),
+    timeZone: 'Europe/Oslo',
+    privacyRevision: 0,
+    audience: 'group' as const,
+    groupLinkId: choice.linkId,
+    groupAudience: choice.members.map((row) => row.id),
+  };
+  const id = await social(a, (model) => model.checkIn(input));
+  assert.equal((await t.run((ctx) => ctx.db.get(id!)))!.audience, 'group');
+  assert.equal(
+    (await queue.get(host.token, { memberToken: other.memberToken })).metadata!.members.find(
+      (row) => row.id === host.memberId,
+    )!.checkedInVenueId,
+    'bar',
+  );
+  assert.deepEqual(await social(b, (model) => model.presence()), []);
+  assert.equal(await social(a, (model) => model.checkIn(input)), id);
+  context.mock.timers.tick(1000);
+  await social(a, (model) =>
+    model.checkIn({
+      ...input,
+      operationId: 'replacement-private-visit',
+      occurredAt: Date.now(),
+      audience: 'private',
+    }),
+  );
+  assert.equal(
+    (await queue.get(host.token, { memberToken: other.memberToken })).metadata!.members.find(
+      (row) => row.id === host.memberId,
+    )!.checkedInVenueId,
+    undefined,
+  );
+  assert.ok((await t.run((ctx) => ctx.db.get(id!)))!.endedAt);
+  context.mock.timers.tick(1000);
+  const fresh = { ...input, operationId: 'group-visit-two', occurredAt: Date.now() };
+  await social(a, (model) => model.checkIn(fresh));
+  await social(a, (model) => model.finishVisit(fresh.operationId));
+  const after = await queue.get(host.token, { memberToken: other.memberToken });
+  assert.equal(
+    after.metadata!.members.find((row) => row.id === host.memberId)!.checkedInVenueId,
+    undefined,
+  );
+  assert.equal(
+    after.metadata!.notifications!.some((row) => row.memberId === host.memberId),
+    false,
+  );
+  // A deliberately shared legacy group check-in also supersedes a friends check-in.
+  context.mock.timers.tick(1000);
+  await social(a, (model) =>
+    model.checkIn({
+      ...input,
+      operationId: 'friends-visit',
+      occurredAt: Date.now(),
+      audience: 'friends',
+    }),
+  );
+  assert.equal((await social(b, (model) => model.presence())).length, 1);
+  await queue.presence(host.token, { scope: 'member', venueId: null }, await auth());
+  assert.equal((await social(b, (model) => model.presence())).length, 1);
+  await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth());
+  assert.deepEqual(await social(b, (model) => model.presence()), []);
+});
+
+test('group check-ins require owned membership and unchanged audience, and withdrawal hides legacy attendance', async (context) => {
+  const { t, queue, host, other, a, b, social } = await fixture(context);
+  await t.run((ctx) => ctx.db.patch(a, { displayName: 'Alice' }));
+  await t.run((ctx) => ctx.db.patch(b, { displayName: 'Bob' }));
+  const choice = await t.run(async (ctx) =>
+    new SharedQueue(ctx).personGroupChoice(
+      host.snapshot.metadata!.notificationGroupId!,
+      (await ctx.db.get(a))!,
+    ),
+  );
+  const input = {
+    operationId: 'owned-group-visit',
+    venueId: 'bar',
+    occurredAt: Date.now(),
+    timeZone: 'Europe/Oslo',
+    privacyRevision: 0,
+    audience: 'group' as const,
+    groupLinkId: choice!.linkId,
+    groupAudience: choice!.members.map((row) => row.id),
+  };
+  await assert.rejects(
+    social(b, (model) => model.checkIn(input)),
+    /own evening membership/,
+  );
+  await assert.rejects(
+    social(a, (model) => model.checkIn({ ...input, groupAudience: [host.memberId] })),
+    /audience changed/,
+  );
+  assert.deepEqual(await t.run((ctx) => ctx.db.query('visits').collect()), []);
+  const id = await social(a, (model) => model.checkIn(input));
+  await social(a, (model) => model.withdrawVisit(id!, false));
+  assert.equal((await t.run((ctx) => ctx.db.get(id!)))!.audience, 'private');
+  assert.equal(
+    (await queue.get(host.token, { memberToken: other.memberToken })).metadata!.members.find(
+      (row) => row.id === host.memberId,
+    )!.checkedInVenueId,
+    undefined,
+  );
+});
+
+test('ending a group evening ends its own current visit and retains the private history', async (context) => {
+  const { t, queue, host, a, auth, social } = await fixture(context);
+  await t.run((ctx) => ctx.db.patch(a, { displayName: 'Alice' }));
+  const choice = await t.run(async (ctx) =>
+    new SharedQueue(ctx).personGroupChoice(
+      host.snapshot.metadata!.notificationGroupId!,
+      (await ctx.db.get(a))!,
+    ),
+  );
+  assert.ok(choice);
+  const visitId = await social(a, (model) =>
+    model.checkIn({
+      operationId: 'end-group-visit',
+      venueId: 'bar',
+      occurredAt: Date.now(),
+      timeZone: 'Europe/Oslo',
+      privacyRevision: 0,
+      audience: 'group',
+      groupLinkId: choice.linkId,
+      groupAudience: choice.members.map((m) => m.id),
+      groupEveningRevision: choice.eveningRevision,
+      groupParticipationRevision: choice.participationRevision,
+    }),
+  );
+  const before = await t.run((ctx) => ctx.db.get(a));
+  context.mock.timers.tick(1000);
+  await queue.lifecycle(host.token, { action: 'end', eveningRevision: 1 }, await auth());
+  const visit = await t.run((ctx) => ctx.db.get(visitId!));
+  assert.ok(visit?.endedAt);
+  assert.equal(visit!.venueId, 'bar');
+  const owner = await t.run((ctx) => ctx.db.get(a));
+  assert.equal(owner!.visitRevision, (before!.visitRevision ?? 0) + 1);
+  assert.ok(owner!.liveStatusRevision! > before!.liveStatusRevision!);
+  const op = await t.run((ctx) =>
+    ctx.db
+      .query('socialOperations')
+      .withIndex('operation', (q) => q.eq('ownerId', a).eq('operationId', 'end-group-visit'))
+      .unique(),
+  );
+  assert.equal(op!.endedAt, visit!.endedAt);
+});
+
+test('ending an old group does not end a newer personal visit and stale group visits cannot join a new evening', async (context) => {
+  const { t, queue, host, a, auth, social } = await fixture(context);
+  await t.run((ctx) => ctx.db.patch(a, { displayName: 'Alice' }));
+  const choice = await t.run(async (ctx) =>
+    new SharedQueue(ctx).personGroupChoice(
+      host.snapshot.metadata!.notificationGroupId!,
+      (await ctx.db.get(a))!,
+    ),
+  );
+  assert.ok(choice);
+  const input = {
+    operationId: 'old-group-checkin',
+    venueId: 'bar',
+    occurredAt: Date.now(),
+    timeZone: 'Europe/Oslo',
+    privacyRevision: 0,
+    audience: 'group' as const,
+    groupLinkId: choice.linkId,
+    groupAudience: choice.members.map((m) => m.id),
+    groupEveningRevision: choice.eveningRevision,
+    groupParticipationRevision: choice.participationRevision,
+  };
+  await social(a, (model) => model.checkIn(input));
+  context.mock.timers.tick(1000);
+  const newer = await social(a, (model) =>
+    model.checkIn({
+      ...input,
+      operationId: 'newer-private',
+      occurredAt: Date.now(),
+      audience: 'private',
+    }),
+  );
+  const ownerBefore = await t.run((ctx) => ctx.db.get(a));
+  await queue.lifecycle(host.token, { action: 'end', eveningRevision: 1 }, await auth());
+  assert.equal((await t.run((ctx) => ctx.db.get(newer!)))!.endedAt, undefined);
+  assert.equal(
+    (await t.run((ctx) => ctx.db.get(a)))!.liveStatusRevision,
+    ownerBefore!.liveStatusRevision,
+  );
+  await queue.lifecycle(
+    host.token,
+    { action: 'start', eveningRevision: 1, operationId: 'new-evening' },
+    await auth(),
+  );
+  await assert.rejects(
+    social(a, (model) => model.checkIn({ ...input, operationId: 'delayed-old-checkin' })),
+    /evening|group.*changed|Review/,
+  );
+  assert.equal(
+    await t.run((ctx) =>
+      ctx.db
+        .query('socialOperations')
+        .withIndex('operation', (q) => q.eq('ownerId', a).eq('operationId', 'delayed-old-checkin'))
+        .unique(),
+    ),
+    null,
+  );
+});
+
+test('saved group names follow their author privacy and blocking', async (context) => {
+  const { t, queue, host, other, a, b, auth, social } = await fixture(context);
+  await queue.lifecycle(
+    host.token,
+    { action: 'save', name: 'Alice’s crew', eveningRevision: 1 },
+    await auth(),
+  );
+  assert.equal(
+    (await queue.get(host.token, { memberToken: other.memberToken })).metadata!.name,
+    'Alice’s crew',
+  );
+  const exported = await t.run(async (ctx) =>
+    exportPersonPage(ctx, (await ctx.db.get(a))!, 'groups', { numItems: 50, cursor: null }),
+  );
+  assert.equal(
+    (exported.page[0] as { authoredGroupName?: string }).authoredGroupName,
+    'Alice’s crew',
+  );
+  const peerExport = await t.run(async (ctx) =>
+    exportPersonPage(ctx, (await ctx.db.get(b))!, 'groups', { numItems: 50, cursor: null }),
+  );
+  assert.equal('authoredGroupName' in peerExport.page[0], false);
+  await social(b, (model) => model.setBlock(a, true));
+  assert.equal(
+    (await queue.get(host.token, { memberToken: other.memberToken })).metadata!.name,
+    undefined,
+  );
+  assert.equal((await queue.get(host.token, await auth())).metadata!.name, 'Alice’s crew');
+});

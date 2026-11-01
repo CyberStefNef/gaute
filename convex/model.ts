@@ -2,7 +2,7 @@ import type { MutationCtx, QueryCtx } from './_generated/server';
 import { internal } from './_generated/api';
 import type { RoutePlan } from '../src/lib/routes';
 import { GPS_ROUTE_SHARING_ERROR, hasGpsRouteEndpoint } from '../src/lib/route-privacy';
-import type { Doc } from './_generated/dataModel';
+import type { Doc, Id } from './_generated/dataModel';
 import * as v from 'valibot';
 import { QueueError } from './error';
 import {
@@ -35,9 +35,30 @@ import {
 } from '../src/lib/round-payments';
 import { conditionLabel } from '../src/lib/copy';
 import { publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
+import { groupPrivacyPolicy, stampGroupPublication } from './groupPrivacyPolicy';
+import { resolveSocialNight } from '../src/lib/social-night';
+import { sharingEnabled } from './sharingPolicy';
 import { visibleSharedText } from '../src/lib/content-safety';
-export type QueueHeaders = { memberToken?: string; adminToken?: string };
+import { advanceLiveStatus } from './personLiveStatus';
+export type QueueHeaders = {
+  eveningRevision?: number;
+  participationRevision?: number;
+  manageEvening?: boolean;
+  memberToken?: string;
+  adminToken?: string;
+  // Internal authority only: public groups.* validators never accept this field.
+  socialActor?: {
+    personId: Id<'people'>;
+    privacyRevision: number;
+    exceptionConfirmed: boolean;
+    reviewChanges?: boolean;
+    timeZone: string;
+  };
+  viewerPerson?: Id<'people'>;
+};
 type Member = {
+  leftTonight?: boolean;
+  participationRevision?: number;
   id: string;
   name: string;
   tokenHash: string;
@@ -54,7 +75,7 @@ type RatingRound = {
   id: string;
   venueId: string;
   venueName: string;
-  status: 'voting' | 'revealed';
+  status: 'voting' | 'revealed' | 'closed';
   eligibleMemberIds: string[];
   scores: Record<string, number>;
 };
@@ -67,6 +88,12 @@ type SavedRoute = {
 };
 type StoredNotification = GroupNotification & { recipientIds: string[] };
 export type Metadata = {
+  nameMemberId?: string;
+  name?: string;
+  saved?: boolean;
+  eveningRevision?: number;
+  eveningClosedAt?: number;
+  lastStartId?: string;
   travel?: TravelStatus;
   notifications?: StoredNotification[];
   paymentRounds?: RoundPayments;
@@ -113,13 +140,23 @@ export const validOperation = (value: unknown): value is QueueOperation =>
 function memberForHash(state: InternalState, hash: string) {
   return state.metadata.members.find((member) => member.tokenHash === hash);
 }
-function project(state: InternalState, memberHash: string, access: 'view' | 'edit' = 'edit') {
+function project(
+  state: InternalState,
+  memberHash: string,
+  access: 'view' | 'edit' = 'edit',
+  privacy?: Awaited<ReturnType<typeof groupPrivacyPolicy>>,
+) {
   const me = memberForHash(state, memberHash);
   const blocked = new Set([
     ...(me?.blockedMemberIds || []),
     ...state.metadata.members.filter((m) => m.suspended).map((m) => m.id),
   ]);
-  const visibleMember = (id: string | undefined) => !id || !blocked.has(id);
+  const visibleMember = (id: string | undefined) =>
+    !id || (!blocked.has(id) && (privacy?.identityVisible(id) ?? true));
+  const visibleField = (id: string | undefined, cell: string) =>
+    visibleMember(id) && (privacy?.field(id, cell) ?? true);
+  const paymentLimited =
+    state.metadata.paymentRounds?.order.some((id) => !visibleField(id, 'payment')) ?? false;
   const payments = state.metadata.paymentRounds;
   const paymentOrder = payments?.order.filter(visibleMember) || [];
   return {
@@ -130,21 +167,50 @@ function project(state: InternalState, memberHash: string, access: 'view' | 'edi
       .filter((x) => visibleMember(x.createdByMemberId))
       .map((x) => ({
         ...publicPlannedBeer(x),
+        createdByMemberId: visibleField(x.createdByMemberId, 'item:' + x.id + ':create')
+          ? x.createdByMemberId
+          : undefined,
+        noteByMemberId: visibleField(x.noteByMemberId, 'item:' + x.id + ':note')
+          ? x.noteByMemberId
+          : undefined,
         venue: visibleSharedText(x.venue),
         beer: visibleSharedText(x.beer),
-        note: visibleMember(x.noteByMemberId) ? visibleSharedText(x.note, '') : '',
+        note: visibleField(x.noteByMemberId, 'item:' + x.id + ':note')
+          ? visibleSharedText(x.note, '')
+          : '',
         beerCounts: Object.fromEntries(
-          Object.entries(x.beerCounts || {}).filter(([id]) => visibleMember(id)),
+          Object.entries(x.beerCounts || {})
+            .filter(([id]) => visibleMember(id))
+            .map(([id, value]) => [id, privacy?.count(id, x.id, value) ?? value])
+            .filter(
+              ([id, value]) =>
+                Boolean(value) ||
+                ((x.beerCounts?.[String(id)] ?? 0) === 0 && (privacy?.allowed(String(id)) ?? true)),
+            ),
         ),
         displayCondition: conditionLabel(x.condition),
       })),
     metadata: {
-      travel: state.metadata.travel,
+      name:
+        privacy?.global('group:name') === false ||
+        (state.metadata.nameMemberId && !visibleMember(state.metadata.nameMemberId))
+          ? undefined
+          : state.metadata.name,
+      saved: state.metadata.saved ?? false,
+      eveningRevision: state.metadata.eveningRevision ?? 1,
+      eveningClosedAt: state.metadata.eveningClosedAt,
+      participationRevision: me?.participationRevision ?? 1,
+      leftTonight: me?.leftTonight ?? false,
+      travel: privacy?.global('group:travel') === false ? undefined : state.metadata.travel,
       notificationGroupId: state.group.key,
       notifications:
         access === 'edit' && me
           ? (state.metadata.notifications || [])
-              .filter((n) => n.recipientIds.includes(me.id) && visibleMember(n.memberId))
+              .filter(
+                (n) =>
+                  n.recipientIds.includes(me.id) &&
+                  visibleField(n.memberId, 'notification:' + n.id),
+              )
               .map(({ recipientIds: _, ...event }) => ({
                 ...event,
                 memberName: visibleSharedText(event.memberName),
@@ -153,7 +219,7 @@ function project(state: InternalState, memberHash: string, access: 'view' | 'edi
           : [],
       notificationsReadRevision: me?.notificationsReadRevision || 0,
       paymentRounds:
-        payments && paymentOrder.length
+        payments && paymentOrder.length && !paymentLimited
           ? {
               ...payments,
               order: paymentOrder,
@@ -167,40 +233,60 @@ function project(state: InternalState, memberHash: string, access: 'view' | 'edi
                   : undefined,
             }
           : undefined,
+      ...(privacy?.links.size ? { privacyLimited: true, paymentsHidden: paymentLimited } : {}),
       blockedMemberIds: me?.blockedMemberIds || [],
       members: state.metadata.members
         .filter((m) => visibleMember(m.id))
-        .map(({ id, name, checkedInVenueId, checkedInVenueName, checkedInAt, travel }) => ({
-          id,
-          name: visibleSharedText(name),
-          checkedInVenueId,
-          checkedInVenueName,
-          checkedInAt,
-          travel,
-        })),
+        .map(
+          ({
+            id,
+            name,
+            checkedInVenueId,
+            checkedInVenueName,
+            checkedInAt,
+            travel,
+            leftTonight,
+          }) => ({
+            leftTonight: id === me?.id || privacy?.allowed(id) !== false ? leftTonight : undefined,
+            id,
+            name: visibleSharedText(name),
+            checkedInVenueId: visibleField(id, 'member:presence') ? checkedInVenueId : undefined,
+            checkedInVenueName: visibleField(id, 'member:presence')
+              ? checkedInVenueName
+              : undefined,
+            checkedInAt: visibleField(id, 'member:presence') ? checkedInAt : undefined,
+            travel: visibleField(id, 'member:travel') ? travel : undefined,
+          }),
+        ),
       adminMemberId: state.metadata.adminMemberId,
-      currentVenueId: state.metadata.currentVenueId,
-      currentVenueName: state.metadata.currentVenueId
-        ? visibleSharedText(
-            state.metadata.currentVenueName ||
-              state.items.find((x) => !x.deleted && x.venueId === state.metadata.currentVenueId)
-                ?.venue ||
-              '',
-          )
-        : undefined,
+      currentVenueId:
+        privacy?.global('group:venue') === false ? undefined : state.metadata.currentVenueId,
+      currentVenueName:
+        state.metadata.currentVenueId && privacy?.global('group:venue') !== false
+          ? visibleSharedText(
+              state.metadata.currentVenueName ||
+                state.items.find((x) => !x.deleted && x.venueId === state.metadata.currentVenueId)
+                  ?.venue ||
+                '',
+            )
+          : undefined,
       currentRoundId: state.metadata.currentRoundId,
       rounds: state.metadata.rounds.map((round) => ({
         id: round.id,
         venueId: round.venueId,
         venueName: visibleSharedText(round.venueName),
         status: round.status,
-        eligibleMemberIds: round.eligibleMemberIds.filter(visibleMember),
-        submittedMemberIds: Object.keys(round.scores).filter(visibleMember),
+        eligibleMemberIds: round.eligibleMemberIds.filter((id) =>
+          visibleField(id, 'score:' + round.id),
+        ),
+        submittedMemberIds: Object.keys(round.scores).filter((id) =>
+          visibleField(id, 'score:' + round.id),
+        ),
         ...(me && round.scores[me.id] !== undefined ? { myScore: round.scores[me.id] } : {}),
         ...(round.status === 'revealed'
           ? {
               ratings: Object.entries(round.scores)
-                .filter(([id]) => visibleMember(id))
+                .filter(([id]) => visibleField(id, 'score:' + round.id))
                 .map(([memberId, score]) => ({
                   memberId,
                   score,
@@ -211,7 +297,9 @@ function project(state: InternalState, memberHash: string, access: 'view' | 'edi
       // Legacy GPS routes must not be returned to members or view-only links.
       routes: state.metadata.routes
         .filter(
-          (route) => !hasGpsRouteEndpoint(route.plan) && visibleMember(route.createdByMemberId),
+          (route) =>
+            !hasGpsRouteEndpoint(route.plan) &&
+            visibleField(route.createdByMemberId, 'route:' + route.id),
         )
         .map((route) => ({
           ...route,
@@ -240,6 +328,212 @@ export class SharedQueue {
     if (!('scheduler' in this.ctx)) throw new Error('A mutation is required');
     return this.ctx;
   }
+  private assertEvening(state: InternalState, auth: QueueHeaders, member?: Member) {
+    if (state.metadata.eveningClosedAt)
+      throw new QueueError(409, 'Tonight has ended. Open Group to start another evening.');
+    if (member?.leftTonight)
+      throw new QueueError(409, 'You left tonight. Open Group to join again.');
+    if (
+      (auth.eveningRevision ?? 1) !== (state.metadata.eveningRevision ?? 1) ||
+      (member && (auth.participationRevision ?? 1) !== (member.participationRevision ?? 1))
+    )
+      throw new QueueError(
+        409,
+        'These changes belong to an earlier evening. Review your pending edits in Group.',
+      );
+  }
+  private async endMemberActivity(state: InternalState, member: Member) {
+    const link = await this.ctx.db
+      .query('personGroupLinks')
+      .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', member.id))
+      .unique();
+    const person = link ? await this.ctx.db.get(link.personId) : null;
+    if (link && person && person.deletedAt === undefined) {
+      const mark = (link.publication ?? {}) as {
+        fields?: Record<string, { liveStatusRevision?: number }>;
+      };
+      const groupRevision = Math.max(
+        mark.fields?.['member:presence']?.liveStatusRevision ?? 0,
+        mark.fields?.['member:travel']?.liveStatusRevision ?? 0,
+      );
+      if (groupRevision > 0 && groupRevision === person.liveStatusRevision) {
+        const visits = await this.ctx.db
+          .query('visits')
+          .withIndex('ownerTime', (q) =>
+            q.eq('ownerId', person._id).eq('occurredAt', person.liveStatusAt ?? 0),
+          )
+          .order('desc')
+          .take(1);
+        let changed = false;
+        for (const visit of visits)
+          if (visit.groupLinkId === link._id && visit.endedAt === undefined) {
+            const endedAt = Date.now();
+            await this.writer.db.patch(visit._id, { endedAt });
+            const operation = await this.ctx.db
+              .query('socialOperations')
+              .withIndex('operation', (q) =>
+                q.eq('ownerId', person._id).eq('operationId', visit.operationId),
+              )
+              .unique();
+            if (operation) await this.writer.db.patch(operation._id, { endedAt });
+            changed = true;
+          }
+        const advanced = await advanceLiveStatus(this.writer, person, Date.now());
+        if (
+          changed &&
+          (advanced?.visitRevision ?? person.visitRevision ?? 0) === (person.visitRevision ?? 0)
+        )
+          await this.writer.db.patch(person._id, {
+            visitRevision: (person.visitRevision ?? 0) + 1,
+          });
+      }
+    }
+    delete member.checkedInVenueId;
+    delete member.checkedInVenueName;
+    delete member.checkedInAt;
+    delete member.travel;
+    if (!member.leftTonight) member.participationRevision = (member.participationRevision ?? 1) + 1;
+    member.leftTonight = true;
+    const payments = state.metadata.paymentRounds;
+    if (payments?.order.includes(member.id)) {
+      const next = payments.order
+        .slice(payments.nextIndex)
+        .concat(payments.order.slice(0, payments.nextIndex))
+        .find((id) => id !== member.id);
+      const order = payments.order.filter((id) => id !== member.id);
+      state.metadata.paymentRounds = {
+        ...payments,
+        order,
+        nextIndex: Math.max(0, order.indexOf(next ?? '')),
+        version: payments.version + 1,
+        lastPayment: undefined,
+      };
+    }
+  }
+  async lifecycle(token: string, input: any, auth: QueueHeaders = {}) {
+    assertEditable(token);
+    if (
+      !input ||
+      !['save', 'end', 'leave', 'join', 'start'].includes(input.action) ||
+      !Number.isSafeInteger(input.eveningRevision) ||
+      input.eveningRevision < 1
+    )
+      throw new QueueError(400, 'Invalid group action.');
+    if (input.action === 'save') {
+      const name = cleanName(input.name);
+      await this.mutate(
+        token,
+        { ...auth, manageEvening: true },
+        ['members'],
+        async (state, memberHash, adminHash) => {
+          const me = requireMember(state, memberHash);
+          requireAdmin(state, adminHash, memberHash);
+          if (me.id !== state.metadata.adminMemberId)
+            throw new QueueError(403, 'Only the group admin can save its name.');
+          state.metadata.name = name;
+          state.metadata.nameMemberId = me.id;
+          state.metadata.saved = true;
+        },
+      );
+      return this.get(token, auth);
+    }
+    const state = await this.load(await this.resolveId(token));
+    const memberHash = await digest(auth.memberToken),
+      me = requireMember(state, memberHash);
+    const version = state.metadata.eveningRevision ?? 1;
+    const personLink = await this.ctx.db
+      .query('personGroupLinks')
+      .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', me.id))
+      .unique();
+    if (personLink) {
+      const owner = await this.ctx.db.get(personLink.personId);
+      if (
+        !owner ||
+        owner.deletedAt !== undefined ||
+        owner.mergingAt !== undefined ||
+        (auth.socialActor && auth.socialActor.personId !== owner._id)
+      )
+        throw new QueueError(403, 'This group identity is unavailable.');
+    }
+    if (input.action === 'start' || input.action === 'end') {
+      if (me.id !== state.metadata.adminMemberId)
+        throw new QueueError(403, 'Only the group admin can end or start an evening.');
+    }
+    if (
+      input.action === 'start' &&
+      version === input.eveningRevision + 1 &&
+      state.metadata.lastStartId === input.operationId
+    )
+      return this.get(token, auth);
+    if (version !== input.eveningRevision)
+      throw new QueueError(409, 'The evening changed. Refresh Group before continuing.');
+    if (input.action === 'end') {
+      if (state.metadata.eveningClosedAt) return this.get(token, auth);
+      for (const member of state.metadata.members) await this.endMemberActivity(state, member);
+      state.metadata.eveningClosedAt = Date.now();
+      state.metadata.rounds = state.metadata.rounds.map((round) =>
+        round.status === 'voting' ? { ...round, status: 'closed' as const } : round,
+      );
+      delete state.metadata.currentRoundId;
+      delete state.metadata.currentVenueId;
+      delete state.metadata.currentVenueName;
+      delete state.metadata.travel;
+    } else if (input.action === 'leave') {
+      if (!me.leftTonight) {
+        if ((auth.participationRevision ?? 1) !== (me.participationRevision ?? 1))
+          throw new QueueError(409, 'Your participation changed. Refresh Group before leaving.');
+        if (me.id === state.metadata.adminMemberId) {
+          const candidates = state.metadata.members.filter(
+            (member) => member.id !== me.id && !member.suspended && !member.leftTonight,
+          );
+          if (candidates.length || input.nextAdminMemberId !== undefined) {
+            const next = candidates.find((member) => member.id === input.nextAdminMemberId);
+            if (!next) throw new QueueError(409, 'Choose the next admin before leaving.');
+            state.metadata.adminMemberId = next.id;
+            // Authority follows the selected membership. Retire the old creator capability.
+            await this.writer.db.patch(state.group._id, { adminHash: '' });
+          }
+        } else if (input.nextAdminMemberId !== undefined) {
+          throw new QueueError(403, 'Only the group admin can choose the next admin.');
+        }
+        await this.endMemberActivity(state, me);
+        await this.removeMemberPush(state, me.id);
+      }
+    } else if (input.action === 'join') {
+      if (state.metadata.eveningClosedAt)
+        throw new QueueError(409, 'Tonight has ended. Ask the admin to start another evening.');
+      if (me.leftTonight) {
+        if ((auth.participationRevision ?? 1) !== (me.participationRevision ?? 1))
+          throw new QueueError(409, 'Your participation changed. Refresh Group before joining.');
+        me.leftTonight = false;
+        me.participationRevision = (me.participationRevision ?? 1) + 1;
+        if (state.metadata.paymentRounds)
+          state.metadata.paymentRounds = includeRoundMembers(state.metadata.paymentRounds, [me.id]);
+      }
+    } else {
+      if (!state.metadata.eveningClosedAt)
+        throw new QueueError(409, 'End the current evening before starting another.');
+      if (typeof input.operationId !== 'string' || !/^[a-z0-9_-]{8,100}$/i.test(input.operationId))
+        throw new QueueError(400, 'Choose a new evening operation.');
+      state.metadata.eveningRevision = version + 1;
+      state.metadata.lastStartId = input.operationId;
+      delete state.metadata.eveningClosedAt;
+      delete state.metadata.paymentRounds;
+      delete state.metadata.currentRoundId;
+      for (const member of state.metadata.members) {
+        member.leftTonight = member.id !== me.id;
+        member.participationRevision = (member.participationRevision ?? 1) + 1;
+      }
+      state.items = state.items.map((item) => ({ ...item, done: false, beerCounts: {} }));
+      state.metadata.rounds = state.metadata.rounds.map((round) =>
+        round.status === 'voting' ? { ...round, status: 'closed' as const } : round,
+      );
+      state.metadata.notifications = [];
+    }
+    await this.commit(state, RECORD_TABLES, {}, memberHash);
+    return this.get(token, auth);
+  }
+
   async create(name?: unknown) {
     const creatorName = cleanName(name, 'Group member');
     const token = randomToken(),
@@ -318,6 +612,59 @@ export class SharedQueue {
       items: values.items as SharedItem[],
     };
   }
+  async proveMembership(token: string, memberToken: string) {
+    assertEditable(token);
+    const state = await this.load(await this.resolveId(token), ['members']);
+    const member = requireMember(state, await digest(memberToken));
+    return { groupId: state.group._id, memberId: member.id };
+  }
+  async rotatePersonMembership(linkId: Id<'personGroupLinks'>, personId: Id<'people'>) {
+    const link = await this.ctx.db.get(linkId);
+    if (!link || link.personId !== personId)
+      throw new QueueError(403, 'Membership ownership required.');
+    const group = await this.ctx.db.get(link.groupId);
+    if (!group) throw new QueueError(404, 'Group unavailable.');
+    const state = await this.load(group.key, ['members']);
+    const member = state.metadata.members.find((row) => row.id === link.memberId);
+    if (!member) throw new QueueError(403, 'Membership unavailable.');
+    const memberToken = randomToken();
+    member.tokenHash = await digest(memberToken);
+    const adminToken = state.metadata.adminMemberId === member.id ? randomToken() : undefined;
+    if (adminToken) await this.writer.db.patch(group._id, { adminHash: await digest(adminToken) });
+    await this.removeMemberPush(state, member.id);
+    await this.commit(state, ['members'], {});
+    return { memberToken, adminToken };
+  }
+  async linkPerson(token: string, memberToken: string, person: Doc<'people'>) {
+    const proof = await this.proveMembership(token, memberToken);
+    const existing = await this.ctx.db
+      .query('personGroupLinks')
+      .withIndex('groupMember', (q) =>
+        q.eq('groupId', proof.groupId).eq('memberId', proof.memberId),
+      )
+      .unique();
+    if (existing) {
+      if (existing.personId !== person._id)
+        throw new QueueError(
+          409,
+          'This membership belongs to another Gaute identity. Use an explicit switch or merge.',
+        );
+      return { linked: true };
+    }
+    const owned = await this.ctx.db
+      .query('personGroupLinks')
+      .withIndex('person', (q) => q.eq('personId', person._id))
+      .take(101);
+    if (owned.length >= 100)
+      throw new QueueError(409, 'Group identity limit reached. Remove an old membership first.');
+    await this.writer.db.insert('personGroupLinks', {
+      ...proof,
+      personId: person._id,
+      createdAt: Date.now(),
+      publication: { fields: {}, counts: {} },
+    });
+    return { linked: true };
+  }
   async resolveId(token: string) {
     if (VIEW_TOKEN.test(token)) return token.split('.')[1];
     if (!EDIT_TOKEN.test(token)) throw new QueueError(401, 'Invite required');
@@ -327,6 +674,7 @@ export class SharedQueue {
     state: InternalState,
     memberHash: string,
     access: 'edit' | 'view' = 'edit',
+    viewerPerson?: Id<'people'>,
   ) {
     const me = access === 'edit' ? memberForHash(state, memberHash) : undefined;
     const accepted = me
@@ -337,7 +685,12 @@ export class SharedQueue {
           .take(100)
       : [];
     return clean({
-      ...project(state, memberHash, access),
+      ...project(
+        state,
+        memberHash,
+        access,
+        await groupPrivacyPolicy(this.ctx, state.group._id, me?.id, viewerPerson),
+      ),
       acceptedOperationIds: accepted.map((op) => op.key),
     });
   }
@@ -351,7 +704,21 @@ export class SharedQueue {
       throw new QueueError(403, 'This view invite is no longer valid');
     const memberHash = view ? '' : await digest(auth.memberToken);
     if (auth.memberToken && !view) requireMember(state, memberHash);
-    return this.snapshot(state, memberHash, view ? 'view' : 'edit');
+    if (auth.memberToken) {
+      const member = memberForHash(state, memberHash);
+      if (member) {
+        const link = await this.ctx.db
+          .query('personGroupLinks')
+          .withIndex('groupMember', (q) =>
+            q.eq('groupId', state.group._id).eq('memberId', member.id),
+          )
+          .unique();
+        const owner = link ? await this.ctx.db.get(link.personId) : null;
+        if (link && (!owner || owner.deletedAt !== undefined || owner.mergingAt !== undefined))
+          throw new QueueError(403, 'This group identity is unavailable.');
+      }
+    }
+    return this.snapshot(state, memberHash, view ? 'view' : 'edit', auth.viewerPerson);
   }
   private async mutate(
     token: string,
@@ -365,15 +732,297 @@ export class SharedQueue {
       operations?: QueueOperation[];
       count?: number;
       notification?: StoredNotification;
+      refreshFields?: string[];
     } | void>,
   ) {
     assertEditable(token);
     const memberHash = await digest(auth.memberToken),
       adminHash = await digest(auth.adminToken);
     const state = await this.load(await this.resolveId(token), tables);
-    if (auth.memberToken) requireMember(state, memberHash);
+    const member = auth.memberToken ? requireMember(state, memberHash) : undefined;
+    const link = member
+      ? await this.ctx.db
+          .query('personGroupLinks')
+          .withIndex('groupMember', (q) =>
+            q.eq('groupId', state.group._id).eq('memberId', member.id),
+          )
+          .unique()
+      : null;
+    const owner = link ? await this.ctx.db.get(link.personId) : null;
+    if (link && (!owner || owner.deletedAt !== undefined || owner.mergingAt !== undefined))
+      throw new QueueError(403, 'This group identity is unavailable.');
+    const before = owner
+      ? (JSON.parse(JSON.stringify({ items: state.items, metadata: state.metadata })) as Pick<
+          InternalState,
+          'items' | 'metadata'
+        >)
+      : undefined;
+    const policy = owner
+      ? await this.ctx.db
+          .query('socialPolicies')
+          .withIndex('owner', (q) => q.eq('ownerId', owner._id))
+          .unique()
+      : null;
+    const ghost = Boolean(
+      policy &&
+      policy.ghost !== 'off' &&
+      (policy.ghostUntil === undefined || policy.ghostUntil > Date.now()),
+    );
+    const approval = auth.socialActor;
+    if (
+      approval &&
+      (!owner ||
+        approval.personId !== owner._id ||
+        approval.privacyRevision !== owner.privacyRevision)
+    )
+      throw new QueueError(409, 'Privacy changed. Review this group action.');
+    if (!auth.manageEvening) this.assertEvening(state, auth, member);
     const result = (await change(state, memberHash, adminHash)) || {};
+    if (owner && link && before && result.count !== 0) {
+      const changedFields: string[] = [...(result.refreshFields ?? [])];
+      if (state.metadata.name !== before.metadata.name) changedFields.push('group:name');
+      const counts: { itemId: string; previous: number; next: number }[] = [];
+      let personalOnly = !changedFields.length;
+      for (const item of state.items) {
+        const old = before.items.find((x) => x.id === item.id);
+        if (!old) {
+          changedFields.push('item:' + item.id + ':create');
+          personalOnly = false;
+        }
+        if (old?.note !== item.note) changedFields.push('item:' + item.id + ':note');
+        if (
+          old &&
+          (old.done !== item.done || old.rank !== item.rank || old.deleted !== item.deleted)
+        )
+          personalOnly = false;
+        const previous = old?.beerCounts?.[member!.id] ?? 0,
+          next = item.beerCounts?.[member!.id] ?? 0;
+        if (previous !== next) counts.push({ itemId: item.id, previous, next });
+      }
+      for (const route of state.metadata.routes ?? [])
+        if (
+          JSON.stringify(route) !==
+          JSON.stringify(before.metadata.routes?.find((x) => x.id === route.id))
+        ) {
+          changedFields.push('route:' + route.id);
+          personalOnly = false;
+        }
+      for (const round of state.metadata.rounds ?? []) {
+        const old = before.metadata.rounds?.find((x) => x.id === round.id);
+        if (!old || old.status !== round.status) personalOnly = false;
+        if (old?.scores[member!.id] !== round.scores[member!.id])
+          changedFields.push('score:' + round.id);
+      }
+      const afterMember = state.metadata.members.find((x) => x.id === member!.id);
+      const previousMember = before.metadata.members.find((x) => x.id === member!.id);
+      for (const [key, cell] of [
+        ['checkedInAt', 'member:presence'],
+        ['travel', 'member:travel'],
+      ] as const)
+        if (JSON.stringify(afterMember?.[key]) !== JSON.stringify(previousMember?.[key])) {
+          changedFields.push(cell);
+          if (afterMember?.[key]) personalOnly = false;
+        }
+      if (JSON.stringify(state.metadata.travel) !== JSON.stringify(before.metadata.travel)) {
+        changedFields.push('group:travel');
+        if (state.metadata.travel) personalOnly = false;
+      }
+      if (state.metadata.currentVenueId !== before.metadata.currentVenueId) {
+        changedFields.push('group:venue');
+        personalOnly = false;
+      }
+      for (const event of state.metadata.notifications ?? [])
+        if (!before.metadata.notifications?.some((x) => x.id === event.id)) {
+          changedFields.push('notification:' + event.id);
+          personalOnly = false;
+        }
+      const paymentChanged =
+        JSON.stringify(state.metadata.paymentRounds) !==
+        JSON.stringify(before.metadata.paymentRounds);
+      if (paymentChanged) {
+        personalOnly = false;
+        const privacy = await groupPrivacyPolicy(
+          this.ctx,
+          state.group._id,
+          member!.id,
+          auth.viewerPerson,
+        );
+        if (before.metadata.paymentRounds?.order.some((id) => !privacy.field(id, 'payment')))
+          throw new QueueError(
+            409,
+            'Round bookkeeping is hidden by participant privacy. Each participant must choose to share their own details.',
+          );
+      }
+      const stale =
+        result.operations?.some(
+          (op) =>
+            op.occurredAt !== undefined &&
+            (op.privacyRevision !== owner.privacyRevision || op.occurredAt < Date.now() - 300000),
+        ) ||
+        Boolean(
+          policy?.groupHiddenPeriods?.length &&
+          result.operations?.some((op) => op.privacyRevision === undefined),
+        );
+      const privateOnly = Boolean(
+        !sharingEnabled() ||
+        owner.suspendedAt !== undefined ||
+        ((ghost || stale) &&
+          !(approval?.exceptionConfirmed || (!ghost && approval?.reviewChanges))),
+      );
+      if (
+        privateOnly &&
+        !personalOnly &&
+        (changedFields.length || paymentChanged || result.operations?.length)
+      )
+        throw new QueueError(
+          409,
+          'Ghost mode or privacy changed. Review this group action before sharing.',
+        );
+      if (ghost && approval?.exceptionConfirmed && !sharingEnabled())
+        throw new QueueError(403, 'Sharing is paused.');
+      const night = resolveSocialNight(
+        Date.now(),
+        approval?.timeZone ?? policy?.night?.timeZone ?? 'UTC',
+        policy?.night,
+      );
+      if (
+        !ghost &&
+        !privateOnly &&
+        changedFields.some((field) => field === 'member:presence' || field === 'member:travel')
+      ) {
+        if (!approval?.timeZone && !policy?.night)
+          throw new QueueError(409, 'Update Gaute to confirm the sharing timezone.');
+        if (policy) await this.writer.db.patch(policy._id, { night });
+        else
+          await this.writer.db.insert('socialPolicies', {
+            ownerId: owner._id,
+            ghost: 'off',
+            night,
+          });
+      }
+      const liveChanged = changedFields.some(
+        (field) => field === 'member:presence' || field === 'member:travel',
+      );
+      const previousLiveMark = Math.max(
+        link.publication.fields?.['member:presence']?.liveStatusRevision ?? 0,
+        link.publication.fields?.['member:travel']?.liveStatusRevision ?? 0,
+      );
+      const replacesLive =
+        liveChanged &&
+        (Boolean(afterMember?.checkedInAt || afterMember?.travel) ||
+          previousLiveMark === (owner.liveStatusRevision ?? 0));
+      const currentOwner = replacesLive
+        ? await advanceLiveStatus(this.writer, owner, Date.now())
+        : owner;
+      if (!currentOwner)
+        throw new QueueError(409, 'A newer status already exists. Refresh before sharing.');
+      if (replacesLive) {
+        const intent = await this.ctx.db
+          .query('socialIntents')
+          .withIndex('owner', (q) => q.eq('ownerId', owner._id))
+          .unique();
+        if (intent) await this.writer.db.delete(intent._id);
+      }
+      await stampGroupPublication(
+        this.writer,
+        link,
+        currentOwner,
+        changedFields,
+        counts,
+        Boolean(ghost && approval?.exceptionConfirmed),
+        privateOnly,
+        state.metadata.members.filter((m) => m.id !== member!.id).map((m) => m.id),
+        night.timeZone,
+      );
+    }
     return this.commit(state, tables, result, memberHash);
+  }
+  async personGroupChoice(groupKey: string, person: Doc<'people'>, memberId?: string) {
+    const group = await this.ctx.db
+      .query('groups')
+      .withIndex('key', (q) => q.eq('key', groupKey))
+      .unique();
+    if (!group) return null;
+    const links = await this.ctx.db
+      .query('personGroupLinks')
+      .withIndex('person', (q) => q.eq('personId', person._id))
+      .take(101);
+    const link = links.find(
+      (row) => row.groupId === group._id && (!memberId || row.memberId === memberId),
+    );
+    if (!link) return null;
+    const state = await this.load(group.key, ['members']);
+    const member = state.metadata.members.find((row) => row.id === link.memberId);
+    if (!member || member.leftTonight || state.metadata.eveningClosedAt) return null;
+    const snapshot = await this.snapshot(state, member.tokenHash, 'edit', person._id);
+    return {
+      linkId: link._id,
+      eveningRevision: state.metadata.eveningRevision ?? 1,
+      participationRevision: member.participationRevision ?? 1,
+      members: snapshot.metadata.members.map((row) => ({ id: row.id, name: row.name })),
+    };
+  }
+  async assertPersonEvening(
+    linkId: Id<'personGroupLinks'>,
+    person: Doc<'people'>,
+    audience: string[],
+    eveningRevision = 1,
+    participationRevision = 1,
+  ) {
+    const link = await this.ctx.db.get(linkId);
+    if (!link || link.personId !== person._id)
+      throw new QueueError(403, 'Prove your own evening membership.');
+    const group = await this.ctx.db.get(link.groupId);
+    if (!group) throw new QueueError(404, 'Evening unavailable.');
+    const choice = await this.personGroupChoice(group.key, person);
+    if (
+      !choice ||
+      choice.eveningRevision !== eveningRevision ||
+      choice.participationRevision !== participationRevision ||
+      JSON.stringify(choice.members.map((row) => row.id).sort()) !==
+        JSON.stringify([...audience].sort())
+    )
+      throw new QueueError(409, 'The evening audience changed. Review this check-in.');
+    return { link, group, choice };
+  }
+  async publishPersonVisit(
+    linkId: Id<'personGroupLinks'>,
+    person: Doc<'people'>,
+    venue: { key: string; name: string },
+    occurredAt: number,
+    timeZone: string,
+    audience: string[],
+    eveningRevision = 1,
+    participationRevision = 1,
+  ) {
+    const { link, group, choice } = await this.assertPersonEvening(
+      linkId,
+      person,
+      audience,
+      eveningRevision,
+      participationRevision,
+    );
+    const state = await this.load(group.key, ['members', 'notifications']);
+    const member = state.metadata.members.find((row) => row.id === link.memberId)!;
+    delete member.travel;
+    member.checkedInVenueId = venue.key;
+    member.checkedInVenueName = venue.name;
+    member.checkedInAt = new Date(occurredAt).toISOString();
+    // Group-only attendance never creates a friends feed entry. Delivery still
+    // rechecks the linked person's current policy and frozen expiry.
+    const notification = this.addNotification(state, member, 'check-in', venue.key, venue.name);
+    await stampGroupPublication(
+      this.writer,
+      link,
+      person,
+      ['member:presence', 'member:travel', 'notification:' + notification.id],
+      [],
+      false,
+      false,
+      choice.members.filter((row) => row.id !== member.id).map((row) => row.id),
+      timeZone,
+    );
+    await this.commit(state, ['members', 'notifications'], { notification });
   }
   private async commit(
     state: InternalState,
@@ -431,6 +1080,12 @@ export class SharedQueue {
       if (!event.recipientIds.includes(subscription.memberId)) continue;
       const id = await this.writer.db.insert('pushDeliveries', {
         groupId: state.group._id,
+        eveningRevision: state.metadata.eveningRevision ?? 1,
+        participationRevision:
+          state.metadata.members.find((m) => m.id === subscription.memberId)
+            ?.participationRevision ?? 1,
+        actorParticipationRevision:
+          state.metadata.members.find((m) => m.id === event.memberId)?.participationRevision ?? 1,
         memberId: subscription.memberId,
         token: subscription.token,
         language: subscription.language,
@@ -451,6 +1106,15 @@ export class SharedQueue {
     const changes: QueueOperation[] = parseInput(operationsSchema, operations);
     return this.mutate(token, auth, ['members', 'items'], async (state, memberHash) => {
       const member = requireMember(state, memberHash);
+      for (const op of changes)
+        this.assertEvening(
+          state,
+          {
+            eveningRevision: op.eveningRevision ?? 1,
+            participationRevision: op.participationRevision ?? 1,
+          },
+          member,
+        );
       const requested = changes,
         already = await Promise.all(
           requested.map((op) =>
@@ -507,13 +1171,15 @@ export class SharedQueue {
       memberHash = await digest(newToken),
       newId = crypto.randomUUID();
     let memberId = '';
-    await this.mutate(token, auth, ['members'], async (state) => {
+    await this.mutate(token, { ...auth, manageEvening: true }, ['members'], async (state) => {
       const existing = memberForHash(state, memberHash);
       if (existing) {
         existing.name = name;
         memberId = existing.id;
       } else {
         if (auth.memberToken) throw new QueueError(403, 'Member identity not recognized');
+        if (state.metadata.eveningClosedAt)
+          throw new QueueError(409, 'Tonight has ended. Ask the admin to start another evening.');
         if (state.metadata.members.length >= 50)
           throw new QueueError(400, 'This queue already has50 members');
         state.metadata.members.push({ id: newId, name, tokenHash: memberHash });
@@ -539,7 +1205,7 @@ export class SharedQueue {
         if (input.action === 'start') {
           if (state.metadata.paymentRounds) return { count: 0 };
           state.metadata.paymentRounds = startRoundPayments(
-            state.metadata.members.map((x) => x.id),
+            state.metadata.members.filter((x) => !x.leftTonight).map((x) => x.id),
             () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
           );
         } else {
@@ -567,7 +1233,7 @@ export class SharedQueue {
           venueId: input.venueId,
           venueName: input.venueName,
           status: 'voting',
-          eligibleMemberIds: state.metadata.members.map((x) => x.id),
+          eligibleMemberIds: state.metadata.members.filter((x) => !x.leftTonight).map((x) => x.id),
           scores: {},
         };
         state.metadata.rounds.push(round);
@@ -576,6 +1242,8 @@ export class SharedQueue {
       }
       const round = state.metadata.rounds.find((x) => x.id === input.roundId);
       if (!round) throw new QueueError(404, 'Rating round not found');
+      if (round.status === 'closed')
+        throw new QueueError(409, 'This rating belongs to an ended evening.');
       if (input.action === 'reveal') {
         requireAdmin(state, adminHash, memberHash);
         round.status = 'revealed';
@@ -586,7 +1254,26 @@ export class SharedQueue {
       if (!round.eligibleMemberIds.includes(me.id))
         throw new QueueError(403, 'You joined after this round started. Vote in the next round.');
       round.scores[me.id] = input.score;
-      if (round.eligibleMemberIds.every((id) => round.scores[id] !== undefined))
+      const link = await this.ctx.db
+        .query('personGroupLinks')
+        .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', me.id))
+        .unique();
+      const privacy = link
+        ? await this.ctx.db
+            .query('socialPolicies')
+            .withIndex('owner', (q) => q.eq('ownerId', link.personId))
+            .unique()
+        : null;
+      const voteOwner = link ? await this.ctx.db.get(link.personId) : null;
+      const privateVote =
+        (Boolean(link) && (!sharingEnabled() || voteOwner?.suspendedAt !== undefined)) ||
+        Boolean(
+          privacy &&
+          privacy.ghost !== 'off' &&
+          (privacy.ghostUntil === undefined || privacy.ghostUntil > Date.now()) &&
+          !auth.socialActor?.exceptionConfirmed,
+        );
+      if (!privateVote && round.eligibleMemberIds.every((id) => round.scores[id] !== undefined))
         round.status = 'revealed';
     });
   }
@@ -652,25 +1339,30 @@ export class SharedQueue {
       data,
     );
     if (input.action === 'report') return this.report(token, input, auth);
-    return this.mutate(token, auth, RECORD_TABLES, async (state, memberHash, adminHash) => {
-      const me = requireMember(state, memberHash);
-      if (input.memberId === me.id) throw new QueueError(400, 'You cannot block yourself.');
-      if (input.action === 'remove-member') {
-        requireAdmin(state, adminHash, memberHash);
-        await this.suspendMember(state, input.memberId);
-      } else if (input.action === 'block') {
-        if (!state.metadata.members.some((m) => m.id === input.memberId && !m.suspended))
-          throw new QueueError(404, 'Member not found');
-        me.blockedMemberIds = [...new Set([...(me.blockedMemberIds || []), input.memberId])];
-        await this.removePushDeliveries(
-          state,
-          (job) =>
-            (job.memberId === me.id && job.event.memberId === input.memberId) ||
-            (job.memberId === input.memberId && job.event.memberId === me.id),
-        );
-      } else
-        me.blockedMemberIds = (me.blockedMemberIds || []).filter((id) => id !== input.memberId);
-    });
+    return this.mutate(
+      token,
+      { ...auth, manageEvening: true },
+      RECORD_TABLES,
+      async (state, memberHash, adminHash) => {
+        const me = requireMember(state, memberHash);
+        if (input.memberId === me.id) throw new QueueError(400, 'You cannot block yourself.');
+        if (input.action === 'remove-member') {
+          requireAdmin(state, adminHash, memberHash);
+          await this.suspendMember(state, input.memberId);
+        } else if (input.action === 'block') {
+          if (!state.metadata.members.some((m) => m.id === input.memberId && !m.suspended))
+            throw new QueueError(404, 'Member not found');
+          me.blockedMemberIds = [...new Set([...(me.blockedMemberIds || []), input.memberId])];
+          await this.removePushDeliveries(
+            state,
+            (job) =>
+              (job.memberId === me.id && job.event.memberId === input.memberId) ||
+              (job.memberId === input.memberId && job.event.memberId === me.id),
+          );
+        } else
+          me.blockedMemberIds = (me.blockedMemberIds || []).filter((id) => id !== input.memberId);
+      },
+    );
   }
   private async report(token: string, input: ContentReport, auth: QueueHeaders) {
     // View-only invite holders can report content without creating a membership.
@@ -780,7 +1472,27 @@ export class SharedQueue {
       member = memberForHash(state, hash);
     // A retry after a lost successful response is safe and idempotent.
     if (!member) return { deleted: true };
-    const id = member.id;
+    return this.eraseMembership(state, member.id);
+  }
+  // Internal deletion worker: the person/group link is the ownership proof,
+  // never a display name or a caller-provided member ID.
+  async erasePersonGroup(linkId: Id<'personGroupLinks'>, personId: Id<'people'>) {
+    const link = await this.ctx.db.get(linkId);
+    if (!link || link.personId !== personId)
+      throw new QueueError(403, 'Membership ownership required.');
+    const group = await this.ctx.db.get(link.groupId);
+    if (!group) {
+      await this.writer.db.delete(link._id);
+      return { deleted: true };
+    }
+    const state = await this.load(group.key);
+    if (!state.metadata.members.some((member) => member.id === link.memberId)) {
+      await this.writer.db.delete(link._id);
+      return { deleted: true };
+    }
+    return this.eraseMembership(state, link.memberId);
+  }
+  private async eraseMembership(state: InternalState, id: string) {
     const authoredItemIds = new Set(
       state.items
         .filter((item) => item.createdByMemberId === id || item.noteByMemberId === id)
@@ -791,6 +1503,11 @@ export class SharedQueue {
         .filter((route) => route.createdByMemberId === id)
         .map((route) => route.id),
     );
+    const personLink = await this.ctx.db
+      .query('personGroupLinks')
+      .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', id))
+      .unique();
+    if (personLink) await this.writer.db.delete(personLink._id);
     await this.removeMemberPush(state, id);
     const operations = await this.writer.db
       .query('operations')
@@ -808,6 +1525,11 @@ export class SharedQueue {
       (report.target === 'item' && authoredItemIds.has(report.targetId));
     for (const report of reports)
       if (relatedReport(report)) await this.writer.db.delete(report._id);
+    if (state.metadata.nameMemberId === id) {
+      delete state.metadata.name;
+      delete state.metadata.nameMemberId;
+      state.metadata.saved = false;
+    }
     state.metadata.members = state.metadata.members
       .filter((m) => m.id !== id)
       .map((m) => ({
@@ -835,7 +1557,10 @@ export class SharedQueue {
     for (const round of state.metadata.rounds) {
       delete round.scores[id];
       round.eligibleMemberIds = round.eligibleMemberIds.filter((memberId) => memberId !== id);
-      if (round.eligibleMemberIds.every((memberId) => round.scores[memberId] !== undefined))
+      if (
+        round.status === 'voting' &&
+        round.eligibleMemberIds.every((memberId) => round.scores[memberId] !== undefined)
+      )
         round.status = 'revealed';
     }
     // Reset the rotation rather than retaining a deleted identity in its history.
@@ -921,6 +1646,7 @@ export class SharedQueue {
         .filter(
           (m) =>
             m.id !== member.id &&
+            !m.leftTonight &&
             !m.suspended &&
             !m.blockedMemberIds?.includes(member.id) &&
             !member.blockedMemberIds?.includes(m.id),
@@ -957,41 +1683,46 @@ export class SharedQueue {
     });
   }
   async notifications(token: string, data: unknown, auth: QueueHeaders = {}) {
-    return this.mutate(token, auth, ['members'], async (state, hash) => {
-      const member = this.activeMember(state, hash);
-      const input = parseInput(notificationSchema, data);
-      if (input.action === 'read') {
-        if (input.revision > state.group.revision)
-          throw new QueueError(400, 'Invalid notification revision');
-        const revision = Math.max(member.notificationsReadRevision || 0, input.revision);
-        if (revision === member.notificationsReadRevision) return { count: 0 };
-        member.notificationsReadRevision = revision;
-        return;
-      }
-      const subscriptions = await this.writer.db
-        .query('pushSubscriptions')
-        .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', member.id))
-        .collect();
-      const existing = subscriptions.find((s) => s.token === input.pushToken);
-      if (input.action === 'unsubscribe') {
-        if (existing) await this.writer.db.delete(existing._id);
-      } else {
-        const value = { language: input.language === 'nb' ? 'nb' : 'en', updatedAt: Date.now() };
-        if (existing) await this.writer.db.patch(existing._id, value);
-        else
-          await this.writer.db.insert('pushSubscriptions', {
-            groupId: state.group._id,
-            memberId: member.id,
-            token: input.pushToken,
-            ...value,
-          });
-        for (const older of subscriptions
-          .filter((s) => s.token !== input.pushToken)
-          .sort((a, b) => b.updatedAt - a.updatedAt)
-          .slice(4))
-          await this.writer.db.delete(older._id);
-      }
-    });
+    return this.mutate(
+      token,
+      { ...auth, manageEvening: true },
+      ['members'],
+      async (state, hash) => {
+        const member = this.activeMember(state, hash);
+        const input = parseInput(notificationSchema, data);
+        if (input.action === 'read') {
+          if (input.revision > state.group.revision)
+            throw new QueueError(400, 'Invalid notification revision');
+          const revision = Math.max(member.notificationsReadRevision || 0, input.revision);
+          if (revision === member.notificationsReadRevision) return { count: 0 };
+          member.notificationsReadRevision = revision;
+          return;
+        }
+        const subscriptions = await this.writer.db
+          .query('pushSubscriptions')
+          .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', member.id))
+          .collect();
+        const existing = subscriptions.find((s) => s.token === input.pushToken);
+        if (input.action === 'unsubscribe') {
+          if (existing) await this.writer.db.delete(existing._id);
+        } else {
+          const value = { language: input.language === 'nb' ? 'nb' : 'en', updatedAt: Date.now() };
+          if (existing) await this.writer.db.patch(existing._id, value);
+          else
+            await this.writer.db.insert('pushSubscriptions', {
+              groupId: state.group._id,
+              memberId: member.id,
+              token: input.pushToken,
+              ...value,
+            });
+          for (const older of subscriptions
+            .filter((s) => s.token !== input.pushToken)
+            .sort((a, b) => b.updatedAt - a.updatedAt)
+            .slice(4))
+            await this.writer.db.delete(older._id);
+        }
+      },
+    );
   }
 
   async presence(token: string, data: unknown, auth: QueueHeaders = {}) {
@@ -1111,7 +1842,27 @@ export class SharedQueue {
           return;
         }
         if (personal && member.checkedInVenueId === item.venueId && !member.travel) {
-          if (member.checkedInVenueName === item.venue) return { count: 0 };
+          if (member.checkedInVenueName === item.venue) {
+            const link = await this.ctx.db
+              .query('personGroupLinks')
+              .withIndex('groupMember', (q) =>
+                q.eq('groupId', state.group._id).eq('memberId', member.id),
+              )
+              .unique();
+            const mark = link?.publication?.fields?.['member:presence'];
+            const person = link ? await this.ctx.db.get(link.personId) : null;
+            if (
+              !link ||
+              (mark &&
+                !mark.private &&
+                mark.expiresAt > Date.now() &&
+                (mark.liveStatusRevision ?? 0) === (person?.liveStatusRevision ?? 0) &&
+                mark.privacyRevision === auth.socialActor?.privacyRevision)
+            )
+              return { count: 0 };
+            member.checkedInAt = new Date().toISOString();
+            return { refreshFields: ['member:presence'] };
+          }
           member.checkedInVenueName = item.venue;
           return;
         }

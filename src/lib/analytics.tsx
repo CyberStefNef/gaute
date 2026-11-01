@@ -185,8 +185,10 @@ export function AnalyticsSettings() {
   const { t } = useTranslation();
   const { consent, ready, configured, busy, error, choose } = useAnalyticsConsent();
   return (
-    <View className="mt-4 rounded-2xl border border-border bg-card p-5">
-      <Text className="text-lg font-bold">{t('Privacy & analytics')}</Text>
+    <View className="gap-3 border-b border-border py-5">
+      <Text accessibilityRole="header" className="font-semibold">
+        {t('Privacy & analytics')}
+      </Text>
       <Text className="mt-2 text-sm">
         {!configured
           ? t('Analytics unavailable')
@@ -196,7 +198,7 @@ export function AnalyticsSettings() {
       </Text>
       {configured && <AnalyticsNotice />}
       {configured && (
-        <View className="mt-4 gap-3">
+        <View className="flex-row flex-wrap gap-3">
           <Button
             variant="outline"
             disabled={!ready || busy || consent?.choice === 'accepted'}

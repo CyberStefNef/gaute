@@ -1,3 +1,4 @@
+import { SocialNotificationRegistration } from './social-notification-registration';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
@@ -16,8 +17,9 @@ export function NotificationObserver() {
   }, [store]);
   useEffect(() => {
     if (!store.ready) return;
-    return observeNotifications((groupId) =>
-      appNavigation.open({ pathname: '/notifications', params: { groupId } }),
+    return observeNotifications(
+      (groupId) => appNavigation.open({ pathname: '/notifications', params: { groupId } }),
+      () => appNavigation.open('/social-inbox'),
     );
   }, [store.ready, appNavigation]);
   const groupId = store.shared ? store.currentMemberId : undefined;
@@ -48,5 +50,5 @@ export function NotificationObserver() {
       sub.remove();
     };
   }, [store.ready, store.pushEnabled, store.readonly, groupId, language]);
-  return null;
+  return <SocialNotificationRegistration />;
 }

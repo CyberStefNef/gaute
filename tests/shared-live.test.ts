@@ -257,3 +257,141 @@ test('an own mutation observed through a subscription removes its optimistic inc
   await settle();
   assert.equal(h.sync.session?.snapshot.items[0].beerCounts?.host, 1);
 });
+
+test('merged group work cannot borrow another retained member role and uses a current authenticated snapshot', async () => {
+  const f = harness();
+  await f.sync.hydrate();
+  const saved = session();
+  saved.outbox = [
+    { id: 'original-operation', itemId: 'item', type: 'remove', memberId: 'host', occurredAt: 1 },
+  ];
+  const access = {
+    token: saved.token,
+    memberToken: 'r'.repeat(43),
+    memberId: 'host',
+    memberName: 'Original',
+    groupKey: 'group',
+  };
+  await assert.rejects(
+    f.sync.resumeMergedGroupDraft(saved, { ...access, memberId: 'other' }),
+    /another group membership/,
+  );
+  f.handle(async () => ({ revision: 5, items: [], memberId: 'host', access: 'edit' }));
+  await f.sync.resumeMergedGroupDraft(saved, access);
+  assert.equal(f.sync.session?.memberToken, access.memberToken);
+  assert.equal(f.sync.session?.adminToken, undefined);
+  assert.equal(f.sync.session?.snapshot.revision, 5);
+  assert.deepEqual(f.sync.session?.outbox, saved.outbox);
+  assert.equal(f.requests[0]?.method, 'snapshot');
+  f.sync.setActive(false);
+});
+
+test('new evening edits carry immutable generation fences and stale edits survive until verified discard', async () => {
+  const initial = session();
+  initial.snapshot.metadata = {
+    members: [],
+    adminMemberId: 'host',
+    rounds: [],
+    routes: [],
+    eveningRevision: 2,
+    participationRevision: 3,
+  };
+  const h = harness(initial);
+  await h.start();
+  h.sync.setActive(false);
+  h.sync.patch(item.id, { note: 'Only this evening' });
+  await settle();
+  const pending = JSON.parse(JSON.stringify(h.sync.session!.outbox));
+  assert.equal(pending[0].eveningRevision, 2);
+  assert.equal(pending[0].participationRevision, 3);
+  await assert.rejects(h.sync.discardEndedEveningEdits(), /active evening/);
+  h.handle(async (method) => {
+    if (method === 'apply') throw Error('These changes belong to an earlier evening.');
+    return h.sync.session!.snapshot;
+  });
+  h.sync.setActive(true);
+  await settle();
+  h.subscriptions.at(-1)!.next({
+    ...initial.snapshot,
+    revision: 20,
+    metadata: { ...initial.snapshot.metadata!, eveningRevision: 3, participationRevision: 4 },
+  });
+  await h.sync.sync();
+  await settle();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.sync.session!.outbox)), pending);
+  const saved = structuredClone(h.state.get('convexSession') as SharedSession);
+  assert.deepEqual(saved.outbox, pending);
+  const restarted = harness(saved);
+  await restarted.sync.hydrate();
+  assert.equal(restarted.sync.pending, 1);
+  await restarted.sync.discardEndedEveningEdits();
+  assert.equal(restarted.sync.pending, 0);
+  assert.deepEqual((restarted.state.get('convexSession') as SharedSession).outbox, []);
+  h.sync.setActive(false);
+  restarted.sync.setActive(false);
+});
+
+test('silent storage failure cannot acknowledge discarded group edits', async () => {
+  const initial = session();
+  initial.snapshot.metadata = {
+    members: [],
+    adminMemberId: 'host',
+    rounds: [],
+    routes: [],
+    eveningClosedAt: Date.now(),
+  };
+  initial.outbox = [{ id: 'unsent', type: 'patch', itemId: item.id, patch: { note: 'Keep me' } }];
+  const state = new Map<string, unknown>([['convexSession', structuredClone(initial)]]);
+  let silent = false;
+  const sync = new SharedQueueSync(() => {}, {
+    readState: async <T>(key: string) => structuredClone(state.get(key) ?? null) as T | null,
+    writeState: async (key, value) => {
+      if (!silent || key !== 'convexSession') state.set(key, structuredClone(value));
+    },
+    request: async () => {
+      throw Error('Offline');
+    },
+    subscribe: () => () => {},
+    close: () => {},
+  });
+  await sync.hydrate();
+  silent = true;
+  await assert.rejects(sync.discardEndedEveningEdits(), /verify/);
+  assert.equal(sync.pending, 1);
+  assert.equal((state.get('convexSession') as SharedSession).outbox[0].id, 'unsent');
+  silent = false;
+  await sync.discardEndedEveningEdits();
+  assert.equal(sync.pending, 0);
+});
+
+test('saving a group retains its name across leaving and restart', async () => {
+  const h = harness();
+  await h.start();
+  h.handle(async (method) => {
+    if (method === 'lifecycle')
+      return {
+        ...h.sync.session!.snapshot,
+        revision: 10,
+        metadata: {
+          members: [],
+          adminMemberId: 'host',
+          rounds: [],
+          routes: [],
+          name: 'Friday crew',
+          saved: true,
+        },
+      };
+    return h.sync.session!.snapshot;
+  });
+  await h.sync.groupLifecycle('save', 'Friday crew');
+  assert.equal(h.sync.savedGroups[0].label, 'Friday crew');
+  await h.sync.leave();
+  const fresh = harness();
+  fresh.state.clear();
+  for (const [key, value] of h.state) fresh.state.set(key, structuredClone(value));
+  await fresh.sync.hydrate();
+  assert.equal(fresh.sync.savedGroups[0].label, 'Friday crew');
+  assert.equal(fresh.sync.savedGroups[0].saved, true);
+  fresh.sync.setActive(false);
+  h.sync.setActive(false);
+});

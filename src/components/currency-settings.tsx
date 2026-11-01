@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { useCurrency } from '@/lib/currency-context';
 import { SUPPORTED_CURRENCIES } from '@/lib/currency';
 import { useTranslation } from '@/lib/language';
-import { Card } from './ui/card';
+import { SettingsSection } from './settings-section';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
@@ -11,8 +11,7 @@ export function CurrencySettings() {
   const { t } = useTranslation();
   const { preference, setPreference, currency, detectedCurrency, error } = useCurrency();
   return (
-    <Card className="mt-5 gap-3 p-5">
-      <Text className="text-lg font-bold">{t('Currency')}</Text>
+    <SettingsSection title={t('Currency')}>
       <ToggleGroup
         type="single"
         variant="outline"
@@ -42,13 +41,6 @@ export function CurrencySettings() {
           <Text>{t('My currency')}</Text>
         </ToggleGroupItem>
       </ToggleGroup>
-      <Text className="text-sm text-muted-foreground">
-        {t(
-          preference.mode === 'local'
-            ? 'Show prices in each bar’s local currency.'
-            : 'Show all prices in your chosen currency.',
-        )}
-      </Text>
       {preference.mode === 'personal' && (
         <View className="gap-3">
           <Text className="text-sm font-semibold">
@@ -87,6 +79,6 @@ export function CurrencySettings() {
           {t(error)}
         </Text>
       )}
-    </Card>
+    </SettingsSection>
   );
 }

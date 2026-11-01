@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import notices from '../../THIRD_PARTY_NOTICES.json';
 import { View } from 'react-native';
-import { Card } from './ui/card';
 import { Button } from './ui/button';
+import { MenuList, MenuListItem } from './ui/menu-list';
+import { PlanOptions } from './plan-options';
 import { Text } from './ui/text';
+import { Icon } from './ui/icon';
+import { Download, RefreshCw, Trash2, X, Info } from 'lucide-react-native';
 import { CITY_IDS, CITIES, isCityId } from '@/lib/cities';
 import { offlineMaps, useOfflineMaps } from '@/lib/offline-maps';
 import { useTranslation } from '@/lib/language';
@@ -17,16 +20,7 @@ export function OfflineMapsSettings() {
   const [showCredits, setShowCredits] = useState(false);
   const { t } = useTranslation();
   return (
-    <Card className="mt-5 gap-3 p-5">
-      <Text className="text-lg font-bold">{t('Offline maps')}</Text>
-      <Text className="text-sm text-muted-foreground">
-        {t('Download a city to use its map without internet.')}
-      </Text>
-      <Text className="text-sm text-muted-foreground">
-        {t(
-          'The first download includes shared labels and an overview map. Live groups and new walking directions need internet.',
-        )}
-      </Text>
+    <View className="gap-3">
       {[...new Set([...CITY_IDS, ...Object.keys(state.cities)])].map((id) => {
         const name = CITIES[id]?.localName ?? id;
         const installed = state.cities[id];
@@ -41,57 +35,65 @@ export function OfflineMapsSettings() {
               : (state.manifest?.resources.bytes ?? 0) + (state.manifest?.overview.bytes ?? 0))
           : 0;
         return (
-          <View key={id} className="gap-2 border-t border-border pt-3">
-            <View className="flex-row items-center justify-between gap-2">
-              <Text className="text-base font-semibold">{name}</Text>
-              {!!available && (
+          <View key={id} className="gap-2 border-b border-border py-3">
+            <View className="min-h-11 flex-row items-center gap-3">
+              <View className="min-w-0 flex-1 gap-1">
+                <Text className="font-semibold">{name}</Text>
                 <Text className="text-sm text-muted-foreground">
-                  {t('Available offline')} · {megabytes(installed.bytes)}
+                  {available
+                    ? `${t('Available offline')} · ${megabytes(installed.bytes)}`
+                    : bytes
+                      ? megabytes(bytes)
+                      : t(state.ready ? 'Unavailable' : 'Loading…')}
                 </Text>
+              </View>
+              {active ? (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  accessibilityLabel={`${t('Cancel download')}: ${name}`}
+                  onPress={offlineMaps.cancel}
+                >
+                  <Icon as={X} size={20} />
+                </Button>
+              ) : (
+                <>
+                  {isCityId(id) && (!available || update) ? (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      accessibilityLabel={`${t(update ? 'Update map' : 'Download map')}: ${name}`}
+                      disabled={!offered || !!state.active || !!state.removing || !state.ready}
+                      onPress={() => void offlineMaps.download(id)}
+                    >
+                      <Icon as={update ? RefreshCw : Download} size={20} />
+                    </Button>
+                  ) : null}
+                  {installed ? (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      accessibilityLabel={`${t('Delete downloaded map')}: ${name}`}
+                      disabled={!!state.active || !!state.removing}
+                      onPress={() => void offlineMaps.remove(id)}
+                    >
+                      <Icon as={Trash2} size={20} />
+                    </Button>
+                  ) : null}
+                </>
               )}
             </View>
             {active ? (
-              <>
-                <Text
-                  accessibilityRole="progressbar"
-                  accessibilityValue={{ min: 0, max: active.total, now: active.bytes }}
-                  accessibilityLiveRegion="polite"
-                  className="text-sm text-muted-foreground"
-                >
-                  {t('Downloading…')} {Math.floor((active.bytes / Math.max(1, active.total)) * 100)}
-                  % · {megabytes(active.bytes)} / {megabytes(active.total)}
-                </Text>
-                <Button variant="outline" onPress={offlineMaps.cancel}>
-                  <Text>{t('Cancel download')}</Text>
-                </Button>
-              </>
-            ) : (
-              <View className="flex-row gap-2">
-                {isCityId(id) && (!available || update) && (
-                  <Button
-                    variant="outline"
-                    className="min-w-0 flex-1"
-                    disabled={!offered || !!state.active || !!state.removing || !state.ready}
-                    onPress={() => void offlineMaps.download(id)}
-                  >
-                    <Text>
-                      {update ? t('Update map') : t('Download map')}
-                      {!!bytes && ' · ' + megabytes(bytes)}
-                    </Text>
-                  </Button>
-                )}
-                {!!installed && (
-                  <Button
-                    variant="outline"
-                    disabled={!!state.active || !!state.removing}
-                    onPress={() => void offlineMaps.remove(id)}
-                    accessibilityLabel={t('Delete downloaded map') + ': ' + name}
-                  >
-                    <Text>{t('Delete map')}</Text>
-                  </Button>
-                )}
-              </View>
-            )}
+              <Text
+                accessibilityRole="progressbar"
+                accessibilityValue={{ min: 0, max: active.total, now: active.bytes }}
+                accessibilityLiveRegion="polite"
+                className="text-sm text-muted-foreground"
+              >
+                {t('Downloading…')} {Math.floor((active.bytes / Math.max(1, active.total)) * 100)}%
+                · {megabytes(active.bytes)} / {megabytes(active.total)}
+              </Text>
+            ) : null}
           </View>
         );
       })}
@@ -100,25 +102,26 @@ export function OfflineMapsSettings() {
           {t(state.error)}
         </Text>
       )}
-      <Button
-        variant="ghost"
-        disabled={!!state.active || !!state.removing}
-        onPress={() => void offlineMaps.refresh()}
-      >
-        <Text>{t('Check map updates')}</Text>
-      </Button>
-      <Button
-        variant="ghost"
-        accessibilityState={{ expanded: showCredits }}
-        onPress={() => setShowCredits((value) => !value)}
-      >
-        <Text>{t('Map credits and licenses')}</Text>
-      </Button>
+      <MenuList>
+        <MenuListItem
+          title={t('Check map updates')}
+          icon={<Icon as={RefreshCw} size={20} />}
+          disabled={!!state.active || !!state.removing}
+          onPress={() => void offlineMaps.refresh()}
+        />
+        <MenuListItem
+          title={t('Map credits and licenses')}
+          icon={<Icon as={Info} size={20} />}
+          onPress={() => setShowCredits(true)}
+        />
+      </MenuList>
       {showCredits && (
-        <Text selectable className="text-xs leading-5 text-muted-foreground">
-          {Object.values(notices).join('\n\n')}
-        </Text>
+        <PlanOptions title={t('Map credits and licenses')} close={() => setShowCredits(false)}>
+          <Text selectable className="text-xs leading-5 text-muted-foreground">
+            {Object.values(notices).join('\n\n')}
+          </Text>
+        </PlanOptions>
       )}
-    </Card>
+    </View>
   );
 }

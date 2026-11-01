@@ -72,3 +72,6 @@ firebase-debug.log*
 
 # Local character/animation experiments
 /assets/companions/
+
+# Local device test captures can contain private account state.
+/.agent-device/

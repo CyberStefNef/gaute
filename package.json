@@ -25,6 +25,11 @@
     "format:check": "oxfmt --check",
     "build:web": "node scripts/build-web.mjs",
     "test:integration": "node tests/hosted.integration.mjs",
+    "test:social-auth": "node scripts/validate-social-auth.mjs",
+    "preview:native-auth": "node scripts/preview-native-auth.mjs",
+    "preview:social": "node scripts/preview-social.mjs",
+    "test:calendar-sync": "node scripts/validate-social-auth.mjs --calendar",
+    "test:google-calendar": "node --import tsx scripts/validate-google-calendar.mjs",
     "server": "node --import tsx server/hosted/index.ts",
     "pretest": "npm run data:assemble",
     "preserver": "npm run data:assemble",
@@ -33,20 +38,30 @@
     "postinstall": "node scripts/prepare-map-worker.mjs",
     "maps:prepare": "node --import tsx scripts/prepare-maps.ts",
     "appstore:build": "npx eas-cli@latest build --platform ios --profile production",
-    "appstore:submit": "npx eas-cli@latest submit --platform ios --profile production"
+    "appstore:submit": "npx eas-cli@latest submit --platform ios --profile production",
+    "privacy:checkpoint": "node --import tsx scripts/privacy-checkpoint.mjs",
+    "review:gallery": "node scripts/visual-review.mjs",
+    "review:capture": "node scripts/visual-review.mjs capture",
+    "review:serve": "node scripts/visual-review.mjs serve"
   },
   "dependencies": {
+    "@better-auth/expo": "1.6.33",
+    "@convex-dev/better-auth": "0.12.5",
     "@gaute/companion-engine": "0.1.0",
     "@hono/node-server": "^2.1.5",
     "@maplibre/maplibre-react-native": "^11.5.0",
     "@rn-primitives/accordion": "1.5.2",
     "@rn-primitives/checkbox": "^1.5.2",
+    "@rn-primitives/dialog": "1.5.2",
+    "@rn-primitives/dropdown-menu": "1.5.2",
     "@rn-primitives/label": "^1.5.2",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/separator": "^1.5.2",
     "@rn-primitives/slot": "^1.5.2",
+    "@rn-primitives/switch": "1.5.2",
     "@rn-primitives/toggle-group": "^1.5.2",
     "@tanstack/react-query": "^5.104.4",
+    "better-auth": "1.6.33",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "convex": "^1.47.0",
@@ -72,7 +87,9 @@
     "expo-status-bar": "~58.0.3",
     "expo-system-ui": "~58.0.6",
     "expo-updates": "~58.0.17",
+    "expo-web-browser": "~58.0.6",
     "fflate": "0.8.3",
+    "google-auth-library": "11.3.1",
     "hono": "^4.13.13",
     "i18n-js": "^4.5.4",
     "idb-keyval": "^6.3.0",
@@ -93,6 +110,8 @@
     "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0",
+    "sonner": "^2.0.8",
+    "sonner-native": "^0.27.0",
     "tailwind-merge": "^3.7.0",
     "undici": "^7.2.0",
     "uniwind": "1.13.0",
@@ -115,6 +134,9 @@
     "xstate": "5.33.3"
   },
   "overrides": {
+    "better-auth": {
+      "vitest": "4.1.9"
+    },
     "xcode": {
       "uuid": "11.1.1"
     }

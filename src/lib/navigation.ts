@@ -1,4 +1,10 @@
-export const TAB_PATHS = { map: '/explore', list: '/prices', tonight: '/tonight' } as const;
+export const TAB_PATHS = {
+  map: '/explore',
+  list: '/prices',
+  tonight: '/tonight',
+  friends: '/friends',
+} as const;
+export const TAB_ORDER = ['map', 'list', 'tonight', 'friends'] as const;
 export type AppTab = keyof typeof TAB_PATHS;
 export const SHEET_ROUTES = ['filters', 'route', 'invite'] as const;
 export type SheetRoute = (typeof SHEET_ROUTES)[number];
@@ -8,14 +14,36 @@ export const APP_PATHS = [
   '/route',
   '/invite',
   '/account',
+  '/my-data',
+  '/identity-settings',
+  '/identity-transfer',
+  '/identity-merge',
+  '/group',
+  '/groups',
   '/group-safety',
   '/settings',
+  '/offline-maps',
   '/notifications',
   '/queue-map',
   '/scan',
   '/join',
+  '/manage-friends',
+  '/ask-friends',
+  '/calendar',
+  '/calendar-settings',
+  '/friend-invite',
+  '/event-invite',
+  '/social-history',
+  '/community',
+  '/social-inbox',
+  '/social-notifications',
+  '/social-map',
+  '/friend-places',
+  '/social-safety',
 ] as const;
-export const APP_PATH_PATTERN = new RegExp(`^(?:/|(?:${APP_PATHS.join('|')}|/venue/[^/]+)/?)$`);
+export const APP_PATH_PATTERN = new RegExp(
+  `^(?:/|(?:${APP_PATHS.join('|')}|/(?:venue|event)/[^/]+)/?)$`,
+);
 export function isAppPath(path: string) {
   return APP_PATH_PATTERN.test(path);
 }
@@ -24,4 +52,127 @@ export function tabForPath(path: string): AppTab | undefined {
 }
 export function sheetForPath(path: string): SheetRoute | undefined {
   return SHEET_ROUTES.find((key) => path === '/' + key);
+}
+
+/** A screen's home section, distinct from the router's canonical tab routes. */
+export function primaryTabForPath(path: string, mode?: string): AppTab | undefined {
+  const canonical = tabForPath(path);
+  if (canonical) return canonical;
+  if (path === '/social-map') return mode === 'mine' ? undefined : 'friends';
+  if (
+    [
+      '/friend-places',
+      '/social-inbox',
+      '/social-notifications',
+      '/manage-friends',
+      '/friend-invite',
+      '/social-safety',
+    ].includes(path)
+  )
+    return 'friends';
+  if (
+    path.startsWith('/event/') ||
+    [
+      '/ask-friends',
+      '/event-invite',
+      '/calendar',
+      '/calendar-settings',
+      '/notifications',
+      '/queue-map',
+      '/group',
+      '/groups',
+      '/group-safety',
+      '/join',
+      '/scan',
+    ].includes(path)
+  )
+    return 'tonight';
+  if (path.startsWith('/venue/') || path === '/community') return 'map';
+  return undefined;
+}
+
+export function screenParentPath(path: string, mode?: string): string {
+  if (path === '/calendar-settings') return '/calendar';
+  if (path === '/offline-maps') return '/settings';
+  if (path === '/groups') return '/group';
+  if (path === '/group-safety' || path === '/notifications') return '/group';
+  if (
+    path === '/settings' ||
+    path === '/identity-settings' ||
+    path === '/my-data' ||
+    path === '/social-history' ||
+    (path === '/social-map' && mode === 'mine')
+  )
+    return '/account';
+  if (path === '/identity-transfer' || path === '/identity-merge') return '/identity-settings';
+  if (path === '/social-notifications') return '/social-inbox';
+  const section = primaryTabForPath(path, mode);
+  return section ? TAB_PATHS[section] : '/explore';
+}
+
+export type NavigationRoute = {
+  key?: string;
+  name: string;
+  params?: Readonly<object>;
+  state?: { index?: number; routes: readonly NavigationRoute[] };
+};
+
+/** Pathname and navigator state can commit on different renders. Never attach a
+ * resource's provenance to a stale stack key while that transition is pending. */
+export function primaryNavigationEntry(
+  path: string,
+  route: NavigationRoute | undefined,
+  mode?: string,
+): { key: string; path: string; mode?: string } | undefined {
+  // Expo's root includes an implementation wrapper above the application stack.
+  // Stop at our tab group, not the nested selected tab's leaf.
+  while (route?.state && route.name !== '(tabs)')
+    route = route.state.routes[route.state.index ?? 0];
+  if (!route?.key) return undefined;
+  const resource = /^\/(venue|event)\/([^/]+)\/?$/.exec(path);
+  if (resource) {
+    const id = (route.params as { id?: string } | undefined)?.id;
+    if (route.name !== `${resource[1]}/[id]` || id !== decodeURIComponent(resource[2]))
+      return undefined;
+  } else if (tabForPath(path)) {
+    if (route.name !== '(tabs)') return undefined;
+  } else if (route.name !== path.slice(1)) return undefined;
+  return { key: route.key, path, mode };
+}
+
+export type PrimaryNavigationSelection = {
+  key: string;
+  path: string;
+  mode?: string;
+  selected: AppTab | undefined;
+  details: Record<string, AppTab | null>;
+};
+
+/** Pure transition: a shared detail belongs to its entry section, including Back. */
+export function primaryNavigationSelection(
+  previous: PrimaryNavigationSelection | undefined,
+  entry: { key: string; path: string; mode?: string },
+): PrimaryNavigationSelection {
+  const resource = /^\/(venue|event)\/[^/]+\/?$/.test(entry.path);
+  let selected = primaryTabForPath(entry.path, entry.mode);
+  let details = previous?.details ?? {};
+  if (sheetForPath(entry.path)) selected = previous?.selected;
+  else if (resource) {
+    if (Object.hasOwn(details, entry.key)) selected = details[entry.key] ?? undefined;
+    else {
+      if (previous && previous.path !== '/') selected = previous.selected;
+      details = { ...details, [entry.key]: selected ?? null };
+    }
+  }
+  return { ...entry, selected, details };
+}
+
+export function createPrimaryNavigationTracker() {
+  let previous: PrimaryNavigationSelection | undefined;
+  return {
+    visit(entryKey: string, path: string, mode?: string) {
+      previous = primaryNavigationSelection(previous, { key: entryKey, path, mode });
+      return previous.selected;
+    },
+  };
 }

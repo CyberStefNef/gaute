@@ -14,7 +14,10 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import type { GroupRatingRound } from '@/lib/shared-protocol';
 
 const descriptions = ['Poor', 'Okay', 'Good', 'Great', 'Excellent'];
-export function GroupRatings() {
+export function GroupRatings({
+  venueId,
+  venueName,
+}: { venueId?: string; venueName?: string } = {}) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const s = useStore();
@@ -22,12 +25,16 @@ export function GroupRatings() {
     [error, setError] = useState('');
   const [choosing, setChoosing] = useState(false),
     [history, setHistory] = useState(false);
-  if (!s.shared) return null;
+  if (!s.shared || s.groupClosed || s.leftTonight) return null;
   const venues = [
     ...new Map(s.plan.map((p) => [p.venueId, { id: p.venueId, name: p.venue }])).values(),
   ];
-  const voting = [...s.groupRounds].reverse().filter((r) => r.status === 'voting');
-  const revealed = [...s.groupRounds].reverse().filter((r) => r.status === 'revealed');
+  const voting = [...s.groupRounds]
+    .reverse()
+    .filter((r) => r.status === 'voting' && (!venueId || r.venueId === venueId));
+  const revealed = [...s.groupRounds]
+    .reverse()
+    .filter((r) => r.status === 'revealed' && (!venueId || r.venueId === venueId));
   const creatorName =
     s.groupMembers.find((m) => m.id === s.groupAdminMemberId)?.name || t('Group member');
   async function run(fn: () => Promise<void>) {
@@ -49,14 +56,24 @@ export function GroupRatings() {
           <Button
             variant="ghost"
             size="sm"
-            className="self-end"
-            disabled={busy || !venues.length}
-            onPress={() => setChoosing(!choosing)}
+            className={venueId ? 'self-start' : 'self-end'}
+            disabled={busy || !venues.length || (Boolean(venueId) && voting.length > 0)}
+            onPress={() =>
+              venueId
+                ? void run(() => s.startRatingRound(venueId, venueName || ''))
+                : setChoosing(!choosing)
+            }
             accessibilityState={{ expanded: choosing }}
           >
             <Star size={18} color={colors.primary} />
             <Text>
-              {choosing ? t('Cancel') : voting.length ? t('Rate another bar') : t('Rate a bar')}
+              {venueId
+                ? t('Rate this stop')
+                : choosing
+                  ? t('Cancel')
+                  : voting.length
+                    ? t('Rate another bar')
+                    : t('Rate a bar')}
             </Text>
           </Button>
           {!venues.length && (
@@ -90,7 +107,7 @@ export function GroupRatings() {
           )}
         </View>
       )}
-      {!voting.length && !revealed.length && (
+      {!venueId && !voting.length && !revealed.length && (
         <View className="gap-2 py-4">
           <Text className="font-semibold">{t('No ratings yet')}</Text>
           <Text className="text-sm leading-5 text-muted-foreground">

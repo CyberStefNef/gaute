@@ -45,9 +45,22 @@ const bar: PlannedBeer = {
 type Element = { type: any; props: Record<string, any> };
 function component() {
   const formatted: string[] = [];
+  const state: unknown[] = [];
+  let index = 0;
   const jsx = (type: any, props: Record<string, any>): Element => ({ type, props });
   const mocks: Record<string, unknown> = {
-    react: { useState: (value: unknown) => [value, () => {}] },
+    react: {
+      useState: (initial: unknown) => {
+        const key = index++;
+        if (!(key in state)) state[key] = initial;
+        return [
+          state[key],
+          (value: unknown) => {
+            state[key] = value;
+          },
+        ];
+      },
+    },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { Platform: { OS: 'android' }, Pressable: 'Pressable', View: 'View' },
     'react-native-sortables': {
@@ -63,6 +76,7 @@ function component() {
         shared: true,
         currentMemberId: 'member',
         groupMembers: [],
+        groupRounds: [{ venueId: bar.venueId, status: 'revealed' }],
       }),
     },
     '@/lib/tonight': tonight,
@@ -86,6 +100,8 @@ function component() {
     './ui/text': { Text: 'Text' },
     './gaute-spot': { useGauteSpot: () => null },
     './price-estimate-note': { PriceEstimateNote: 'PriceEstimateNote' },
+    './group-ratings': { GroupRatings: () => null },
+    './plan-options': { PlanOptions: 'PlanOptions' },
   };
   const module = { exports: {} as { TonightBar: (props: any) => Element } };
   new Function('require', 'module', 'exports', code)(
@@ -98,12 +114,16 @@ function component() {
     module,
     module.exports,
   );
-  function render(record: PlannedBeer) {
+  let lastTree: Element;
+  function render(record: PlannedBeer, presentation: { compact?: boolean; stage?: string } = {}) {
+    index = 0;
     const tree = module.exports.TonightBar({
       entry: { bar: record, entries: [record], done: false },
       first: true,
       last: true,
+      ...presentation,
     });
+    lastTree = tree;
     function text(node: any): string {
       if (node == null || typeof node === 'boolean') return '';
       if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -113,7 +133,7 @@ function component() {
     }
     return text(tree);
   }
-  return { render, formatted };
+  return { render, formatted, tree: () => lastTree };
 }
 function bootstrap(t: { after: (fn: () => void) => void }) {
   const previous = cities.CITY_IDS.map((id) => cities.CITIES[id]);
@@ -162,4 +182,44 @@ test('an estimated item without known city metadata or currency remains readable
   assert.match(text, /Currency unavailable/);
   assert.doesNotMatch(text, /Oslo|NOK|SEK/);
   assert.deepEqual(view.formatted, []);
+});
+
+test('later shared stops use a simple row while the current stop retains its card and venue access', () => {
+  const view = component();
+  const summary = view.render(bar, { compact: true, stage: 'Later' });
+  assert.equal(view.tree().type, 'View');
+  assert.match(summary, /Future pub/);
+  assert.doesNotMatch(summary, /Later|Future City|Estimated price/);
+  const row = view.tree().props.children[0];
+  const title = row.props.children.find(
+    (node: any) => typeof node?.type === 'function' && node.type.name === 'BarTitle',
+  );
+  assert.equal(title.props.label, 'Details for Future pub');
+  assert.equal(typeof title.props.onPress, 'function');
+  view.render(bar, { stage: 'Here now' });
+  assert.equal(view.tree().type, 'Card');
+});
+
+test('ratings stay behind one action and their panel opens and closes explicitly', () => {
+  const view = component();
+  function nodes(node: any): any[] {
+    if (Array.isArray(node)) return node.flatMap(nodes);
+    return node?.props ? [node, ...nodes(node.props.children)] : [];
+  }
+  view.render(bar, { stage: 'Here now' });
+  let tree = nodes(view.tree());
+  assert.ok(!tree.some((node) => node.type === 'PlanOptions'));
+  const action = tree.find(
+    (node) => node.type === 'Button' && node.props.accessibilityLabel === 'Ratings · ' + bar.venue,
+  );
+  assert.ok(action);
+  action.props.onPress();
+  view.render(bar, { stage: 'Here now' });
+  tree = nodes(view.tree());
+  const panel = tree.find((node) => node.type === 'PlanOptions');
+  assert.ok(panel);
+  assert.equal(panel.props.title, bar.venue);
+  panel.props.close();
+  view.render(bar, { stage: 'Here now' });
+  assert.ok(!nodes(view.tree()).some((node) => node.type === 'PlanOptions'));
 });

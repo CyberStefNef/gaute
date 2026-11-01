@@ -18,7 +18,11 @@ const envelope = (value: unknown): value is Envelope =>
   object(value) && value.__gauteCredentials === 1 && Array.isArray(value.rows);
 export const GROUP_ACCESS_RECOVERY = 'unavailableGroupState';
 export const isCredentialState = (key: string) =>
-  key === 'convexSession' || key === 'convexGroupIdentities';
+  key === 'convexSession' ||
+  key === 'convexGroupIdentities' ||
+  key.startsWith('identitySession:') ||
+  key.startsWith('identityGroups:');
+const sessionState = (key: string) => key === 'convexSession' || key.startsWith('identitySession:');
 
 export function createCredentialStorage(deps: CredentialStorageDependencies) {
   const knownSecrets = new Map<string, string>();
@@ -46,7 +50,7 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
     try {
       if (object(value)) {
         const rows: VaultRow[] = [];
-        const entries = key === 'convexSession' ? [['', value] as const] : Object.entries(value);
+        const entries = sessionState(key) ? [['', value] as const] : Object.entries(value);
         for (const [identityKey, entry] of entries) {
           if (!object(entry)) throw new Error('Invalid saved group identity.');
           const publicValue = { ...entry },
@@ -58,7 +62,7 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
             }
           }
           // Remembered-group keys contain the invite token too.
-          if (key === 'convexGroupIdentities') secrets.identityKey = identityKey;
+          if (!sessionState(key)) secrets.identityKey = identityKey;
           const encoded = JSON.stringify(secrets);
           const previousRow = envelope(previous) ? previous.rows[rows.length] : undefined;
           const oldSecret = previousRow
@@ -76,7 +80,7 @@ export function createCredentialStorage(deps: CredentialStorageDependencies) {
         }
         next = {
           __gauteCredentials: 1,
-          kind: key === 'convexSession' ? 'session' : 'groups',
+          kind: sessionState(key) ? 'session' : 'groups',
           rows,
         } satisfies Envelope;
       }

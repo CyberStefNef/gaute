@@ -34,13 +34,43 @@ export function RoundPayments() {
       setBusy(false);
     }
   }
-  if (!s.shared || (s.readonly && !state)) return null;
+  if (!s.shared || (s.readonly && !state && !s.paymentsHidden)) return null;
+  if (s.paymentsHidden)
+    return (
+      <Card className="mb-3 gap-3 p-3">
+        <Text className="font-semibold">{t('Round details are private')}</Text>
+        <Text>
+          {t(
+            'The round order is hidden until every participant chooses to share their own details. Saved bookkeeping is preserved.',
+          )}
+        </Text>
+        {!s.readonly && (
+          <Button
+            variant="outline"
+            disabled={busy || offline}
+            onPress={() => {
+              setBusy(true);
+              setError('');
+              void s
+                .shareOwnPaymentDetails()
+                .catch((value) =>
+                  setError(value instanceof Error ? value.message : 'Could not update rounds.'),
+                )
+                .finally(() => setBusy(false));
+            }}
+          >
+            <Text>{t('Review my round details')}</Text>
+          </Button>
+        )}
+        {!!error && <Text accessibilityRole="alert">{t(error)}</Text>}
+      </Card>
+    );
   return (
-    <Card className="mb-3 gap-0 p-3">
-      <View className="flex-row items-center gap-2">
-        <Wallet size={18} color={colors.primary} />
+    <Card className="gap-0 p-4">
+      <View className="min-h-11 flex-row items-center gap-3">
+        <Wallet size={20} color={colors.primary} />
         <View className="min-w-0 flex-1">
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {t(state ? 'Next round' : 'Who pays the round?')}
           </Text>
           {next && (
@@ -67,13 +97,9 @@ export function RoundPayments() {
           </Button>
         )}
       </View>
-      {!state && (
+      {!state && s.groupMembers.length < 2 && (
         <Text className="mt-2 text-xs text-muted-foreground">
-          {t(
-            s.groupMembers.length < 2
-              ? 'Invite a friend to start rounds.'
-              : 'The first rotation is random. Then the same order repeats.',
-          )}
+          {t('Invite a friend to start rounds.')}
         </Text>
       )}
       {state && (
@@ -131,11 +157,6 @@ export function RoundPayments() {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-      )}
-      {offline && !s.readonly && (
-        <Text className="mt-1 text-xs text-muted-foreground">
-          {t('Connect to record rounds. Saved counts are shown.')}
-        </Text>
       )}
       {!!error && (
         <Text accessibilityRole="alert" className="mt-2 text-xs text-destructive">

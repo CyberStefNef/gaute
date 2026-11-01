@@ -57,3 +57,31 @@ test('cold-start and live delivery of one tap navigate once; failed navigation k
   consume('two', { groupId: group });
   assert.deepEqual(operations, ['open', 'clear', 'open', 'clear']);
 });
+
+test('social notification payloads open only the authenticated inbox and are consumed once', () => {
+  let opened = 0,
+    cleared = 0,
+    groups = 0;
+  const consume = createNotificationConsumer(
+    () => {
+      groups++;
+    },
+    () => {
+      cleared++;
+    },
+    () => {
+      opened++;
+    },
+  );
+  consume('social-one', {
+    socialInbox: true,
+    venueId: 'untrusted-ignored',
+    personId: 'untrusted-ignored',
+  });
+  consume('social-one', { socialInbox: true });
+  assert.equal(opened, 1);
+  assert.equal(cleared, 1);
+  assert.equal(groups, 0);
+  consume('invalid', { socialInbox: 'true' });
+  assert.equal(opened, 1);
+});

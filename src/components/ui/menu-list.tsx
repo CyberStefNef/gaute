@@ -1,0 +1,44 @@
+import type { ComponentProps, ReactNode } from 'react';
+import { View } from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
+import { Button } from './button';
+import { Text } from './text';
+import { Icon } from './icon';
+import { cn } from '@/lib/utils';
+
+export function MenuList({ children, className }: { children: ReactNode; className?: string }) {
+  return <View className={cn('gap-0', className)}>{children}</View>;
+}
+export function MenuListItem({
+  title,
+  description,
+  icon,
+  destructive,
+  chevron = true,
+  ...props
+}: Omit<ComponentProps<typeof Button>, 'children'> & {
+  title: string;
+  description?: string;
+  icon?: ReactNode;
+  destructive?: boolean;
+  chevron?: boolean;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      {...props}
+      className={cn('min-h-14 justify-start gap-3 px-0 py-3', props.className)}
+    >
+      {icon}
+      <View className="min-w-0 flex-1 gap-1">
+        <Text className={cn('text-left font-medium', destructive && 'text-destructive')}>
+          {title}
+        </Text>
+        {description ? (
+          <Text className="text-left text-sm text-muted-foreground">{description}</Text>
+        ) : null}
+      </View>
+      {chevron ? <Icon as={ChevronRight} size={18} className="text-muted-foreground" /> : null}
+    </Button>
+  );
+}

@@ -6,12 +6,16 @@ import { useTranslation } from '@/lib/language';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 import { Card } from './ui/card';
+import { MenuListItem } from './ui/menu-list';
+import { PlanOptions } from './plan-options';
 
 export function GroupDataDeletion({
   invite,
   label,
   onDeleted,
+  compact = false,
 }: {
+  compact?: boolean;
   invite?: string;
   label?: string;
   onDeleted?: () => void;
@@ -43,46 +47,71 @@ export function GroupDataDeletion({
       setBusy(false);
     }
   }
-  return (
-    <Card className="mt-4 gap-3 p-4">
-      <Text className="text-base font-semibold">
-        {t(invite ? 'Delete my group data' : 'Delete profile and group data')}
-      </Text>
-      {!!label && <Text className="text-sm text-muted-foreground">{label}</Text>}
+  const confirmation = (
+    <View className="gap-2">
       <Text className="text-sm leading-6 text-muted-foreground">
         {t(
           invite
-            ? 'Permanently remove your membership, check-ins, votes, counters and content you shared in this group. Other members keep their own content. If you manage the group, another member takes over.'
-            : 'Permanently remove every group identity saved on this device and its linked server data, then clear your local profile and personal plan. Memberships on other devices are separate. An internet connection is needed for server deletion.',
+            ? 'Permanently delete your membership and contributions to this group. Other members keep their data.'
+            : 'Permanently delete your profile, plan and saved group memberships on this device and their linked server data. Other devices are separate. Internet is required.',
         )}
       </Text>
-      <Text className="text-xs leading-5 text-muted-foreground">
-        {t(
-          'Copies already received by other people and temporary backups cannot be recalled. Deletion does not wait for backup expiry.',
-        )}
+      <Text className="text-xs text-muted-foreground">
+        {t('Shared copies and temporary backups may remain.')}
       </Text>
-      {done && <Text accessibilityLiveRegion="polite">{t('Your data was deleted.')}</Text>}
-      {confirming ? (
-        <View className="gap-2">
-          <Text className="font-semibold">{t('This cannot be undone. Continue?')}</Text>
-          <Button variant="destructive" disabled={busy} onPress={() => void remove()}>
-            <Text>{t(busy ? 'Deleting…' : 'Permanently delete my data')}</Text>
-          </Button>
-          <Button variant="outline" disabled={busy} onPress={() => setConfirming(false)}>
-            <Text>{t('Cancel')}</Text>
-          </Button>
-        </View>
-      ) : (
-        <Button
-          variant="outline"
-          disabled={!ready || busy}
+      <Text className="font-semibold">{t('This cannot be undone. Continue?')}</Text>
+      <Button variant="destructive" disabled={busy} onPress={() => void remove()}>
+        <Text>{t(busy ? 'Deleting…' : 'Permanently delete my data')}</Text>
+      </Button>
+      <Button variant="outline" disabled={busy} onPress={() => setConfirming(false)}>
+        <Text>{t('Cancel')}</Text>
+      </Button>
+    </View>
+  );
+  if (compact)
+    return (
+      <View>
+        <MenuListItem
+          title={label ?? t(invite ? 'Delete my group data' : 'Delete profile and group data')}
+          description={label ? t('Delete my group data') : undefined}
+          destructive
           onPress={() => {
             setDone(false);
             setConfirming(true);
           }}
-        >
-          <Text>{t(invite ? 'Delete my group data' : 'Delete profile and group data')}</Text>
-        </Button>
+          disabled={!ready || busy}
+        />
+        {done ? <Text accessibilityLiveRegion="polite">{t('Your data was deleted.')}</Text> : null}
+        {confirming ? (
+          <PlanOptions
+            title={label ?? t('Delete profile and group data')}
+            close={() => {
+              if (!busy) setConfirming(false);
+            }}
+          >
+            {confirmation}
+            {!!error && <Text accessibilityRole="alert">{t(error)}</Text>}
+          </PlanOptions>
+        ) : null}
+      </View>
+    );
+  return (
+    <Card className="mt-4 gap-3 p-4">
+      {!!label && <Text className="text-base font-semibold">{label}</Text>}
+      {done && <Text accessibilityLiveRegion="polite">{t('Your data was deleted.')}</Text>}
+      {confirming ? (
+        confirmation
+      ) : (
+        <MenuListItem
+          title={label ?? t(invite ? 'Delete my group data' : 'Delete profile and group data')}
+          description={label ? t('Delete my group data') : undefined}
+          destructive
+          onPress={() => {
+            setDone(false);
+            setConfirming(true);
+          }}
+          disabled={!ready || busy}
+        />
       )}
       {!!error && (
         <Text accessibilityRole="alert" className="text-sm text-destructive">

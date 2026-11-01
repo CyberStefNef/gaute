@@ -41,3 +41,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Visual review deliveries
+
+For visual review, use the screenshot gallery described in `docs/visual-review.md`.
+Keep screen/state IDs in `validation/visual-review/scenarios.json` stable. Capture
+actual synthetic app states with `npm run review:capture`, then regenerate with
+`npm run review:gallery`. Prefer the hosted review page so comments save directly. Read submitted feedback
+with `npm run review:gallery -- feedback`; do not ask the user to copy it from
+the page. Keep the portable gallery as an offline fallback. Refresh affected
+states after UI changes; label missing, historical and stale evidence honestly.
+Do not include working invitation/transfer codes or private account artifacts.

@@ -60,9 +60,7 @@ export default function QueueMapScreen() {
               variant="outline"
               className="mb-3 h-auto min-h-14 justify-start"
               accessibilityLabel={t('View tonight’s stops')}
-              onPress={() =>
-                appNavigation.open({ pathname: '/tonight', params: { section: 'plan' } })
-              }
+              onPress={() => appNavigation.open('/tonight')}
             >
               <Text>
                 {groupTravel
