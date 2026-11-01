@@ -1,5 +1,6 @@
 import { BACKEND_URL } from './backend-url';
 import { ConvexClient, ConvexHttpClient } from 'convex/browser';
+import type { FunctionReference } from 'convex/server';
 import { ConvexError } from 'convex/values';
 import { api } from '../../convex/_generated/api';
 import type { QueueSnapshot } from './shared-protocol';
@@ -78,6 +79,26 @@ function publicError(error: unknown): Error {
     );
   return new GroupRequestError('Connection unavailable · saved changes will retry', true);
 }
+/** These mutations answer for themselves; every other change is followed by a snapshot. */
+const RETURNS_RESULT = new Set<GroupMethod>([
+  'create',
+  'member',
+  'viewShare',
+  'deleteMembership',
+  'prepareJoin',
+  'prepareCreate',
+]);
+function mutationArgs(method: GroupMethod, args: Record<string, unknown>, input: unknown) {
+  if (method === 'prepareCreate') return {};
+  if (method === 'create') {
+    const { name, preparation } = input as { name: string; preparation?: Credentials };
+    return { name, ...(preparation ? { preparation } : {}) };
+  }
+  if (method === 'viewShare' || method === 'deleteMembership' || method === 'prepareJoin')
+    return args;
+  if (method === 'comeHere' && input === undefined) return args;
+  return { ...args, input: JSON.parse(JSON.stringify(input)) };
+}
 export function createGroupBackend(
   address = url,
   networkFetch: typeof fetch = fetch,
@@ -100,42 +121,13 @@ export function createGroupBackend(
       });
       const args = JSON.parse(JSON.stringify(credentials || {}));
       try {
-        const task =
-          method === 'snapshot'
-            ? current.query(api.groups.snapshot, args)
-            : method === 'create'
-              ? current.mutation(api.groups.create, {
-                  name: (input as { name: string }).name,
-                  ...((input as { preparation?: Credentials }).preparation
-                    ? { preparation: (input as { preparation: Required<Credentials> }).preparation }
-                    : {}),
-                })
-              : method === 'prepareCreate'
-                ? current.mutation(api.groups.prepareCreate, {})
-                : method === 'comeHere'
-                  ? current.mutation(api.groups.comeHere, {
-                      ...args,
-                      ...(input === undefined ? {} : { input }),
-                    })
-                  : method === 'viewShare' ||
-                      method === 'deleteMembership' ||
-                      method === 'prepareJoin'
-                    ? current.mutation(api.groups[method], args)
-                    : current.mutation(api.groups[method], {
-                        ...args,
-                        input: JSON.parse(JSON.stringify(input)),
-                      });
-        const result = await task;
-        if (
-          method === 'deleteMembership' ||
-          method === 'prepareJoin' ||
-          method === 'prepareCreate' ||
-          (method === 'safety' && (input as { action?: string })?.action === 'report')
-        )
-          return result;
-        if (!['snapshot', 'create', 'member', 'viewShare'].includes(method))
-          return await current.query(api.groups.snapshot, args);
-        return result;
+        if (method === 'snapshot') return await current.query(api.groups.snapshot, args);
+        const reference = api.groups[method] as FunctionReference<'mutation'>;
+        const result = await current.mutation(reference, mutationArgs(method, args, input));
+        const report = method === 'safety' && (input as { action?: string })?.action === 'report';
+        return RETURNS_RESULT.has(method) || report
+          ? result
+          : await current.query(api.groups.snapshot, args);
       } catch (error) {
         throw publicError(error);
       } finally {
