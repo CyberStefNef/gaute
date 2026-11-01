@@ -227,6 +227,7 @@ async function bridgeCase(
     '@/lib/appearance': { useAppTheme: () => appearance },
     '@/lib/language': { useTranslation: () => language },
     '@/lib/store': { useStore: () => actualStore?.value ?? store },
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     '@/lib/social-context': { useSocial: () => social },
     '@/lib/storage': {
       readState: async (key: string) => structuredClone(values.get(key) ?? null),
