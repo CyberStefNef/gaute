@@ -120,6 +120,7 @@ function mount(windowValue?: unknown) {
         return { useSocial: () => social, useSocialQuery: () => query };
       if (name === './store') return { useStore: () => store };
       if (name === './storage') return { readState: read };
+      if (name === './backend-url') return { BACKEND_URL: origin };
       if (name === './identity-storage-lock') return { identityStorageLock: realm.lock };
       if (name === './private-local-coordination') return realm.coordination;
       if (name === './account-name') return accountName;

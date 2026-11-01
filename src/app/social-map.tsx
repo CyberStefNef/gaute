@@ -1,3 +1,4 @@
+import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -53,7 +54,7 @@ function openPlace(id: string) {
 }
 function FriendsMap() {
   const { t, locale } = useTranslation(),
-    { catalogue } = useStore(),
+    catalogue = useCatalogueData(),
     { height } = useWindowDimensions(),
     now = useNow();
   const presence = useSocialQuery(api.social.presence, {}),
@@ -119,7 +120,8 @@ function FriendsMap() {
 }
 function MyPlaces() {
   const { t, locale } = useTranslation(),
-    { catalogue, favoritePlaces } = useStore();
+    catalogue = useCatalogueData(),
+    favoritePlaces = useStore((state) => state.favoritePlaces);
   const [cursor, setCursor] = useState<string | null>(null);
   const places = useSocialQuery(api.social.places, { paginationOpts: { numItems: 100, cursor } });
   const { backend } = useSocial();
@@ -189,7 +191,9 @@ function MyPlaces() {
 
 function FavouritePlaces() {
   const { t } = useTranslation(),
-    { catalogue, favoritePlaces, favoritesError } = useStore();
+    catalogue = useCatalogueData(),
+    favoritePlaces = useStore((state) => state.favoritePlaces),
+    favoritesError = useStore((state) => state.favoritesError);
   const [offset, setOffset] = useState(0);
   const rows = favoritePlaces
     .slice(offset, offset + 100)

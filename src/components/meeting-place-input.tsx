@@ -1,3 +1,4 @@
+import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { MapPin } from 'lucide-react-native';
@@ -22,7 +23,8 @@ export function MeetingPlaceInput({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
-  const { catalogue, showRestrictedVenues } = useStore();
+  const catalogue = useCatalogueData();
+  const showRestrictedVenues = useStore((state) => state.showRestrictedVenues);
   const [searching, setSearching] = useState(false);
   const matches = searching
     ? meetingPlaceMatches(catalogue.venues, value, showRestrictedVenues)

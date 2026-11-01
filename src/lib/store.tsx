@@ -1,37 +1,26 @@
-import { useFavoritePlaces } from './use-favorite-places';
-import type { IdentityGroupAccess } from './identity-group-access';
+import React, { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useStore as useZustandStore } from 'zustand';
 import { useProfile } from './profile';
+import { useLocalUsage } from './local-usage';
 import { useAppTheme } from './appearance';
 import { useTranslation } from './language';
-import type { RoundPayments } from './round-payments';
-import { useLocalUsage } from './local-usage';
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { AppState, Platform } from 'react-native';
-import Constants from 'expo-constants';
-import * as Haptics from 'expo-haptics';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { catalogueOptions, catalogueQueryKey } from './catalogue-query';
-import type { Catalogue, Venue, Offer, PlannedBeer } from './domain';
+import {
+  createAppStore,
+  sharedState,
+  type AppState as SessionState,
+  type LocalActions,
+} from './app-state';
 import { restoreState } from './restore-state';
 import { readState, writeState } from './storage';
 import { GROUP_ACCESS_RECOVERY } from './credential-storage';
-import { clientCatalogue, emptyCatalogue } from './client-catalogue';
-import { PRICE_REFRESH_FAILED } from './copy';
-import { CITY_IDS, cityForVenue, installCatalogueCities, isCityId, type CityId } from './cities';
+import { CITY_IDS, isCityId } from './cities';
 import { useCitiesRevision } from './use-cities-revision';
-import { PERSONAL_COUNTER, movePlannedBar, reorderPlannedBar } from './tonight';
 import { publicPlannedBeer } from './public-prices';
-import { SharedQueueSync, type SharedStatus, type SavedGroup } from './shared-queue';
-import type {
-  GroupMember,
-  GroupNotification,
-  GroupRatingRound,
-  SavedGroupRoute,
-} from './shared-protocol';
-import type { RoutePlan } from './routes';
-import { assertShareableRoute } from './route-privacy';
+import { SharedQueueSync } from './shared-queue';
 import { useVenueVisibility } from './use-venue-visibility';
-import { visibleVenue } from './venue-access';
+import { useFavoritePlaces } from './use-favorite-places';
 import { archiveIdentity, readIdentityArchive } from './identity-local-state';
 import {
   privateLocalEdit,
@@ -49,309 +38,275 @@ import {
   flushPrivateLocalEdits,
   assertPrivateLocalOwner,
 } from './private-local-coordination';
+import { BACKEND_URL } from './backend-url';
+import type { PlannedBeer } from './domain';
 
 configurePrivateLocalStorage({
-  origin: new URL(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer').origin,
+  origin: new URL(BACKEND_URL).origin,
   read: readState,
   write: writeState,
   lock: identityStorageLock,
 });
 
-type Store = {
-  favoritePlaces: string[];
-  favoritesReady: boolean;
-  favoritesError: string;
-  toggleFavorite: (id: string) => Promise<void>;
-  replaceFavorites: (places: string[]) => Promise<void>;
-  city: CityId;
-  setCity: (city: CityId, synchronized?: boolean) => void;
-  cityVenues: Venue[];
-  visibleVenues: Venue[];
-  showRestrictedVenues: boolean;
-  setShowRestrictedVenues: (value: boolean, synchronized?: boolean) => void;
-  venueVisibilityError: string;
-  catalogue: Catalogue;
-  plan: PlannedBeer[];
-  ready: boolean;
-  refreshing: boolean;
-  message: string;
-  refresh: () => Promise<Catalogue | undefined>;
-  add: (v: Venue, o?: Offer) => boolean;
-  countBeer: (id: string, delta: 1 | -1) => void;
-  remainingSlots: number;
-  toggle: (id: string) => void;
-  remove: (id: string) => void;
-  move: (id: string, delta: number) => void;
-  reorderBar: (venueId: string, beforeVenueId: string | undefined, done: boolean) => void;
-  moveBar: (venueId: string, delta: number) => void;
-  clearDone: () => void;
-  shared: boolean;
-  readonly: boolean;
-  viewShareUrl: string;
-  createViewLink: () => Promise<string>;
-  setCurrentBar: (venueId: string | null) => Promise<void>;
-  paymentRounds?: RoundPayments;
-  paymentsHidden: boolean;
-  shareOwnPaymentDetails: () => Promise<void>;
-  groupPrivacyProofs: () => Promise<{ token: string; memberToken: string }[]>;
-  selectIdentityGroupAccess: (row: IdentityGroupAccess) => Promise<void>;
-  resumeMergedGroupDraft: (
-    saved: import('./shared-protocol').SharedSession,
-    row: IdentityGroupAccess,
-  ) => Promise<void>;
-  groupMemberId?: string;
-  groupVaultProofs: () => Promise<{ token: string; memberToken: string; adminToken?: string }[]>;
-  importGroupAccess: (
-    rows: {
-      token: string;
-      memberToken: string;
-      adminToken?: string;
-      memberId: string;
-      memberName: string;
-      groupKey: string;
-    }[],
-  ) => Promise<void>;
-  archiveIdentity: (origin: string, personId: string) => Promise<void>;
-  restoreIdentity: (
-    origin: string,
-    personId: string,
-  ) => Promise<{ version: 1; displayName: string } | null>;
-  replacePrivatePlan: (plan: PlannedBeer[]) => Promise<void>;
-  privatePlan: () => Promise<PlannedBeer[]>;
-  flushSettings: () => Promise<void>;
-  currentGroupProof: () => { token: string; memberToken: string };
-  reviewShared: () => Promise<void>;
-  clearDeletedSocialData: () => Promise<void>;
-  paymentRound: (action: 'start' | 'paid' | 'undo') => Promise<void>;
-  journey: (
-    action: 'travel' | 'arrive' | 'cancel',
-    venueId?: string,
-    etaMinutes?: number,
-  ) => Promise<void>;
-  groupTravel?: import('./shared-protocol').TravelStatus;
-  onMyWay: (venueId: string | null, etaMinutes?: number) => Promise<void>;
-  checkIn: (venueId: string | null) => Promise<void>;
-  groupNotifications: GroupNotification[];
-  notificationGroupId?: string;
-  notificationsReadRevision: number;
-  pushEnabled: boolean;
-  enablePush: (token: string, language: string) => Promise<void>;
-  disablePush: () => Promise<void>;
-  comeHere: () => Promise<void>;
-  readNotifications: (revision: number) => Promise<void>;
-  openNotificationGroup: (groupId: string) => Promise<void>;
-  groupName?: string;
-  groupSaved: boolean;
-  groupClosed: boolean;
-  groupUnavailable: boolean;
-  leftTonight: boolean;
-  groupLifecycle: (
-    action: 'save' | 'end' | 'start' | 'leave' | 'join',
-    name?: string,
-    operationId?: string,
-    nextAdminMemberId?: string,
-  ) => Promise<void>;
-  discardEndedEveningEdits: () => Promise<void>;
-  savedGroups: SavedGroup[];
-  sharedStatus: SharedStatus;
-  shareUrl: string;
-  pendingChanges: number;
-  sharedError: string;
-  createShared: (name?: string) => Promise<string>;
-  joinShared: (invite: string, name?: string) => Promise<void>;
-  leaveShared: () => Promise<void>;
-  deleteGroupIdentity: (invite: string) => Promise<void>;
-  deleteAllGroupData: () => Promise<void>;
-  prepareForRestart: () => Promise<void>;
-  reportContent: (report: import('./shared-protocol').ContentReport) => Promise<string>;
-  memberSafety: (action: 'block' | 'unblock' | 'remove-member', memberId: string) => Promise<void>;
-  blockedMemberIds: string[];
-  syncShared: () => Promise<void>;
-  groupMembers: GroupMember[];
-  groupRounds: GroupRatingRound[];
-  groupCurrentVenueId?: string;
-  groupCurrentVenueName?: string;
-  groupCurrentRoundId?: string;
-  groupAdminMemberId?: string;
-  currentMemberId?: string;
-  memberName: string;
-  isGroupAdmin: boolean;
-  renameMember: (name: string) => Promise<void>;
-  startRatingRound: (venueId: string, venueName: string) => Promise<void>;
-  voteRating: (roundId: string, score: number) => Promise<void>;
-  revealRatingRound: (roundId: string) => Promise<void>;
-  sharedRoutes: SavedGroupRoute[];
-  saveRoute: (name: string, plan: RoutePlan) => Promise<{ route: SavedGroupRoute; invite: string }>;
-  removeRoute: (id: string) => Promise<void>;
-};
-const C = createContext<Store | null>(null);
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+async function writeVerified(key: string, value: unknown, failure: string) {
+  await writeState(key, value);
+  if (!sameValue(await readState(key), value)) throw new Error(failure);
+}
+
+const Context = createContext<ReturnType<typeof createAppStore> | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  useCitiesRevision();
-  const favorites = useFavoritePlaces();
+  const citiesRevision = useCitiesRevision();
   const usage = useLocalUsage();
   const { profile } = useProfile();
+  const profileName = useRef(profile.displayName);
+  useEffect(() => {
+    profileName.current = profile.displayName;
+  }, [profile.displayName]);
+  const visibility = useVenueVisibility();
+  const favorites = useFavoritePlaces();
   const appearance = useAppTheme();
   const language = useTranslation();
-  const venueVisibility = useVenueVisibility();
-  const [plan, updatePlan] = useState<PlannedBeer[]>([]),
-    [ready, setReady] = useState(false),
-    [storageMessage, setStorageMessage] = useState('');
-  const [, sharedTick] = useState(0);
+  // Actions outlive renders; they always read the latest providers from here.
+  const providers = useRef({ favorites, appearance, language, visibility });
+  useEffect(() => {
+    providers.current = { favorites, appearance, language, visibility };
+  });
+  const planReadable = useRef(false);
+  const planUnsaved = useRef(false);
+  const savedCity = useRef<unknown>(null);
+  const writes = useRef(Promise.resolve());
   const [shared] = useState(() => new SharedQueueSync(() => {}));
-  // Only user mutations project into private recovery. Group snapshots and
-  // identity/hydration restores update the displayed plan independently.
-  const editPlan = useCallback(
-    (next: React.SetStateAction<PlannedBeer[]>) => {
+  // oxlint-disable-next-line react/refs -- The factory retains these callbacks for actions; it never reads the refs during render.
+  const [store] = useState(() => {
+    const message = (value: string) => created.setState({ message: value });
+    const savePlan = async (plan: PlannedBeer[]) => {
+      await writeVerified('personalPlan', plan, 'Your private plan could not be saved.');
+      if (!shared.session)
+        await writeVerified('plan', plan, 'Your private plan could not be saved.');
+    };
+    const editPlan = (next: PlannedBeer[] | ((plan: PlannedBeer[]) => PlannedBeer[])) => {
+      const { ready, plan } = created.getState();
       if (!ready || !planReadable.current) {
-        setStorageMessage('Saved plan could not be read. Your stored plan is preserved.');
+        message('Saved plan could not be read. Your stored plan is preserved.');
         return;
       }
+      // Show the edit immediately and keep it on failure; restart retries the save.
+      const edited = typeof next === 'function' ? next(plan) : next;
+      if (!shared.session) created.setState({ plan: edited });
+      // Only user mutations project into private recovery. Group snapshots and
+      // identity/hydration restores update the displayed plan independently.
       void privateLocalEditAsync(
         async (value) => {
-          const edited = value?.plan ?? (typeof next === 'function' ? next(plan) : next);
-          const writing = (async () => {
-            await writeState('personalPlan', edited);
-            if (!shared.session) await writeState('plan', edited);
-            if (
-              JSON.stringify(await readState('personalPlan')) !== JSON.stringify(edited) ||
-              (!shared.session &&
-                JSON.stringify(await readState('plan')) !== JSON.stringify(edited))
-            )
-              throw Error('Your private plan could not be saved.');
-            if (!shared.session) updatePlan(edited);
-          })();
-          writes.current = writing;
-          await writing;
+          const saving = savePlan(value?.plan ?? edited);
+          writes.current = saving;
+          await saving;
+          if (value?.plan && !shared.session) created.setState({ plan: value.plan });
+          planUnsaved.current = false;
         },
         (value) => ({ ...value, plan: typeof next === 'function' ? next(value.plan) : next }),
         { plan },
-      ).catch(() =>
-        setStorageMessage(
+      ).catch(() => {
+        planUnsaved.current = true;
+        message(
           'Could not save Tonight on this device. Keep the app open and check available storage.',
-        ),
-      );
-    },
-    [plan, ready, shared],
-  );
-  const queryClient = useQueryClient();
-  const base =
-    Platform.OS === 'web' &&
-    typeof window !== 'undefined' &&
-    (process.env.EXPO_PUBLIC_PREVIEW === '1' ||
-      !['localhost', '127.0.0.1'].includes(window.location.hostname))
-      ? window.location.origin
-      : Constants.expoConfig?.extra?.apiUrl;
-  const query = useQuery({
-    ...catalogueOptions(base, async (catalogue) => {
-      try {
-        await writeState('catalogue', catalogue);
-      } catch {
-        setStorageMessage(
-          'Latest prices loaded, but could not be saved for offline use. Check available storage.',
         );
-      }
-    }),
-    enabled: ready,
+      });
+    };
+    const flushSettings = async () => {
+      const { favorites, visibility } = providers.current;
+      const results = await Promise.allSettled([
+        favorites.flush(),
+        created.getState().flushCity(),
+        visibility.flushVenueVisibility(),
+      ]);
+      for (const result of results) if (result.status === 'rejected') throw result.reason;
+    };
+    const local: Partial<LocalActions> = {
+      toggleFavorite: (id) => {
+        const { favorites } = providers.current;
+        return privateLocalEditAsync(
+          (value) => (value ? favorites.replace(value.favorites ?? []) : favorites.toggle(id)),
+          (value) => {
+            const places = value.favorites ?? [];
+            const placeId = canonicalVenueId(id);
+            return {
+              ...value,
+              favorites: places.includes(placeId)
+                ? places.filter((place) => place !== placeId)
+                : [...places, placeId].sort(),
+            };
+          },
+          { favorites: favorites.places },
+        );
+      },
+      replaceFavorites: (places) => providers.current.favorites.replace(places),
+      flushSettings,
+      privatePlan: async () =>
+        (await readState<PlannedBeer[]>(shared.session ? 'personalPlan' : 'plan')) ?? [],
+      replacePrivatePlan: async (next) => {
+        await writes.current;
+        const failure = 'Your private plan could not be saved. Retry local recovery.';
+        await writeVerified('personalPlan', next, failure);
+        if (shared.session) return;
+        await writeVerified('plan', next, failure);
+        created.setState({ plan: next });
+      },
+      archiveIdentity: async (origin, personId) => {
+        // Ordinary setters acquire this same origin lock. Drain before entering it.
+        await flushPrivateLocalEdits();
+        await identityStorageLock(privateLocalLock(origin), async () => {
+          await assertPrivateLocalOwner(personId);
+          const { appearance, language } = providers.current;
+          const results = await Promise.allSettled([
+            flushSettings(),
+            appearance.flushPreference(),
+            language.flushPreference(),
+          ]);
+          for (const result of results) if (result.status === 'rejected') throw result.reason;
+          await writes.current;
+          await shared.flushForRestart();
+          await archiveIdentity(
+            origin,
+            personId,
+            (await readState<PlannedBeer[]>(shared.session ? 'personalPlan' : 'plan')) ??
+              created.getState().plan,
+            { readState, writeState },
+          );
+        });
+      },
+      restoreIdentity: async (origin, personId) => {
+        await writes.current;
+        const saved = await readIdentityArchive(origin, personId, { readState, writeState });
+        await providers.current.favorites.replace(saved.favorites);
+        const failure = 'Restored private plan could not be verified. Retry the saved transition.';
+        await writeVerified('personalPlan', saved.plan, failure);
+        await writeVerified('plan', saved.plan, failure);
+        created.setState({ plan: saved.plan });
+        await shared.restoreIdentitySession(saved.session, saved.groups);
+        bindPrivateLocalOwner(personId);
+        return saved.profile;
+      },
+      clearDeletedSocialData: () =>
+        identityStorageLock(privateLocalLock(BACKEND_URL), async () => {
+          await providers.current.favorites.replace([]);
+          await shared.clearAfterPersonDeletion();
+          await writes.current.catch(() => {});
+          const failure = 'Your private plan could not be cleared. Retry local deletion.';
+          await writeVerified('plan', [], failure);
+          await writeVerified('personalPlan', [], failure);
+          await writeState(GROUP_ACCESS_RECOVERY, []);
+          created.setState({ plan: [] });
+        }),
+    };
+    const created = createAppStore({
+      shared,
+      readState,
+      writeState,
+      record: (event) => usage.record(event),
+      profileName: () => profileName.current,
+      onAdd: () => {
+        if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
+      },
+      planReadable: () => planReadable.current,
+      flushPlan: async (plan) => {
+        if (plan === undefined) {
+          await flushPrivateLocalRecovery();
+          if (!planUnsaved.current) return writes.current;
+          await savePlan(created.getState().plan);
+          planUnsaved.current = false;
+          return;
+        }
+        const task = writes.current.catch(() => {}).then(() => writeState('plan', plan));
+        writes.current = task;
+        await task;
+        planReadable.current = true;
+      },
+      flushVisibility: () => providers.current.visibility.flushVenueVisibility(),
+      setShowRestrictedVenues: (value, synchronized) =>
+        providers.current.visibility.setShowRestrictedVenues(value, synchronized),
+      coordinate: coordinatePrivateLocalSystem,
+      editPlan,
+      savedPlan: async (displayed) => (await readState<PlannedBeer[]>('plan')) ?? displayed,
+      privateEdit: privateLocalEdit,
+      local,
+    });
+    return created;
   });
-  const catalogue = query.data ?? emptyCatalogue;
-  const visibleVenues = React.useMemo(
-    () =>
-      catalogue.venues.filter((venue) => visibleVenue(venue, venueVisibility.showRestrictedVenues)),
-    [catalogue.venues, venueVisibility.showRestrictedVenues],
-  );
-  const message = query.isError
-    ? PRICE_REFRESH_FAILED
-    : query.dataUpdatedAt > 0
-      ? 'Prices synced'
-      : query.data
-        ? 'Saved prices'
-        : 'Loading prices…';
-  const { refetch } = query;
-  const refresh = useCallback(async () => {
-    if (!ready) return undefined;
-    const result = await refetch({ cancelRefetch: false });
-    return result.isSuccess ? result.data : undefined;
-  }, [ready, refetch]);
-  const planReadable = useRef(false);
-  const [selectedCity, updateCity] = useState<CityId>('oslo');
-  const city = isCityId(selectedCity) ? selectedCity : CITY_IDS[0];
-  const cityChosen = useRef(false);
-  const cityWrites = useRef(Promise.resolve());
-  const setCity = useCallback(
-    (next: CityId, synchronized = false) => {
-      const apply = () => {
-        if (!isCityId(next)) return;
-        cityChosen.current = true;
-        updateCity(next);
-        cityWrites.current = cityWrites.current
-          .catch(() => {})
-          .then(async () => {
-            await writeState('city', next);
-            if ((await readState('city')) !== next)
-              throw Error('Your selected city could not be saved.');
-          });
-        void cityWrites.current.catch(() => {});
-        return cityWrites.current;
-      };
-      if (synchronized) apply();
-      else
-        privateLocalEdit(
-          apply,
-          (value) => ({
-            ...value,
-            settings: { ...value.settings, city: isCityId(next) ? next : value.settings.city },
-          }),
-          { settings: { city } },
-        );
+  const ready = useZustandStore(store, (state) => state.ready);
+  const setStorageMessage = useCallback(
+    (message: string) => {
+      store.setState({ message });
     },
-    [city],
+    [store],
   );
-  const writes = useRef(Promise.resolve());
   useEffect(() => {
-    shared.setListener((p) => {
-      if (p) updatePlan(p.map(publicPlannedBeer));
-      sharedTick((n) => n + 1);
+    store.setState({
+      showRestrictedVenues: visibility.showRestrictedVenues,
+      venueVisibilityError: visibility.venueVisibilityError,
+    });
+  }, [store, visibility.showRestrictedVenues, visibility.venueVisibilityError]);
+  useEffect(() => {
+    store.setState({
+      favoritePlaces: favorites.places,
+      favoritesReady: favorites.ready,
+      favoritesError: favorites.error,
+    });
+  }, [store, favorites.places, favorites.ready, favorites.error]);
+  useEffect(() => {
+    let active = true;
+    void readState('city')
+      .then((value) => {
+        if (!active) return;
+        savedCity.current = value;
+        if (!store.getState().cityChosen && isCityId(value)) store.setState({ city: value });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [store]);
+  useEffect(() => {
+    if (!store.getState().cityChosen && isCityId(savedCity.current))
+      store.setState({ city: savedCity.current });
+    else if (!isCityId(store.getState().city)) store.setState({ city: CITY_IDS[0] });
+  }, [citiesRevision, store]);
+  useEffect(() => {
+    shared.setListener((value) => {
+      store.setState({
+        ...sharedState(shared),
+        ...(value ? { plan: value.map(publicPlannedBeer) } : {}),
+      });
     });
     return () => {
       shared.setListener(null);
       shared.setActive(false);
     };
-  }, [shared]);
+  }, [shared, store]);
   useEffect(() => {
     let live = true;
     const restore = async () => {
       await bindPrivateLocalOwnerFromStorage();
-      const local = await restoreState(readState);
+      const local = await restoreState(readState, false);
       if (!live) return;
       planReadable.current = local.planReadable;
       if (!local.planReadable)
         setStorageMessage(
           'Saved plan could not be read. This session’s personal edits cannot be saved; your stored plan is preserved.',
         );
-      try {
-        if (local.catalogue) {
-          const restored = clientCatalogue(local.catalogue);
-          installCatalogueCities(restored);
-          queryClient.setQueryData(catalogueQueryKey, restored, {
-            updatedAt: 0,
-          });
-        }
-      } catch {
-        /* A damaged price cache must not discard the saved plan. */
-      }
-      try {
-        const savedCity = await readState<CityId>('city');
-        if (live && !cityChosen.current && isCityId(savedCity)) updateCity(savedCity);
-      } catch {
-        /* City preference is optional. */
-      }
-      if (local.plan) updatePlan(local.plan.map(publicPlannedBeer));
+      if (local.plan) store.setState({ plan: local.plan.map(publicPlannedBeer) });
       try {
         await shared.hydrate();
-        if (live && (await readState<unknown[]>(GROUP_ACCESS_RECOVERY))?.length)
-          setStorageMessage(
-            'Some saved group access could not be restored. Your saved plan is kept on this device. Reopen an invite to join again.',
-          );
+        if (!live) return;
+        store.setState(sharedState(shared));
+        void readState<unknown[]>(GROUP_ACCESS_RECOVERY)
+          .then((recovery) => {
+            if (live && recovery?.length)
+              setStorageMessage(
+                'Some saved group access could not be restored. Your saved plan is kept on this device. Reopen an invite to join again.',
+              );
+          })
+          .catch(() => {});
       } catch {
         if (live)
           setStorageMessage(
@@ -368,12 +323,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           );
       })
       .finally(() => {
-        if (live) setReady(true);
+        if (live) store.setState({ ready: true });
       });
     return () => {
       live = false;
     };
-  }, [shared, queryClient]);
+  }, [shared, store, setStorageMessage]);
   useEffect(() => {
     if (!ready) return;
     const browser =
@@ -404,355 +359,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       shared.setActive(false);
     };
   }, [ready, shared]);
-  const add = useCallback(
-    (v: Venue, o?: Offer) => {
-      if (shared.readonly) throw new Error('This group is view-only.');
-      const item: PlannedBeer = publicPlannedBeer({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-        kind: 'bar',
-        venueId: v.id,
-        venue: v.name,
-        city: cityForVenue(v).id,
-        currency: o?.currency ?? cityForVenue(v).currency,
-        beer: o?.beer ?? '',
-        price: o?.price ?? 0,
-        ml: o?.ml ?? 0,
-        done: false,
-        note: '',
-        condition: o?.condition ?? '',
-        source: o?.source,
-        sourceKind: o?.sourceKind,
-        ...(o?.priceEstimate ? { priceEstimate: o.priceEstimate } : {}),
-        ...(o?.volumeEstimate ? { volumeEstimate: o.volumeEstimate } : {}),
-        ...(o?.sourcePublishedAt ? { sourcePublishedAt: o.sourcePublishedAt } : {}),
-        ...(o?.sourceObservedAt ? { sourceObservedAt: o.sourceObservedAt } : {}),
-        ...(o?.sourceDateUnknown ? { sourceDateUnknown: true as const } : {}),
-        addedAt: new Date().toISOString(),
-      });
-      if (shared.session && !shared.add(item)) return false;
-      if (!shared.session)
-        editPlan((p) => (p.some((bar) => bar.venueId === v.id) ? p : [...p, item]));
-      usage.record('beer_added');
-      if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
-      return true;
-    },
-    [shared, usage, editPlan],
-  );
-  const value: Store = {
-    city,
-    setCity,
-    cityVenues: visibleVenues.filter((venue) => cityForVenue(venue).id === city),
-    visibleVenues,
-    ...venueVisibility,
-    catalogue,
-    plan,
-    ready,
-    refreshing: query.isFetching,
-    message: storageMessage || message,
-    refresh,
-    add,
-    countBeer: (id, delta) => {
-      if (shared.readonly) throw new Error('This group is view-only.');
-      if (shared.session) shared.countBeer(id, delta);
-      else
-        editPlan((items) =>
-          items.map((item) =>
-            item.id === id
-              ? {
-                  ...item,
-                  beerCounts: {
-                    ...item.beerCounts,
-                    [PERSONAL_COUNTER]: Math.max(
-                      0,
-                      Math.min(999, (item.beerCounts?.[PERSONAL_COUNTER] || 0) + delta),
-                    ),
-                  },
-                }
-              : item,
-          ),
-        );
-    },
-    remainingSlots: shared.session ? shared.remainingSlots : Infinity,
-    toggle: (id) => {
-      if (shared.readonly) throw new Error('This group is view-only.');
-      const item = plan.find((x) => x.id === id);
-      if (shared.session && item) shared.patch(id, { done: !item.done });
-      else editPlan((p) => p.map((x) => (x.id === id ? { ...x, done: !x.done } : x)));
-    },
-    remove: (id) => {
-      if (shared.session) shared.remove(id);
-      else editPlan((p) => p.filter((x) => x.id !== id));
-    },
-    move: (id, d) => {
-      if (shared.session) shared.move(id, d);
-      else
-        editPlan((p) => {
-          const a = [...p],
-            i = a.findIndex((x) => x.id === id),
-            j = i + d;
-          if (i < 0 || j < 0 || j >= a.length) return p;
-          [a[i], a[j]] = [a[j], a[i]];
-          return a;
-        });
-    },
-    reorderBar: (venueId, beforeVenueId, done) => {
-      if (shared.readonly) throw new Error('This group is view-only.');
-      if (shared.session) shared.reorderBar(venueId, beforeVenueId, done);
-      else editPlan((items) => reorderPlannedBar(items, venueId, beforeVenueId, done));
-    },
-    moveBar: (venueId, delta) => {
-      if (shared.readonly) throw new Error('This group is view-only.');
-      if (shared.session) {
-        movePlannedBar(plan, venueId, delta).forEach((item, rank) =>
-          shared.patch(item.id, { rank }),
-        );
-      } else editPlan((items) => movePlannedBar(items, venueId, delta));
-    },
-    clearDone: () => {
-      if (shared.readonly) throw new Error('This group is view-only.');
-      if (shared.session) plan.filter((x) => x.done).forEach((x) => shared.remove(x.id));
-      else editPlan((p) => p.filter((x) => !x.done));
-    },
-    shared: !!shared.session,
-    currentGroupProof: () => {
-      const session = shared.session;
-      if (!session?.memberToken || shared.readonly)
-        throw Error('Open an evening you belong to first.');
-      return { token: session.token, memberToken: session.memberToken };
-    },
-    readonly: shared.readonly,
-    viewShareUrl: shared.viewShareUrl,
-    createViewLink: () => shared.createViewLink(),
-    setCurrentBar: (venueId) => shared.setCurrentBar(venueId),
-    paymentRounds: shared.session?.snapshot.metadata?.paymentRounds,
-    paymentRound: (action) => shared.paymentRound(action),
-    journey: (action, venueId, etaMinutes) => shared.journey(action, venueId, etaMinutes),
-    groupTravel: shared.session?.snapshot.metadata?.travel,
-    onMyWay: (venueId, etaMinutes) => shared.onMyWay(venueId, etaMinutes),
-    checkIn: (venueId) => shared.checkIn(venueId),
-    groupNotifications: shared.session?.snapshot.metadata?.notifications || [],
-    notificationGroupId: shared.session?.snapshot.metadata?.notificationGroupId,
-    notificationsReadRevision: shared.session?.snapshot.metadata?.notificationsReadRevision || 0,
-    pushEnabled: !!shared.session?.pushToken,
-    enablePush: (token, language) => shared.enablePush(token, language),
-    disablePush: () => shared.disablePush(),
-    comeHere: () => shared.comeHere(),
-    readNotifications: (revision) => shared.readNotifications(revision),
-    openNotificationGroup: (groupId) => shared.openNotificationGroup(groupId),
-    groupName: shared.session?.snapshot.metadata?.name,
-    groupSaved: !!shared.session?.snapshot.metadata?.saved,
-    groupClosed: !!shared.session?.snapshot.metadata?.eveningClosedAt,
-    groupUnavailable: shared.unavailable,
-    leftTonight: !!shared.session?.snapshot.metadata?.leftTonight,
-    groupLifecycle: (action, name, operationId, nextAdminMemberId) =>
-      shared.groupLifecycle(action, name, operationId, nextAdminMemberId),
-    discardEndedEveningEdits: () => shared.discardEndedEveningEdits(),
-    savedGroups: shared.savedGroups,
-    sharedStatus: shared.status,
-    shareUrl: shared.shareUrl,
-    pendingChanges: shared.pending,
-    sharedError: shared.error,
-    createShared: (name) =>
-      coordinatePrivateLocalSystem(async () => {
-        if (!shared.session) await writeState('personalPlan', (await readState('plan')) ?? []);
-        await shared.create(plan, name || profile.displayName);
-        usage.record('group_created');
-        return shared.shareUrl;
-      }),
-    joinShared: (invite, name) =>
-      coordinatePrivateLocalSystem(async () => {
-        if (!shared.session) await writeState('personalPlan', (await readState('plan')) ?? []);
-        await shared.join(invite, name);
-        usage.record('group_joined');
-      }),
-    leaveShared: () =>
-      coordinatePrivateLocalSystem(async () => {
-        const personal = await readState<PlannedBeer[]>('personalPlan');
-        await shared.leave();
-        await writeState('plan', personal ?? []);
-        updatePlan((personal || []).map(publicPlannedBeer));
-      }),
-    deleteGroupIdentity: (invite) =>
-      coordinatePrivateLocalSystem(async () => {
-        const wasShared = !!shared.session;
-        await shared.deleteGroupIdentity(invite);
-        if (wasShared && !shared.session) {
-          const personal = (await readState<PlannedBeer[]>('personalPlan')) ?? [];
-          await writeState('plan', personal);
-          updatePlan(personal.map(publicPlannedBeer));
-        }
-      }),
-    deleteAllGroupData: () =>
-      coordinatePrivateLocalSystem(async () => {
-        await shared.deleteAllMemberships();
-        await writeState('personalPlan', []);
-        await writeState('plan', []);
-        await writeState('installationId', null);
-        await writeState(GROUP_ACCESS_RECOVERY, null);
-        updatePlan([]);
-      }),
-    reportContent: (report) => shared.reportContent(report),
-    prepareForRestart: async () => {
-      if (!ready || !planReadable.current)
-        throw new Error('Could not save your plan. Try again before restarting.');
-      await flushPrivateLocalRecovery();
-      await writes.current;
-      await venueVisibility.flushVenueVisibility();
-      await shared.flushForRestart();
-    },
-    memberSafety: (action, memberId) => shared.memberSafety(action, memberId),
-    blockedMemberIds: shared.session?.snapshot.metadata?.blockedMemberIds || [],
-    shareOwnPaymentDetails: () => shared.shareOwnPaymentDetails(),
-    paymentsHidden: !!shared.session?.snapshot.metadata?.paymentsHidden,
-    groupPrivacyProofs: () => shared.groupPrivacyProofs(),
-    selectIdentityGroupAccess: (row) =>
-      coordinatePrivateLocalSystem(async () => {
-        if (!shared.session) await writeState('personalPlan', (await readState('plan')) ?? []);
-        await shared.selectIdentityGroupAccess(row);
-      }),
-    resumeMergedGroupDraft: (saved, row) => shared.resumeMergedGroupDraft(saved, row),
-    groupMemberId: shared.session?.memberId,
-    groupVaultProofs: () => shared.groupVaultProofs(),
-    importGroupAccess: (rows) => shared.importGroupAccess(rows),
-    favoritePlaces: favorites.places,
-    favoritesReady: favorites.ready,
-    favoritesError: favorites.error,
-    toggleFavorite: (id) =>
-      privateLocalEditAsync(
-        (value) => (value ? favorites.replace(value.favorites ?? []) : favorites.toggle(id)),
-        (value) => {
-          const places = value.favorites ?? [];
-          const placeId = canonicalVenueId(id);
-          return {
-            ...value,
-            favorites: places.includes(placeId)
-              ? places.filter((place) => place !== placeId)
-              : [...places, placeId].sort(),
-          };
-        },
-        { favorites: favorites.places },
-      ),
-    replaceFavorites: favorites.replace,
-    flushSettings: async () => {
-      const results = await Promise.allSettled([
-        favorites.flush(),
-        cityWrites.current,
-        venueVisibility.flushVenueVisibility(),
-      ]);
-      for (const result of results) if (result.status === 'rejected') throw result.reason;
-    },
-    privatePlan: async () =>
-      (await readState<PlannedBeer[]>(shared.session ? 'personalPlan' : 'plan')) ?? [],
-    replacePrivatePlan: async (next) => {
-      await writes.current;
-      await writeState('personalPlan', next);
-      if (JSON.stringify(await readState('personalPlan')) !== JSON.stringify(next))
-        throw Error('Your private plan could not be saved. Retry local recovery.');
-      if (!shared.session) {
-        await writeState('plan', next);
-        if (JSON.stringify(await readState('plan')) !== JSON.stringify(next))
-          throw Error('Your private plan could not be saved. Retry local recovery.');
-        updatePlan(next);
-      }
-    },
-    archiveIdentity: async (origin, personId) => {
-      // Ordinary setters acquire this same origin lock. Drain before entering it.
-      await flushPrivateLocalEdits();
-      await identityStorageLock(privateLocalLock(origin), async () => {
-        await assertPrivateLocalOwner(personId);
-        const results = await Promise.allSettled([
-          favorites.flush(),
-          cityWrites.current,
-          venueVisibility.flushVenueVisibility(),
-          appearance.flushPreference(),
-          language.flushPreference(),
-        ]);
-        for (const result of results) if (result.status === 'rejected') throw result.reason;
-        await writes.current;
-        await shared.flushForRestart();
-        await archiveIdentity(
-          origin,
-          personId,
-          (await readState<PlannedBeer[]>(shared.session ? 'personalPlan' : 'plan')) ?? plan,
-          { readState, writeState },
-        );
-      });
-    },
-    restoreIdentity: async (origin, personId) => {
-      await writes.current;
-      const saved = await readIdentityArchive(origin, personId, { readState, writeState });
-      await favorites.replace(saved.favorites);
-      await writeState('personalPlan', saved.plan);
-      await writeState('plan', saved.plan);
-      if (
-        JSON.stringify(await readState('personalPlan')) !== JSON.stringify(saved.plan) ||
-        JSON.stringify(await readState('plan')) !== JSON.stringify(saved.plan)
-      )
-        throw Error('Restored private plan could not be verified. Retry the saved transition.');
-      updatePlan(saved.plan);
-      await shared.restoreIdentitySession(saved.session, saved.groups);
-      bindPrivateLocalOwner(personId);
-      return saved.profile;
-    },
-    reviewShared: () => shared.sync(true),
-    clearDeletedSocialData: async () => {
-      await identityStorageLock(
-        privateLocalLock(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer'),
-        async () => {
-          await favorites.replace([]);
-          await shared.clearAfterPersonDeletion();
-          await writes.current.catch(() => {});
-          await writeState('plan', []);
-          await writeState('personalPlan', []);
-          if (
-            JSON.stringify(await readState('plan')) !== '[]' ||
-            JSON.stringify(await readState('personalPlan')) !== '[]'
-          )
-            throw Error('Your private plan could not be cleared. Retry local deletion.');
-          await writeState(GROUP_ACCESS_RECOVERY, []);
-          updatePlan([]);
-        },
-      );
-    },
-    syncShared: async () => {
-      shared.recover();
-      await shared.sync();
-    },
-    groupMembers: shared.session?.snapshot.metadata?.members || [],
-    groupRounds: shared.session?.snapshot.metadata?.rounds || [],
-    groupCurrentVenueId: shared.session?.snapshot.metadata?.currentVenueId,
-    groupCurrentVenueName: shared.session?.snapshot.metadata?.currentVenueName,
-    groupCurrentRoundId: shared.session?.snapshot.metadata?.currentRoundId,
-    groupAdminMemberId: shared.session?.snapshot.metadata?.adminMemberId,
-    currentMemberId: shared.session?.memberId,
-    memberName: shared.session?.memberName || '',
-    isGroupAdmin:
-      !shared.readonly &&
-      !!shared.session?.memberToken &&
-      shared.session.memberId === shared.session.snapshot.metadata?.adminMemberId,
-    renameMember: (name) => shared.renameMember(name),
-    startRatingRound: (venueId, venueName) => shared.startRatingRound(venueId, venueName),
-    voteRating: (roundId, score) => shared.voteRating(roundId, score),
-    revealRatingRound: (roundId) => shared.revealRatingRound(roundId),
-    sharedRoutes: shared.session?.snapshot.metadata?.routes || [],
-    saveRoute: (name, routePlan) =>
-      coordinatePrivateLocalSystem(async () => {
-        assertShareableRoute(routePlan);
-        if (!shared.session) {
-          await writeState('personalPlan', (await readState('plan')) ?? []);
-          await shared.create(plan);
-          usage.record('group_created');
-        }
-        const result = await shared.saveRoute(name, routePlan);
-        usage.record('route_saved');
-        return result;
-      }),
-    removeRoute: (id) => shared.removeRoute(id),
-  };
-  return <C.Provider value={value}>{children}</C.Provider>;
+  return <Context.Provider value={store}>{children}</Context.Provider>;
 }
-export function useStore() {
-  const v = useContext(C);
-  if (!v) throw new Error('StoreProvider missing');
-  return v;
+const entireState = (state: SessionState) => state;
+export function useStore(): SessionState;
+export function useStore<T>(select: (state: SessionState) => T): T;
+export function useStore<T>(select: (state: SessionState) => T = entireState as never) {
+  const store = useContext(Context);
+  if (!store) throw new Error('StoreProvider missing');
+  return useZustandStore(store, select);
 }

@@ -39,6 +39,13 @@ export class VectorTerrainProvider {
   private cache = new Map<string, { tile?: TerrainTile; retryAt?: number }>();
   private pending = new Map<string, Promise<TerrainTile | undefined>>();
   private requests = new Set<AbortController>();
+  private lastSample?: {
+    tile: TerrainTile;
+    x: number;
+    y: number;
+    metresPerUnit: number;
+    sample: TerrainSample;
+  };
   private disposed = false;
   private readonly clock: () => number;
   private readonly decode: typeof decodeTerrainTile;
@@ -118,16 +125,28 @@ export class VectorTerrainProvider {
     const x = Math.floor(tx),
       y = Math.max(0, Math.min(n - 1, Math.floor(ty)));
     const tile = await this.load(`${this.options.sourceKey()}:${z}/${x}/${y}`, z, x, y);
-    return tile && !this.disposed
-      ? classifyTerrainTile(
-          tile,
-          { x: (tx - x) * tile.extent, y: (ty - y) * tile.extent },
-          (Math.cos(latitude) * 40075016.686) / n / tile.extent,
-        )
-      : unknown;
+    if (!tile || this.disposed) {
+      this.lastSample = undefined;
+      return unknown;
+    }
+    const localX = (tx - x) * tile.extent,
+      localY = (ty - y) * tile.extent,
+      metresPerUnit = (Math.cos(latitude) * 40075016.686) / n / tile.extent;
+    const previous = this.lastSample;
+    if (
+      previous?.tile === tile &&
+      previous.x === localX &&
+      previous.y === localY &&
+      previous.metresPerUnit === metresPerUnit
+    )
+      return previous.sample;
+    const sample = classifyTerrainTile(tile, { x: localX, y: localY }, metresPerUnit);
+    this.lastSample = { tile, x: localX, y: localY, metresPerUnit, sample };
+    return sample;
   }
   dispose() {
     this.disposed = true;
+    this.lastSample = undefined;
     for (const request of this.requests) request.abort();
     this.cache.clear();
   }

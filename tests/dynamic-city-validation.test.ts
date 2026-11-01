@@ -187,3 +187,109 @@ test('saved routes retain future-city assignments through the backend and reject
       { status: 400 },
     );
 });
+
+test('shared EUR plans survive backend storage before German city metadata arrives', async () => {
+  const { queue, close } = database();
+  try {
+    const group = await queue.create('New city');
+    const item = {
+      id: 'new-city-beer',
+      venueId: 'hamburg-pub',
+      city: 'hamburg',
+      currency: 'EUR',
+      venue: 'Published pub',
+      beer: 'Pils',
+      price: 4.5,
+      ml: 500,
+      done: false,
+      note: '',
+      condition: 'Regular menu price',
+      addedAt: '2026-10-22',
+      rank: 0,
+    };
+    await queue.apply(group.token, [{ id: 'add', itemId: item.id, type: 'add', item }], group);
+    const snapshot = await queue.get(group.token, group);
+    assert.equal(snapshot.items[0].city, 'hamburg');
+    assert.equal(snapshot.items[0].currency, 'EUR');
+    for (const city of ['__proto__', 'Uppercase', 'unknown/city', 'overview'])
+      await assert.rejects(
+        queue.apply(
+          group.token,
+          [{ id: 'invalid-' + city, itemId: item.id, type: 'add', item: { ...item, city } }],
+          group,
+        ),
+      );
+  } finally {
+    close();
+  }
+});
+
+test('saved EUR routes survive backend storage and reject malformed city metadata', async () => {
+  const { queue } = database();
+  const host = await queue.create('Host');
+  const auth = { memberToken: host.memberToken };
+  const start = {
+    id: 'berlin-start',
+    name: 'Start',
+    city: 'berlin',
+    latitude: 56.04,
+    longitude: 12.69,
+  };
+  const end = { ...start, id: 'berlin-end', name: 'End', latitude: 56.05, longitude: 12.7 };
+  const walk = {
+    distance: 100,
+    duration: 60,
+    coordinates: [
+      [12.69, 56.04],
+      [12.7, 56.05],
+    ],
+  };
+  const plan = {
+    start,
+    end,
+    stops: [
+      {
+        venue: { ...start, id: 'berlin-pub', name: 'Future pub', address: 'Main street' },
+        offer: {
+          id: 'future-price',
+          beer: 'Pils',
+          price: 4.5,
+          ml: 500,
+          currency: 'EUR',
+          condition: 'Regular menu price',
+        },
+      },
+    ],
+    walk,
+    direct: walk,
+    considered: 1,
+    requestedStops: 1,
+    maxExtraSeconds: 600,
+  };
+  await queue.routes(
+    host.token,
+    { action: 'save', id: 'future-route', name: 'Future city', plan },
+    auth,
+  );
+  const stored = (await queue.get(host.token, auth)).metadata.routes[0].plan;
+  assert.equal(stored.start.city, 'berlin');
+  assert.equal(stored.end.city, 'berlin');
+  assert.equal(stored.stops[0].venue.city, 'berlin');
+  assert.equal(stored.stops[0].offer.currency, 'EUR');
+  for (const malformed of [
+    { ...plan, start: { ...start, city: { id: 'berlin' } } },
+    { ...plan, end: { ...end, city: 'UPPERCASE' } },
+    {
+      ...plan,
+      stops: [{ ...plan.stops[0], venue: { ...plan.stops[0].venue, city: '__proto__' } }],
+    },
+  ])
+    await assert.rejects(
+      queue.routes(
+        host.token,
+        { action: 'save', id: 'invalid-route', name: 'Invalid', plan: malformed },
+        auth,
+      ),
+      { status: 400 },
+    );
+});

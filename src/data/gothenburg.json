@@ -6984,7 +6984,7 @@
         "sourceKind": "guide",
         "source": "https://untappd.s3.amazonaws.com/photos/2026_10_17/75c1d9d3ec88183b0a21f17cdd3eb389_c_1609031606_raw.jpg",
         "sourcePublishedAt": "2026-10-17",
-        "condition": "Regular price; customer menu-board photo published 2026-10-17"
+        "condition": "Regular price"
       }
     ],
     "website": "https://www.bishopsarms.com/vara-pubar/goteborg/jarntorget/",
@@ -7046,7 +7046,7 @@
       {
         "id": "gothenburg-bishops-park-avenue-sejdel-5781d6ad-40",
         "beer": "Beer (brand not stated)",
-        "price": 81.0,
+        "price": 81,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -7058,7 +7058,7 @@
       {
         "id": "gothenburg-bishops-park-avenue-gp-historical-202503-55",
         "beer": "Budvar",
-        "price": 76.0,
+        "price": 76,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -9439,7 +9439,7 @@
       {
         "id": "gothenburg-permit-34803010-gp-historical-202503-27",
         "beer": "Sofiero",
-        "price": 55.0,
+        "price": 55,
         "ml": 568,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -10235,7 +10235,7 @@
       {
         "id": "gothenburg-permit-34807230-sejdel-41285d6c-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -10247,7 +10247,7 @@
       {
         "id": "gothenburg-permit-34807230-gp-historical-202503-32",
         "beer": "Fat 21",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -11659,7 +11659,7 @@
       {
         "id": "gothenburg-permit-34806740-sejdel-6aecbdd5-40",
         "beer": "Beer (brand not stated)",
-        "price": 52.0,
+        "price": 52,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -11725,7 +11725,7 @@
       {
         "id": "gothenburg-permit-34800344-sejdel-f2ef6644-40",
         "beer": "Beer (brand not stated)",
-        "price": 82.0,
+        "price": 82,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -12253,7 +12253,7 @@
       {
         "id": "gothenburg-permit-34805270-sejdel-cca41cb5-40",
         "beer": "Beer (brand not stated)",
-        "price": 50.0,
+        "price": 50,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -12495,7 +12495,7 @@
       {
         "id": "gothenburg-permit-34800038-gp-historical-202503-71",
         "beer": "Heineken Ice",
-        "price": 68.0,
+        "price": 68,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -12810,7 +12810,7 @@
       {
         "id": "gothenburg-permit-34805890-sejdel-bdf7e063-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -13006,7 +13006,7 @@
       {
         "id": "gothenburg-permit-34806500-sejdel-b33bcf0a-50",
         "beer": "Beer (brand not stated)",
-        "price": 92.0,
+        "price": 92,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -13018,7 +13018,7 @@
       {
         "id": "gothenburg-permit-34806500-gp-historical-202503-14",
         "beer": "Källarmästarens lager",
-        "price": 92.0,
+        "price": 92,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -13091,7 +13091,7 @@
       {
         "id": "gothenburg-permit-34800235-sejdel-71dae469-40",
         "beer": "Beer (brand not stated)",
-        "price": 52.0,
+        "price": 52,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -13103,7 +13103,7 @@
       {
         "id": "gothenburg-permit-34800235-gp-historical-202503-20",
         "beer": "Sofiero",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -13168,7 +13168,7 @@
       {
         "id": "gothenburg-permit-34800041-sejdel-64fbcb7b-40",
         "beer": "Beer (brand not stated)",
-        "price": 51.0,
+        "price": 51,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -13180,7 +13180,7 @@
       {
         "id": "gothenburg-permit-34800041-gp-historical-202503-6",
         "beer": "Gränges",
-        "price": 51.0,
+        "price": 51,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -13393,7 +13393,7 @@
       {
         "id": "gothenburg-permit-34800547-sejdel-27344b33-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -13405,7 +13405,7 @@
       {
         "id": "gothenburg-permit-34800547-gp-historical-202503-40",
         "beer": "Falcon",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -13566,7 +13566,7 @@
         "checkedAt": "2026-10-20T17:21:32.909633+00:00",
         "sourceKind": "menu",
         "source": "https://johnscotts.se/twins/wp-content/uploads/sites/22/2026/08/TwinsAW26-scaled.jpg",
-        "condition": "After work Monday-Friday 16:00-18:00 at Twins, Arkivgatan 2; estimated serving volume from the same venue’s separate pint definition",
+        "condition": "After work Monday-Friday 16:00-18:00; estimated serving volume from the same venue’s separate pint definition",
         "volumeEstimate": {
           "basis": "The current operator AW poster prints Sofiero pint55SEK without millilitres. The supporter-club primary membership page explicitly describes Sofiero at the same Arkivgatan pub as0.6litre(Pint). That supports a likely600ml venue-specific pint rather than choosing a national pint convention. The membership listing is undated and a different promotion, so the AW serving capacity remains an inference; no SEK price inferred.",
           "confidence": "medium",
@@ -13598,7 +13598,7 @@
     "evidenceUrl": "https://catalog.goteborg.se/store/6/resource/49543",
     "discoveryReviewStatus": "reviewed",
     "menuStatus": "Menu and current operating hours not independently reviewed",
-    "reviewNotes": "Municipal register lists a permanent permit including strong beer and service to the public. Permit presence does not confirm current operation, ordinary opening hours, access conditions or any beer price. Licence service-hour limits are deliberately not used as opening hours. The combined municipal John Scotts Pub/Bon lead at Engelbrektsgatan41 is the corner premises with Twins at Arkivgatan2 and sister restaurant Bon at4. Current Twins operator explicitly links Systerkrogen Bon. Tariffs below are scoped to Twins; Caleo at39 is a separate record and its prices are not transferred. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree.",
+    "reviewNotes": "Municipal register lists a permanent permit including strong beer and service to the public. Permit presence does not confirm current operation, ordinary opening hours, access conditions or any beer price. Licence service-hour limits are deliberately not used as opening hours. The combined municipal John Scotts Pub/Bon lead at Engelbrektsgatan41 is the corner premises with Twins at Arkivgatan2 and sister restaurant Bon at4. Current Twins operator explicitly links Systerkrogen Bon. Tariffs below are scoped to Twins; Caleo at39 is a separate record and its prices are not transferred. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree. Applicability normalization: gothenburg-permit-34801710-twins-operator-aw-pint-volume-estimate: After work Monday-Friday 16:00-18:00 at Twins, Arkivgatan 2; estimated serving volume from the same venue’s separate pint definition",
     "notices": [
       {
         "text": "Kommunalt skjenketillstånd med öl till allmänheten. Aktuell drift, ordinarie öppettider och menypriser behöver bekräftas.",
@@ -14466,7 +14466,7 @@
       {
         "id": "gothenburg-permit-34800309-sejdel-f48e2217-40",
         "beer": "Beer (brand not stated)",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -15869,7 +15869,7 @@
         "checkedAt": "2026-10-20T17:08:38.200826+00:00",
         "sourceKind": "menu",
         "source": "https://images.squarespace-cdn.com/content/v1/55edb67ae4b02f474cc9a033/f60d23b6-49df-476f-9c82-e5aafa53b3a4/BK-servering10.jpg",
-        "condition": "Regular price; current linked à la carte menu labelled July2025"
+        "condition": "Regular operator menu price"
       },
       {
         "id": "gothenburg-permit-34800077-deep-operator-scan-2",
@@ -15880,7 +15880,7 @@
         "checkedAt": "2026-10-20T17:08:38.200826+00:00",
         "sourceKind": "menu",
         "source": "https://images.squarespace-cdn.com/content/v1/55edb67ae4b02f474cc9a033/f60d23b6-49df-476f-9c82-e5aafa53b3a4/BK-servering10.jpg",
-        "condition": "Regular price; current linked à la carte menu labelled July2025"
+        "condition": "Regular operator menu price"
       },
       {
         "id": "gothenburg-permit-34800077-deep-operator-scan-3",
@@ -15891,7 +15891,7 @@
         "checkedAt": "2026-10-20T17:08:38.200826+00:00",
         "sourceKind": "menu",
         "source": "https://images.squarespace-cdn.com/content/v1/55edb67ae4b02f474cc9a033/f60d23b6-49df-476f-9c82-e5aafa53b3a4/BK-servering10.jpg",
-        "condition": "Regular price; current linked à la carte menu labelled July2025"
+        "condition": "Regular operator menu price"
       },
       {
         "id": "gothenburg-permit-34800077-deep-operator-scan-4",
@@ -15902,7 +15902,7 @@
         "checkedAt": "2026-10-20T17:08:38.200826+00:00",
         "sourceKind": "menu",
         "source": "https://images.squarespace-cdn.com/content/v1/55edb67ae4b02f474cc9a033/f60d23b6-49df-476f-9c82-e5aafa53b3a4/BK-servering10.jpg",
-        "condition": "Regular price; current linked à la carte menu labelled July2025"
+        "condition": "Regular operator menu price"
       },
       {
         "id": "gothenburg-permit-34800077-deep-operator-scan-5",
@@ -15913,7 +15913,7 @@
         "checkedAt": "2026-10-20T17:08:38.200826+00:00",
         "sourceKind": "menu",
         "source": "https://images.squarespace-cdn.com/content/v1/55edb67ae4b02f474cc9a033/f60d23b6-49df-476f-9c82-e5aafa53b3a4/BK-servering10.jpg",
-        "condition": "Regular price; current linked à la carte menu labelled July2025"
+        "condition": "Regular operator menu price"
       },
       {
         "id": "gothenburg-permit-34800077-deep-operator-scan-6",
@@ -15924,14 +15924,14 @@
         "checkedAt": "2026-10-20T17:08:38.200826+00:00",
         "sourceKind": "menu",
         "source": "https://images.squarespace-cdn.com/content/v1/55edb67ae4b02f474cc9a033/f60d23b6-49df-476f-9c82-e5aafa53b3a4/BK-servering10.jpg",
-        "condition": "Regular price; current linked à la carte menu labelled July2025"
+        "condition": "Regular operator menu price"
       }
     ],
     "discoveryUrl": "https://catalog.goteborg.se/store/6/resource/49543",
     "evidenceUrl": "https://catalog.goteborg.se/store/6/resource/49543",
     "discoveryReviewStatus": "reviewed",
     "menuStatus": "verified",
-    "reviewNotes": "Municipal register lists a permanent permit including strong beer and service to the public. Permit presence does not confirm current operation, ordinary opening hours, access conditions or any beer price. Licence service-hour limits are deliberately not used as opening hours. Actual primary current navigation A LA CARTE leads12scannedpages; page10 DRYCK visually read. Six unique alcoholic-beer tariffs55/330,59/330,65/330 twice,79/500 twice. Combined Mariestad/Eriksberg79/500 plus separate Eriksberg79/500 duplicate deduplicated. Alcoholfree35/300 and cider55/330 excluded. HeaderJuly2025 retained literally without inventing day; operator currently links this menu. Ancon ordering shell exposes no products. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree.",
+    "reviewNotes": "Municipal register lists a permanent permit including strong beer and service to the public. Permit presence does not confirm current operation, ordinary opening hours, access conditions or any beer price. Licence service-hour limits are deliberately not used as opening hours. Actual primary current navigation A LA CARTE leads12scannedpages; page10 DRYCK visually read. Six unique alcoholic-beer tariffs55/330,59/330,65/330 twice,79/500 twice. Combined Mariestad/Eriksberg79/500 plus separate Eriksberg79/500 duplicate deduplicated. Alcoholfree35/300 and cider55/330 excluded. HeaderJuly2025 retained literally without inventing day; operator currently links this menu. Ancon ordering shell exposes no products. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree. Applicability normalization: Original condition for gothenburg-permit-34800077-deep-operator-scan-1, gothenburg-permit-34800077-deep-operator-scan-2, gothenburg-permit-34800077-deep-operator-scan-3, gothenburg-permit-34800077-deep-operator-scan-4, gothenburg-permit-34800077-deep-operator-scan-5, gothenburg-permit-34800077-deep-operator-scan-6: Regular price; current linked à la carte menu labelled July2025",
     "notices": [
       {
         "text": "Kommunalt skjenketillstånd med öl till allmänheten. Aktuell drift, ordinarie öppettider och menypriser behöver bekräftas.",
@@ -16066,7 +16066,7 @@
       {
         "id": "gothenburg-permit-34800449-sejdel-24d35ddc-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -16078,7 +16078,7 @@
       {
         "id": "gothenburg-permit-34800449-gp-historical-202503-12",
         "beer": "Carlsberg Export",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -16251,7 +16251,7 @@
       {
         "id": "gothenburg-permit-34800522-sejdel-0f4e3848-40",
         "beer": "Beer (brand not stated)",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -16555,7 +16555,7 @@
       {
         "id": "gothenburg-permit-34804358-sejdel-cf45d88e-35",
         "beer": "Beer (brand not stated)",
-        "price": 85.0,
+        "price": 85,
         "ml": 350,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -16567,7 +16567,7 @@
       {
         "id": "gothenburg-permit-34804358-gp-historical-202503-50",
         "beer": "Carlsberg Export",
-        "price": 85.0,
+        "price": 85,
         "ml": 350,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -17512,7 +17512,7 @@
       {
         "id": "gothenburg-permit-34806480-sejdel-9e0bdee9-40",
         "beer": "Beer (brand not stated)",
-        "price": 95.0,
+        "price": 95,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -19229,7 +19229,7 @@
       {
         "id": "gothenburg-permit-34800219-sejdel-46ea7c9b-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -19304,7 +19304,7 @@
       {
         "id": "gothenburg-permit-34807600-sejdel-90667fff-40",
         "beer": "Beer (brand not stated)",
-        "price": 62.0,
+        "price": 62,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -20295,7 +20295,7 @@
       {
         "id": "gothenburg-permit-34806860-sejdel-66d4d355-50",
         "beer": "Beer (brand not stated)",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -20307,7 +20307,7 @@
       {
         "id": "gothenburg-permit-34806860-gp-historical-202503-73",
         "beer": "Norrlands Guld",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -20423,7 +20423,7 @@
       {
         "id": "gothenburg-permit-34805470-sejdel-4e19fbbe-40",
         "beer": "Beer (brand not stated)",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -22271,7 +22271,7 @@
       {
         "id": "gothenburg-permit-34800013-sejdel-34b0f15f-40",
         "beer": "Beer (brand not stated)",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -23237,7 +23237,7 @@
       {
         "id": "gothenburg-permit-34800298-sejdel-9f45a681-40",
         "beer": "Beer (brand not stated)",
-        "price": 72.0,
+        "price": 72,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -23249,7 +23249,7 @@
       {
         "id": "gothenburg-permit-34800298-gp-historical-202503-4",
         "beer": "Bron Lager",
-        "price": 72.0,
+        "price": 72,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -23986,33 +23986,33 @@
     "offers": [
       {
         "beer": "Corona",
-        "price": 79.0,
+        "price": 79,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
-        "ml": 355.0,
+        "ml": 355,
         "id": "gothenburg-permit-34805640-deep-offers-1",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:59.568463+00:00"
       },
       {
         "beer": "Westcoast IPA",
-        "price": 89.0,
+        "price": 89,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
-        "ml": 330.0,
+        "ml": 330,
         "id": "gothenburg-permit-34805640-deep-offers-2",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:59.568463+00:00"
       },
       {
         "beer": "Carlsberg Hof",
-        "price": 74.0,
+        "price": 74,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
-        "ml": 330.0,
+        "ml": 330,
         "id": "gothenburg-permit-34805640-deep-offers-3",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:59.568463+00:00"
@@ -24036,7 +24036,7 @@
     "unsizedPrices": [
       {
         "beer": "Pripps Blå",
-        "price": 79.0,
+        "price": 79,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
@@ -24046,7 +24046,7 @@
       },
       {
         "beer": "1664 Blanc",
-        "price": 84.0,
+        "price": 84,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
@@ -24056,7 +24056,7 @@
       },
       {
         "beer": "Brooklyn IPA",
-        "price": 92.0,
+        "price": 92,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
@@ -24066,7 +24066,7 @@
       },
       {
         "beer": "Colimita",
-        "price": 79.0,
+        "price": 79,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
@@ -24076,7 +24076,7 @@
       },
       {
         "beer": "Negra Modelo",
-        "price": 79.0,
+        "price": 79,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
@@ -24086,7 +24086,7 @@
       },
       {
         "beer": "Glutenfri lager",
-        "price": 79.0,
+        "price": 79,
         "sourceKind": "menu",
         "source": "https://order.heynow.ai/5543588926586880/menu/food?table=MDICI&ut=web",
         "condition": "Regular price",
@@ -24749,7 +24749,7 @@
       {
         "id": "gothenburg-permit-34800469-sejdel-7c03872b-40",
         "beer": "Beer (brand not stated)",
-        "price": 61.0,
+        "price": 61,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -24761,7 +24761,7 @@
       {
         "id": "gothenburg-permit-34800469-gp-historical-202503-18",
         "beer": "O/O Pivot Pils",
-        "price": 61.0,
+        "price": 61,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -26114,7 +26114,7 @@
       {
         "id": "gothenburg-permit-34805970-sejdel-99599a9a-40",
         "beer": "Beer (brand not stated)",
-        "price": 86.0,
+        "price": 86,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -26191,7 +26191,7 @@
       {
         "id": "gothenburg-permit-34800437-sejdel-c2afdfad-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -27099,7 +27099,7 @@
       {
         "id": "gothenburg-permit-34800302-sejdel-d3853f36-33",
         "beer": "Beer (brand not stated)",
-        "price": 59.0,
+        "price": 59,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -27111,7 +27111,7 @@
       {
         "id": "gothenburg-permit-34800302-gp-historical-202503-75",
         "beer": "Staropramen",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -27184,7 +27184,7 @@
       {
         "id": "gothenburg-permit-34802600-sejdel-d100efd8-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -29151,7 +29151,7 @@
       {
         "id": "gothenburg-permit-34800166-sejdel-f26ae810-40",
         "beer": "Beer (brand not stated)",
-        "price": 82.0,
+        "price": 82,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -29163,7 +29163,7 @@
       {
         "id": "gothenburg-permit-34800166-gp-historical-202503-65",
         "beer": "Carlsberg",
-        "price": 82.0,
+        "price": 82,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -29826,7 +29826,7 @@
       {
         "id": "gothenburg-permit-34805530-sejdel-3c586267-50",
         "beer": "Beer (brand not stated)",
-        "price": 90.0,
+        "price": 90,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -30250,7 +30250,7 @@
       {
         "id": "gothenburg-permit-34804390-sejdel-8ed9793e-40",
         "beer": "Beer (brand not stated)",
-        "price": 54.0,
+        "price": 54,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -30262,7 +30262,7 @@
       {
         "id": "gothenburg-permit-34804390-gp-historical-202503-10",
         "beer": "Pripps Blå",
-        "price": 54.0,
+        "price": 54,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -30335,7 +30335,7 @@
       {
         "id": "gothenburg-permit-34803954-sejdel-4b6e70af-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -30998,7 +30998,7 @@
       {
         "id": "gothenburg-permit-34801636-sejdel-17514569-40",
         "beer": "Beer (brand not stated)",
-        "price": 95.0,
+        "price": 95,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -32020,7 +32020,7 @@
       {
         "id": "gothenburg-permit-34800420-sejdel-8075fb9a-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -32032,7 +32032,7 @@
       {
         "id": "gothenburg-permit-34800420-gp-historical-202503-19",
         "beer": "Norrlands Guld",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -32855,7 +32855,7 @@
       {
         "id": "gothenburg-permit-34800329-sejdel-efe2f70c-40",
         "beer": "Beer (brand not stated)",
-        "price": 59.0,
+        "price": 59,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -32928,7 +32928,7 @@
       {
         "id": "gothenburg-permit-34800374-olkartan-undated-92ce8a2a",
         "beer": "Nya Pils",
-        "price": 64.0,
+        "price": 64,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T14:26:27.719072+00:00",
@@ -32988,7 +32988,7 @@
       {
         "id": "gothenburg-permit-34803780-sejdel-1de74451-40",
         "beer": "Beer (brand not stated)",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -33000,7 +33000,7 @@
       {
         "id": "gothenburg-permit-34803780-gp-historical-202503-67",
         "beer": "Krusovice",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -33792,7 +33792,7 @@
       {
         "id": "gothenburg-permit-34800129-sejdel-c18524a6-66",
         "beer": "Beer (brand not stated)",
-        "price": 99.0,
+        "price": 99,
         "ml": 660,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -33953,7 +33953,7 @@
       {
         "id": "gothenburg-permit-34800418-sejdel-b5e61256-33",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -34105,7 +34105,7 @@
       {
         "id": "gothenburg-permit-34804366-sejdel-3bc0c93e-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -35218,7 +35218,7 @@
       {
         "id": "gothenburg-permit-34803889-sejdel-cb1ef5ff-40",
         "beer": "Beer (brand not stated)",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -37204,7 +37204,7 @@
       {
         "id": "gothenburg-permit-34800435-sejdel-3ff7681a-40",
         "beer": "Beer (brand not stated)",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -37398,7 +37398,7 @@
         "checkedAt": "2026-10-21T08:53:27.775648+00:00",
         "sourceKind": "menu",
         "source": "https://starwinelist.com/sv/vinstallen/7724/download/10190",
-        "condition": "Regular price; operator-uploaded Star Wine List BTG menu updated 2026-10-20; differs from older PDF still linked on venue homepage",
+        "condition": "Regular price",
         "ml": 300,
         "sourcePublishedAt": "2026-10-20"
       },
@@ -37410,7 +37410,7 @@
         "checkedAt": "2026-10-21T08:53:27.775850+00:00",
         "sourceKind": "menu",
         "source": "https://starwinelist.com/sv/vinstallen/7724/download/10190",
-        "condition": "Regular price; operator-uploaded Star Wine List BTG menu updated 2026-10-20; differs from older PDF still linked on venue homepage",
+        "condition": "Regular price",
         "ml": 330,
         "sourcePublishedAt": "2026-10-20"
       },
@@ -37422,7 +37422,7 @@
         "checkedAt": "2026-10-21T08:53:27.776071+00:00",
         "sourceKind": "menu",
         "source": "https://starwinelist.com/sv/vinstallen/7724/download/10190",
-        "condition": "Regular price; operator-uploaded Star Wine List BTG menu updated 2026-10-20; differs from older PDF still linked on venue homepage",
+        "condition": "Regular price",
         "ml": 330,
         "sourcePublishedAt": "2026-10-20"
       }
@@ -37431,7 +37431,7 @@
     "evidenceUrl": "https://catalog.goteborg.se/store/6/resource/49543",
     "discoveryReviewStatus": "reviewed",
     "menuStatus": "Menu and current operating hours not independently reviewed",
-    "reviewNotes": "Municipal register lists a permanent permit including strong beer and service to the public. Permit presence does not confirm current operation, ordinary opening hours, access conditions or any beer price. Licence service-hour limits are deliberately not used as opening hours. Bar Astell: individual live Maps discovery found current own barastell.com, SödraVägen47, explicitly team behind Project/MissMiso. Current own homepage DrinkMenu PDF visually inspected: VegaPortsidePilsnerdraft72,VegaJos85,VegaAmericanPaleAle85; no quantities. Alcoholfree65excluded. Wine columns halfglass/glass/bottle do not establish beer volume; no quantity guessed. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree.",
+    "reviewNotes": "Municipal register lists a permanent permit including strong beer and service to the public. Permit presence does not confirm current operation, ordinary opening hours, access conditions or any beer price. Licence service-hour limits are deliberately not used as opening hours. Bar Astell: individual live Maps discovery found current own barastell.com, SödraVägen47, explicitly team behind Project/MissMiso. Current own homepage DrinkMenu PDF visually inspected: VegaPortsidePilsnerdraft72,VegaJos85,VegaAmericanPaleAle85; no quantities. Alcoholfree65excluded. Wine columns halfglass/glass/bottle do not establish beer volume; no quantity guessed. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree. Price-source context (kept separate from applicability): Regular price; operator-uploaded Star Wine List BTG menu updated 2026-10-20; differs from older PDF still linked on venue homepage",
     "notices": [
       {
         "text": "Kommunalt skjenketillstånd med öl till allmänheten. Aktuell drift, ordinarie öppettider och menypriser behöver bekräftas.",
@@ -37672,7 +37672,7 @@
       {
         "id": "gothenburg-permit-34800150-sejdel-9e13d2a1-40",
         "beer": "Beer (brand not stated)",
-        "price": 74.0,
+        "price": 74,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -38367,7 +38367,7 @@
       {
         "id": "gothenburg-permit-34807700-sejdel-9f6db548-40",
         "beer": "Beer (brand not stated)",
-        "price": 73.0,
+        "price": 73,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -38379,7 +38379,7 @@
       {
         "id": "gothenburg-permit-34807700-gp-historical-202503-33",
         "beer": "Stigbergets Pilsner",
-        "price": 73.0,
+        "price": 73,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -38505,7 +38505,7 @@
       {
         "id": "gothenburg-permit-34800747-sejdel-8973f1df-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -39122,7 +39122,7 @@
       {
         "id": "gothenburg-permit-34807480-sejdel-27bcb175-40",
         "beer": "Beer (brand not stated)",
-        "price": 50.0,
+        "price": 50,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -39134,7 +39134,7 @@
       {
         "id": "gothenburg-permit-34807480-gp-historical-202503-16",
         "beer": "Pripps",
-        "price": 50.0,
+        "price": 50,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -40089,7 +40089,7 @@
       {
         "id": "gothenburg-permit-34805690-sejdel-e9f86780-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -40101,7 +40101,7 @@
       {
         "id": "gothenburg-permit-34805690-gp-historical-202503-45",
         "beer": "Norrlands Guld",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -41047,7 +41047,7 @@
       {
         "id": "gothenburg-permit-34800268-gp-historical-202503-84",
         "beer": "Eriksberg",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -41265,7 +41265,7 @@
       {
         "id": "gothenburg-permit-34800410-sejdel-8f139ee1-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -42113,7 +42113,7 @@
       {
         "id": "gothenburg-permit-34800271-sejdel-3ee0222e-40",
         "beer": "Beer (brand not stated)",
-        "price": 45.0,
+        "price": 45,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -42125,7 +42125,7 @@
       {
         "id": "gothenburg-permit-34800271-gp-historical-202503-7",
         "beer": "Sofiero",
-        "price": 45.0,
+        "price": 45,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -42781,7 +42781,7 @@
       {
         "id": "gothenburg-permit-34800117-sejdel-96d6109b-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -43067,7 +43067,7 @@
       {
         "id": "gothenburg-permit-34800017-sejdel-90570d35-40",
         "beer": "Beer (brand not stated)",
-        "price": 78.0,
+        "price": 78,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -43227,7 +43227,7 @@
       {
         "id": "gothenburg-permit-34803764-sejdel-e6ebe091-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -43239,7 +43239,7 @@
       {
         "id": "gothenburg-permit-34803764-gp-historical-202503-53",
         "beer": "Royal Unibrew",
-        "price": 74.0,
+        "price": 74,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -43587,7 +43587,7 @@
       {
         "id": "gothenburg-permit-34802741-sejdel-a1662d00-40",
         "beer": "Beer (brand not stated)",
-        "price": 51.0,
+        "price": 51,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -43599,7 +43599,7 @@
       {
         "id": "gothenburg-permit-34802741-gp-historical-202503-21",
         "beer": "Norrlands Guld",
-        "price": 51.0,
+        "price": 51,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -43943,7 +43943,7 @@
       {
         "id": "gothenburg-permit-34803111-sejdel-bf26411f-40",
         "beer": "Beer (brand not stated)",
-        "price": 78.0,
+        "price": 78,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -44492,7 +44492,7 @@
       {
         "id": "gothenburg-permit-34807360-sejdel-8f101480-40",
         "beer": "Beer (brand not stated)",
-        "price": 70.0,
+        "price": 70,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -46785,7 +46785,7 @@
       {
         "id": "gothenburg-permit-34805020-sejdel-f3a85120-40",
         "beer": "Beer (brand not stated)",
-        "price": 78.0,
+        "price": 78,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -47434,7 +47434,7 @@
       {
         "id": "gothenburg-permit-34800116-sejdel-29119959-40",
         "beer": "Beer (brand not stated)",
-        "price": 45.0,
+        "price": 45,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -49183,7 +49183,7 @@
       {
         "id": "gothenburg-permit-34804440-sejdel-0affe109-40",
         "beer": "Beer (brand not stated)",
-        "price": 84.0,
+        "price": 84,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -49251,7 +49251,7 @@
       {
         "id": "gothenburg-permit-34800320-sejdel-e89cf9a6-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -50819,7 +50819,7 @@
       {
         "id": "gothenburg-permit-34801685-sejdel-1af6ca07-40",
         "beer": "Beer (brand not stated)",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -50831,7 +50831,7 @@
       {
         "id": "gothenburg-permit-34801685-gp-historical-202503-13",
         "beer": "Pripps Blå",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -52227,7 +52227,7 @@
       {
         "id": "gothenburg-permit-34801131-sejdel-35721103-40",
         "beer": "Beer (brand not stated)",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -52239,7 +52239,7 @@
       {
         "id": "gothenburg-permit-34801131-gp-historical-202503-63",
         "beer": "Heineken",
-        "price": 82.0,
+        "price": 82,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -52441,7 +52441,7 @@
       {
         "id": "gothenburg-permit-34800046-sejdel-86bca1fb-40",
         "beer": "Beer (brand not stated)",
-        "price": 52.0,
+        "price": 52,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -52453,7 +52453,7 @@
       {
         "id": "gothenburg-permit-34800046-gp-historical-202503-5",
         "beer": "San Miguel",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -54184,7 +54184,7 @@
       {
         "id": "gothenburg-permit-34803570-sejdel-38f082da-40",
         "beer": "Beer (brand not stated)",
-        "price": 68.0,
+        "price": 68,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -55180,7 +55180,7 @@
       {
         "id": "gothenburg-permit-34800369-sejdel-282d0000-40",
         "beer": "Beer (brand not stated)",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -55192,7 +55192,7 @@
       {
         "id": "gothenburg-permit-34800369-gp-historical-202503-34",
         "beer": "Stigbergets Golden Whale",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -55467,7 +55467,7 @@
       {
         "id": "gothenburg-permit-34802910-olkartan-undated-40c61e28",
         "beer": "Pilsner Urquell",
-        "price": 66.0,
+        "price": 66,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T14:26:27.719072+00:00",
@@ -55485,7 +55485,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-2",
@@ -55496,7 +55496,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-3",
@@ -55507,7 +55507,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-4",
@@ -55518,7 +55518,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-5",
@@ -55529,7 +55529,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-6",
@@ -55540,7 +55540,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-7",
@@ -55551,7 +55551,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-8",
@@ -55562,7 +55562,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-9",
@@ -55573,7 +55573,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-10",
@@ -55584,7 +55584,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-11",
@@ -55595,7 +55595,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-12",
@@ -55606,7 +55606,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-13",
@@ -55617,7 +55617,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-14",
@@ -55628,7 +55628,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-15",
@@ -55639,7 +55639,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-16",
@@ -55650,7 +55650,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-17",
@@ -55661,7 +55661,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-18",
@@ -55672,7 +55672,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-19",
@@ -55683,7 +55683,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-20",
@@ -55694,7 +55694,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-21",
@@ -55705,7 +55705,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-22",
@@ -55716,7 +55716,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-23",
@@ -55727,7 +55727,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-24",
@@ -55738,7 +55738,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-25",
@@ -55749,7 +55749,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-26",
@@ -55760,7 +55760,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-27",
@@ -55771,7 +55771,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-28",
@@ -55782,7 +55782,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-29",
@@ -55793,7 +55793,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-30",
@@ -55804,7 +55804,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-31",
@@ -55815,7 +55815,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-32",
@@ -55826,7 +55826,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-33",
@@ -55837,7 +55837,7 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       },
       {
         "id": "gothenburg-permit-34802910-deep-operator-20261020-34",
@@ -55848,14 +55848,14 @@
         "checkedAt": "2026-10-20T14:42:07.509861+00:00",
         "sourceKind": "menu",
         "source": "https://steampunkbar.se/victorian/ol-cider/",
-        "condition": "Regular price; rotating beer menu, availability may vary"
+        "condition": "Regular price; rotating beer selection"
       }
     ],
     "discoveryUrl": "https://catalog.goteborg.se/store/6/resource/49543",
     "evidenceUrl": "https://catalog.goteborg.se/store/6/resource/49543",
     "discoveryReviewStatus": "reviewed",
     "menuStatus": "beer-prices-published",
-    "reviewNotes": "Municipal register lists a permanent permit including strong beer and service to the public. Permit presence does not confirm current operation, ordinary opening hours, access conditions or any beer price. Licence service-hour limits are deliberately not used as opening hours. Public olkartan listing names Victorian Steampunk Lab at Viktoriagatan 2B, 411 25 Göteborg and displays 66.0SEK/33cl. Exact reported amount and size retained, but source price publication/visit date unknown; row created_at/updated_at are not a beer purchase date. Current operator confirmation remains unresolved. Public olkartan listing names Victorian Steampunk Lab at Viktoriagatan 2B, 411 25 Göteborg and displays 66.0SEK/33cl. Exact reported amount and size retained, but source price publication/visit date unknown; row created_at/updated_at are not a beer purchase date. Current operator confirmation remains unresolved. Live browser verified every beer row and native serving cl under Victorian Steampunk Lab at Viktoriagatan2B. Excluded mead,cider,RTDs,nonalcoholic. Operator caveat: rotating beer menu may differ from stock; retained for each offer. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree.",
+    "reviewNotes": "Municipal register lists a permanent permit including strong beer and service to the public. Permit presence does not confirm current operation, ordinary opening hours, access conditions or any beer price. Licence service-hour limits are deliberately not used as opening hours. Public olkartan listing names Victorian Steampunk Lab at Viktoriagatan 2B, 411 25 Göteborg and displays 66.0SEK/33cl. Exact reported amount and size retained, but source price publication/visit date unknown; row created_at/updated_at are not a beer purchase date. Current operator confirmation remains unresolved. Public olkartan listing names Victorian Steampunk Lab at Viktoriagatan 2B, 411 25 Göteborg and displays 66.0SEK/33cl. Exact reported amount and size retained, but source price publication/visit date unknown; row created_at/updated_at are not a beer purchase date. Current operator confirmation remains unresolved. Live browser verified every beer row and native serving cl under Victorian Steampunk Lab at Viktoriagatan2B. Excluded mead,cider,RTDs,nonalcoholic. Operator caveat: rotating beer menu may differ from stock; retained for each offer. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree. Applicability normalization: Original condition for gothenburg-permit-34802910-deep-operator-20261020-1, gothenburg-permit-34802910-deep-operator-20261020-2, gothenburg-permit-34802910-deep-operator-20261020-3, gothenburg-permit-34802910-deep-operator-20261020-4, gothenburg-permit-34802910-deep-operator-20261020-5, gothenburg-permit-34802910-deep-operator-20261020-6, gothenburg-permit-34802910-deep-operator-20261020-7, gothenburg-permit-34802910-deep-operator-20261020-8, gothenburg-permit-34802910-deep-operator-20261020-9, gothenburg-permit-34802910-deep-operator-20261020-10, gothenburg-permit-34802910-deep-operator-20261020-11, gothenburg-permit-34802910-deep-operator-20261020-12, gothenburg-permit-34802910-deep-operator-20261020-13, gothenburg-permit-34802910-deep-operator-20261020-14, gothenburg-permit-34802910-deep-operator-20261020-15, gothenburg-permit-34802910-deep-operator-20261020-16, gothenburg-permit-34802910-deep-operator-20261020-17, gothenburg-permit-34802910-deep-operator-20261020-18, gothenburg-permit-34802910-deep-operator-20261020-19, gothenburg-permit-34802910-deep-operator-20261020-20, gothenburg-permit-34802910-deep-operator-20261020-21, gothenburg-permit-34802910-deep-operator-20261020-22, gothenburg-permit-34802910-deep-operator-20261020-23, gothenburg-permit-34802910-deep-operator-20261020-24, gothenburg-permit-34802910-deep-operator-20261020-25, gothenburg-permit-34802910-deep-operator-20261020-26, gothenburg-permit-34802910-deep-operator-20261020-27, gothenburg-permit-34802910-deep-operator-20261020-28, gothenburg-permit-34802910-deep-operator-20261020-29, gothenburg-permit-34802910-deep-operator-20261020-30, gothenburg-permit-34802910-deep-operator-20261020-31, gothenburg-permit-34802910-deep-operator-20261020-32, gothenburg-permit-34802910-deep-operator-20261020-33, gothenburg-permit-34802910-deep-operator-20261020-34: Regular price; rotating beer menu, availability may vary",
     "notices": [
       {
         "text": "Kommunalt skjenketillstånd med öl till allmänheten. Aktuell drift, ordinarie öppettider och menypriser behöver bekräftas.",
@@ -56007,7 +56007,7 @@
       {
         "id": "gothenburg-permit-34800069-sejdel-3c807197-40",
         "beer": "Beer (brand not stated)",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -56019,7 +56019,7 @@
       {
         "id": "gothenburg-permit-34800069-gp-historical-202503-44",
         "beer": "Heineken",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -56703,7 +56703,7 @@
       {
         "id": "gothenburg-permit-34800068-sejdel-9839c8c0-40",
         "beer": "Beer (brand not stated)",
-        "price": 59.0,
+        "price": 59,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -56771,7 +56771,7 @@
       {
         "id": "gothenburg-permit-34800303-sejdel-82ddad57-40",
         "beer": "Beer (brand not stated)",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -58567,7 +58567,7 @@
       {
         "id": "gothenburg-permit-34800112-sejdel-92d359be-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -58579,7 +58579,7 @@
       {
         "id": "gothenburg-permit-34800112-gp-historical-202503-85",
         "beer": "San Miguel",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -58994,7 +58994,7 @@
       {
         "id": "gothenburg-permit-34805150-sejdel-05605867-40",
         "beer": "Beer (brand not stated)",
-        "price": 54.0,
+        "price": 54,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -59190,7 +59190,7 @@
       {
         "id": "gothenburg-permit-34800740-sejdel-3625c26b-33",
         "beer": "Beer (brand not stated)",
-        "price": 39.0,
+        "price": 39,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -61270,7 +61270,7 @@
       {
         "id": "gothenburg-permit-34802350-sejdel-a10746ea-50",
         "beer": "Beer (brand not stated)",
-        "price": 57.0,
+        "price": 57,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -62126,7 +62126,7 @@
       {
         "id": "gothenburg-permit-34800685-sejdel-ecb4c852-50",
         "beer": "Beer (brand not stated)",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -62138,7 +62138,7 @@
       {
         "id": "gothenburg-permit-34800685-gp-historical-202503-82",
         "beer": "Eriksberg",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -62511,253 +62511,253 @@
     "offers": [
       {
         "beer": "Melleruds Utmärkta Pilsner - 44cl",
-        "price": 108.0,
+        "price": 108,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-1",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Mariestad - 50cl",
-        "price": 108.0,
+        "price": 108,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 500.0,
+        "ml": 500,
         "id": "gothenburg-permit-34803095-deep-offers-2",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Schweiger - Bayrisch Hell - 50cl",
-        "price": 138.0,
+        "price": 138,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 500.0,
+        "ml": 500,
         "id": "gothenburg-permit-34803095-deep-offers-3",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Singha - 62cl",
-        "price": 152.0,
+        "price": 152,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 620.0,
+        "ml": 620,
         "id": "gothenburg-permit-34803095-deep-offers-4",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Shapes & Object - iChamo! FFS Dark Lager - 44cl",
-        "price": 122.0,
+        "price": 122,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-5",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Shapes & Object - Root Vessel - 44cl",
-        "price": 118.0,
+        "price": 118,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-6",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Logsdon Farmhouse Ales - Pruim 'n Brett (75cl)",
-        "price": 294.0,
+        "price": 294,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 750.0,
+        "ml": 750,
         "id": "gothenburg-permit-34803095-deep-offers-7",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Poppels - Pine IPA - 44cl",
-        "price": 128.0,
+        "price": 128,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-8",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Poppels - Imperial NEIPA - 44cl",
-        "price": 149.0,
+        "price": 149,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-9",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Ten Hands - Rocket Man - 44cl",
-        "price": 132.0,
+        "price": 132,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-10",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Fuerst Wiacek - Chrome - 44cl",
-        "price": 152.0,
+        "price": 152,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-11",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "The Bruery - White Chocolate Strawberry - 44cl",
-        "price": 248.0,
+        "price": 248,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-12",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Salama - Death Wheke - 44cl",
-        "price": 102.0,
+        "price": 102,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-13",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Schweiger - Schmankerl Weiße - 50cl",
-        "price": 128.0,
+        "price": 128,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 500.0,
+        "ml": 500,
         "id": "gothenburg-permit-34803095-deep-offers-14",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Rodenbach - Vintage 2019 - 75cl",
-        "price": 299.0,
+        "price": 299,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 750.0,
+        "ml": 750,
         "id": "gothenburg-permit-34803095-deep-offers-15",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Bellwoods Brewery -  Barn Owl No. 28 - 50cl",
-        "price": 243.0,
+        "price": 243,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 500.0,
+        "ml": 500,
         "id": "gothenburg-permit-34803095-deep-offers-16",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Logsdon Farmhouse Ales - Intergalactic Cemetery - 47cl",
-        "price": 118.0,
+        "price": 118,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 470.0,
+        "ml": 470,
         "id": "gothenburg-permit-34803095-deep-offers-17",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Cascade Brewing - Figaro (2015) (75cl)",
-        "price": 312.0,
+        "price": 312,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 750.0,
+        "ml": 750,
         "id": "gothenburg-permit-34803095-deep-offers-18",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Cascade Brewing - Valley Flora (2017) - 50cl",
-        "price": 244.0,
+        "price": 244,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 500.0,
+        "ml": 500,
         "id": "gothenburg-permit-34803095-deep-offers-19",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Shapes & Objects - Out Of Sneaky Treats - 44cl",
-        "price": 144.0,
+        "price": 144,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-20",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Shapes & Objects - Dutch Sneaky Treat - 44cl",
-        "price": 138.0,
+        "price": 138,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-21",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Shapes & Objects - The Extra Special Bitter End - 44cl",
-        "price": 118.0,
+        "price": 118,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-22",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
       },
       {
         "beer": "Williams Bros - Pavlov´s Dog - 44cl",
-        "price": 114.0,
+        "price": 114,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
-        "ml": 440.0,
+        "ml": 440,
         "id": "gothenburg-permit-34803095-deep-offers-23",
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:06:27.437677+00:00"
@@ -62781,7 +62781,7 @@
     "unsizedPrices": [
       {
         "beer": "YO-HO - Suiyoubi No Neko",
-        "price": 75.0,
+        "price": 75,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Clearance price; limited stock listed in Going out - to dance category",
@@ -62791,7 +62791,7 @@
       },
       {
         "beer": "Heineken Fat",
-        "price": 74.0,
+        "price": 74,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62801,7 +62801,7 @@
       },
       {
         "beer": "Krusovice Imperial",
-        "price": 86.0,
+        "price": 86,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62811,7 +62811,7 @@
       },
       {
         "beer": "Brutal - The Tail Of A Whale",
-        "price": 88.0,
+        "price": 88,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62821,7 +62821,7 @@
       },
       {
         "beer": "Brutal - Ship Full Of IPA",
-        "price": 88.0,
+        "price": 88,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62831,7 +62831,7 @@
       },
       {
         "beer": "Meteor - Blanche",
-        "price": 94.0,
+        "price": 94,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62841,7 +62841,7 @@
       },
       {
         "beer": "Omaka - Bamberg",
-        "price": 88.0,
+        "price": 88,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62851,7 +62851,7 @@
       },
       {
         "beer": "Omaka - Bretzl",
-        "price": 88.0,
+        "price": 88,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62861,7 +62861,7 @@
       },
       {
         "beer": "Murphy's Irish Stout",
-        "price": 112.0,
+        "price": 112,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62871,7 +62871,7 @@
       },
       {
         "beer": "Sol",
-        "price": 84.0,
+        "price": 84,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62881,7 +62881,7 @@
       },
       {
         "beer": "Pistonhead - Kustom Lager",
-        "price": 84.0,
+        "price": 84,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62891,7 +62891,7 @@
       },
       {
         "beer": "Pistonhead - Haze Lager",
-        "price": 84.0,
+        "price": 84,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62901,7 +62901,7 @@
       },
       {
         "beer": "Victoria Málaga",
-        "price": 88.0,
+        "price": 88,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62911,7 +62911,7 @@
       },
       {
         "beer": "Brutal - Pistonhead - Flat Tire",
-        "price": 84.0,
+        "price": 84,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62921,7 +62921,7 @@
       },
       {
         "beer": "Wisby Källartrollet",
-        "price": 98.0,
+        "price": 98,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62931,7 +62931,7 @@
       },
       {
         "beer": "Daura Damm",
-        "price": 88.0,
+        "price": 88,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62941,7 +62941,7 @@
       },
       {
         "beer": "Sandels",
-        "price": 98.0,
+        "price": 98,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62951,7 +62951,7 @@
       },
       {
         "beer": "Bygdens Eko Pilsner",
-        "price": 82.0,
+        "price": 82,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62961,7 +62961,7 @@
       },
       {
         "beer": "Mariestads - Continental",
-        "price": 82.0,
+        "price": 82,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62971,7 +62971,7 @@
       },
       {
         "beer": "Poppels - American Pale Ale",
-        "price": 96.0,
+        "price": 96,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62981,7 +62981,7 @@
       },
       {
         "beer": "St. Bernardus - Abt 12",
-        "price": 142.0,
+        "price": 142,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -62991,7 +62991,7 @@
       },
       {
         "beer": "St. Bernardus - Prior 8",
-        "price": 138.0,
+        "price": 138,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63001,7 +63001,7 @@
       },
       {
         "beer": "Duvel",
-        "price": 144.0,
+        "price": 144,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63011,7 +63011,7 @@
       },
       {
         "beer": "Gotlands - Sleepy Bulldog Pale Ale",
-        "price": 92.0,
+        "price": 92,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63021,7 +63021,7 @@
       },
       {
         "beer": "Wolves & People - Two Barns",
-        "price": 182.0,
+        "price": 182,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63031,7 +63031,7 @@
       },
       {
         "beer": "Gotlands - Peachy Bulldog",
-        "price": 92.0,
+        "price": 92,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63041,7 +63041,7 @@
       },
       {
         "beer": "Apex - Flux",
-        "price": 118.0,
+        "price": 118,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63051,7 +63051,7 @@
       },
       {
         "beer": "St.Bernardus - Tripel",
-        "price": 138.0,
+        "price": 138,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63061,7 +63061,7 @@
       },
       {
         "beer": "Wolves & People - Pesca (2021)",
-        "price": 230.0,
+        "price": 230,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63071,7 +63071,7 @@
       },
       {
         "beer": "Wolves & People - Foothills (2021)",
-        "price": 222.0,
+        "price": 222,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63081,7 +63081,7 @@
       },
       {
         "beer": "De Ranke - Guldenber",
-        "price": 138.0,
+        "price": 138,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63091,7 +63091,7 @@
       },
       {
         "beer": "De Ranke - Saison de Dottignies",
-        "price": 104.0,
+        "price": 104,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63101,7 +63101,7 @@
       },
       {
         "beer": "Gotlands - Sitting Bulldog IPA",
-        "price": 98.0,
+        "price": 98,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63111,7 +63111,7 @@
       },
       {
         "beer": "Poppels - 75 Degrees IPA",
-        "price": 112.0,
+        "price": 112,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63121,7 +63121,7 @@
       },
       {
         "beer": "Omaka - Suntrip",
-        "price": 102.0,
+        "price": 102,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63131,7 +63131,7 @@
       },
       {
         "beer": "Poppels - West Coast IPA",
-        "price": 102.0,
+        "price": 102,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63141,7 +63141,7 @@
       },
       {
         "beer": "Poppels - Session IPA",
-        "price": 94.0,
+        "price": 94,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63151,7 +63151,7 @@
       },
       {
         "beer": "Ten Hands - New Zealand Groovy",
-        "price": 132.0,
+        "price": 132,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63161,7 +63161,7 @@
       },
       {
         "beer": "Ten Hands - Batch 400",
-        "price": 142.0,
+        "price": 142,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63171,7 +63171,7 @@
       },
       {
         "beer": "De Ranke - XX Bitter",
-        "price": 112.0,
+        "price": 112,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63181,7 +63181,7 @@
       },
       {
         "beer": "Basqueland - Gilda",
-        "price": 114.0,
+        "price": 114,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63191,7 +63191,7 @@
       },
       {
         "beer": "Åre Bryggcompagni - Liten Veteöl",
-        "price": 88.0,
+        "price": 88,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63201,7 +63201,7 @@
       },
       {
         "beer": "Oude Beersel - Framboise",
-        "price": 148.0,
+        "price": 148,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63211,7 +63211,7 @@
       },
       {
         "beer": "Timmermans - Kriek Nouveau",
-        "price": 106.0,
+        "price": 106,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63221,7 +63221,7 @@
       },
       {
         "beer": "Oude Beersel - Geuze",
-        "price": 149.0,
+        "price": 149,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63231,7 +63231,7 @@
       },
       {
         "beer": "Founders - Mas Agave",
-        "price": 168.0,
+        "price": 168,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63241,7 +63241,7 @@
       },
       {
         "beer": "Founders - Mas Agave GrapeFruit",
-        "price": 168.0,
+        "price": 168,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63251,7 +63251,7 @@
       },
       {
         "beer": "Firestone - Feral Vinifera (#4)",
-        "price": 234.0,
+        "price": 234,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63261,7 +63261,7 @@
       },
       {
         "beer": "Firestone - UnderCurrants (#1)",
-        "price": 206.0,
+        "price": 206,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63271,7 +63271,7 @@
       },
       {
         "beer": "Firestone - Peachy Bones (#3)",
-        "price": 206.0,
+        "price": 206,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63281,7 +63281,7 @@
       },
       {
         "beer": "Poppels - Sour Fruit Ale Strawberry",
-        "price": 108.0,
+        "price": 108,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63291,7 +63291,7 @@
       },
       {
         "beer": "Odd Island - Hallon Passion",
-        "price": 108.0,
+        "price": 108,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63301,7 +63301,7 @@
       },
       {
         "beer": "Tilquin (2020-2021)",
-        "price": 198.0,
+        "price": 198,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63311,7 +63311,7 @@
       },
       {
         "beer": "Wild Nation - Sandamendi",
-        "price": 128.0,
+        "price": 128,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63321,7 +63321,7 @@
       },
       {
         "beer": "Brouwerij 3 - Intens Rood Blend No. 77",
-        "price": 252.0,
+        "price": 252,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63331,7 +63331,7 @@
       },
       {
         "beer": "3 Fonteinen - Oude Geuze Golden Blend No. 31",
-        "price": 252.0,
+        "price": 252,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63341,7 +63341,7 @@
       },
       {
         "beer": "3 Fonteinen - Oude Geuze",
-        "price": 152.0,
+        "price": 152,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63351,7 +63351,7 @@
       },
       {
         "beer": "Shapes & Objects - Norwegian Bear Sneaky Treat Fruited Sour",
-        "price": 136.0,
+        "price": 136,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63361,7 +63361,7 @@
       },
       {
         "beer": "3 Fonteinen - Oude Kriek",
-        "price": 182.0,
+        "price": 182,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63371,7 +63371,7 @@
       },
       {
         "beer": "YO-HO - Sorry Nippon Citrus Ale",
-        "price": 118.0,
+        "price": 118,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63381,7 +63381,7 @@
       },
       {
         "beer": "Friends - Tropic Pancake",
-        "price": 114.0,
+        "price": 114,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63391,7 +63391,7 @@
       },
       {
         "beer": "Brewski - Salty Lemon",
-        "price": 108.0,
+        "price": 108,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63401,7 +63401,7 @@
       },
       {
         "beer": "Duckpond - Scooper",
-        "price": 118.0,
+        "price": 118,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63411,7 +63411,7 @@
       },
       {
         "beer": "Friends - Dragonspawn Smoothie",
-        "price": 122.0,
+        "price": 122,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63421,7 +63421,7 @@
       },
       {
         "beer": "Omaka - Kallsup",
-        "price": 102.0,
+        "price": 102,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63431,7 +63431,7 @@
       },
       {
         "beer": "Omaka - Cerise",
-        "price": 102.0,
+        "price": 102,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63441,7 +63441,7 @@
       },
       {
         "beer": "Dugges - Amaretto Sour",
-        "price": 116.0,
+        "price": 116,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63451,7 +63451,7 @@
       },
       {
         "beer": "Friends - Red Berry Marshmallow Cupcake Smoothie Sour Gose",
-        "price": 118.0,
+        "price": 118,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63461,7 +63461,7 @@
       },
       {
         "beer": "Brewski - White Lightning",
-        "price": 116.0,
+        "price": 116,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63471,7 +63471,7 @@
       },
       {
         "beer": "Lervig - Le Grand Mélange By Rackhouse",
-        "price": 268.0,
+        "price": 268,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63481,7 +63481,7 @@
       },
       {
         "beer": "Newcastle",
-        "price": 94.0,
+        "price": 94,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63491,7 +63491,7 @@
       },
       {
         "beer": "Cervisiam - Krampus 2 The Ho Ho Ho-ing",
-        "price": 128.0,
+        "price": 128,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63501,7 +63501,7 @@
       },
       {
         "beer": "Cervisiam - GRYLA",
-        "price": 128.0,
+        "price": 128,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63511,7 +63511,7 @@
       },
       {
         "beer": "Founders - Kentucky Breakfast Stout",
-        "price": 168.0,
+        "price": 168,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63521,7 +63521,7 @@
       },
       {
         "beer": "Founders - Backwoods Bastard",
-        "price": 168.0,
+        "price": 168,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63531,7 +63531,7 @@
       },
       {
         "beer": "Founders - Canadian Breakfast Stout",
-        "price": 178.0,
+        "price": 178,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63541,7 +63541,7 @@
       },
       {
         "beer": "Poppels - Russian Imperial Stout",
-        "price": 112.0,
+        "price": 112,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63551,7 +63551,7 @@
       },
       {
         "beer": "Mariestads - Winter Strong Ale",
-        "price": 354.0,
+        "price": 354,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63561,7 +63561,7 @@
       },
       {
         "beer": "Omaka - Collett",
-        "price": 148.0,
+        "price": 148,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63571,7 +63571,7 @@
       },
       {
         "beer": "Lervig - Rackhouse Coconut Coffee Stout",
-        "price": 318.0,
+        "price": 318,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63581,7 +63581,7 @@
       },
       {
         "beer": "Firestone Walker - Anniversary XXII",
-        "price": 268.0,
+        "price": 268,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63591,7 +63591,7 @@
       },
       {
         "beer": "Samuel Smith - Organic Chocolate Stout",
-        "price": 106.0,
+        "price": 106,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63601,7 +63601,7 @@
       },
       {
         "beer": "Brewski - Nibs",
-        "price": 144.0,
+        "price": 144,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63611,7 +63611,7 @@
       },
       {
         "beer": "Brewski - Tuotsnav",
-        "price": 152.0,
+        "price": 152,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63621,7 +63621,7 @@
       },
       {
         "beer": "To Øl - Full Moon (2024)",
-        "price": 158.0,
+        "price": 158,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63631,7 +63631,7 @@
       },
       {
         "beer": "Lervig - Night By the Lake By Rackhouse",
-        "price": 312.0,
+        "price": 312,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63641,7 +63641,7 @@
       },
       {
         "beer": "Dugges - Banana Toffee Chocolate",
-        "price": 138.0,
+        "price": 138,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63651,7 +63651,7 @@
       },
       {
         "beer": "Ten Hands - Scarecrow 36 Months Whiskey Barrel Aged with Vanilla",
-        "price": 230.0,
+        "price": 230,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63661,7 +63661,7 @@
       },
       {
         "beer": "Ten Hands - Scarecrow 36 Months Whiskey Barrel Aged with Vanilla & Chocolate",
-        "price": 230.0,
+        "price": 230,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63671,7 +63671,7 @@
       },
       {
         "beer": "Põhjala - Bonfire Bänger",
-        "price": 172.0,
+        "price": 172,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63681,7 +63681,7 @@
       },
       {
         "beer": "To Øl - Smoke On the Porter, Fire In the Rye",
-        "price": 199.0,
+        "price": 199,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63691,7 +63691,7 @@
       },
       {
         "beer": "Poppels - Winter Warmer 2024 (House aged - BF 2025)",
-        "price": 125.0,
+        "price": 125,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63701,7 +63701,7 @@
       },
       {
         "beer": "Põhjala - Peanut Butter Bänger",
-        "price": 178.0,
+        "price": 178,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63711,7 +63711,7 @@
       },
       {
         "beer": "Williams Brothers - March Of The Penguins",
-        "price": 112.0,
+        "price": 112,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -63721,7 +63721,7 @@
       },
       {
         "beer": "Põhjala - Marble",
-        "price": 205.0,
+        "price": 205,
         "source": "https://order.thelocoapp.com/labels/contrast/restaurants/RNInGfch9V?menuType=EatIn",
         "sourceKind": "menu",
         "condition": "Regular price",
@@ -65114,7 +65114,7 @@
       {
         "id": "gothenburg-permit-34800403-sejdel-39e92980-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -65126,7 +65126,7 @@
       {
         "id": "gothenburg-permit-34800403-gp-historical-202503-24",
         "beer": "Norrlands Guld",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -66011,7 +66011,7 @@
       {
         "id": "gothenburg-permit-34800216-olkartan-undated-ca62de71",
         "beer": "CARLSBERG EXPORT",
-        "price": 59.0,
+        "price": 59,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T14:26:27.719072+00:00",
@@ -67816,7 +67816,7 @@
       {
         "id": "gothenburg-permit-34805630-sejdel-9329fd1a-50",
         "beer": "Beer (brand not stated)",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -68045,7 +68045,7 @@
       {
         "id": "gothenburg-permit-34800140-sejdel-7aa6a097-40",
         "beer": "Beer (brand not stated)",
-        "price": 52.0,
+        "price": 52,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -68057,7 +68057,7 @@
       {
         "id": "gothenburg-permit-34800140-gp-historical-202503-102",
         "beer": "Sofiero",
-        "price": 52.0,
+        "price": 52,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -69905,7 +69905,7 @@
       {
         "id": "gothenburg-permit-34804700-sejdel-44cacffd-40",
         "beer": "Beer (brand not stated)",
-        "price": 62.0,
+        "price": 62,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -70949,7 +70949,7 @@
       {
         "id": "gothenburg-permit-34800015-gp-historical-202503-83",
         "beer": "Mariestads Export",
-        "price": 78.0,
+        "price": 78,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -71614,7 +71614,7 @@
       {
         "id": "gothenburg-permit-34807410-sejdel-4868e396-40",
         "beer": "Beer (brand not stated)",
-        "price": 48.0,
+        "price": 48,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -71626,7 +71626,7 @@
       {
         "id": "gothenburg-permit-34807410-gp-historical-202503-0",
         "beer": "Pripps Blå",
-        "price": 48.0,
+        "price": 48,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -72171,7 +72171,7 @@
       {
         "id": "gothenburg-permit-34802899-sejdel-e80c7c24-40",
         "beer": "Beer (brand not stated)",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -72570,7 +72570,7 @@
       {
         "id": "gothenburg-permit-34800743-sejdel-c39ffc0c-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -72864,7 +72864,7 @@
       {
         "id": "gothenburg-permit-34800447-sejdel-218f6f20-33",
         "beer": "Beer (brand not stated)",
-        "price": 30.0,
+        "price": 30,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -73204,7 +73204,7 @@
       {
         "id": "gothenburg-permit-34800377-gp-historical-202503-99",
         "beer": "Melleruds",
-        "price": 69.0,
+        "price": 69,
         "ml": 300,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -73265,7 +73265,7 @@
       {
         "id": "gothenburg-permit-34800120-sejdel-722c96f0-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -73277,7 +73277,7 @@
       {
         "id": "gothenburg-permit-34800120-gp-historical-202503-100",
         "beer": "Sofiero",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -74426,7 +74426,7 @@
       {
         "id": "gothenburg-permit-34803905-sejdel-881bc533-50",
         "beer": "Beer (brand not stated)",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -74438,7 +74438,7 @@
       {
         "id": "gothenburg-permit-34803905-gp-historical-202503-93",
         "beer": "Pilsner Urquell",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -75168,7 +75168,7 @@
       {
         "id": "gothenburg-permit-34800286-sejdel-c63e375d-40",
         "beer": "Beer (brand not stated)",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -75180,7 +75180,7 @@
       {
         "id": "gothenburg-permit-34800286-gp-historical-202503-76",
         "beer": "San Miguel",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -75693,7 +75693,7 @@
       {
         "id": "gothenburg-permit-34800503-olkartan-undated-b1c42db8",
         "beer": "Heineken Flaska",
-        "price": 79.0,
+        "price": 79,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T14:26:27.719072+00:00",
@@ -76110,7 +76110,7 @@
       {
         "id": "gothenburg-permit-34800749-sejdel-930385ec-40",
         "beer": "Beer (brand not stated)",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -76434,7 +76434,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-1",
         "beer": "40 Cheers Brew",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76445,7 +76445,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-2",
         "beer": "Budweiser Budvar / Czechvar Original",
-        "price": 92.0,
+        "price": 92,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76456,7 +76456,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-3",
         "beer": "IPA",
-        "price": 110.0,
+        "price": 110,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76467,7 +76467,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-4",
         "beer": "Murphy's Irish Stout",
-        "price": 110.0,
+        "price": 110,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76478,7 +76478,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-5",
         "beer": "Weihenstephaner Hefeweissbier",
-        "price": 110.0,
+        "price": 110,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76489,7 +76489,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-6",
         "beer": "Spaten Münchner Hell / Premium Lager",
-        "price": 88.0,
+        "price": 88,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76500,7 +76500,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-7",
         "beer": "Birra Moretti L'Autentica / Ricetta Originale",
-        "price": 92.0,
+        "price": 92,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76511,7 +76511,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-8",
         "beer": "Stella Artois",
-        "price": 88.0,
+        "price": 88,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76522,7 +76522,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-9",
         "beer": "Burst",
-        "price": 110.0,
+        "price": 110,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76533,7 +76533,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-10",
         "beer": "Corona Extra",
-        "price": 76.0,
+        "price": 76,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76544,7 +76544,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-11",
         "beer": "Hazy Daze IPA",
-        "price": 110.0,
+        "price": 110,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76555,7 +76555,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-12",
         "beer": "Göteborgs Nya Starkpilsner",
-        "price": 96.0,
+        "price": 96,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76566,7 +76566,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-13",
         "beer": "Dark Lager (Černý ležák)",
-        "price": 98.0,
+        "price": 98,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76577,7 +76577,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-14",
         "beer": "Spitfire Amber Kentish Ale",
-        "price": 94.0,
+        "price": 94,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76588,7 +76588,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-15",
         "beer": "Leffe Blonde / Blond",
-        "price": 98.0,
+        "price": 98,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76599,7 +76599,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-16",
         "beer": "Hoegaarden Wit / Blanche",
-        "price": 98.0,
+        "price": 98,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76610,7 +76610,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-17",
         "beer": "BURGER BURGER",
-        "price": 138.0,
+        "price": 138,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76621,7 +76621,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-21",
         "beer": "San Miguel Premium Especial",
-        "price": 88.0,
+        "price": 88,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76632,7 +76632,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-22",
         "beer": "Gluten Free Lager (Bezlepkový ležák)",
-        "price": 96.0,
+        "price": 96,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76643,7 +76643,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-23",
         "beer": "Pivot Pils",
-        "price": 98.0,
+        "price": 98,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76654,7 +76654,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-24",
         "beer": "Kellerbier",
-        "price": 93.0,
+        "price": 93,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76665,7 +76665,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-25",
         "beer": "Bitburger Premium Pils",
-        "price": 79.0,
+        "price": 79,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76676,7 +76676,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-26",
         "beer": "Eriksberg",
-        "price": 98.0,
+        "price": 98,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76687,7 +76687,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-27",
         "beer": "Organic Carlsberg Hof",
-        "price": 79.0,
+        "price": 79,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76698,7 +76698,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-28",
         "beer": "Weihenstephaner Kristallweissbier",
-        "price": 93.0,
+        "price": 93,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76709,7 +76709,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-29",
         "beer": "Flux",
-        "price": 128.0,
+        "price": 128,
         "ml": 440,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76720,7 +76720,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-30",
         "beer": "American Pale Ale",
-        "price": 92.0,
+        "price": 92,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76731,7 +76731,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-31",
         "beer": "Narangi",
-        "price": 110.0,
+        "price": 110,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76742,7 +76742,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-32",
         "beer": "La-La Land",
-        "price": 110.0,
+        "price": 110,
         "ml": 440,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76753,7 +76753,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-33",
         "beer": "GBG IPA",
-        "price": 92.0,
+        "price": 92,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76764,7 +76764,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-34",
         "beer": "La Trappe Dubbel",
-        "price": 93.0,
+        "price": 93,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76775,7 +76775,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-35",
         "beer": "La Trappe Quadrupel",
-        "price": 118.0,
+        "price": 118,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76786,7 +76786,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-36",
         "beer": "Saison Dupont",
-        "price": 92.0,
+        "price": 92,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76797,7 +76797,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-37",
         "beer": "Triple Berry Pie (3.5%)",
-        "price": 132.0,
+        "price": 132,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76808,7 +76808,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-38",
         "beer": "Darkwing",
-        "price": 142.0,
+        "price": 142,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76819,7 +76819,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-39",
         "beer": "Landlord",
-        "price": 125.0,
+        "price": 125,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76830,7 +76830,7 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-40",
         "beer": "Cream Stout",
-        "price": 98.0,
+        "price": 98,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
@@ -76841,20 +76841,20 @@
       {
         "id": "gothenburg-permit-34805009-deep-live-untappd-product-45",
         "beer": "Ringön Radler: Lemon",
-        "price": 112.0,
+        "price": 112,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T18:22:09.296053+00:00",
         "sourceKind": "menu",
         "source": "https://untappd.com/v/biljardpalatset/120282",
-        "condition": "Regular price; Shandy/Radler beer blend; source misgroups item under CIDER"
+        "condition": "Regular price; Shandy/Radler beer blend"
       }
     ],
     "discoveryUrl": "https://catalog.goteborg.se/store/6/resource/49543",
     "evidenceUrl": "https://catalog.goteborg.se/store/6/resource/49543",
     "discoveryReviewStatus": "reviewed",
     "menuStatus": "Verified public Untappd business menu: 38 alcoholic beer and shandy prices with explicit serving quantities",
-    "reviewNotes": "Operator beer list publishes draft names/styles/ABVs but no comparable price/volume pairs. Public billigol listing names Biljardpalatset at Ekelundsgatan 11, 411 18 Göteborg and displays 79SEK/40cl. Exact reported amount and size retained, but source price publication/visit date unknown; row created_at/updated_at are not a beer purchase date. Current operator confirmation remains unresolved. Public billigol listing names Biljardpalatset at Ekelundsgatan 11, 411 18 Göteborg and displays 79SEK/40cl. Exact reported amount and size retained, but source price publication/visit date unknown; row created_at/updated_at are not a beer purchase date. Current operator confirmation remains unresolved. The live verified Untappd business menu matches Biljardpalatset at Ekelundsgatan 11, its phone number, official website and coordinates. Each of 50 product rows pairs an actual SEK amount with its printed serving quantity. Retained 38 alcoholic beer or shandy rows and excluded 12 cider, ginger drink, cocktail and alcohol-free rows. Ringön Radler: Lemon is explicitly a Vega Shandy/Radler, although the source groups it under CIDER; its beer-blend qualification is retained. The current operator Öllistan corroborates product identities but prints no prices. The Untappd update label gives September 16 without a year, so no publication date was invented. Inspection time is actual retrieval. All 15 accessible original photographs were visually read. Native product rows are preserved in biljard-live-menu-rows3.json. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree.",
+    "reviewNotes": "Operator beer list publishes draft names/styles/ABVs but no comparable price/volume pairs. Public billigol listing names Biljardpalatset at Ekelundsgatan 11, 411 18 Göteborg and displays 79SEK/40cl. Exact reported amount and size retained, but source price publication/visit date unknown; row created_at/updated_at are not a beer purchase date. Current operator confirmation remains unresolved. Public billigol listing names Biljardpalatset at Ekelundsgatan 11, 411 18 Göteborg and displays 79SEK/40cl. Exact reported amount and size retained, but source price publication/visit date unknown; row created_at/updated_at are not a beer purchase date. Current operator confirmation remains unresolved. The live verified Untappd business menu matches Biljardpalatset at Ekelundsgatan 11, its phone number, official website and coordinates. Each of 50 product rows pairs an actual SEK amount with its printed serving quantity. Retained 38 alcoholic beer or shandy rows and excluded 12 cider, ginger drink, cocktail and alcohol-free rows. Ringön Radler: Lemon is explicitly a Vega Shandy/Radler, although the source groups it under CIDER; its beer-blend qualification is retained. The current operator Öllistan corroborates product identities but prints no prices. The Untappd update label gives September 16 without a year, so no publication date was invented. Inspection time is actual retrieval. All 15 accessible original photographs were visually read. Native product rows are preserved in biljard-live-menu-rows3.json. Swedish alcohol review 2026-10-21: The named municipal register entry and explicit street/number agree. Applicability normalization: Original condition for gothenburg-permit-34805009-deep-live-untappd-product-45: Regular price; Shandy/Radler beer blend; source misgroups item under CIDER",
     "notices": [
       {
         "text": "Kommunalt skjenketillstånd med öl till allmänheten. Aktuell drift, ordinarie öppettider och menypriser behöver bekräftas.",
@@ -78181,7 +78181,7 @@
       {
         "id": "gothenburg-permit-34800919-sejdel-8c4f551e-40",
         "beer": "Beer (brand not stated)",
-        "price": 52.0,
+        "price": 52,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -79238,7 +79238,7 @@
       {
         "id": "gothenburg-permit-34800044-sejdel-4bf7118f-40",
         "beer": "Beer (brand not stated)",
-        "price": 42.0,
+        "price": 42,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -79940,7 +79940,7 @@
       {
         "id": "gothenburg-permit-34800326-sejdel-2115299b-40",
         "beer": "Beer (brand not stated)",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -80181,7 +80181,7 @@
       {
         "id": "gothenburg-permit-34801297-sejdel-92545b2e-40",
         "beer": "Beer (brand not stated)",
-        "price": 68.0,
+        "price": 68,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -80906,7 +80906,7 @@
       {
         "id": "gothenburg-permit-34800128-sejdel-b7922701-40",
         "beer": "Beer (brand not stated)",
-        "price": 86.0,
+        "price": 86,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -83078,7 +83078,7 @@
       {
         "id": "gothenburg-permit-34805180-gp-historical-202503-51",
         "beer": "Sofiero",
-        "price": 69.0,
+        "price": 69,
         "ml": 568,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -83208,7 +83208,7 @@
       {
         "id": "gothenburg-permit-34800368-sejdel-d3b01998-33",
         "beer": "Beer (brand not stated)",
-        "price": 40.0,
+        "price": 40,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -83220,7 +83220,7 @@
       {
         "id": "gothenburg-permit-34800368-gp-historical-202503-87",
         "beer": "Norrlands Ljus",
-        "price": 40.0,
+        "price": 40,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -83915,7 +83915,7 @@
       {
         "id": "gothenburg-permit-34806260-sejdel-c6db233a-40",
         "beer": "Beer (brand not stated)",
-        "price": 88.0,
+        "price": 88,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -84153,7 +84153,7 @@
       {
         "id": "gothenburg-permit-34800486-sejdel-7838137f-33",
         "beer": "Beer (brand not stated)",
-        "price": 40.0,
+        "price": 40,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -84165,7 +84165,7 @@
       {
         "id": "gothenburg-permit-34800486-gp-historical-202503-69",
         "beer": "Norrlands Ljus",
-        "price": 40.0,
+        "price": 40,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -85472,7 +85472,7 @@
       {
         "id": "gothenburg-permit-34800205-sejdel-13c6828d-33",
         "beer": "Beer (brand not stated)",
-        "price": 69.0,
+        "price": 69,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -86436,7 +86436,7 @@
       {
         "id": "gothenburg-permit-34802090-sejdel-1d2f7ff0-50",
         "beer": "Beer (brand not stated)",
-        "price": 95.0,
+        "price": 95,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -86668,7 +86668,7 @@
       {
         "id": "gothenburg-permit-34802873-sejdel-9a00427b-40",
         "beer": "Beer (brand not stated)",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -86680,7 +86680,7 @@
       {
         "id": "gothenburg-permit-34802873-gp-historical-202503-37",
         "beer": "Mellreuds",
-        "price": 72.0,
+        "price": 72,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -87224,7 +87224,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-105ea7a26821",
         "beer": "Elmeleven - They Came In Under The Radar",
-        "price": 120.0,
+        "price": 120,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87235,7 +87235,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-b5a07688b67e",
         "beer": "Elmeleven - Cosmosis",
-        "price": 120.0,
+        "price": 120,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87246,7 +87246,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-da244dccdbd3",
         "beer": "Yo-Ho brewing - Suiyoubi No Neko",
-        "price": 69.0,
+        "price": 69,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87257,7 +87257,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-e6a992a9a46d",
         "beer": "Gouden Carolus - Classic",
-        "price": 70.0,
+        "price": 70,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87268,7 +87268,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-6d5a0e0e79bd",
         "beer": "Bryggmästarens Bästa (Eko) Lager 5%",
-        "price": 79.0,
+        "price": 79,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87279,7 +87279,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-2f142509620a",
         "beer": "Bryggmästarens Bästa (Eko) Lager 5%",
-        "price": 38.0,
+        "price": 38,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87290,7 +87290,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-fce1908e5c52",
         "beer": "Mikkeller - Mikkeller - Kaerlighed Spring/Summer 2026",
-        "price": 119.0,
+        "price": 119,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87301,7 +87301,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-9dd414405ef7",
         "beer": "Mikkeller - Mikkeller - Kaerlighed Spring/Summer 2026",
-        "price": 60.0,
+        "price": 60,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87312,7 +87312,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-d0dad9540f43",
         "beer": "Fermenterarna - Vilentico",
-        "price": 145.0,
+        "price": 145,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87323,7 +87323,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-74da7cd93201",
         "beer": "Fermenterarna - Vilentico",
-        "price": 73.0,
+        "price": 73,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87334,7 +87334,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-bdeeb8fa9e66",
         "beer": "Fermenterarna - Snack Pack",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87345,7 +87345,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-d201c3be3ed9",
         "beer": "Fermenterarna - Snack Pack",
-        "price": 70.0,
+        "price": 70,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87356,7 +87356,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-8ae86a842dcb",
         "beer": "Dugges - Anarchy in the IPA",
-        "price": 109.0,
+        "price": 109,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87367,7 +87367,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-d352a7bb6cdd",
         "beer": "Omnipollo x Tired Hands - Watermelon Milkshake IPA",
-        "price": 149.0,
+        "price": 149,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87378,7 +87378,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-45f14e64ab57",
         "beer": "Fermenterarna - Worm juice",
-        "price": 159.0,
+        "price": 159,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87389,7 +87389,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-4528e805c282",
         "beer": "Salama Brewing Co. - Cold And Deadly",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87400,7 +87400,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-8c5018f09990",
         "beer": "Beerbliotek - Kapisi",
-        "price": 119.0,
+        "price": 119,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87411,7 +87411,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-11127dd71ba7",
         "beer": "Amundsen - The Reckoning",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87422,7 +87422,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-929cc3a95363",
         "beer": "Amundsen & Shapes & Objects - Elements of Green",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87433,7 +87433,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-7a8a4421b6b1",
         "beer": "Beerbliotek - Tokyo Unfiltered",
-        "price": 75.0,
+        "price": 75,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87444,7 +87444,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-0d3ab068b8d8",
         "beer": "This is How - How to highlight IPA",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87455,7 +87455,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-b9bda7ca7538",
         "beer": "To Øl - Snuble Juice (Very low content of Gluten)",
-        "price": 75.0,
+        "price": 75,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87466,7 +87466,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-d04ebe8da9b9",
         "beer": "Train Station Brewery - Jag är inte bitter (glutenfri)",
-        "price": 87.0,
+        "price": 87,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87477,7 +87477,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-6ff6d568b368",
         "beer": "Train Station Brewery - Shipfaced (Glutenfri)",
-        "price": 75.0,
+        "price": 75,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87488,7 +87488,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-c6a0cddc3c85",
         "beer": "Alhambra - Reserva 1925",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87499,7 +87499,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-12e5e7b4de1e",
         "beer": "Budvar",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87510,7 +87510,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-b474d7250905",
         "beer": "Basqueland Brewing - Santa Clara",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87521,7 +87521,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-5af8fdb4b136",
         "beer": "To øl - 45 days organic pilsner",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87532,7 +87532,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-3395895e966d",
         "beer": "Desnoes & Geddes - Red stripe",
-        "price": 79.0,
+        "price": 79,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87543,7 +87543,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-4776a0c70e5c",
         "beer": "Paulaner Bräuerei - Oktoberfest bier",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87554,7 +87554,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-08ac6f5a048a",
         "beer": "Mikkeller - Peach Out",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87565,7 +87565,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-1c033540cee2",
         "beer": "Stiegl - Goldbräu",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87576,7 +87576,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-9809150da6c4",
         "beer": "Lucky Buddha Beer",
-        "price": 79.0,
+        "price": 79,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87587,7 +87587,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-c6943681e128",
         "beer": "Amundsen - 12TH BIRTHDAY CAKE CELEBRATION",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87598,7 +87598,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-5d2b3505c6d3",
         "beer": "Beerbliotek - Such Great Heights",
-        "price": 99.0,
+        "price": 99,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87609,7 +87609,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-8774b86520bc",
         "beer": "Bellwoods Brewery - Barn Owl No.32",
-        "price": 159.0,
+        "price": 159,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87620,7 +87620,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-65a5a85f7ce6",
         "beer": "Bellwoods Brewery - Barn Owl No.30",
-        "price": 159.0,
+        "price": 159,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87631,7 +87631,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-402d354b0547",
         "beer": "Lindemans - Apple",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87642,7 +87642,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-f028bf5ddaa7",
         "beer": "Amundsen - LUSH Raspberry & Lime Berliner",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87653,7 +87653,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-9d57dcc7bebb",
         "beer": "Elmeleven - Alien Intelligence",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87664,7 +87664,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-2c9899fc9a03",
         "beer": "Elmeleven - They Came In Under The Radar",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87675,7 +87675,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-99c7220acfb4",
         "beer": "Elmeleven - Home Star",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87686,7 +87686,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-da6a94ba2127",
         "beer": "Elmeleven - Cosmosis",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87697,7 +87697,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-7ff6569ebaef",
         "beer": "Elmeleven - Orbits",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87708,7 +87708,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-a9f6cac153d7",
         "beer": "Omnipollo - Noa Pecan Mud Cake",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87719,7 +87719,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-0a629710624a",
         "beer": "Northern Monk - Pilgrim Imperial Stout Collab Rat Brewery",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87730,7 +87730,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-6dcdb10b57db",
         "beer": "Lervig - Noewegian Nitro Stout",
-        "price": 129.0,
+        "price": 129,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87741,7 +87741,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-bc9248d30b40",
         "beer": "3 Fonteinen - Oude Geuze Cuvée Armand & Gaston 75 cl",
-        "price": 279.0,
+        "price": 279,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87752,7 +87752,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-4ae4b31aa0bf",
         "beer": "Brouwerij Duvel Moortgat  - 6,66",
-        "price": 109.0,
+        "price": 109,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87763,7 +87763,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-f556193df5cf",
         "beer": "Brouwerij Verhaeghe - Duchesse de Bourgogne",
-        "price": 99.0,
+        "price": 99,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87774,7 +87774,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-0c786cc079e9",
         "beer": "Kronenbourg - Blanc",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87785,7 +87785,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-f5941dd2ecf3",
         "beer": "Vedett - Extra White",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87796,7 +87796,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-416061396eeb",
         "beer": "Gouden Clarolus Classic - Belgisk Strong Ale",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87807,7 +87807,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-707353e2b891",
         "beer": "Schneider Weisse - Festweisse",
-        "price": 85.0,
+        "price": 85,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87818,7 +87818,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-56340b813077",
         "beer": "Schneider Weisse - LaBrassBanda Love Beer",
-        "price": 85.0,
+        "price": 85,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87829,7 +87829,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-83f15577024d",
         "beer": "Yo-Ho brewing - Suiyoubi No Neko",
-        "price": 99.0,
+        "price": 99,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87840,7 +87840,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-362b7b202512",
         "beer": "Åre Bryggcompagni - Liten Folköl",
-        "price": 69.0,
+        "price": 69,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87851,7 +87851,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-105ea7a26821-sunday",
         "beer": "Elmeleven - They Came In Under The Radar",
-        "price": 120.0,
+        "price": 120,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87862,7 +87862,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-b5a07688b67e-sunday",
         "beer": "Elmeleven - Cosmosis",
-        "price": 120.0,
+        "price": 120,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87873,7 +87873,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-da244dccdbd3-sunday",
         "beer": "Yo-Ho brewing - Suiyoubi No Neko",
-        "price": 69.0,
+        "price": 69,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87884,7 +87884,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-e6a992a9a46d-sunday",
         "beer": "Gouden Carolus - Classic",
-        "price": 70.0,
+        "price": 70,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87915,7 +87915,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-d4350e6666ba",
         "beer": "Bryggmästarens Bästa (Eko) AW",
-        "price": 58.0,
+        "price": 58,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87925,7 +87925,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-43c13d70844c",
         "beer": "Mikkeller - Mikkeller - Kaerlighed Spring/Summer 2026",
-        "price": 100.0,
+        "price": 100,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87935,7 +87935,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-9a4f1ec1844d",
         "beer": "Bryggmästarens Bästa (Eko) AW PITCHER",
-        "price": 199.0,
+        "price": 199,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87945,7 +87945,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-8f722f516350",
         "beer": "Bryggmästarens Bästa (Eko) Lager 5% - Pitcher (Kanna)",
-        "price": 268.0,
+        "price": 268,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87955,7 +87955,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-4742f8a9fe4e",
         "beer": "Brouwerij Duvel Moortgat – Duvel Tripel Hop Citra",
-        "price": 109.0,
+        "price": 109,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87965,7 +87965,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-1b3d8b872297",
         "beer": "Brouwerij Duvel Moortgat – Duvel Tripel Hop Cashmere",
-        "price": 109.0,
+        "price": 109,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87975,7 +87975,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-807159b37c58",
         "beer": "Brouwerij Duvel Moortgat – Duvel Tripel Hop Krush",
-        "price": 109.0,
+        "price": 109,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87985,7 +87985,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-2bed173f186b",
         "beer": "Beerbliotek - Be Sharps - Dry Hopped Pilsner",
-        "price": 89.0,
+        "price": 89,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -87995,7 +87995,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-671900944bcc",
         "beer": "Neon Raptor - Centaur Army Imperial Stout",
-        "price": 159.0,
+        "price": 159,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -88005,7 +88005,7 @@
       {
         "id": "gothenburg-permit-34800342-heynow-dae05089f5a8",
         "beer": "3 Fonteinen - Druif Pinot Noir & Portugieser MBCC 2025 x 3F Grape Ed",
-        "price": 279.0,
+        "price": 279,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "menu",
@@ -88015,7 +88015,7 @@
       {
         "id": "gothenburg-permit-34800342-customer-photo-2026-08-brygg",
         "beer": "Bryggmästarens Bästa Eko Lager",
-        "price": 78.0,
+        "price": 78,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "guide",
@@ -88026,7 +88026,7 @@
       {
         "id": "gothenburg-permit-34800342-customer-photo-2026-08-bron",
         "beer": "Bron Hazy IPA",
-        "price": 95.0,
+        "price": 95,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "guide",
@@ -88037,7 +88037,7 @@
       {
         "id": "gothenburg-permit-34800342-customer-photo-2026-08-rare",
         "beer": "Fermenterarna Rare DIPA",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "guide",
@@ -88048,7 +88048,7 @@
       {
         "id": "gothenburg-permit-34800342-customer-photo-2026-08-warpigs",
         "beer": "Warpigs Porcelæn",
-        "price": 139.0,
+        "price": 139,
         "currency": "SEK",
         "checkedAt": "2026-10-20T15:53:55.696155+00:00",
         "sourceKind": "guide",
@@ -88102,7 +88102,7 @@
       {
         "id": "gothenburg-permit-34804689-sejdel-353d1cbf-40",
         "beer": "Beer (brand not stated)",
-        "price": 60.0,
+        "price": 60,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -88211,7 +88211,7 @@
       {
         "id": "gothenburg-permit-34800392-sejdel-8414f967-40",
         "beer": "Beer (brand not stated)",
-        "price": 80.0,
+        "price": 80,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -88853,7 +88853,7 @@
       {
         "id": "gothenburg-permit-34800127-sejdel-ca4b935a-40",
         "beer": "Beer (brand not stated)",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -88925,7 +88925,7 @@
       {
         "id": "gothenburg-permit-34803186-sejdel-e56301be-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -88937,7 +88937,7 @@
       {
         "id": "gothenburg-permit-34803186-gp-historical-202503-89",
         "beer": "Gränges",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -89079,7 +89079,7 @@
       {
         "id": "gothenburg-permit-34803710-gp-historical-202503-95",
         "beer": "Heineken",
-        "price": 59.0,
+        "price": 59,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -89671,7 +89671,7 @@
       {
         "id": "gothenburg-permit-34806520-olkartan-undated-83777b31",
         "beer": "8. S:t Eriks Ljus Lager Lager - Pale",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T14:26:27.719072+00:00",
@@ -90448,7 +90448,7 @@
       {
         "id": "gothenburg-permit-34802303-sejdel-ca700ad1-50",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -90567,7 +90567,7 @@
       {
         "id": "gothenburg-permit-34800443-sejdel-b1e86dc0-40",
         "beer": "Beer (brand not stated)",
-        "price": 82.0,
+        "price": 82,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -91150,7 +91150,7 @@
       {
         "id": "gothenburg-permit-34800434-sejdel-f40268df-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -92592,7 +92592,7 @@
       {
         "id": "gothenburg-permit-34804370-sejdel-28b2290e-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -92604,7 +92604,7 @@
       {
         "id": "gothenburg-permit-34804370-gp-historical-202503-60",
         "beer": "Carlsberg Export",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -93760,7 +93760,7 @@
       {
         "id": "gothenburg-permit-34800290-sejdel-0b8a6a17-50",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -93772,7 +93772,7 @@
       {
         "id": "gothenburg-permit-34800290-gp-historical-202503-98",
         "beer": "Carlsberg Export",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -94256,7 +94256,7 @@
       {
         "id": "gothenburg-permit-34801537-sejdel-99bc25c7-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -94268,7 +94268,7 @@
       {
         "id": "gothenburg-permit-34801537-gp-historical-202503-30",
         "beer": "Pripps Blå",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -94839,7 +94839,7 @@
       {
         "id": "gothenburg-permit-34800382-gp-historical-202503-48",
         "beer": "La Cadette",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -95823,7 +95823,7 @@
       {
         "id": "gothenburg-permit-34800457-sejdel-5d792fae-40",
         "beer": "Beer (brand not stated)",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -96625,7 +96625,7 @@
       {
         "id": "gothenburg-permit-34800243-sejdel-317c2743-40",
         "beer": "Beer (brand not stated)",
-        "price": 68.0,
+        "price": 68,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -96637,7 +96637,7 @@
       {
         "id": "gothenburg-permit-34800243-gp-historical-202503-81",
         "beer": "San Miguel",
-        "price": 74.0,
+        "price": 74,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -97068,7 +97068,7 @@
       {
         "id": "gothenburg-permit-34800123-sejdel-02b1c240-40",
         "beer": "Beer (brand not stated)",
-        "price": 56.0,
+        "price": 56,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -97206,7 +97206,7 @@
       {
         "id": "gothenburg-permit-34804810-sejdel-00b09109-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -98450,7 +98450,7 @@
       {
         "id": "gothenburg-permit-34800251-gp-historical-202503-74",
         "beer": "San Miguel",
-        "price": 74.0,
+        "price": 74,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -100274,7 +100274,7 @@
       {
         "id": "gothenburg-permit-34803260-sejdel-53a1a5a6-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -100539,7 +100539,7 @@
       {
         "id": "gothenburg-permit-34804655-sejdel-af79d872-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -100664,7 +100664,7 @@
       {
         "id": "gothenburg-permit-34806150-sejdel-38d80396-50",
         "beer": "Beer (brand not stated)",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -101858,7 +101858,7 @@
       {
         "id": "gothenburg-permit-34801396-sejdel-ab311da1-40",
         "beer": "Beer (brand not stated)",
-        "price": 39.0,
+        "price": 39,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -102533,7 +102533,7 @@
       {
         "id": "gothenburg-permit-34800664-sejdel-d06a5366-40",
         "beer": "Beer (brand not stated)",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -102545,7 +102545,7 @@
       {
         "id": "gothenburg-permit-34800664-gp-historical-202503-104",
         "beer": "Kirin Ichiban",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -102892,7 +102892,7 @@
       {
         "id": "gothenburg-osm-node-10689322334-sejdel-36d64484-40",
         "beer": "Beer (brand not stated)",
-        "price": 78.0,
+        "price": 78,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -104057,7 +104057,7 @@
       {
         "id": "gothenburg-osm-node-1632019591-sejdel-3801d88a-40",
         "beer": "Beer (brand not stated)",
-        "price": 81.0,
+        "price": 81,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -104126,7 +104126,7 @@
       {
         "id": "gothenburg-osm-node-1740293221-sejdel-4001b5f9-40",
         "beer": "Beer (brand not stated)",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -104138,7 +104138,7 @@
       {
         "id": "gothenburg-osm-node-1740293221-gp-historical-202503-88",
         "beer": "Zlatopramen",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -104619,7 +104619,7 @@
       {
         "id": "gothenburg-osm-node-2144014540-sejdel-a6d6c41c-40",
         "beer": "Beer (brand not stated)",
-        "price": 59.0,
+        "price": 59,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -106376,7 +106376,7 @@
       {
         "id": "gothenburg-osm-way-143329309-sejdel-6a1d02ad-40",
         "beer": "Beer (brand not stated)",
-        "price": 64.0,
+        "price": 64,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -106585,7 +106585,7 @@
       {
         "id": "gothenburg-tourism-136-sejdel-b117126b-40",
         "beer": "Beer (brand not stated)",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -109181,7 +109181,7 @@
       {
         "id": "gothenburg-tourism-370924-sejdel-e5833277-40",
         "beer": "Beer (brand not stated)",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -109193,7 +109193,7 @@
       {
         "id": "gothenburg-tourism-370924-gp-historical-202503-90",
         "beer": "Norrlands Ljus",
-        "price": 68.0,
+        "price": 68,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -109255,7 +109255,7 @@
       {
         "id": "gothenburg-tourism-370942-sejdel-5994096e-40",
         "beer": "Beer (brand not stated)",
-        "price": 68.0,
+        "price": 68,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -109267,7 +109267,7 @@
       {
         "id": "gothenburg-tourism-370942-gp-historical-202503-91",
         "beer": "Norrlands Ljus",
-        "price": 68.0,
+        "price": 68,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",
@@ -110530,7 +110530,7 @@
       {
         "id": "gothenburg-osm-node-3593342138-sejdel-43221ff4-40",
         "beer": "Beer (brand not stated)",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -111771,7 +111771,7 @@
       {
         "id": "gothenburg-tourism-1619-sejdel-c88d37b5-40",
         "beer": "Beer (brand not stated)",
-        "price": 76.0,
+        "price": 76,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:48:52.720547+00:00",
@@ -111783,7 +111783,7 @@
       {
         "id": "gothenburg-tourism-1619-gp-historical-202503-94",
         "beer": "Pripps Blå",
-        "price": 76.0,
+        "price": 76,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-20T13:57:54.194815+00:00",

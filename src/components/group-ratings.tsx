@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
@@ -20,7 +21,24 @@ export function GroupRatings({
 }: { venueId?: string; venueName?: string } = {}) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      currentMemberId: state.currentMemberId,
+      groupAdminMemberId: state.groupAdminMemberId,
+      groupClosed: state.groupClosed,
+      leftTonight: state.leftTonight,
+      groupCurrentVenueId: state.groupCurrentVenueId,
+      groupMembers: state.groupMembers,
+      groupRounds: state.groupRounds,
+      isGroupAdmin: state.isGroupAdmin,
+      plan: state.plan,
+      readonly: state.readonly,
+      revealRatingRound: state.revealRatingRound,
+      shared: state.shared,
+      startRatingRound: state.startRatingRound,
+      voteRating: state.voteRating,
+    })),
+  );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [choosing, setChoosing] = useState(false),
@@ -188,7 +206,24 @@ function RatingRound({
 }) {
   const { t, number } = useTranslation();
   const { colors } = useAppTheme();
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      currentMemberId: state.currentMemberId,
+      groupAdminMemberId: state.groupAdminMemberId,
+      groupClosed: state.groupClosed,
+      leftTonight: state.leftTonight,
+      groupCurrentVenueId: state.groupCurrentVenueId,
+      groupMembers: state.groupMembers,
+      groupRounds: state.groupRounds,
+      isGroupAdmin: state.isGroupAdmin,
+      plan: state.plan,
+      readonly: state.readonly,
+      revealRatingRound: state.revealRatingRound,
+      shared: state.shared,
+      startRatingRound: state.startRatingRound,
+      voteRating: state.voteRating,
+    })),
+  );
   const [options, setOptions] = useState(false),
     [showMembers, setShowMembers] = useState(false);
   const eligible =

@@ -32,27 +32,33 @@ export function MapLoadStatus({
   const loading =
     !offlineUnavailable &&
     (!state.ready || state.refreshing || (!state.manifest && !state.shared && !state.error));
+  if (loading)
+    return (
+      <View
+        pointerEvents="none"
+        accessibilityLiveRegion="polite"
+        className="absolute left-3 top-3 max-w-sm flex-row items-center gap-2 rounded-full border border-border bg-card px-3 py-2 shadow-xs"
+      >
+        <ActivityIndicator size="small" color={colors.primary} />
+        <Text className="text-xs text-muted-foreground">{t('Loading map…')}</Text>
+      </View>
+    );
   return (
     <View className="absolute left-3 right-16 top-3 max-w-sm gap-2 rounded-xl border border-border bg-card p-3">
-      {loading && <ActivityIndicator color={colors.primary} />}
       <Text
-        accessibilityRole={loading ? undefined : 'alert'}
+        accessibilityRole="alert"
         accessibilityLiveRegion="polite"
         className="text-sm text-muted-foreground"
       >
         {t(
           offlineUnavailable
             ? 'Download a city to use its map without internet.'
-            : loading
-              ? 'Loading map…'
-              : 'Map downloads are unavailable. Check your connection and try again.',
+            : 'Map downloads are unavailable. Check your connection and try again.',
         )}
       </Text>
-      {!loading && (
-        <Button variant="outline" size="sm" onPress={() => void offlineMaps.refresh()}>
-          <Text>{t('Retry')}</Text>
-        </Button>
-      )}
+      <Button variant="outline" size="sm" onPress={() => void offlineMaps.refresh()}>
+        <Text>{t('Retry')}</Text>
+      </Button>
     </View>
   );
 }

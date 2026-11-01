@@ -1,4 +1,5 @@
 import type { Offer, PriceEstimate } from './domain';
+import { EVIDENCE_LIMITS } from './serving-evidence';
 
 /** A range describes the actual serving purchase, in the offer's currency. */
 export function validPriceEstimate(
@@ -16,16 +17,19 @@ export function validPriceEstimate(
     amount >= estimate.low &&
     amount <= estimate.high &&
     typeof estimate.basis === 'string' &&
+    estimate.basis.length <= EVIDENCE_LIMITS.basis &&
     !!estimate.basis.trim() &&
     (estimate.confidence === 'low' || estimate.confidence === 'medium') &&
     Array.isArray(estimate.sources) &&
     estimate.sources.length > 0 &&
+    estimate.sources.length <= EVIDENCE_LIMITS.sources &&
     estimate.sources.every((source) => {
-      if (typeof source !== 'string') return false;
+      if (typeof source !== 'string' || source.length > EVIDENCE_LIMITS.source) return false;
       try {
         const url = new URL(source);
         return (
           /^https?:$/.test(url.protocol) &&
+          url.href.length <= EVIDENCE_LIMITS.source &&
           !url.username &&
           !url.password &&
           url.hostname !== 'gaute.beer' &&

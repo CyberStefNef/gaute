@@ -1,3 +1,6 @@
+import { useShallow } from 'zustand/react/shallow';
+import { useVisibleVenues } from '@/lib/use-venue-catalogue';
+import { useCatalogueData, useCatalogueStatus } from '@/lib/catalogue-provider';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { routeVenueAccess } from '@/lib/route-venue-access';
 import { useTranslation } from '@/lib/language';
@@ -60,7 +63,15 @@ function RoutePlannerContent() {
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { saved } = useLocalSearchParams<{ saved?: string }>(),
-    store = useStore();
+    store = useStore(
+      useShallow((state) => ({
+        city: state.city,
+        ready: state.ready,
+        sharedRoutes: state.sharedRoutes,
+        sharedStatus: state.sharedStatus,
+        syncShared: state.syncShared,
+      })),
+    );
   const savedId = Array.isArray(saved) ? saved[0] : saved;
   const route = savedId ? store.sharedRoutes.find((r) => r.id === savedId) : undefined;
   if (
@@ -102,7 +113,11 @@ function RoutePlannerContent() {
 function SavedRouteSnapshot({ route }: { route: SavedGroupRoute }) {
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
-  const { refresh, refreshing, catalogue, showRestrictedVenues } = useStore();
+  const { showRestrictedVenues } = useStore(
+    useShallow((state) => ({ showRestrictedVenues: state.showRestrictedVenues })),
+  );
+  const catalogue = useCatalogueData();
+  const { refresh, refreshing } = useCatalogueStatus();
   const { plan } = routeVenueAccess(route.plan, catalogue.venues, showRestrictedVenues);
   return (
     <Screen>
@@ -147,8 +162,6 @@ function RoutePlanner({
   const { colors } = useAppTheme();
   const usage = useLocalUsage();
   const {
-    visibleVenues,
-    catalogue,
     showRestrictedVenues,
     setCity,
     add,
@@ -158,7 +171,21 @@ function RoutePlanner({
     readonly,
     remainingSlots,
     sharedError,
-  } = useStore();
+  } = useStore(
+    useShallow((state) => ({
+      showRestrictedVenues: state.showRestrictedVenues,
+      setCity: state.setCity,
+      add: state.add,
+      shared: state.shared,
+      shareUrl: state.shareUrl,
+      saveRoute: state.saveRoute,
+      readonly: state.readonly,
+      remainingSlots: state.remainingSlots,
+      sharedError: state.sharedError,
+    })),
+  );
+  const catalogue = useCatalogueData();
+  const visibleVenues = useVisibleVenues();
   const initialPlan = initialSaved?.plan;
   const [start, setStart] = useState<RoutePlace>(
       () => initialPlan?.start || cityPlaces(initialCity)[0],
@@ -206,6 +233,7 @@ function RoutePlanner({
   const planIsCurrent =
     !!plan &&
     !accessReview?.restrictedStops &&
+    !accessReview?.unavailableStops &&
     (plan.excludedVenueIds || []).length === excludedVenueIds.length &&
     excludedVenueIds.every((id) => plan.excludedVenueIds?.includes(id));
   const [activeField, setActiveField] = useState<'start' | 'end'>();
@@ -516,7 +544,9 @@ function RoutePlanner({
             {t(
               accessReview?.restrictedStops
                 ? 'Venue access has changed. Replan to update this route.'
-                : 'Pub removed. Replan to update the walking route.',
+                : accessReview?.unavailableStops
+                  ? 'A stop has closed. Replan to update this route.'
+                  : 'Pub removed. Replan to update the walking route.',
             )}
           </Text>
         )}

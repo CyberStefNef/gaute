@@ -12,6 +12,7 @@ import {
   type MapAsset,
   type MapBounds,
 } from '../src/lib/map-download-schema';
+import { CATALOGUE_CURRENCIES } from '../src/lib/cities';
 import { mapArchiveBounds, mapCities } from './map-city-config';
 
 async function main() {
@@ -19,7 +20,8 @@ async function main() {
   const citySource =
     process.env.GAUTE_MAP_CITIES ||
     process.env.GAUTE_MAP_CATALOGUE ||
-    'https://gaute.beer/api/catalogue?full=1&cities=all';
+    'https://gaute.beer/api/catalogue?full=1&cities=all&supportedCurrencies=' +
+      CATALOGUE_CURRENCIES.join(',');
   const cityData = /^https?:\/\//.test(citySource)
     ? await (async () => {
         const response = await fetch(citySource, {

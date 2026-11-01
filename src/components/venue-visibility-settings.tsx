@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { View } from 'react-native';
 import { useTranslation } from '@/lib/language';
 import { useStore } from '@/lib/store';
@@ -8,7 +9,13 @@ import { Text } from './ui/text';
 
 export function VenueVisibilitySettings() {
   const { t } = useTranslation();
-  const { showRestrictedVenues, setShowRestrictedVenues, venueVisibilityError } = useStore();
+  const { showRestrictedVenues, setShowRestrictedVenues, venueVisibilityError } = useStore(
+    useShallow((state) => ({
+      showRestrictedVenues: state.showRestrictedVenues,
+      setShowRestrictedVenues: state.setShowRestrictedVenues,
+      venueVisibilityError: state.venueVisibilityError,
+    })),
+  );
   return (
     <SettingsSection title={t('Venue access')}>
       <View className="flex-row items-center gap-1">

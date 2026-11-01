@@ -1,25 +1,29 @@
-import { cityMarkerClusters, cityMarkerWidth } from '@/lib/city-marker-layout';
-import { CITY_AGGREGATE_ZOOM, supportedMapBounds, cityAggregates } from '@/lib/map-startup';
+import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
+import {
+  CITY_AGGREGATE_ZOOM,
+  supportedMapBounds,
+  cityNavigationMarkers,
+  cityFromMapFeatures,
+  cityMapView,
+} from '@/lib/map-startup';
 import { createMapPriceFormatter } from '@/lib/currency';
 import { approximatePosition } from '@/lib/location-accuracy';
 import { useCurrency } from '@/lib/currency-context';
 import {
   mapMarkerLayout,
-  mapMarkerBounds,
   mapClusterSize,
   MAP_MARKER_HEIGHT,
   MAP_MARKER_TOP,
 } from '@/lib/map-markers';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import type { Map, Marker } from 'maplibre-gl';
 import { createWebMap, addWebMarker, fitWebBounds, useWebMapStyle } from '@/lib/web-map.web';
 import { reconcileWebMarkers, type WebMapMarkers } from '@/lib/web-map-markers';
 import { Text, View } from 'react-native';
 import { useWebMapZoomControls } from './web-map-zoom-controls.web';
 import { GauteMapCompanion } from './gaute-map-companion.web';
-import type { CompanionVenue } from '@/lib/map-companion';
 import type { MapProps } from './beer-map';
 import { perHalf } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
@@ -28,6 +32,8 @@ import { CITIES, cityForVenue } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
 import {
   groupMapPoints,
+  mapCompanionVenues,
+  mapClusterExpansion,
   visibleMapPoints,
   MAP_PLACE_MARKER_WIDTH,
   MAP_PLACE_MARKER_HEIGHT,
@@ -103,7 +109,7 @@ export default function BeerMap({
   const cityGroups = useMemo(() => {
     // Membership and centres can change while venue references stay cached.
     void citiesRevision;
-    return cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]);
+    return cityNavigationMarkers([...points.map((point) => point.venue), ...unpricedVenues]);
   }, [points, unpricedVenues, citiesRevision]);
   const groups = useMemo(
     () =>
@@ -127,57 +133,18 @@ export default function BeerMap({
     ),
   ];
   const companionVenues = useMemo(() => {
-    // Currency defaults are read from the external city registry.
     void citiesRevision;
-    const placeBounds = {
-      left: -MAP_PLACE_MARKER_WIDTH / 2,
-      right: MAP_PLACE_MARKER_WIDTH / 2,
-      top: -MAP_PLACE_MARKER_HEIGHT / 2,
-      bottom: MAP_PLACE_MARKER_HEIGHT / 2,
-    };
-    const grouped = groups.map(({ point, count }) => {
-      const value = point.offer
-        ? price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-        : undefined;
-      return {
-        venue: point.venue,
-        marker:
-          value && point.offer
-            ? mapMarkerBounds(
-                comparisonPriceLabel(
-                  point.offer,
-                  mapPrice(value.amount, value.currency),
-                  point.comparisonEligible !== false,
-                ),
-                count,
-              )
-            : placeBounds,
-      };
-    });
-    const venues =
-      target && !grouped.some(({ venue }) => venue.id === target.id)
-        ? [...grouped, { venue: target, marker: placeBounds }]
-        : grouped;
-    const seen = new Set<string>();
-    return venues.flatMap(({ venue, marker }): CompanionVenue[] => {
-      if (
-        seen.has(venue.id) ||
-        venue.latitude == null ||
-        venue.longitude == null ||
-        !Number.isFinite(venue.latitude) ||
-        !Number.isFinite(venue.longitude)
-      )
-        return [];
-      seen.add(venue.id);
-      return [
-        {
-          id: venue.id,
-          name: venue.name,
-          latitude: venue.latitude,
-          longitude: venue.longitude,
-          marker,
-        },
-      ];
+    return mapCompanionVenues(groups, target, (point) => {
+      if (!point.offer) return point.venue.name;
+      const value = price(
+        perHalf(point.offer),
+        point.offer.currency || cityForVenue(point.venue).currency,
+      );
+      return comparisonPriceLabel(
+        point.offer,
+        mapPrice(value.amount, value.currency),
+        point.comparisonEligible !== false,
+      );
     });
   }, [groups, target, price, mapPrice, citiesRevision]);
   useEffect(() => {
@@ -189,9 +156,21 @@ export default function BeerMap({
     viewChange.current = onViewChange;
     selectCity.current = onCitySelect;
   }, [onSelect, onCluster, onDismiss, onRegionChange, onInteraction, onViewChange, onCitySelect]);
+  const zoomToCity = useCallback((id: string) => {
+    interaction.current?.();
+    dismiss.current?.();
+    const view = cityMapView(id);
+    map.current?.flyTo({ center: [view.longitude, view.latitude], zoom: view.zoom, duration: 650 });
+    selectCity.current?.(id);
+  }, []);
   useEffect(() => {
     if (!root.current) return;
     const m = createWebMap(root.current, initialDark.current);
+    // Match the north-up, flat screen space used by price-bubble collisions.
+    m.dragRotate.disable();
+    m.touchZoomRotate.disableRotation();
+    m.touchPitch.disable();
+    m.keyboard.disableRotation();
     if (initial) m.jumpTo({ center: [initial.longitude, initial.latitude], zoom: initial.zoom });
     else {
       const [west, south, east, north] = supportedMapBounds();
@@ -217,7 +196,22 @@ export default function BeerMap({
       regionChange.current?.({ latitude: center.lat, longitude: center.lng });
     };
     m.on('moveend', changed);
-    m.on('click', () => dismiss.current?.());
+    m.on('click', (event) => {
+      if (m.getZoom() < 12) {
+        try {
+          const city = cityFromMapFeatures(
+            m.queryRenderedFeatures(event.point, { filter: ['==', 'kind', 'locality'] }),
+          );
+          if (city) {
+            zoomToCity(city);
+            return;
+          }
+        } catch {
+          // A style that is still loading must not prevent ordinary map taps.
+        }
+      }
+      dismiss.current?.();
+    });
     changed();
     const interacted = () => interaction.current?.();
     const element = root.current;
@@ -234,7 +228,7 @@ export default function BeerMap({
       markers.current.clear();
       map.current = null;
     };
-  }, [initial]);
+  }, [initial, zoomToCity]);
   useEffect(() => {
     if (!overview || overview === lastOverview.current || !map.current) return;
     const local = overviewCity
@@ -257,97 +251,77 @@ export default function BeerMap({
   useEffect(() => {
     if (!map.current) return;
     if (viewport.zoom < CITY_AGGREGATE_ZOOM) {
-      const cityMarkers = cityMarkerClusters(
-        [...cityGroups]
-          .sort((a, b) => b.count - a.count)
-          .map(({ city, count }) => ({
-            id: city,
-            count,
-            ...map.current!.project([CITIES[city].center.longitude, CITIES[city].center.latitude]),
-            width: cityMarkerWidth(CITIES[city].localName),
-          })),
+      const specs = cityGroups.map(({ city: cityId, count }) => ({
+        id: 'city-' + cityId,
+        revision: JSON.stringify([
+          count,
+          CITIES[cityId],
+          colors,
+          money(count),
+          t('barCount', { count }),
+        ]),
+        create: () => {
+          const city = CITIES[cityId],
+            button = document.createElement('button');
+          button.type = 'button';
+          const pill = document.createElement('span');
+          pill.textContent = city.localName + (count ? ' · ' + money(count) : '');
+          button.appendChild(pill);
+          button.setAttribute(
+            'aria-label',
+            city.localName + (count ? ', ' + t('barCount', { count }) : ''),
+          );
+          Object.assign(button.style, {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '100%',
+            height: '44px',
+            padding: '0',
+            border: 'none',
+            background: 'transparent',
+            cursor: 'pointer',
+          });
+          Object.assign(pill.style, {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxSizing: 'border-box',
+            height: '30px',
+            padding: '0 10px',
+            whiteSpace: 'nowrap',
+            borderRadius: '15px',
+            border: '2px solid ' + colors.card,
+            background: colors.primary,
+            color: colors.primaryForeground,
+            fontSize: '13px',
+            lineHeight: '19px',
+            fontWeight: '700',
+            boxShadow: '0 1px 4px #0002',
+          });
+
+          button.onclick = () => {
+            zoomToCity(cityId);
+          };
+          const width = cityMarkerWidth(pill.textContent);
+          button.style.width = width + 'px';
+          return addWebMarker(map.current!, button, city.center.latitude, city.center.longitude);
+        },
+      }));
+      markers.current = reconcileWebMarkers(markers.current, specs);
+      const offsets = cityMarkerOffsets(
+        cityGroups.map(({ city, count }) => ({
+          id: 'city-' + city,
+          ...map.current!.project([CITIES[city].center.longitude, CITIES[city].center.latitude]),
+          width: cityMarkerWidth(CITIES[city].localName + (count ? ' · ' + money(count) : '')),
+        })),
         {
           width: map.current.getContainer().clientWidth,
           height: map.current.getContainer().clientHeight,
         },
-        (n) => cityMarkerWidth(t('%{count} cities', { count: n })),
       );
-      const specs = cityMarkers.map(({ members, width }) => {
-        const cityId = members[0].id,
-          count = members.reduce((sum, m) => sum + m.count, 0);
-        const label =
-          members.length === 1
-            ? CITIES[cityId].localName
-            : t('%{count} cities', { count: members.length });
-        return {
-          id: 'city-' + members.map((m) => m.id).join('-'),
-          revision: JSON.stringify([
-            members,
-            label,
-            CITIES[cityId],
-            colors,
-            money(count),
-            t('barCount', { count }),
-          ]),
-          create: () => {
-            const city = CITIES[cityId],
-              button = document.createElement('button');
-            button.type = 'button';
-            const pill = document.createElement('span');
-            pill.textContent = label;
-            button.appendChild(pill);
-            button.setAttribute(
-              'aria-label',
-              members.length === 1
-                ? city.localName + ', ' + t('barCount', { count })
-                : members.map((m) => CITIES[m.id].localName).join(', '),
-            );
-            Object.assign(button.style, {
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '100%',
-              height: '44px',
-              padding: '0',
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-            });
-            Object.assign(pill.style, {
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxSizing: 'border-box',
-              height: '30px',
-              padding: '0 10px',
-              whiteSpace: 'nowrap',
-              borderRadius: '15px',
-              border: '2px solid ' + colors.card,
-              background: colors.primary,
-              color: colors.primaryForeground,
-              fontSize: '13px',
-              lineHeight: '19px',
-              fontWeight: '700',
-              boxShadow: '0 1px 4px #0002',
-            });
-
-            button.onclick = () => {
-              interaction.current?.();
-              if (members.length === 1) selectCity.current?.(cityId);
-              else
-                fitWebBounds(
-                  map.current!,
-                  members.map((m) => [CITIES[m.id].center.longitude, CITIES[m.id].center.latitude]),
-                  13,
-                  true,
-                );
-            };
-            button.style.width = width + 'px';
-            return addWebMarker(map.current!, button, city.center.latitude, city.center.longitude);
-          },
-        };
-      });
-      markers.current = reconcileWebMarkers(markers.current, specs);
+      for (const [id, offset] of Object.entries(offsets))
+        markers.current.get(id)?.marker.setOffset(offset);
       return;
     }
     const specs = groups.map(({ point: { venue, offer, comparisonEligible }, count, members }) => {
@@ -370,6 +344,8 @@ export default function BeerMap({
           venue.longitude,
           label,
           value?.currency,
+          clusterSize.width,
+          clusterSize.height,
           members.map(({ venue }) => [
             venue.id,
             venue.name,
@@ -540,8 +516,20 @@ export default function BeerMap({
           }
 
           button.onclick = () => {
-            if (count > 1) clusterCallback.current?.(members.map((point) => point.venue));
-            else callback.current(venue.id);
+            interaction.current?.();
+            if (count > 1) {
+              if (count <= 3 && clusterCallback.current) {
+                clusterCallback.current(members.map((point) => point.venue));
+                return;
+              }
+              const nativeMap = map.current;
+              const expansion =
+                nativeMap && mapClusterExpansion(members, nativeMap.getZoom(), clusterSize);
+              if (nativeMap && expansion && expansion.zoom <= nativeMap.getMaxZoom()) {
+                dismiss.current?.();
+                nativeMap.flyTo({ ...expansion, duration: 350 });
+              } else clusterCallback.current?.(members.map((point) => point.venue));
+            } else callback.current(venue.id);
           };
           return addWebMarker(
             map.current!,
@@ -554,7 +542,19 @@ export default function BeerMap({
       };
     });
     markers.current = reconcileWebMarkers(markers.current, specs);
-  }, [groups, cityGroups, viewport, selected, colors, money, t, price, mapPrice]);
+  }, [
+    groups,
+    cityGroups,
+    viewport,
+    selected,
+    colors,
+    money,
+    t,
+    price,
+    mapPrice,
+    clusterSize,
+    zoomToCity,
+  ]);
   useEffect(() => {
     if (focus)
       map.current?.flyTo({ center: [focus.longitude, focus.latitude], zoom: focus.zoom ?? 14 });

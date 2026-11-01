@@ -11,7 +11,14 @@ export type CredentialStorageDependencies = {
   deleteSecret: (key: string) => Promise<void>;
   unique: () => string;
 };
-const credentialFields = ['token', 'memberToken', 'adminToken', 'viewToken', 'pushToken'];
+const credentialFields = [
+  'token',
+  'memberToken',
+  'adminToken',
+  'viewToken',
+  'pushToken',
+  'pushTokens',
+];
 const object = (value: unknown): value is RecordValue =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const envelope = (value: unknown): value is Envelope =>

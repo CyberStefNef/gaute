@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useStore } from '@/lib/store';
@@ -9,7 +10,18 @@ import { Button } from './ui/button';
 import { Text } from './ui/text';
 
 export function GroupJourney() {
-  const s = useStore(),
+  const s = useStore(
+      useShallow((state) => ({
+        currentMemberId: state.currentMemberId,
+        groupCurrentVenueId: state.groupCurrentVenueId,
+        groupCurrentVenueName: state.groupCurrentVenueName,
+        groupMembers: state.groupMembers,
+        groupTravel: state.groupTravel,
+        journey: state.journey,
+        plan: state.plan,
+        readonly: state.readonly,
+      })),
+    ),
     { t } = useTranslation();
   const [editing, setEditing] = useState<string>();
   const [minutes, setMinutes] = useState(15);

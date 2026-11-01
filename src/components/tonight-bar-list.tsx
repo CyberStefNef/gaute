@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
@@ -18,7 +19,9 @@ export function TonightBarList({
   entries: PlannedBar[];
   scrollableRef: AnimatedRef<Animated.ScrollView>;
 }) {
-  const { readonly, reorderBar } = useStore();
+  const { readonly, reorderBar } = useStore(
+    useShallow((state) => ({ readonly: state.readonly, reorderBar: state.reorderBar })),
+  );
   const [focused, setFocused] = useState(true);
   // Recreate gesture detectors after a native screen is detached. RNGH 2 can
   // otherwise lose its recognizers when returning from a venue detail screen.

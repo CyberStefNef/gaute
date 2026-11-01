@@ -63,8 +63,9 @@ export function useOfflineMapStyle(dark: boolean) {
         manifest: state.manifest,
         shared: state.shared,
         cities: state.cities,
+        cleanup: state.cleanup,
         online: state.online,
       }),
-    [dark, state.manifest, state.shared, state.cities, state.online],
+    [dark, state.manifest, state.shared, state.cities, state.cleanup, state.online],
   );
 }

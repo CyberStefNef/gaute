@@ -235,7 +235,7 @@ export function GauteMapCompanion({
       void actor.refresh();
     };
     const clicked = (event: MapMouseEvent) => {
-      presence.setPaused(false);
+      if (presence.getSnapshot().paused) return;
       void actor.walkTo({ latitude: event.lngLat.lat, longitude: event.lngLat.lng });
     };
     const visibility = () => {
@@ -248,8 +248,8 @@ export function GauteMapCompanion({
           avatarButton.style.transform = 'translateY(0px)';
         }
       }
-      actor.setActive(!document.hidden && presence.mapActive());
       actor.setPaused(presence.getSnapshot().paused);
+      actor.setActive(!document.hidden && presence.mapActive());
     };
     const reduce = () => {
       actor.setReducedMotion(preference.matches);

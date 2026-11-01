@@ -5,7 +5,7 @@ import { operationsSchema, parseInput } from '../convex/validation';
 import { publicPages } from '../scripts/web-public';
 import { resolveBeer } from '../src/lib/beers';
 import { bundledCatalogue } from '../src/lib/catalogue';
-import { CITIES, cityAtPosition, cityForVenue, currencyTotals, isCityId } from '../src/lib/cities';
+import { CITIES, cityAtPosition, cityForVenue, isCityId } from '../src/lib/cities';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import type { Catalogue, Venue } from '../src/lib/domain';
 import { publicPlannedBeer } from '../src/lib/public-prices';
@@ -79,9 +79,6 @@ test('downloaded Ålesund offers and shared queue records retain their destinati
   if (operation.type !== 'add') throw Error('Expected queue addition');
   assert.equal(operation.item.city, 'alesund');
   assert.equal(operation.item.currency, 'NOK');
-  assert.deepEqual(currencyTotals([operation.item, { venueId: '759', price: 89 }]), [
-    { currency: 'NOK', total: 188 },
-  ]);
 });
 
 test('public venue pages identify Ålesund and display literal NOK servings', () => {

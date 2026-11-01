@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useAccountName } from '@/lib/use-account-name';
 import { useSocial } from '@/lib/social-context';
@@ -31,7 +32,15 @@ export default function JoinQueue() {
       route?: string;
       '#'?: string;
     }>(),
-    s = useStore(),
+    s = useStore(
+      useShallow((state) => ({
+        joinShared: state.joinShared,
+        pendingChanges: state.pendingChanges,
+        ready: state.ready,
+        shareUrl: state.shareUrl,
+        shared: state.shared,
+      })),
+    ),
     [failure, setFailure] = useState<{ key: string; message: string }>(),
     [busy, setBusy] = useState(false);
   const nativeURL = Linking.useLinkingURL();

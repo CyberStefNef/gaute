@@ -19,7 +19,7 @@ const base = 'http://127.0.0.1:' + service.server.address().port;
 const client = new ConvexHttpClient(process.env.CONVEX_INTEGRATION_URL || 'http://127.0.0.1:3210');
 const call = async (method, args) => {
   const result = await client.mutation(makeFunctionReference('groups:' + method), args);
-  if (!['create', 'member', 'viewShare'].includes(method)) {
+  if (!['create', 'member', 'viewShare', 'prepareJoin', 'prepareCreate'].includes(method)) {
     const { token, memberToken, adminToken } = args;
     return client.query(makeFunctionReference('groups:snapshot'), {
       token,
@@ -66,7 +66,16 @@ try {
     runtimeVersion: '0ac4c5310e30e8ff161253299ab56c63f72c8b1e',
     versionCode: 1051,
   });
-  const full = await (await fetch(base + '/api/catalogue?full=1&cities=all')).json();
+  const fullResponse = await fetch(base + '/api/catalogue?full=1&cities=all');
+  const full = await fullResponse.json();
+  const etag = fullResponse.headers.get('etag');
+  assert.ok(etag);
+  const unchanged = await fetch(base + '/api/catalogue?full=1&cities=all', {
+    headers: { 'If-None-Match': etag },
+  });
+  assert.equal(unchanged.status, 304);
+  assert.equal(unchanged.headers.get('etag'), etag);
+  assert.equal(await unchanged.text(), '');
   const source = JSON.parse(readFileSync('src/data/catalogue.json', 'utf8'));
   assert.deepEqual(
     full.venues.map((venue) => ({ id: venue.id, offers: venue.offers.length })),
@@ -85,8 +94,18 @@ try {
   assert.equal(venueSchema.name, full.venues[0].name);
   assert.equal(venueSchema['@type'], 'BarOrPub');
   assert.equal((await fetch(base + '/api/live-sse')).status, 404);
-  const host = await call('create', { name: 'Host QA' });
-  const ada = await call('member', { token: host.token, input: { name: 'Ada' } });
+  const creation = await call('prepareCreate', {});
+  const host = await call('create', { name: 'Host QA', preparation: creation });
+  const recoveredHost = await call('create', { name: 'Host QA', preparation: creation });
+  assert.equal(recoveredHost.token, host.token);
+  assert.equal(recoveredHost.memberId, host.memberId);
+  const prepared = await call('prepareJoin', { token: host.token });
+  const join = { token: host.token, input: { name: 'Ada', joinToken: prepared.joinToken } };
+  const ada = await call('member', join);
+  const recovered = await call('member', join);
+  assert.equal(recovered.memberToken, ada.memberToken);
+  assert.equal(recovered.memberId, ada.memberId);
+  assert.equal(recovered.snapshot.metadata.members.length, 2);
   const owner = auth(host),
     friend = { token: host.token, memberToken: ada.memberToken };
   const item = {
@@ -104,14 +123,60 @@ try {
     city: 'helsingborg',
     currency: 'SEK',
   };
-  await call('apply', { ...owner, input: [{ id: 'qa-add', type: 'add', itemId: item.id, item }] });
-  assert.equal((await snapshot(owner)).items[0].city, 'helsingborg');
+  await call('apply', {
+    ...owner,
+    input: [
+      {
+        id: 'qa-add',
+        type: 'add',
+        itemId: item.id,
+        item: {
+          ...item,
+          unexpectedPayload: 'x'.repeat(800000),
+          volumeEstimate: {
+            basis: 'Menu photograph',
+            confidence: 'low',
+            sources: ['https://example.org/photo'],
+            alternativesMl: [400],
+            unexpectedPayload: 'x'.repeat(800000),
+          },
+        },
+      },
+    ],
+  });
+  const bounded = (await snapshot(owner)).items[0];
+  assert.equal(bounded.city, 'helsingborg');
+  assert.equal(Object.hasOwn(bounded, 'unexpectedPayload'), false);
+  assert.equal(Object.hasOwn(bounded.volumeEstimate, 'unexpectedPayload'), false);
+  assert.ok(JSON.stringify(bounded).length < 2048);
+  await assert.rejects(
+    call('apply', {
+      ...owner,
+      input: [
+        {
+          id: 'qa-invalid-note',
+          type: 'patch',
+          itemId: item.id,
+          patch: { note: 'x'.repeat(2001) },
+        },
+      ],
+    }),
+    (error) =>
+      error.data?.status === 400 && error.data.rejectedOperationIds?.join() === 'qa-invalid-note',
+  );
   let view = await call('ratings', {
     ...owner,
     input: { action: 'start', venueId: item.venueId, venueName: item.venue },
   });
   const roundId = view.metadata.rounds[0].id;
   await call('ratings', { ...owner, input: { action: 'vote', roundId, score: 2 } });
+  const recoveredRound = await call('ratings', {
+    ...owner,
+    input: { action: 'start', venueId: item.venueId, venueName: item.venue },
+  });
+  assert.equal(recoveredRound.metadata.rounds.length, 1);
+  assert.equal(recoveredRound.metadata.rounds[0].id, roundId);
+  assert.equal(recoveredRound.metadata.rounds[0].myScore, 2);
   view = await snapshot(friend);
   assert.equal(view.metadata.rounds[0].ratings, undefined);
   assert.equal(view.metadata.rounds[0].myScore, undefined);
@@ -203,6 +268,26 @@ try {
     for (const unsubscribe of stop) unsubscribe();
     await Promise.all(clients.map((c) => c.transport.close()));
   }
+  const erasable = await call('create', {
+    name: 'Deletion QA',
+    preparation: await call('prepareCreate', {}),
+  });
+  await call('apply', {
+    ...auth(erasable),
+    input: [{ id: 'erase-add', type: 'add', itemId: item.id, item }],
+  });
+  const erase = () =>
+    client.mutation(makeFunctionReference('groups:deleteMembership'), auth(erasable));
+  assert.deepEqual(await erase(), { deleted: false, pending: true });
+  let erased = false;
+  for (let attempt = 0; !erased && attempt < 10; attempt++) {
+    const result = await erase();
+    erased = result.deleted === true;
+    if (!erased) assert.deepEqual(result, { deleted: false, pending: true });
+  }
+  assert.ok(erased, 'bounded erasure completes across independent transactions');
+  assert.deepEqual(await erase(), { deleted: true }, 'a lost final response remains safe to retry');
+  await assert.rejects(snapshot(auth(erasable)), (error) => error.data?.status === 404);
   console.log('Compiled hosting and Convex integration passed');
 } finally {
   await service.close();

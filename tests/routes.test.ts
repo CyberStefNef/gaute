@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   chooseStops,
   corridorStops,
-  metresFromPath,
   planBeerRoute,
   walkingDirectionsUrl,
   type RouteStop,
@@ -79,8 +78,6 @@ test('corridor follows a bent walking path rather than its straight endpoint cho
     distance: 2000,
     duration: 1600,
   };
-  assert.ok(metresFromPath({ latitude: 59.9199, longitude: 10.74 }, walk.coordinates) < 20);
-  assert.ok(metresFromPath({ latitude: 59.915, longitude: 10.74 }, walk.coordinates) > 400);
   assert.deepEqual(
     corridorStops(
       [venue('near', 70, 59.9199, 10.74), venue('far', 40, 59.915, 10.74)],

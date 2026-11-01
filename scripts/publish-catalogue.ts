@@ -34,6 +34,7 @@ export async function publishCatalogue(options: {
   storeDir: string;
   activeLink?: string;
   venueIdRedirects?: Readonly<Record<string, string>>;
+  retireCities?: string[];
   importVenues?: (venues: VenueIndex, file: string) => Promise<void>;
   loadMapManifest?: () => Promise<unknown>;
 }) {
@@ -50,11 +51,31 @@ export async function publishCatalogue(options: {
   if (options.activeLink && !options.importVenues)
     throw Error('Activating a catalogue requires refreshing the Convex venue index');
   if (options.activeLink) {
+    let hasActiveCatalogue = false;
     try {
       if (!lstatSync(options.activeLink).isSymbolicLink())
         throw Error('Active catalogue path must be a symlink');
+      hasActiveCatalogue = true;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    if (hasActiveCatalogue) {
+      // Read the authoritative file, never a currency-filtered HTTP response.
+      // Only an absent link is initial provisioning; a dangling link or invalid
+      // catalogue must fail before importing anything. Reuse legacy validation.
+      const active = hostedCatalogue(
+        JSON.parse(readFileSync(path.join(options.activeLink, 'catalogue.json'), 'utf8')),
+      );
+      const incoming = new Set(data.cities!.map((city) => city.id));
+      const omitted = active.cities!.filter(
+        (city) => !incoming.has(city.id) && !options.retireCities?.includes(city.id),
+      );
+      if (omitted.length)
+        throw Error(
+          'Catalogue activation would omit published cities: ' +
+            omitted.map((city) => city.id).join(', ') +
+            '. Use the complete active catalogue as the source, or explicitly retire cities with --retire-cities id,id.',
+        );
     }
   }
   mkdirSync(options.storeDir, { recursive: true });
@@ -139,7 +160,7 @@ async function main() {
   const storeDir = argument('--store');
   if (!inputFile || !storeDir)
     throw Error(
-      'Usage: publish-catalogue --input catalogue.json --store /var/lib/gaute/catalogues [--activate /var/lib/gaute/data-current --convex-env /etc/gaute/convex-deploy.env --convex-cli /opt/gaute/convex-cli/node_modules/.bin/convex] [--maps-manifest URL-or-path]',
+      'Usage: publish-catalogue --input catalogue.json --store /var/lib/gaute/catalogues [--activate /var/lib/gaute/data-current --convex-env /etc/gaute/convex-deploy.env --convex-cli /opt/gaute/convex-cli/node_modules/.bin/convex] [--maps-manifest URL-or-path] [--retire-cities id,id]',
     );
   const activeLink = argument('--activate');
   const envFile = argument('--convex-env');
@@ -150,6 +171,7 @@ async function main() {
   const result = await publishCatalogue({
     inputFile,
     storeDir,
+    retireCities: argument('--retire-cities')?.split(','),
     ...(activeLink
       ? {
           activeLink,

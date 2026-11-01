@@ -1,4 +1,5 @@
 import { SocialNotificationRegistration } from './social-notification-registration';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
@@ -9,7 +10,19 @@ import type { DevicePushToken } from 'expo-notifications';
 
 export function NotificationObserver() {
   const appNavigation = useAppNavigation();
-  const store = useStore(),
+  const store = useStore(
+      useShallow((state) => ({
+        enablePush: state.enablePush,
+        disablePush: state.disablePush,
+        currentMemberId: state.currentMemberId,
+        pushEnabled: state.pushEnabled,
+        pendingPushRegistration: state.pendingPushRegistration,
+        pushConsentId: state.pushConsentId,
+        readonly: state.readonly,
+        ready: state.ready,
+        shared: state.shared,
+      })),
+    ),
     { language } = useTranslation(),
     latest = useRef(store);
   useEffect(() => {
@@ -24,7 +37,8 @@ export function NotificationObserver() {
   }, [store.ready, appNavigation]);
   const groupId = store.shared ? store.currentMemberId : undefined;
   useEffect(() => {
-    if (!store.ready || !store.pushEnabled || store.readonly) return;
+    if (!store.ready || !store.pushEnabled || store.pendingPushRegistration || store.readonly)
+      return;
     let active = true;
     let refreshes = Promise.resolve();
     const refresh = (devicePushToken?: DevicePushToken) =>
@@ -32,8 +46,9 @@ export function NotificationObserver() {
         if (!active) return;
         try {
           const token = await pushToken(false, devicePushToken);
-          if (!active) return;
-          if (token) await latest.current.enablePush(token, language);
+          if (!active || latest.current.pendingPushRegistration) return;
+          if (token)
+            await latest.current.enablePush(token, language, latest.current.pushConsentId ?? null);
           else await latest.current.disablePush();
         } catch {
           /* Keep the saved registration and retry when the app returns online. */
@@ -49,6 +64,13 @@ export function NotificationObserver() {
       stopTokenChanges();
       sub.remove();
     };
-  }, [store.ready, store.pushEnabled, store.readonly, groupId, language]);
+  }, [
+    store.ready,
+    store.pushEnabled,
+    store.pendingPushRegistration,
+    store.readonly,
+    groupId,
+    language,
+  ]);
   return <SocialNotificationRegistration />;
 }

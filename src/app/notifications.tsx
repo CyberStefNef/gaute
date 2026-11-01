@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
@@ -22,7 +23,22 @@ import { NotificationPermissionError } from '@/lib/notification-policy';
 
 export default function NotificationsScreen() {
   const appNavigation = useAppNavigation();
-  const s = useStore(),
+  const s = useStore(
+      useShallow((state) => ({
+        openNotificationGroup: state.openNotificationGroup,
+        disablePush: state.disablePush,
+        enablePush: state.enablePush,
+        groupNotifications: state.groupNotifications,
+        notificationGroupId: state.notificationGroupId,
+        notificationsReadRevision: state.notificationsReadRevision,
+        pushEnabled: state.pushEnabled,
+        pendingPushRegistration: state.pendingPushRegistration,
+        readNotifications: state.readNotifications,
+        readonly: state.readonly,
+        ready: state.ready,
+        shared: state.shared,
+      })),
+    ),
     { t, locale, language } = useTranslation(),
     { colors } = useAppTheme();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
@@ -128,15 +144,28 @@ export default function NotificationsScreen() {
         ) : (
           <View className="gap-4">
             <View className="gap-2 border-b border-border pb-3">
-              {supportsPush ? (
+              <Text className="text-xs text-muted-foreground">
+                {t(
+                  'Push alert choices apply to this saved membership, including restored copies on other devices.',
+                )}
+              </Text>
+              {s.pendingPushRegistration && (
+                <Text accessibilityRole="alert" className="text-sm text-muted-foreground">
+                  {t(
+                    'Push alert registration is unconfirmed. Turn it off to revoke any registration.',
+                  )}
+                </Text>
+              )}
+              {supportsPush || s.pendingPushRegistration ? (
                 <SettingToggle
                   label={t('Group alerts')}
-                  checked={s.pushEnabled && !settingsRequired}
+                  checked={(s.pushEnabled || s.pendingPushRegistration) && !settingsRequired}
                   disabled={busy}
                   busy={busy}
                   onPress={() =>
                     void act(async () => {
-                      if (s.pushEnabled && !settingsRequired) await s.disablePush();
+                      if ((s.pushEnabled || s.pendingPushRegistration) && !settingsRequired)
+                        await s.disablePush();
                       else if (settingsRequired) await Linking.openSettings();
                       else {
                         const token = await pushToken(true);

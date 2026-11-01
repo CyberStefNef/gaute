@@ -1,3 +1,4 @@
+import { BACKEND_URL } from '@/lib/backend-url';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, router } from 'expo-router';
 import { makeFunctionReference } from 'convex/server';
@@ -13,7 +14,7 @@ import { useIdentityRestoration } from '@/lib/use-identity-restoration';
 import { readIdentityArchive } from '@/lib/identity-local-state';
 import { readState, writeState } from '@/lib/storage';
 import type { VisitOperation } from '@/lib/social-visit-journal';
-const origin = process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer';
+const origin = BACKEND_URL;
 const scope = new URL(origin).origin,
   key = `identityMergeClient:${scope}`;
 type SavedMerge = {

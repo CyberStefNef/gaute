@@ -8,6 +8,7 @@ import { unpricedMapVenue } from '../src/lib/map-points';
 import { corridorStops, type WalkingRoute } from '../src/lib/routes';
 import { routeVenueAccess } from '../src/lib/route-venue-access';
 import { publicSavedPlan } from '../src/lib/public-prices';
+import { routeFixture } from './route-fixture';
 import {
   VENUE_ACCESS_LABELS,
   validVenueAccess,
@@ -140,3 +141,38 @@ test('saved routes retain snapshots while current access controls display and re
   assert.deepEqual(publicSavedPlan(included.plan).stops[0].venue.access, current.access);
   assert.deepEqual(plan, original, 'Shared and saved snapshots are never deleted or mutated');
 });
+
+for (const status of ['temporarily-closed', 'permanently-closed'] as const) {
+  test(`a saved route requires replanning after a stop becomes ${status}`, () => {
+    const plan = routeFixture([{ venue, offer: venue.offers[0] }]);
+    const original = structuredClone(plan);
+    const current: Venue = {
+      ...venue,
+      availability: {
+        status,
+        checkedAt: '2026-10-29',
+        source: 'https://example.com/status',
+      },
+    };
+    for (const showRestricted of [false, true]) {
+      const review = routeVenueAccess(plan, [current], showRestricted);
+      assert.equal(review.unavailableStops, true);
+      assert.equal(review.restrictedStops, false);
+      assert.equal(review.plan.stops.length, 1, 'Historical stops remain available to review');
+      assert.equal(review.plan.stops[0].venue.availability?.status, status);
+      assert.equal(cheapest(review.plan.stops[0].venue, date), undefined);
+      assert.equal(
+        routeVenueAccess(plan, [
+          { ...current, availability: { ...current.availability!, status: 'open' } },
+        ]).unavailableStops,
+        false,
+      );
+    }
+    assert.deepEqual(plan, original);
+    assert.equal(
+      routeVenueAccess(plan, []).unavailableStops,
+      false,
+      'Missing catalogue data does not invent a closure',
+    );
+  });
+}

@@ -30,6 +30,7 @@ export type GroupMember = {
   leftTonight?: boolean;
   id: string;
   name: string;
+  presenceVersion?: number;
   checkedInVenueId?: string;
   checkedInVenueName?: string;
   checkedInAt?: string;
@@ -43,6 +44,7 @@ export type GroupRatingRound = {
   eligibleMemberIds: string[];
   submittedMemberIds: string[];
   myScore?: number;
+  myScoreVersion?: number;
   ratings?: { memberId: string; score: number }[];
 };
 export type SavedGroupRoute = {
@@ -70,6 +72,7 @@ export type GroupNotification = {
   venueName: string;
   createdAt: string;
 };
+export type PushConsent = { id: string; revision: number; enabled: boolean };
 export type GroupMetadata = {
   name?: string;
   saved?: boolean;
@@ -79,6 +82,9 @@ export type GroupMetadata = {
   leftTonight?: boolean;
   privacyLimited?: boolean;
   paymentsHidden?: boolean;
+  myPushConsent?: PushConsent;
+  journeyVersion?: number;
+  planProgressVersion?: number;
   travel?: TravelStatus;
   notificationGroupId?: string;
   notifications?: GroupNotification[];
@@ -102,6 +108,12 @@ export type QueueSnapshot = {
   items: SharedItem[];
   metadata?: GroupMetadata;
 };
+export type OnlineActionIntent = {
+  id: string;
+  method: 'paymentRounds' | 'ratings' | 'routes' | 'safety' | 'presence' | 'comeHere';
+  key: string;
+  input: Record<string, unknown>;
+};
 export type SharedSession = {
   token: string;
   baseUrl: string;
@@ -113,7 +125,14 @@ export type SharedSession = {
   memberId?: string;
   memberName?: string;
   pushToken?: string;
+  pushTokens?: string[];
+  pushConsent?: PushConsent;
   viewToken?: string;
+  storageGeneration?: string;
+  pendingJoin?: boolean;
+  pendingCreate?: boolean;
+  rejectedOperationIds?: string[];
+  onlineActions?: OnlineActionIntent[];
 };
 // Local review builds use their own queue service and never create live groups.
 if (

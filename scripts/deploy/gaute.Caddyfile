@@ -30,7 +30,7 @@ gaute.beer {
   respond @preflight 204
   reverse_proxy gaute-maps:80
  }
- @catalogue path /api/catalogue
+ @catalogue path /api/catalogue /api/price-proposals/*
  handle @catalogue {
   reverse_proxy 172.19.0.1:4790
  }

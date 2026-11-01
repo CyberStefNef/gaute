@@ -21,14 +21,16 @@ const ProfileContext = createContext<{
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState(EMPTY_PROFILE);
-  const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const writes = useRef(Promise.resolve());
+  const revision = useRef(0);
+  const clearing = useRef(false);
   useEffect(() => {
     let active = true;
+    const request = revision.current;
     void readState<LocalProfile>('profile')
       .then((saved) => {
-        if (!active || saved == null) return;
+        if (!active || request !== revision.current || saved == null) return;
         if (
           saved.version !== 1 ||
           typeof saved.displayName !== 'string' ||
@@ -39,10 +41,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         setProfile(saved);
       })
       .catch(() => {
-        if (active) setError('Your profile couldn’t be loaded. Try saving your name again.');
-      })
-      .finally(() => {
-        if (active) setReady(true);
+        if (active && request === revision.current)
+          setError('Your profile couldn’t be loaded. Try saving your name again.');
       });
     return () => {
       active = false;
@@ -50,6 +50,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const saveName = useCallback(
     async (value: string, pendingSocialName?: LocalProfile['pendingSocialName']) => {
+      if (clearing.current) throw new Error('Profile deletion is in progress. Try again.');
       const displayName = value.normalize('NFC').trim().replace(/\s+/g, ' ');
       if (!displayName || displayName.length > 40)
         throw new Error('Use a name of 1–40 characters.');
@@ -58,6 +59,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         displayName,
         ...(pendingSocialName ? { pendingSocialName } : {}),
       };
+      revision.current++;
       const write = writes.current.catch(() => {}).then(() => writeState('profile', next));
       writes.current = write;
       try {
@@ -71,17 +73,24 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     [],
   );
   const clearProfile = useCallback(async () => {
-    const write = writes.current.catch(() => {}).then(() => writeState('profile', EMPTY_PROFILE));
-    writes.current = write;
-    await write;
-    setProfile(EMPTY_PROFILE);
-    setError('');
+    if (clearing.current) throw new Error('Profile deletion is in progress. Try again.');
+    clearing.current = true;
+    revision.current++;
+    try {
+      const write = writes.current.catch(() => {}).then(() => writeState('profile', EMPTY_PROFILE));
+      writes.current = write;
+      await write;
+      setProfile(EMPTY_PROFILE);
+      setError('');
+    } finally {
+      clearing.current = false;
+    }
   }, []);
   const value = useMemo(
     () => ({ profile, error, saveName, clearProfile }),
     [profile, error, saveName, clearProfile],
   );
-  return <ProfileContext.Provider value={value}>{ready ? children : null}</ProfileContext.Provider>;
+  return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 
 export function useProfile() {

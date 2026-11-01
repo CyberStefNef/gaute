@@ -1,3 +1,4 @@
+import { BACKEND_URL } from '@/lib/backend-url';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -31,7 +32,7 @@ import type { SharedSession } from '@/lib/shared-protocol';
 import { type IdentityTransition } from '@/lib/identity-transition';
 const ref = (name: string) => makeFunctionReference<'query'>(name);
 const mutation = (name: string) => makeFunctionReference<'mutation'>(name);
-const origin = process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer';
+const origin = BACKEND_URL;
 const sourceOfferKey = `identitySession:${new URL(origin).origin}:source-offer`;
 type Offer = { id: string; token: string; expiresAt: number; mode: 'transfer' | 'sync' };
 export default function IdentitySettings() {

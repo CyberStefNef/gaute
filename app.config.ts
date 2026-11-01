@@ -27,7 +27,7 @@ const config: ExpoConfig = {
   owner: 'stefnef',
   scheme: isDevelopment ? 'gaute-dev' : 'gaute',
   version,
-  orientation: 'default',
+  orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   backgroundColor: '#FFF5D6',
@@ -105,6 +105,7 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-web-browser',
     'expo-sqlite',
+    'expo-status-bar',
     ['expo-secure-store', { configureAndroidBackup: true, faceIDPermission: false }],
     [
       'expo-camera',
