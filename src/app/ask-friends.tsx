@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -16,7 +17,11 @@ export default function AskFriends() {
   const { backend } = useSocial(),
     { t } = useTranslation();
   const { venueId, personId } = useLocalSearchParams<{ venueId?: string; personId?: string }>();
-  const store = useStore();
+  const store = useStore(
+    useShallow((state) => ({
+      currentGroupProof: state.currentGroupProof,
+    })),
+  );
   let proof: { token: string; memberToken: string } | undefined;
   try {
     proof = store.currentGroupProof();

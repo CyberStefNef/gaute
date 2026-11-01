@@ -213,6 +213,7 @@ export function mountStore(
       },
     },
     './app-state': { createAppStore, sharedState },
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     './backend-url': { BACKEND_URL: 'https://gaute.beer' },
     './web-preference': {
       webPreference: (_key: string, _parse: unknown, fallback: unknown) => fallback,

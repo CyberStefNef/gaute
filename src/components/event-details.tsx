@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { copyText } from '@/lib/clipboard';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -30,7 +31,15 @@ type Panel =
   | 'person'
   | 'reply';
 export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
-  const store = useStore();
+  const store = useStore(
+    useShallow((state) => ({
+      currentGroupProof: state.currentGroupProof,
+      groupMembers: state.groupMembers,
+      openNotificationGroup: state.openNotificationGroup,
+      readonly: state.readonly,
+      shared: state.shared,
+    })),
+  );
   const { backend, state: session } = useSocial();
   const { t, locale } = useTranslation();
   const event = useSocialQuery(api.events.read, { id });
