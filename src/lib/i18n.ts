@@ -1,4 +1,3 @@
-import { I18n } from 'i18n-js';
 import messages from '../locales/messages.json';
 
 export type Language = 'en' | 'nb';
@@ -18,28 +17,24 @@ export function resolveLanguage(preference: LanguagePreference, country?: string
   return preference === 'system' ? languageForCountry(country) : preference;
 }
 
-// Keep the source copy readable in JSON while escaping i18n-js's scope separator.
-const messageKey = (source: string) => encodeURIComponent(source).replace(/\./g, '%2E');
-// English is the key, Bokmål is the value. Only plurals need explicit en/nb forms.
-const catalogue = (language: Language) =>
-  Object.fromEntries(
-    Object.entries(messages).map(([source, translation]) => [
-      messageKey(source),
-      typeof translation === 'string'
-        ? language === 'en'
-          ? source
-          : translation
-        : translation[language],
-    ]),
+const entries: Record<string, string | Record<Language, Record<'one' | 'other', string>>> =
+  messages;
+
+// English is the key and Bokmål the value. Only plurals carry explicit en/nb forms.
+function translate(source: string, language: Language, values: TranslationValues) {
+  const entry = entries[source];
+  const text =
+    typeof entry === 'string'
+      ? language === 'en'
+        ? source
+        : entry
+      : entry[language][values.count === 1 ? 'one' : 'other'];
+  return text.replace(/%\{(\w+)\}/g, (token, name) =>
+    Object.hasOwn(values, name) ? String(values[name]) : token,
   );
-const translations = { en: catalogue('en'), nb: catalogue('nb') };
+}
 
 export function createTranslator(language: Language) {
-  const i18n = new I18n(translations, {
-    locale: language,
-    defaultLocale: 'en',
-    enableFallback: true,
-  });
   const locale = language === 'nb' ? 'nb-NO' : 'en-GB';
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   return {
@@ -52,13 +47,13 @@ export function createTranslator(language: Language) {
         if (source.endsWith(savedSuffix)) {
           const message = source.slice(0, -savedSuffix.length);
           const translated = Object.hasOwn(messages, message)
-            ? i18n.t(messageKey(message), values)
+            ? translate(message, language, values)
             : message;
-          return translated + i18n.t(messageKey(savedSuffix));
+          return translated + translate(savedSuffix, language, values);
         }
         return source;
       }
-      return i18n.t(messageKey(source), values);
+      return translate(source, language, values);
     },
     number: (value: number) => number.format(value),
   };
