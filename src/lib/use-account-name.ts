@@ -29,6 +29,7 @@ export function useAccountName() {
       currentMemberId: state.currentMemberId,
       memberName: state.memberName,
       readonly: state.readonly,
+      renameMember: state.renameMember,
       shareUrl: state.shareUrl,
       shared: state.shared,
     })),

@@ -40,7 +40,6 @@ function CheckIn({ venueId }: { venueId: string }) {
   const journal = useVisitJournal();
   const store = useStore(
       useShallow((state) => ({
-        flush: state.flush,
         groupMemberId: state.groupMemberId,
         notificationGroupId: state.notificationGroupId,
         readonly: state.readonly,
