@@ -60,6 +60,22 @@ export async function writeState(key: string, value: unknown): Promise<void> {
   else localStorage.setItem('pils:' + key, JSON.stringify(value));
 }
 
+/** Identity switches replace the visible groups without revoking the archived ones. */
+export async function replaceRememberedGroups(value: unknown) {
+  const initial = await readSessions();
+  const identities = await identityEntries(value);
+  await update<SavedSessions>(
+    sessionKey,
+    (saved = initial) => ({
+      ...saved,
+      identities: Object.fromEntries(
+        Object.entries(identities).filter(([id]) => !saved.revoked.includes(id)),
+      ),
+    }),
+    sessionStore,
+  );
+}
+
 async function identityKey(identity: SessionIdentity) {
   const bytes = await crypto.subtle.digest(
     'SHA-256',
