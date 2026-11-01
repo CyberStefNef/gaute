@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync, renameSync, existsSync, realpathSync } from 'node:fs';
-import { randomUUID, sign } from 'node:crypto';
+import { writeFileAtomic } from './deploy/atomic-file.mjs';
+import { readFileSync, existsSync, realpathSync } from 'node:fs';
+import { sign } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const packageName = 'dev.stef.gaute';
@@ -126,9 +127,7 @@ export function writePlayRelease(destination, release) {
     if (previous.versionCode > release.versionCode)
       throw Error('Refusing to rewind Play release metadata');
   }
-  const temporary = destination + '.' + randomUUID() + '.tmp';
-  writeFileSync(temporary, JSON.stringify(release, null, 2) + '\n', { mode: 0o644 });
-  renameSync(temporary, destination);
+  writeFileAtomic(destination, JSON.stringify(release, null, 2) + '\n');
 }
 
 async function publisherRequest() {

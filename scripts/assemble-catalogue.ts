@@ -1,4 +1,4 @@
-import { writeFileSync, renameSync } from 'node:fs';
+import { writeFileAtomic } from './deploy/atomic-file.mjs';
 import { bundledCatalogue } from '../src/lib/catalogue';
 
 // The reviewed city JSON files are the source of truth. Generate the API export
@@ -24,6 +24,5 @@ const dates = [
   ]),
 ].filter(Number.isFinite);
 if (dates.length) catalogue.fetchedAt = new Date(Math.max(...dates)).toISOString();
-writeFileSync('src/data/catalogue.json.tmp', JSON.stringify(catalogue));
-renameSync('src/data/catalogue.json.tmp', 'src/data/catalogue.json');
+writeFileAtomic('src/data/catalogue.json', JSON.stringify(catalogue));
 console.log(`Assembled ${catalogue.venues.length} venue records. No publication performed.`);

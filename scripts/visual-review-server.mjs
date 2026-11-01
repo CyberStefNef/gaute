@@ -1,6 +1,7 @@
+import { writeFileAtomic } from './deploy/atomic-file.mjs';
 import { createServer } from 'node:http';
 import { randomBytes, createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { galleryHtml } from './visual-review-template.mjs';
 import { outputPath } from './visual-review-lib.mjs';
@@ -44,12 +45,7 @@ export function feedbackStore(file) {
         updatedAt: new Date().toISOString(),
       };
       data.entries[key] = entry;
-      const temporary = file + '.' + process.pid + '.tmp';
-      writeFileSync(temporary, JSON.stringify(data, null, 2) + '\n', {
-        mode: 0o600,
-        flush: true,
-      });
-      renameSync(temporary, file);
+      writeFileAtomic(file, JSON.stringify(data, null, 2) + '\n', { mode: 0o600, durable: true });
       return { entry };
     },
   };

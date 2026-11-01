@@ -1,3 +1,4 @@
+import { writeFileAtomic } from './deploy/atomic-file.mjs';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -7,7 +8,6 @@ import {
   realpathSync,
   statSync,
   writeFileSync,
-  renameSync,
 } from 'node:fs';
 import path from 'node:path';
 import { galleryHtml } from './visual-review-template.mjs';
@@ -16,9 +16,7 @@ export const registryPath = 'validation/visual-review/scenarios.json';
 export const outputPath = 'output/visual-review';
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 function writeArtifact(file, content) {
-  const temporary = file + '.' + process.pid + '.tmp';
-  writeFileSync(temporary, content, { mode: 0o600 });
-  renameSync(temporary, file);
+  writeFileAtomic(file, content, { mode: 0o600 });
 }
 export function inside(root, file) {
   const base = realpathSync(root),
