@@ -3,45 +3,6 @@ export function cityMarkerWidth(label: string): number {
   return Math.ceil(label.length * 9 + 28);
 }
 
-/** Nearby city labels become one zoom target rather than competing for space. */
-export function cityMarkerClusters<T extends { id: string; x: number; y: number; width: number }>(
-  markers: T[],
-  size: { width: number; height: number },
-  clusterWidth: (count: number) => number,
-) {
-  const groups = markers
-    .filter(
-      (m) =>
-        Number.isFinite(m.x) &&
-        Number.isFinite(m.y) &&
-        m.x >= -m.width / 2 &&
-        m.x <= size.width + m.width / 2 &&
-        m.y >= -44 &&
-        m.y <= size.height + 44,
-    )
-    .map((m) => ({ members: [m], x: m.x, y: m.y, width: m.width }));
-  for (let changed = true; changed;) {
-    changed = false;
-    outer: for (let i = 0; i < groups.length; i++) {
-      for (let j = i + 1; j < groups.length; j++) {
-        const a = groups[i],
-          b = groups[j];
-        if (
-          Math.abs(a.x - b.x) < (a.width + b.width) / 2 + 8 &&
-          Math.abs(a.y - b.y) < CITY_MARKER_HEIGHT + 8
-        ) {
-          a.members.push(...b.members);
-          a.width = clusterWidth(a.members.length);
-          groups.splice(j, 1);
-          changed = true;
-          break outer;
-        }
-      }
-    }
-  }
-  return groups;
-}
-
 /** Separate city selectors in screen space while retaining their real map coordinates. */
 export function cityMarkerOffsets(
   markers: { id: string; x: number; y: number; width: number }[],

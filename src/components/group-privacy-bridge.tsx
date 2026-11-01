@@ -27,6 +27,8 @@ function actions(method: GroupMethod, input: any): string[] {
   return [
     {
       create: 'Create a group',
+      prepareCreate: 'Create a group',
+      prepareJoin: 'Join this group',
       lifecycle: 'Manage group',
       snapshot: 'View this group',
       presence: 'Share my selected venue or journey',

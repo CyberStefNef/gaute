@@ -67,6 +67,7 @@ function load(name: string) {
     fitBounds: (...arguments_: unknown[]) => moves.push(arguments_),
     jumpTo: (...arguments_: unknown[]) => moves.push(arguments_),
   };
+  const placed: { element: any; removed: boolean }[] = [];
   const mocks: Record<string, unknown> = {
     react,
     'react-native': { View: 'View', Text: 'Text', StyleSheet: { absoluteFill: {} } },
@@ -85,11 +86,21 @@ function load(name: string) {
       venuePlace: (venue: unknown) => venue,
     },
     '@/lib/queue-route': { queueMarkers },
-    '@/components/map-zoom-controls': { MapZoomControls: 'Zoom' },
+    './map-zoom-controls': { MapZoomControls: 'Zoom' },
     './map-load-status': { MapLoadStatus: 'Status' },
     '@/lib/web-map.web': {
       createWebMap: () => webMap,
-      addWebMarker: () => ({ remove() {} }),
+      addWebMarker: (_map: unknown, element: unknown) => {
+        const marker = {
+          element,
+          removed: false,
+          remove() {
+            this.removed = true;
+          },
+        };
+        placed.push(marker);
+        return marker;
+      },
       drawWalk() {},
       fitWebBounds: (_map: unknown, coordinates: unknown) => moves.push(coordinates),
       useWebMapStyle() {},
@@ -118,6 +129,7 @@ function load(name: string) {
   return {
     style,
     moves,
+    placed,
     reloadStyle: () => listeners.get('style.load')?.forEach((listener) => listener()),
     render: (props: object) => {
       cursor = 0;
@@ -133,68 +145,74 @@ function load(name: string) {
   };
 }
 
-test('web route metadata and archive updates keep a panned camera until route coordinates actually change', () => {
-  const app = load('route-map.web');
-  const start = { id: 'a', name: 'Start', latitude: 55.6, longitude: 13 };
-  const end = { id: 'b', name: 'End', latitude: 55.61, longitude: 13.01 };
-  const props = { start, end, onStop: () => {} };
+const coordinates = [
+  [13, 55.6],
+  [13.01, 55.61],
+];
+const props = { label: 'Journey', coordinates, markers: [] };
+
+test('web journey maps retain a panned camera until route coordinates change', () => {
+  const app = load('journey-map.web');
   app.render(props);
   assert.equal(app.moves.length, 1);
-  app.render({ ...props, start: { ...start, name: 'Renamed City' }, end: { ...end } });
+  app.render({ ...props, label: 'Renamed', coordinates: coordinates.map((point) => [...point]) });
   assert.equal(app.moves.length, 1);
   app.reloadStyle();
   assert.equal(app.moves.length, 1);
-  app.render({ ...props, end: { ...end, longitude: 13.02 } });
+  app.render({
+    ...props,
+    coordinates: [
+      [13, 55.6],
+      [13.02, 55.61],
+    ],
+  });
   assert.equal(app.moves.length, 2);
 });
 
-for (const name of ['route-map', 'queue-route-map']) {
-  test(`${name} waits for real style sources and fits once without resetting a panned camera on map updates`, () => {
-    const app = load(name);
-    const start = { id: 'a', name: 'Start', latitude: 55.6, longitude: 13 };
-    const end = { id: 'b', name: 'End', latitude: 55.61, longitude: 13.01 };
-    const visit = {
-      key: 'one',
-      venueId: 'a',
-      name: 'Start',
-      address: '',
-      number: 1,
-      latitude: start.latitude,
-      longitude: start.longitude,
-      beers: [],
-    };
-    let props: any =
-      name === 'route-map'
-        ? { start, end, onStop: () => {} }
-        : { visits: [visit], onVisit: () => {} };
-    assert.equal(find(app.render(props), 'Map').length, 0);
-    assert.equal(app.moves.length, 0);
-    app.style.sources.overview = { url: 'first-version' };
-    const loaded = app.render(props);
-    assert.equal(find(loaded, 'Map').length, 1);
-    assert.equal(app.moves.length, 0);
-    find(loaded, 'Map')[0].props.onDidFinishLoadingStyle();
-    app.render(props);
-    assert.equal(app.moves.length, 1);
-    // A newer city archive or theme reload must retain the user's camera.
-    app.style.sources.overview = { url: 'new-version' };
-    const refreshed = app.render(props);
-    find(refreshed, 'Map')[0].props.onDidFinishLoadingStyle();
-    app.render(props);
-    assert.equal(app.moves.length, 1);
-    // Renaming a city/venue or changing completion has no route geometry effect.
-    props =
-      name === 'route-map'
-        ? { ...props, start: { ...start, name: 'Renamed' }, end: { ...end } }
-        : { ...props, visits: [{ ...visit, name: 'Renamed' }] };
-    app.render(props);
-    assert.equal(app.moves.length, 1);
-    // An actual new destination still refits the camera.
-    props =
-      name === 'route-map'
-        ? { ...props, end: { ...end, longitude: 13.02 } }
-        : { ...props, visits: [{ ...visit, longitude: 13.02 }] };
-    app.render(props);
-    assert.equal(app.moves.length, 2);
+test('native journey maps wait for sources and fit once, retaining the camera on style updates', () => {
+  const app = load('journey-map');
+  assert.equal(find(app.render(props), 'Map').length, 0);
+  assert.equal(app.moves.length, 0);
+  app.style.sources.overview = { url: 'first-version' };
+  const loaded = app.render(props);
+  assert.equal(find(loaded, 'Map').length, 1);
+  assert.equal(app.moves.length, 0);
+  find(loaded, 'Map')[0].props.onDidFinishLoadingStyle();
+  app.render(props);
+  assert.equal(app.moves.length, 1);
+  app.style.sources.overview = { url: 'new-version' };
+  const refreshed = app.render(props);
+  find(refreshed, 'Map')[0].props.onDidFinishLoadingStyle();
+  app.render(props);
+  assert.equal(app.moves.length, 1);
+  app.render({ ...props, label: 'Renamed', coordinates: coordinates.map((point) => [...point]) });
+  assert.equal(app.moves.length, 1);
+  app.render({
+    ...props,
+    coordinates: [
+      [13, 55.6],
+      [13.02, 55.61],
+    ],
   });
-}
+  assert.equal(app.moves.length, 2);
+});
+
+test('web journey marker callbacks stay current without replacing DOM buttons', () => {
+  const app = load('journey-map.web');
+  const calls: string[] = [];
+  const marker = {
+    id: 'stop',
+    latitude: 55.6,
+    longitude: 13,
+    label: '1',
+    description: 'Stop',
+    kind: 'stop',
+    onPress: () => calls.push('old'),
+  };
+  app.render({ ...props, markers: [marker] });
+  assert.equal(app.placed.length, 1);
+  app.render({ ...props, markers: [{ ...marker, onPress: () => calls.push('new') }] });
+  assert.equal(app.placed.length, 1);
+  app.placed[0].element.onclick();
+  assert.deepEqual(calls, ['new']);
+});

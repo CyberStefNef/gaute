@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
 import vm from 'node:vm';
 import { publicPages, serviceWorkerSource } from '../scripts/web-public';
 import { APP_PATHS } from '../src/lib/navigation';
@@ -338,4 +342,97 @@ test('homepage and install metadata describe one expanding map without an Oslo-o
     manifest.shortcuts.map((shortcut: { url: string }) => shortcut.url),
     ['/explore', '/tonight', '/route'],
   );
+});
+
+test('the prepared shell serves the exact versioned map worker with no HTTP cache or network', async (t) => {
+  const require = createRequire(import.meta.url);
+  const version = require('maplibre-gl/package.json').version;
+  const worker = `/maplibre-worker.mjs?v=${version}`;
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'gaute-worker-cache-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const web = path.join(directory, 'web');
+  for (const folder of ['src/data', 'web/_expo', 'web/assets', 'web/brand'])
+    mkdirSync(path.join(directory, folder), { recursive: true });
+  writeFileSync(
+    path.join(directory, 'src/data/catalogue.json'),
+    JSON.stringify({ fetchedAt: '2026-10-29T12:00:00Z', source: 'Fixture', venues: [] }),
+  );
+  for (const file of [
+    'manifest.webmanifest',
+    'favicon.ico',
+    'pwa.js',
+    'appearance.js',
+    'brand/favicon.svg',
+    'assets/example.js',
+  ])
+    writeFileSync(path.join(web, file), 'fixture asset');
+  writeFileSync(path.join(web, 'index.html'), readFileSync('public/index.html'));
+  const bytes = 'compatible worker ' + version;
+  writeFileSync(path.join(web, 'maplibre-worker.mjs'), bytes);
+  execFileSync(
+    process.execPath,
+    ['--import', require.resolve('tsx'), path.resolve('scripts/prepare-web.ts')],
+    {
+      cwd: directory,
+      env: { ...process.env, GAUTE_WEB_OUTPUT: web },
+      stdio: 'pipe',
+    },
+  );
+  const handlers: Record<string, (event: any) => void> = {};
+  const caches = new Map<string, Map<string, Response>>();
+  // This is the service-worker Cache API only. There is no browser HTTP cache.
+  vm.runInNewContext(readFileSync(path.join(web, 'sw.js'), 'utf8'), {
+    self: {
+      location: { origin: 'https://gaute.beer' },
+      addEventListener: (name: string, handler: (event: any) => void) => {
+        handlers[name] = handler;
+      },
+    },
+    caches: {
+      open: async (name: string) => {
+        const entries = caches.get(name) ?? new Map<string, Response>();
+        caches.set(name, entries);
+        return {
+          addAll: async (files: string[]) => {
+            for (const file of files)
+              entries.set(file, new Response(readFileSync(path.join(web, file.split('?', 1)[0]))));
+          },
+          match: async (key: string) => entries.get(key)?.clone(),
+        };
+      },
+      delete: async (name: string) => caches.delete(name),
+    },
+    fetch: async () => {
+      throw new TypeError('offline');
+    },
+    URL,
+    Response,
+    Set,
+  });
+  let installation!: Promise<void>;
+  handlers.install({
+    waitUntil: (pending: Promise<void>) => {
+      installation = pending;
+    },
+  });
+  await installation;
+  const request = (url: string, method = 'GET') => {
+    let response: Promise<Response> | undefined;
+    handlers.fetch({
+      request: { url: 'https://gaute.beer' + url, method, mode: 'cors' },
+      respondWith: (pending: Promise<Response>) => {
+        response = pending;
+      },
+    });
+    return response;
+  };
+  assert.equal(await (await request(worker)!).text(), bytes);
+  for (const url of [
+    '/maplibre-worker.mjs',
+    '/maplibre-worker.mjs?v=other-version',
+    worker + '&extra=1',
+    '/assets/example.js?token=private',
+  ])
+    assert.equal(request(url), undefined, url);
+  assert.equal(request(worker, 'POST'), undefined);
 });

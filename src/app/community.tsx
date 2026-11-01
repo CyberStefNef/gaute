@@ -1,8 +1,8 @@
+import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { makeFunctionReference } from 'convex/server';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
-import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
 import { socialMapPoints } from '@/lib/social-map-data';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
@@ -31,7 +31,7 @@ export default function Community() {
 }
 function CommunityMap() {
   const { backend } = useSocial(),
-    { catalogue } = useStore(),
+    catalogue = useCatalogueData(),
     { t } = useTranslation();
   const preference = useSocialQuery(query('community:preference'), {}),
     published = useSocialQuery(query('community:page'), { cursor: null });

@@ -33,7 +33,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const locales = useLocales();
   const country = locales[0]?.regionCode;
   const [preference, updatePreference] = useState(initialPreference);
-  const [ready, setReady] = useState(Platform.OS === 'web');
   const [error, setError] = useState('');
   const writes = useRef(Promise.resolve());
   const revision = useRef(0);
@@ -48,9 +47,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {
         if (active && request === revision.current)
           setError('Language preference could not be loaded. Choose a language to save it again.');
-      })
-      .finally(() => {
-        if (active) setReady(true);
       });
     return () => {
       active = false;
@@ -110,7 +106,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         error,
       }}
     >
-      {ready ? children : null}
+      {children}
     </LanguageContext.Provider>
   );
 }

@@ -57,10 +57,12 @@ function harness(initial?: SavedMaps) {
     },
     extract: async () => {},
     remove: async (file) => {
+      if (fail === 'remove') throw Error('Could not delete file');
       present.delete(file.path);
       removed.push(file.path);
     },
     removeResources: async (value) => {
+      if (fail === 'remove-resources') throw Error('Could not delete resources');
       present.delete(value.resources.path);
       present.delete(value.overview.path);
       removed.push(value.resources.path);
@@ -486,4 +488,157 @@ test('manifest city bounds are preserved and reject invalid or unmatched coverag
   assert.throws(() =>
     parseMapManifest({ ...offered, cityBounds: { other: [20, 63.2, 20.5, 63.6] } }),
   );
+});
+
+test('failed city deletion remains durable and retryable after restarting the map manager', async () => {
+  const h = harness(existing);
+  await h.manager.initialize();
+  h.fail('remove');
+  await h.manager.remove('oslo');
+  assert.equal(h.manager.getSnapshot().error, 'The map could not be removed. Try again.');
+  assert.equal(h.stored()!.cleanup?.oslo?.file.path, old.cities.oslo.path);
+  assert.equal(h.present.has(old.cities.oslo.path), true);
+  const restarted = createMapDownloads(h.files, (async () => Response.json(old)) as typeof fetch);
+  await restarted.initialize();
+  assert.ok(restarted.getSnapshot().cities.oslo, 'The city remains available for retry');
+  h.fail('');
+  await restarted.remove('oslo');
+  assert.equal(restarted.getSnapshot().cities.oslo, undefined);
+  assert.deepEqual(h.stored()!.cleanup, {});
+  assert.equal(h.present.has(old.cities.oslo.path), false);
+  assert.equal(h.present.has(old.resources.path), false);
+  assert.equal(h.present.has(old.overview.path), false);
+});
+
+test('shared resource deletion can be retried after the city file is already missing', async () => {
+  const h = harness(existing);
+  await h.manager.initialize();
+  h.fail('remove-resources');
+  await h.manager.remove('oslo');
+  assert.equal(h.present.has(old.cities.oslo.path), false);
+  assert.equal(h.present.has(old.resources.path), true);
+  assert.equal(h.stored()!.cleanup?.oslo?.shared?.version, old.version);
+  const restarted = createMapDownloads(h.files, (async () => Response.json(old)) as typeof fetch);
+  await restarted.initialize();
+  assert.ok(restarted.getSnapshot().cities.oslo);
+  h.fail('');
+  await restarted.remove('oslo');
+  assert.equal(h.present.has(old.resources.path), false);
+  assert.equal(h.present.has(old.overview.path), false);
+  assert.deepEqual(h.stored()!.cleanup, {});
+  assert.deepEqual(restarted.getSnapshot().cities, {});
+});
+
+test('a failed removal commit retries already-deleted files before a fresh download', async () => {
+  const h = harness(existing);
+  await h.manager.initialize();
+  const save = h.files.save;
+  let failFinalCommit = true;
+  h.files.save = async (value) => {
+    if (failFinalCommit && !value.cities.oslo && !value.cleanup?.oslo) throw Error('Save failed');
+    await save(value);
+  };
+  await h.manager.remove('oslo');
+  assert.ok(h.stored()!.cleanup?.oslo);
+  assert.equal(h.present.has(old.resources.path), false);
+  failFinalCommit = false;
+  await h.manager.download('oslo');
+  assert.deepEqual(h.stored()!.cleanup, {});
+  assert.equal(h.stored()!.cities.oslo?.path, manifest('new').cities.oslo.path);
+  assert.equal(h.present.has(manifest('new').resources.path), true);
+});
+
+test('removing another city drains an older cleanup before deciding which shared resources to remove', async () => {
+  const h = harness({
+    ...existing,
+    cities: { oslo: old.cities.oslo, gothenburg: old.cities.gothenburg },
+  });
+  await h.manager.initialize();
+  h.fail('remove');
+  await h.manager.remove('oslo');
+  assert.ok(h.stored()!.cleanup?.oslo);
+  h.fail('');
+  await h.manager.remove('gothenburg');
+  assert.deepEqual(h.stored()!.cities, {});
+  assert.deepEqual(h.stored()!.cleanup, {});
+  assert.equal(h.present.has(old.resources.path), false);
+  assert.equal(h.present.has(old.overview.path), false);
+});
+
+test('manifest cache write failure preserves offline metadata and explicit refresh survives restart', async () => {
+  const h = harness(existing);
+  const save = h.files.save;
+  let failing = true;
+  h.files.save = async (value) => {
+    if (failing && value.manifest?.version === 'new') throw Error('Disk full');
+    await save(value);
+  };
+  await h.manager.initialize();
+  assert.equal(h.manager.getSnapshot().manifest?.version, 'old');
+  assert.equal(h.stored()!.manifest?.version, 'old');
+  assert.ok(h.manager.getSnapshot().error);
+  failing = false;
+  await h.manager.refresh();
+  assert.equal(h.stored()!.manifest?.version, 'new');
+  const restored = createMapDownloads(h.files, (async () => {
+    throw Error('Offline');
+  }) as typeof fetch);
+  await restored.initialize();
+  assert.equal(restored.getSnapshot().manifest?.version, 'new');
+  assert.equal(restored.getSnapshot().cities.oslo?.path, old.cities.oslo.path);
+});
+
+test('failed map download retries with verified files and restores the successful installation after restart', async () => {
+  const h = harness(existing);
+  await h.manager.initialize();
+  h.fail('verify');
+  await h.manager.download('oslo');
+  assert.equal(h.stored()!.cities.oslo?.path, old.cities.oslo.path);
+  assert.ok(h.manager.getSnapshot().error);
+  h.fail('');
+  await h.manager.download('oslo');
+  assert.equal(h.stored()!.cities.oslo?.path, manifest('new').cities.oslo.path);
+  assert.equal(h.manager.getSnapshot().error, undefined);
+  const restored = createMapDownloads(h.files, (async () => {
+    throw Error('Offline');
+  }) as typeof fetch);
+  await restored.initialize();
+  assert.equal(restored.getSnapshot().cities.oslo?.path, manifest('new').cities.oslo.path);
+});
+
+test('map removal serializes competing actions and cancellation cannot strand a durable cleanup', async () => {
+  const h = harness({
+    ...existing,
+    cities: { oslo: old.cities.oslo, gothenburg: old.cities.gothenburg },
+  });
+  await h.manager.initialize();
+  const remove = h.files.remove;
+  let release!: () => void;
+  let held = false;
+  h.files.remove = async (file) => {
+    if (!held) {
+      held = true;
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    }
+    await remove(file);
+  };
+  const removing = h.manager.remove('oslo');
+  for (let i = 0; !held && i < 20; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(held, true);
+  assert.ok(h.stored()!.cleanup?.oslo);
+  await h.manager.remove('gothenburg');
+  await h.manager.download('gothenburg');
+  h.manager.cancel();
+  release();
+  await removing;
+  assert.equal(h.stored()!.cities.oslo, undefined);
+  assert.equal(h.stored()!.cleanup?.oslo, undefined);
+  assert.equal(h.stored()!.cities.gothenburg?.path, old.cities.gothenburg.path);
+  assert.equal(h.present.has(old.resources.path), true);
+  await h.manager.remove('gothenburg');
+  assert.deepEqual(h.stored()!.cities, {});
+  assert.deepEqual(h.stored()!.cleanup, {});
+  assert.equal(h.present.has(old.resources.path), false);
 });

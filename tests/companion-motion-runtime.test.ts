@@ -156,3 +156,66 @@ test('an unavailable native batch is bounded without losing independent surfaces
     ['fixed'],
   );
 });
+
+test('overlapping list measurements share one native batch and one timeout', async (t) => {
+  const registry = new SurfaceRegistry();
+  let calls = 0;
+  let timers = 0;
+  const setTimer = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (...args: Parameters<typeof setTimeout>) => {
+    timers++;
+    return setTimer(...args);
+  });
+  const batch: SurfaceBatch = async (sources) => {
+    calls++;
+    return sources.map((_, index) => ({
+      id: String(index),
+      rect: { left: 20, right: 370, top: index * 10, bottom: index * 10 + 5 },
+    }));
+  };
+  for (let i = 0; i < 500; i++)
+    registry.register({ scope: () => 'list', batch, measure: () => undefined });
+  const results = await Promise.all(Array.from({ length: 20 }, () => registry.read('list')));
+  assert.equal(calls, 1);
+  assert.equal(timers, 1);
+  assert.ok(results.every((result) => result === results[0] && result.length === 500));
+  await registry.read('list');
+  assert.equal(calls, 2, 'A later request must measure current geometry');
+});
+
+test('layout changes coalesce into one follow-up with the newest mounted sources', async () => {
+  const registry = new SurfaceRegistry();
+  let calls = 0;
+  const releases: (() => void)[] = [];
+  const batch: SurfaceBatch = (sources) => {
+    calls++;
+    return new Promise((resolve) =>
+      releases.push(() =>
+        resolve(
+          sources.map((_, index) => ({
+            id: String(index),
+            rect: { left: 20, right: 370, top: index * 10, bottom: index * 10 + 5 },
+          })),
+        ),
+      ),
+    );
+  };
+  const source = () => ({ scope: () => 'list', batch, measure: () => undefined });
+  const remove = registry.register(source());
+  const original = registry.read('list');
+  await Promise.resolve();
+  const followups = [];
+  for (let i = 0; i < 20; i++) {
+    registry.register(source());
+    followups.push(registry.read('list'));
+  }
+  remove();
+  assert.equal(calls, 1, 'Do not enqueue a native batch per layout revision');
+  releases.shift()!();
+  assert.deepEqual(await original, [], 'Unmounted sources cannot be returned');
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.equal(calls, 2);
+  releases.shift()!();
+  const results = await Promise.all(followups);
+  assert.ok(results.every((result) => result === results[0] && result.length === 20));
+});

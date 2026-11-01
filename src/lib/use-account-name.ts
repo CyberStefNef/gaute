@@ -1,3 +1,4 @@
+import { BACKEND_URL } from './backend-url';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
@@ -16,7 +17,7 @@ import {
   type AccountNameSnapshot,
 } from './account-name';
 
-const origin = new URL(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer').origin;
+const origin = new URL(BACKEND_URL).origin;
 
 export function useAccountName() {
   const social = useSocial();

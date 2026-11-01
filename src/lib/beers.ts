@@ -1,3 +1,4 @@
+import { finishSteps, runSteps, sortSteps } from './cooperative-work';
 import aliases from '../data/beer-aliases.json';
 import type { BeerType, Catalogue, Offer, Venue } from './domain';
 import { compareText } from './sort-text';
@@ -78,13 +79,18 @@ export function offerBeerId(offer: Pick<Offer, 'beer' | 'beerTypeId'>): string |
 // Normalize both old cached payloads and new imports. Keep original menu text
 // alongside the canonical label; never rewrite price, serving or evidence facts.
 export function canonicalBeerCatalogue(catalogue: Catalogue): Catalogue {
+  return finishSteps(canonicalBeerSteps(catalogue));
+}
+
+export function* canonicalBeerSteps(catalogue: Catalogue): Generator<void, Catalogue> {
   const types = new Map<string, BeerType>();
   const resolvedLabels = new Map<string, BeerType | null>();
   for (const beer of catalogue.beerTypes || [])
     types.set(beer.id, { ...beer, aliases: [...beer.aliases] });
-  const resolved = catalogue.venues.map((venue) => ({
-    venue,
-    offers: venue.offers.map((offer) => {
+  const resolved = [];
+  for (const venue of catalogue.venues) {
+    const offers = [];
+    for (const offer of venue.offers) {
       const raw = offer.menuBeer || offer.beer;
       let inferred = resolvedLabels.get(raw);
       if (inferred === undefined) {
@@ -96,7 +102,11 @@ export function canonicalBeerCatalogue(catalogue: Catalogue): Catalogue {
           (offer.beerTypeId && types.get(offer.beerTypeId)) ||
           inferred
         : null;
-      if (!beer) return { offer, raw, beer: null };
+      if (!beer) {
+        offers.push({ offer, raw, beer: null });
+        yield;
+        continue;
+      }
       const existing = types.get(beer.id);
       const labels = new Set([...(existing?.aliases || []), ...beer.aliases, raw]);
       const name = existing?.name || beer.name;
@@ -105,27 +115,34 @@ export function canonicalBeerCatalogue(catalogue: Catalogue): Catalogue {
         name,
         aliases: [...labels].filter((label) => label !== name).sort(),
       });
-      return { offer, raw, beer };
-    }),
-  }));
+      offers.push({ offer, raw, beer });
+      yield;
+    }
+    resolved.push({ venue, offers });
+    yield;
+  }
   const used = new Set<string>();
-  const venues = resolved.map(({ venue, offers }) => ({
-    ...venue,
-    offers: offers.map(({ offer, raw, beer }) => {
-      if (!beer) {
-        const { beerTypeId: _, ...rest } = offer;
-        return rest;
-      }
-      used.add(beer.id);
-      const canonical = types.get(beer.id)!;
-      return {
-        ...offer,
-        beer: canonical.name,
-        beerTypeId: beer.id,
-        ...(raw !== canonical.name ? { menuBeer: raw } : {}),
-      };
-    }),
-  }));
+  const venues = [];
+  for (const { venue, offers } of resolved) {
+    venues.push({
+      ...venue,
+      offers: offers.map(({ offer, raw, beer }) => {
+        if (!beer) {
+          const { beerTypeId: _, ...rest } = offer;
+          return rest;
+        }
+        used.add(beer.id);
+        const canonical = types.get(beer.id)!;
+        return {
+          ...offer,
+          beer: canonical.name,
+          beerTypeId: beer.id,
+          ...(raw !== canonical.name ? { menuBeer: raw } : {}),
+        };
+      }),
+    });
+    yield;
+  }
   return {
     ...catalogue,
     venues,
@@ -136,10 +153,18 @@ export function canonicalBeerCatalogue(catalogue: Catalogue): Catalogue {
 }
 
 export type BeerOption = { id: string; name: string; aliases: string[]; venues: number };
+/** @internal Synchronous adapter for deterministic projection tests. */
 export function beerOptions(venues: Venue[], types: BeerType[] = []): BeerOption[] {
+  return finishSteps(beerOptionSteps(venues, types));
+}
+export function beerOptionsInBackground(venues: Venue[], types: BeerType[], signal: AbortSignal) {
+  return runSteps(beerOptionSteps(venues, types), signal);
+}
+function* beerOptionSteps(venues: Venue[], types: BeerType[]): Generator<void, BeerOption[]> {
   const names = new Map(types.map((beer) => [beer.id, beer]));
   const options = new Map<string, BeerOption>();
   for (const venue of venues) {
+    yield;
     if (
       venue.availability?.status === 'temporarily-closed' ||
       venue.availability?.status === 'permanently-closed'
@@ -157,7 +182,10 @@ export function beerOptions(venues: Venue[], types: BeerType[] = []): BeerOption
       options.set(id, option);
     }
   }
-  return [...options.values()].sort((a, b) => b.venues - a.venues || compareText(a.name, b.name));
+  return yield* sortSteps(
+    [...options.values()],
+    (a, b) => b.venues - a.venues || compareText(a.name, b.name),
+  );
 }
 export function matchesBeerQuery(
   option: Pick<BeerOption, 'name' | 'aliases'>,

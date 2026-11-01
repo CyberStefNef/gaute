@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Wallet from 'lucide-react-native/icons/wallet';
@@ -10,7 +11,19 @@ import { Card } from './ui/card';
 import { Text } from './ui/text';
 
 export function RoundPayments() {
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      groupMembers: state.groupMembers,
+      paymentRound: state.paymentRound,
+      paymentRounds: state.paymentRounds,
+      paymentsHidden: state.paymentsHidden,
+      shareOwnPaymentDetails: state.shareOwnPaymentDetails,
+      readonly: state.readonly,
+      shared: state.shared,
+      sharedStatus: state.sharedStatus,
+      syncShared: state.syncShared,
+    })),
+  );
   const { t, number } = useTranslation();
   const { colors } = useAppTheme();
   const [busy, setBusy] = useState(false);
@@ -73,13 +86,13 @@ export function RoundPayments() {
           <Text className="text-sm text-muted-foreground">
             {t(state ? 'Next round' : 'Who pays the round?')}
           </Text>
-          {next && (
+          {state && (
             <Text
               numberOfLines={1}
               accessibilityLiveRegion="polite"
               className="text-sm font-semibold"
             >
-              {next.name}
+              {next?.name || t('Group member')}
             </Text>
           )}
         </View>
@@ -87,7 +100,9 @@ export function RoundPayments() {
           <Button
             size="sm"
             variant="outline"
-            disabled={busy || offline || (!state && s.groupMembers.length < 2)}
+            disabled={
+              busy || offline || (!!state && !next) || (!state && s.groupMembers.length < 2)
+            }
             accessibilityLabel={
               next ? t('Mark %{name}’s round as paid', { name: next.name }) : t('Start round order')
             }

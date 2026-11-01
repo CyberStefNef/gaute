@@ -17,7 +17,9 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
-function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
+function launch(
+  options: { saved?: unknown; savedPending?: Promise<unknown>; automatic?: boolean } = {},
+) {
   const location = deferred<{ latitude: number; longitude: number } | null>();
   const requests: { signal: AbortSignal }[] = [];
   const focuses: startup.MapFocus[] = [];
@@ -28,6 +30,7 @@ function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
   let locationChecks = 0;
   const mocks: Record<string, unknown> = {
     react: {
+      useMemo: (make: () => unknown) => make(),
       useCallback: (fn: unknown) => fn,
       useRef: (current: unknown) => ({ current }),
       useState: (initial: unknown) => {
@@ -53,7 +56,8 @@ function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
     './use-cities-revision': { useCitiesRevision: () => 0 },
     './map-startup': startup,
     './storage': {
-      readState: async (key: string) => (key === 'map-view' ? (options.saved ?? null) : null),
+      readState: async (key: string) =>
+        key === 'map-view' ? (options.savedPending ?? options.saved ?? null) : null,
       writeState: async (key: string, value: unknown) => {
         writes.push([key, value]);
       },
@@ -80,7 +84,6 @@ function launch(options: { saved?: unknown; automatic?: boolean } = {}) {
     },
   );
   const hook = module.exports.useMapStartup({
-    ready: true,
     automatic: options.automatic ?? true,
     setCity: (city: string) => chosen.push(city),
     setFocus: (focus: startup.MapFocus) => focuses.push(focus),
@@ -106,7 +109,7 @@ test('startup restores a viewport immediately without network geolocation', asyn
   const app = launch({ saved: view });
   t.after(() => app.close?.());
   await flush();
-  assert.deepEqual(app.state, [true, view]);
+  assert.deepEqual(app.state, [view]);
   assert.equal(app.requests.length, 0);
   assert.equal(app.locationChecks, 1);
   app.location.resolve(cities.CITIES.copenhagen.center);
@@ -118,7 +121,7 @@ test('fresh startup makes no IP request and never saves an untouched overview', 
   const app = launch();
   t.after(() => app.close?.());
   await flush();
-  assert.deepEqual(app.state, [true, null]);
+  assert.deepEqual(app.state, [null]);
   app.hook.rememberView({ ...cities.CITIES.oslo.center, zoom: 6 });
   await flush();
   assert.deepEqual(app.writes, []);
@@ -160,5 +163,21 @@ test('deep links suppress automatic location and network requests', async (t) =>
   await flush();
   assert.equal(app.locationChecks, 0);
   assert.equal(app.requests.length, 0);
-  assert.deepEqual(app.state, [true, null]);
+  assert.deepEqual(app.state, [null]);
+});
+
+test('pending disk restoration never delays the map or permitted location, and cannot override it later', async (t) => {
+  const saved = deferred<startup.MapView>();
+  const app = launch({ savedPending: saved.promise });
+  t.after(() => app.close?.());
+  assert.equal(app.locationChecks, 1);
+  app.location.resolve(cities.CITIES.copenhagen.center);
+  await flush();
+  assert.deepEqual(app.chosen, ['copenhagen']);
+  const accepted = [...app.focuses];
+  const initialView = [...app.state];
+  saved.resolve({ ...cities.CITIES.oslo.center, zoom: 15 });
+  await flush();
+  assert.deepEqual(app.focuses, accepted);
+  assert.deepEqual(app.state, initialView);
 });

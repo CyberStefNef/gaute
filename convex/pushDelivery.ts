@@ -9,11 +9,9 @@ export const deliver = internalAction({
   args,
   handler: async (ctx, input) => {
     if (process.env.GAUTE_RESTORE_MODE === '1') return;
-    const job = await ctx.runQuery(internal.push.pending, input);
-    if (!job) {
-      await ctx.runMutation(internal.push.finish, input);
-      return;
-    }
+    const job = await ctx.runMutation(internal.push.claim, input);
+    if (!job) return;
+    const completion = { ...input, attempt: job.deliveryAttempt };
     const agent = new Agent({ connectTimeout: 10000, headersTimeout: 10000, bodyTimeout: 10000 });
     const expo = new Expo({
       httpAgent: agent,
@@ -38,7 +36,7 @@ export const deliver = internalAction({
         ? (result as Record<string, ExpoPushReceipt>)[job.ticketId]
         : (result as ExpoPushTicket[])[0];
       await ctx.runMutation(internal.push.finish, {
-        ...input,
+        ...completion,
         ...(ticket?.status === 'ok'
           ? !job.ticketId
             ? { ticketId: 'id' in ticket ? ticket.id : undefined }
@@ -56,7 +54,7 @@ export const deliver = internalAction({
             }),
       });
     } catch {
-      await ctx.runMutation(internal.push.finish, { ...input, retry: true });
+      await ctx.runMutation(internal.push.finish, { ...completion, retry: true });
     } finally {
       await agent.close();
     }

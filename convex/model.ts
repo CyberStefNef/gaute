@@ -8,9 +8,11 @@ import { QueueError } from './error';
 import {
   parseInput,
   nameSchema,
+  creationPreparationSchema,
   memberSchema,
   operationSchema,
   operationsSchema,
+  normalizeStoredItem,
   ratingSchema,
   routeSchema,
   notificationSchema,
@@ -25,6 +27,7 @@ import {
   type QueueSnapshot,
   type SharedItem,
   type ContentReport,
+  type PushConsent,
 } from '../src/lib/shared-protocol';
 import {
   startRoundPayments,
@@ -34,6 +37,13 @@ import {
   type RoundPayments,
 } from '../src/lib/round-payments';
 import { conditionLabel } from '../src/lib/copy';
+import {
+  canonicalActionInput,
+  presenceActionState,
+  ratingActionState,
+  ratingStartActionState,
+  invitationActionState,
+} from '../src/lib/online-action';
 import { publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
 import { groupPrivacyPolicy, stampGroupPublication } from './groupPrivacyPolicy';
 import { resolveSocialNight } from '../src/lib/social-night';
@@ -62,6 +72,8 @@ type Member = {
   id: string;
   name: string;
   tokenHash: string;
+  presenceVersion?: number;
+  pushConsent?: PushConsent;
   checkedInVenueId?: string;
   checkedInVenueName?: string;
   checkedInAt?: string;
@@ -78,6 +90,7 @@ type RatingRound = {
   status: 'voting' | 'revealed' | 'closed';
   eligibleMemberIds: string[];
   scores: Record<string, number>;
+  scoreVersions?: Record<string, number>;
 };
 type SavedRoute = {
   id: string;
@@ -94,6 +107,8 @@ export type Metadata = {
   eveningRevision?: number;
   eveningClosedAt?: number;
   lastStartId?: string;
+  journeyVersion?: number;
+  planProgressVersion?: number;
   travel?: TravelStatus;
   notifications?: StoredNotification[];
   paymentRounds?: RoundPayments;
@@ -103,8 +118,16 @@ export type Metadata = {
   currentVenueName?: string;
   currentRoundId?: string;
   viewTokenHash?: string;
+  joinSecret?: string;
   rounds: RatingRound[];
   routes: SavedRoute[];
+  deletion?: {
+    memberId: string;
+    reportCursor: string | null;
+    reportsDone: boolean;
+    pushDone?: boolean;
+    continuation?: string;
+  };
 };
 const RECORD_TABLES = ['members', 'items', 'rounds', 'routes', 'notifications'] as const;
 type RecordTable = (typeof RECORD_TABLES)[number];
@@ -120,13 +143,36 @@ const VIEW_TOKEN = /^view\.([a-f0-9]{64})\.[A-Za-z0-9_-]{43}$/;
 function assertEditable(token: string) {
   if (VIEW_TOKEN.test(token)) throw new QueueError(403, 'This invite is view-only');
 }
-const randomToken = () => {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes))
+const encodeToken = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
-};
+const randomToken = () => encodeToken(crypto.getRandomValues(new Uint8Array(32)));
+const joinSigningKey = (secret: string) =>
+  crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+async function validJoinToken(token: string, groupKey: string, secret?: string) {
+  if (!secret) return false;
+  const match = /^join\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!match) return false;
+  const signature = Uint8Array.from(
+    atob(match[2].replace(/-/g, '+').replace(/_/g, '/') + '='),
+    (character) => character.charCodeAt(0),
+  );
+  if (encodeToken(signature) !== match[2]) return false;
+  return crypto.subtle.verify(
+    'HMAC',
+    await joinSigningKey(secret),
+    signature,
+    new TextEncoder().encode(groupKey + '.' + match[1]),
+  );
+}
 async function digest(token?: string) {
   if (!token) return '';
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
@@ -155,8 +201,11 @@ function project(
     !id || (!blocked.has(id) && (privacy?.identityVisible(id) ?? true));
   const visibleField = (id: string | undefined, cell: string) =>
     visibleMember(id) && (privacy?.field(id, cell) ?? true);
+  // A block removes that member from the order; a privacy limit hides the whole round.
   const paymentLimited =
-    state.metadata.paymentRounds?.order.some((id) => !visibleField(id, 'payment')) ?? false;
+    state.metadata.paymentRounds?.order.some(
+      (id) => visibleMember(id) && !visibleField(id, 'payment'),
+    ) ?? false;
   const payments = state.metadata.paymentRounds;
   const paymentOrder = payments?.order.filter(visibleMember) || [];
   return {
@@ -201,6 +250,8 @@ function project(
       eveningClosedAt: state.metadata.eveningClosedAt,
       participationRevision: me?.participationRevision ?? 1,
       leftTonight: me?.leftTonight ?? false,
+      journeyVersion: state.metadata.journeyVersion,
+      planProgressVersion: state.metadata.planProgressVersion,
       travel: privacy?.global('group:travel') === false ? undefined : state.metadata.travel,
       notificationGroupId: state.group.key,
       notifications:
@@ -218,12 +269,13 @@ function project(
               }))
           : [],
       notificationsReadRevision: me?.notificationsReadRevision || 0,
+      ...(me?.pushConsent ? { myPushConsent: me.pushConsent } : {}),
       paymentRounds:
         payments && paymentOrder.length && !paymentLimited
           ? {
               ...payments,
               order: paymentOrder,
-              nextIndex: Math.max(0, paymentOrder.indexOf(payments.order[payments.nextIndex])),
+              nextIndex: paymentOrder.indexOf(payments.order[payments.nextIndex]),
               counts: Object.fromEntries(
                 Object.entries(payments.counts).filter(([id]) => visibleMember(id)),
               ),
@@ -241,6 +293,7 @@ function project(
           ({
             id,
             name,
+            presenceVersion,
             checkedInVenueId,
             checkedInVenueName,
             checkedInAt,
@@ -249,6 +302,7 @@ function project(
           }) => ({
             leftTonight: id === me?.id || privacy?.allowed(id) !== false ? leftTonight : undefined,
             id,
+            presenceVersion,
             name: visibleSharedText(name),
             checkedInVenueId: visibleField(id, 'member:presence') ? checkedInVenueId : undefined,
             checkedInVenueName: visibleField(id, 'member:presence')
@@ -282,6 +336,7 @@ function project(
         submittedMemberIds: Object.keys(round.scores).filter((id) =>
           visibleField(id, 'score:' + round.id),
         ),
+        ...(me ? { myScoreVersion: round.scoreVersions?.[me.id] ?? 0 } : {}),
         ...(me && round.scores[me.id] !== undefined ? { myScore: round.scores[me.id] } : {}),
         ...(round.status === 'revealed'
           ? {
@@ -534,16 +589,69 @@ export class SharedQueue {
     return this.get(token, auth);
   }
 
-  async create(name?: unknown) {
-    const creatorName = cleanName(name, 'Group member');
+  async prepareCreate() {
     const token = randomToken(),
       adminToken = randomToken(),
       memberToken = randomToken(),
+      expiresAt = Date.now() + 86400000;
+    await this.writer.db.insert('groupCreations', {
+      key: await digest(token),
+      adminHash: await digest(adminToken),
+      memberHash: await digest(memberToken),
+      status: 'pending',
+      expiresAt,
+    });
+    return { token, adminToken, memberToken };
+  }
+  private async creationReceipt(key: string) {
+    return this.ctx.db
+      .query('groupCreations')
+      .withIndex('key', (q) => q.eq('key', key))
+      .unique();
+  }
+  private async revokeCreation(key: string, memberHash?: string) {
+    const receipt = await this.creationReceipt(key);
+    if (receipt && (!memberHash || receipt.memberHash === memberHash))
+      await this.writer.db.delete(receipt._id);
+  }
+  async create(name?: unknown, preparation?: unknown) {
+    const creatorName = cleanName(name, 'Group member');
+    const credentials =
+      preparation === undefined
+        ? { token: randomToken(), adminToken: randomToken(), memberToken: randomToken() }
+        : parseInput(creationPreparationSchema, preparation);
+    const { token, adminToken, memberToken } = credentials,
       id = await digest(token),
-      memberId = crypto.randomUUID(),
+      memberHash = await digest(memberToken),
+      adminHash = await digest(adminToken);
+    const receipt = preparation === undefined ? null : await this.creationReceipt(id);
+    if (preparation !== undefined) {
+      if (!receipt || (receipt.status === 'pending' && receipt.expiresAt <= Date.now()))
+        throw new QueueError(409, 'This group preparation expired or was deleted. Start again.');
+      if (receipt.adminHash !== adminHash || receipt.memberHash !== memberHash)
+        throw new QueueError(403, 'Group preparation credentials do not match.');
+      if (receipt.status === 'created') {
+        let state: InternalState;
+        try {
+          state = await this.load(id);
+        } catch (error) {
+          if (error instanceof QueueError && error.status === 404)
+            throw new QueueError(409, 'This group was deleted. Start again.');
+          throw error;
+        }
+        const member = requireMember(state, memberHash);
+        return {
+          ...credentials,
+          memberId: member.id,
+          adminMemberId: state.metadata.adminMemberId,
+          snapshot: await this.snapshot(state, memberHash),
+        };
+      }
+    }
+    const memberId = crypto.randomUUID(),
       now = new Date().toISOString(),
       metadata: Metadata = {
-        members: [{ id: memberId, name: creatorName, tokenHash: await digest(memberToken) }],
+        members: [{ id: memberId, name: creatorName, tokenHash: memberHash }],
         adminMemberId: memberId,
         rounds: [],
         routes: [],
@@ -551,7 +659,7 @@ export class SharedQueue {
     const groupId = await this.writer.db.insert('groups', {
       key: id,
       revision: 0,
-      adminHash: await digest(adminToken),
+      adminHash,
       metadata: clean({ adminMemberId: memberId }),
       createdAt: now,
       updatedAt: now,
@@ -561,6 +669,7 @@ export class SharedQueue {
       key: memberId,
       value: clean(metadata.members[0]),
     });
+    if (receipt) await this.writer.db.patch(receipt._id, { status: 'created' });
     const state = await this.load(id);
     return {
       token,
@@ -568,18 +677,21 @@ export class SharedQueue {
       memberToken,
       memberId,
       adminMemberId: memberId,
-      snapshot: await this.snapshot(state, await digest(memberToken)),
+      snapshot: await this.snapshot(state, memberHash),
     };
   }
   private async load(
     id: string,
     tables: readonly RecordTable[] = RECORD_TABLES,
+    allowDeletion = false,
   ): Promise<InternalState> {
     const group = await this.ctx.db
       .query('groups')
       .withIndex('key', (q) => q.eq('key', id))
       .unique();
     if (!group) throw new QueueError(404, 'Queue not found');
+    if (group.metadata.deletion && !allowDeletion)
+      throw new QueueError(503, 'Group data deletion is in progress. Please retry shortly.');
     const records: InternalState['records'] = {};
     const values: Record<RecordTable, any[]> = {
       members: [],
@@ -680,7 +792,9 @@ export class SharedQueue {
     const accepted = me
       ? await this.ctx.db
           .query('operations')
-          .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', me.id))
+          .withIndex('queueMember', (q) =>
+            q.eq('groupId', state.group._id).eq('memberId', me.id).eq('actionDigest', undefined),
+          )
           .order('desc')
           .take(100)
       : [];
@@ -691,12 +805,17 @@ export class SharedQueue {
         access,
         await groupPrivacyPolicy(this.ctx, state.group._id, me?.id, viewerPerson),
       ),
-      acceptedOperationIds: accepted.map((op) => op.key),
+      acceptedOperationIds: accepted.filter((op) => !op.actionDigest).map((op) => op.key),
     });
   }
   async get(token: string, auth: QueueHeaders = {}) {
-    const state = await this.load(await this.resolveId(token)),
+    const state = await this.load(await this.resolveId(token), RECORD_TABLES, true),
       view = VIEW_TOKEN.test(token);
+    const memberHash = await this.authorizeRead(state, token, auth);
+    return this.snapshot(state, memberHash, view ? 'view' : 'edit', auth.viewerPerson);
+  }
+  private async authorizeRead(state: InternalState, token: string, auth: QueueHeaders) {
+    const view = VIEW_TOKEN.test(token);
     if (
       view &&
       (!state.metadata.viewTokenHash || state.metadata.viewTokenHash !== (await digest(token)))
@@ -718,7 +837,7 @@ export class SharedQueue {
           throw new QueueError(403, 'This group identity is unavailable.');
       }
     }
-    return this.snapshot(state, memberHash, view ? 'view' : 'edit', auth.viewerPerson);
+    return memberHash;
   }
   private async mutate(
     token: string,
@@ -1072,12 +1191,31 @@ export class SharedQueue {
     return { revision: state.group.revision };
   }
   private async enqueuePush(state: InternalState, event: StoredNotification) {
+    // Check-ins can arrive faster than the push provider acknowledges them.
+    // In-app notifications remain available when the bounded delivery queue is full.
+    const queued = await this.writer.db
+      .query('pushDeliveries')
+      .withIndex('group', (q) => q.eq('groupId', state.group._id))
+      .paginate({
+        cursor: null,
+        numItems: 1000,
+        maximumRowsRead: 1000,
+        maximumBytesRead: 1024 * 1024,
+      });
+    if (!queued.isDone || queued.page.length >= 1000) return;
+    let capacity = 1000 - queued.page.length;
     const subscriptions = await this.writer.db
       .query('pushSubscriptions')
       .withIndex('member', (q) => q.eq('groupId', state.group._id))
       .collect();
     for (const subscription of subscriptions) {
-      if (!event.recipientIds.includes(subscription.memberId)) continue;
+      if (
+        !event.recipientIds.includes(subscription.memberId) ||
+        state.metadata.members.find((member) => member.id === subscription.memberId)?.pushConsent
+          ?.enabled === false
+      )
+        continue;
+      if (capacity-- <= 0) break;
       const id = await this.writer.db.insert('pushDeliveries', {
         groupId: state.group._id,
         eveningRevision: state.metadata.eveningRevision ?? 1,
@@ -1103,7 +1241,22 @@ export class SharedQueue {
   }
   async apply(token: string, operations: unknown, auth: QueueHeaders = {}) {
     assertEditable(token);
-    const changes: QueueOperation[] = parseInput(operationsSchema, operations);
+    let changes: QueueOperation[];
+    try {
+      changes = parseInput(operationsSchema, operations);
+    } catch (error) {
+      if (error instanceof QueueError && Array.isArray(operations) && operations.length <= 100)
+        throw new QueueError(
+          error.status,
+          error.message,
+          operations
+            .filter(
+              (op) => !validOperation(op) && typeof op?.id === 'string' && op.id.length <= 160,
+            )
+            .map((op) => op.id),
+        );
+      throw error;
+    }
     return this.mutate(token, auth, ['members', 'items'], async (state, memberHash) => {
       const member = requireMember(state, memberHash);
       for (const op of changes)
@@ -1133,13 +1286,13 @@ export class SharedQueue {
       if (!fresh.length) return { count: 0 };
       for (const op of fresh) {
         if (op.type === 'drink' && (!member || op.memberId !== member.id))
-          throw new QueueError(403, 'You can only change your own beer count.');
+          throw new QueueError(403, 'You can only change your own beer count.', [op.id]);
         if (
           op.type === 'add' &&
           op.item?.beerCounts &&
           Object.keys(op.item.beerCounts).some((id) => id !== member?.id)
         )
-          throw new QueueError(403, 'You can only add your own beer counts.');
+          throw new QueueError(403, 'You can only add your own beer counts.', [op.id]);
       }
       const merged = applyOperations(
         { revision: state.group.revision, items: state.items } as QueueSnapshot,
@@ -1154,39 +1307,95 @@ export class SharedQueue {
         }
         if (op.type === 'patch' && op.patch?.note !== undefined) target.noteByMemberId = member.id;
       }
-      if (merged.items.length > 300)
+      const changed = new Set(fresh.map((op) => op.itemId)),
+        invalid = new Set<string>();
+      merged.items = merged.items.map((item) => {
+        if (!changed.has(item.id)) return item;
+        const normalized = normalizeStoredItem(item);
+        if (!normalized) invalid.add(item.id);
+        return normalized ?? item;
+      });
+      if (invalid.size)
+        throw new QueueError(
+          400,
+          'This bar exceeds the shared queue metadata limits.',
+          fresh.filter((op) => invalid.has(op.itemId)).map((op) => op.id),
+        );
+      if (merged.items.length > 300) {
+        const ids = new Set(state.items.map((item) => item.id));
+        const rejected: string[] = [];
+        for (const op of fresh) {
+          if (op.type !== 'add' || ids.has(op.itemId)) continue;
+          if (ids.size >= 300) rejected.push(op.id);
+          ids.add(op.itemId);
+        }
         throw new QueueError(
           400,
           'This queue has reached its 300-item limit. Start a new evening.',
+          rejected,
         );
+      }
+      if (
+        fresh.some(
+          (op) =>
+            op.type === 'add' ||
+            op.type === 'remove' ||
+            (op.type === 'patch' && op.patch?.done !== undefined),
+        )
+      )
+        state.metadata.planProgressVersion = (state.metadata.planProgressVersion ?? 0) + 1;
       state.items = merged.items;
       return { operations: fresh, count: fresh.length };
     });
+  }
+  async prepareJoin(token: string) {
+    assertEditable(token);
+    const state = await this.load(await this.resolveId(token), []);
+    let secret = state.metadata.joinSecret;
+    if (!secret) {
+      secret = randomToken();
+      await this.writer.db.patch(state.group._id, {
+        metadata: { ...state.group.metadata, joinSecret: secret },
+      });
+    }
+    const nonce = randomToken();
+    const signature = await crypto.subtle.sign(
+      'HMAC',
+      await joinSigningKey(secret),
+      new TextEncoder().encode(state.group.key + '.' + nonce),
+    );
+    return { joinToken: 'join.' + nonce + '.' + encodeToken(new Uint8Array(signature)) };
   }
   async member(token: string, data: unknown, auth: QueueHeaders = {}) {
     assertEditable(token);
     const input = parseInput(memberSchema, data);
     const name = input.name ?? 'Friend',
-      newToken = auth.memberToken || randomToken(),
+      newToken = auth.memberToken || input.joinToken || randomToken(),
       memberHash = await digest(newToken),
       newId = crypto.randomUUID();
     let memberId = '';
     await this.mutate(token, { ...auth, manageEvening: true }, ['members'], async (state) => {
       const existing = memberForHash(state, memberHash);
       if (existing) {
+        requireMember(state, memberHash);
         existing.name = name;
         memberId = existing.id;
       } else {
         if (auth.memberToken) throw new QueueError(403, 'Member identity not recognized');
         if (state.metadata.eveningClosedAt)
           throw new QueueError(409, 'Tonight has ended. Ask the admin to start another evening.');
+        if (
+          input.joinToken &&
+          !(await validJoinToken(input.joinToken, state.group.key, state.metadata.joinSecret))
+        )
+          throw new QueueError(409, 'This join request expired. Open the invite again.');
         if (state.metadata.members.length >= 50)
           throw new QueueError(400, 'This queue already has50 members');
         state.metadata.members.push({ id: newId, name, tokenHash: memberHash });
         if (state.metadata.paymentRounds)
           state.metadata.paymentRounds = includeRoundMembers(
             state.metadata.paymentRounds,
-            state.metadata.members.map((x) => x.id),
+            state.metadata.members.filter((x) => !x.suspended).map((x) => x.id),
           );
         memberId = newId;
       }
@@ -1197,20 +1406,113 @@ export class SharedQueue {
       snapshot: await this.get(token, { memberToken: newToken }),
     };
   }
+  /** A retry receipt contains no input, credentials, report text, or route path. */
+  async withActionReceipt<T>(
+    token: string,
+    data: unknown,
+    auth: QueueHeaders,
+    method: string,
+    work: () => Promise<T>,
+  ): Promise<T> {
+    if (!data || typeof data !== 'object' || !('requestId' in data)) return work();
+    const { requestId, ...input } = data as Record<string, unknown>;
+    if (typeof requestId !== 'string' || !/^action-[a-zA-Z0-9-]{1,150}$/.test(requestId))
+      throw new QueueError(400, 'Invalid online action identity.');
+    const state = await this.load(
+      await this.resolveId(token),
+      method === 'presence'
+        ? ['members', 'items']
+        : method === 'ratings'
+          ? ['members', 'rounds']
+          : ['members'],
+    );
+    const memberHash = await this.authorizeRead(state, token, auth);
+    const member =
+      (VIEW_TOKEN.test(token) || !auth.memberToken) &&
+      method === 'safety' &&
+      input.action === 'report'
+        ? undefined
+        : requireMember(state, memberHash);
+    const actor = member?.id ?? 'viewer-' + (await digest(token));
+    const actionDigest = await digest(canonicalActionInput([method, input]));
+    const previous = await this.ctx.db
+      .query('operations')
+      .withIndex('groupKey', (q) => q.eq('groupId', state.group._id).eq('key', requestId))
+      .unique();
+    if (previous) {
+      if (previous.memberId !== actor || previous.actionDigest !== actionDigest)
+        throw new QueueError(409, 'This online action identity was already used.');
+      return previous.actionResult as T;
+    }
+    if (
+      (method === 'presence' &&
+        (input.scope === 'journey' || input.scope === 'group' || input.scope === undefined)) ||
+      (method === 'ratings' && (input.action === 'vote' || input.action === 'start')) ||
+      method === 'comeHere'
+    ) {
+      const snapshot = project(state, memberHash);
+      const expected =
+        method === 'presence'
+          ? presenceActionState(snapshot, member?.id, input)
+          : method === 'ratings'
+            ? input.action === 'start'
+              ? ratingStartActionState(snapshot, input.venueId)
+              : ratingActionState(snapshot, input.roundId)
+            : invitationActionState(snapshot, member?.id);
+      if (typeof input.expectedState !== 'string' || input.expectedState !== expected)
+        throw new QueueError(
+          409,
+          'The relevant group state changed. Check it before trying this action again.',
+        );
+    }
+    // Like queue operation IDs, tiny receipts survive until membership erasure.
+    // Point lookups and existing bounded erasure do not grow with history reads.
+    const result = await work();
+    if (new TextEncoder().encode(JSON.stringify(result ?? null)).byteLength > 2048)
+      throw new QueueError(500, 'Online action receipt exceeds its storage limit.');
+    await this.writer.db.insert('operations', {
+      groupId: state.group._id,
+      key: requestId,
+      memberId: actor,
+      actionDigest,
+      actionResult: result ?? null,
+    });
+    return result;
+  }
   async paymentRounds(token: string, data: unknown, auth: QueueHeaders = {}) {
     return this.mutate(token, auth, ['members'], async (state, memberHash) => {
-      requireMember(state, memberHash);
+      const member = requireMember(state, memberHash);
       const input = parseInput(paymentSchema, data);
       try {
         if (input.action === 'start') {
           if (state.metadata.paymentRounds) return { count: 0 };
-          state.metadata.paymentRounds = startRoundPayments(
-            state.metadata.members.filter((x) => !x.leftTonight).map((x) => x.id),
-            () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
-          );
+          state.metadata.paymentRounds = {
+            ...startRoundPayments(
+              state.metadata.members.filter((x) => !x.suspended && !x.leftTonight).map((x) => x.id),
+              () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
+            ),
+            generation: crypto.randomUUID(),
+          };
         } else {
           const current = state.metadata.paymentRounds;
           if (!current) throw new RoundPaymentError(400, 'Start the round order first.');
+          if (
+            data &&
+            typeof data === 'object' &&
+            'requestId' in data &&
+            (input.expectedRoundId === undefined ||
+              input.expectedRoundId !== (current.generation ?? null))
+          )
+            throw new RoundPaymentError(
+              409,
+              'The round order changed. Check who pays next and try again.',
+            );
+          const payer =
+            input.action === 'paid'
+              ? current.order[current.nextIndex]
+              : current.lastPayment?.memberId;
+          if (payer && member.blockedMemberIds?.includes(payer))
+            throw new QueueError(403, 'Another group member must record this round.');
           const next = updateRoundPayments(current, input);
           if (next === current) return { count: 0 };
           state.metadata.paymentRounds = next;
@@ -1226,6 +1528,14 @@ export class SharedQueue {
       const input = parseInput(ratingSchema, data);
       if (input.action === 'start') {
         requireAdmin(state, adminHash, memberHash);
+        const existing = state.metadata.rounds.find(
+          (round) => round.venueId === input.venueId && round.status === 'voting',
+        );
+        if (existing) {
+          if (state.metadata.currentRoundId === existing.id) return { count: 0 };
+          state.metadata.currentRoundId = existing.id;
+          return;
+        }
         if (state.metadata.rounds.length >= 30)
           throw new QueueError(400, 'Rating-round limit reached');
         const round: RatingRound = {
@@ -1233,8 +1543,11 @@ export class SharedQueue {
           venueId: input.venueId,
           venueName: input.venueName,
           status: 'voting',
-          eligibleMemberIds: state.metadata.members.filter((x) => !x.leftTonight).map((x) => x.id),
+          eligibleMemberIds: state.metadata.members
+            .filter((x) => !x.suspended && !x.leftTonight)
+            .map((x) => x.id),
           scores: {},
+          scoreVersions: {},
         };
         state.metadata.rounds.push(round);
         state.metadata.currentRoundId = round.id;
@@ -1250,10 +1563,17 @@ export class SharedQueue {
         return;
       }
       const me = requireMember(state, memberHash);
-      if (round.status === 'revealed') throw new QueueError(409, 'This round is already revealed');
+      if (round.status === 'revealed') {
+        if (round.scores[me.id] === input.score) return { count: 0 };
+        throw new QueueError(409, 'This round is already revealed');
+      }
       if (!round.eligibleMemberIds.includes(me.id))
         throw new QueueError(403, 'You joined after this round started. Vote in the next round.');
       round.scores[me.id] = input.score;
+      round.scoreVersions = {
+        ...round.scoreVersions,
+        [me.id]: (round.scoreVersions?.[me.id] ?? 0) + 1,
+      };
       const link = await this.ctx.db
         .query('personGroupLinks')
         .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', me.id))
@@ -1365,9 +1685,9 @@ export class SharedQueue {
     );
   }
   private async report(token: string, input: ContentReport, auth: QueueHeaders) {
-    // View-only invite holders can report content without creating a membership.
-    await this.get(token, auth);
+    // Authenticate and load the group once, including for view-only reporters.
     const state = await this.load(await this.resolveId(token));
+    await this.authorizeRead(state, token, auth);
     const member =
       auth.memberToken && !VIEW_TOKEN.test(token)
         ? requireMember(state, await digest(auth.memberToken))
@@ -1375,11 +1695,18 @@ export class SharedQueue {
     const reporterHash = await digest(member ? auth.memberToken : token);
     const recent = await this.writer.db
       .query('contentReports')
-      .withIndex('group', (q) =>
-        q.eq('groupId', state.group._id).gt('createdAt', Date.now() - 86400000),
+      .withIndex('reporter', (q) =>
+        q
+          .eq('groupId', state.group._id)
+          .eq('reporterHash', reporterHash)
+          .gt('createdAt', Date.now() - 86400000),
       )
-      .collect();
-    if (recent.filter((r) => r.reporterHash === reporterHash).length >= 10)
+      .take(10);
+    const retained = await this.writer.db
+      .query('contentReports')
+      .withIndex('group', (q) => q.eq('groupId', state.group._id))
+      .take(100);
+    if (recent.length >= 10 || retained.length >= 100)
       throw new QueueError(429, 'Report limit reached. Contact support for urgent concerns.');
     const target =
       input.target === 'member'
@@ -1427,7 +1754,10 @@ export class SharedQueue {
     const deliveries = await this.writer.db
       .query('pushDeliveries')
       .withIndex('group', (q) => q.eq('groupId', state.group._id))
-      .collect();
+      // One mutation can rotate several groups, and paginate() is single-use.
+      .take(1000);
+    // Legacy queues may exceed the admission limit. Delivery rechecks membership
+    // and blocking, so any remaining obsolete jobs are inert until reclaimed.
     for (const delivery of deliveries)
       if (match(delivery)) await this.writer.db.delete(delivery._id);
   }
@@ -1435,6 +1765,13 @@ export class SharedQueue {
     const member = state.metadata.members.find((m) => m.id === memberId);
     if (!member) throw new QueueError(404, 'Member not found');
     member.suspended = true;
+    for (const round of state.metadata.rounds) {
+      delete round.scores[memberId];
+      if (round.scoreVersions) delete round.scoreVersions[memberId];
+      round.eligibleMemberIds = round.eligibleMemberIds.filter((id) => id !== memberId);
+      if (round.eligibleMemberIds.every((id) => round.scores[id] !== undefined))
+        round.status = 'revealed';
+    }
     delete state.metadata.paymentRounds;
     delete member.checkedInVenueId;
     delete member.checkedInVenueName;
@@ -1447,32 +1784,45 @@ export class SharedQueue {
       await this.writer.db.patch(state.group._id, { adminHash: '' });
     }
   }
-  private async removeMemberPush(state: InternalState, memberId: string) {
+  private async removeMemberPush(state: InternalState, memberId: string, removeDeliveries = true) {
     const subscriptions = await this.writer.db
       .query('pushSubscriptions')
       .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', memberId))
       .collect();
     for (const subscription of subscriptions) await this.writer.db.delete(subscription._id);
-    await this.removePushDeliveries(
-      state,
-      (job) => job.memberId === memberId || job.event.memberId === memberId,
-    );
+    if (removeDeliveries)
+      await this.removePushDeliveries(
+        state,
+        (job) => job.memberId === memberId || job.event.memberId === memberId,
+      );
   }
   async deleteMembership(token: string, auth: QueueHeaders = {}) {
     assertEditable(token);
     if (!auth.memberToken) throw new QueueError(403, 'Member identity required');
+    const groupKey = await this.resolveId(token),
+      hash = await digest(auth.memberToken);
     let state: InternalState;
     try {
-      state = await this.load(await this.resolveId(token));
+      state = await this.load(groupKey, RECORD_TABLES, true);
     } catch (error) {
-      if (error instanceof QueueError && error.status === 404) return { deleted: true };
+      if (error instanceof QueueError && error.status === 404) {
+        await this.revokeCreation(groupKey, hash);
+        return { deleted: true };
+      }
       throw error;
     }
-    const hash = await digest(auth.memberToken),
-      member = memberForHash(state, hash);
-    // A retry after a lost successful response is safe and idempotent.
-    if (!member) return { deleted: true };
-    return this.eraseMembership(state, member.id);
+    const member = memberForHash(state, hash);
+    // Also revoke an abandoned preparation before it creates a membership.
+    // A retry after a lost successful response remains safe and idempotent.
+    if (!member) {
+      if (await validJoinToken(auth.memberToken, state.group.key, state.metadata.joinSecret))
+        await this.writer.db.patch(state.group._id, {
+          metadata: { ...state.group.metadata, joinSecret: randomToken() },
+        });
+      await this.revokeCreation(groupKey, hash);
+      return { deleted: true };
+    }
+    return this.deleteMembershipState(state, member);
   }
   // Internal deletion worker: the person/group link is the ownership proof,
   // never a display name or a caller-provided member ID.
@@ -1485,14 +1835,34 @@ export class SharedQueue {
       await this.writer.db.delete(link._id);
       return { deleted: true };
     }
-    const state = await this.load(group.key);
-    if (!state.metadata.members.some((member) => member.id === link.memberId)) {
+    const state = await this.load(group.key, RECORD_TABLES, true);
+    const member = state.metadata.members.find((row) => row.id === link.memberId);
+    if (!member) {
       await this.writer.db.delete(link._id);
       return { deleted: true };
     }
-    return this.eraseMembership(state, link.memberId);
+    return this.deleteMembershipState(state, member);
   }
-  private async eraseMembership(state: InternalState, id: string) {
+  // Internal continuation authority comes exclusively from the persisted marker.
+  async continueDeletion(groupId: Doc<'groups'>['_id'], continuation: string) {
+    const group = await this.writer.db.get(groupId);
+    if (!group || group.metadata.deletion?.continuation !== continuation) return null;
+    const state = await this.load(group.key, RECORD_TABLES, true);
+    const member = state.metadata.members.find((m) => m.id === state.metadata.deletion?.memberId);
+    if (!member) return null;
+    return this.deleteMembershipState(state, member);
+  }
+  private async deleteMembershipState(state: InternalState, member: Member) {
+    if (state.metadata.deletion && state.metadata.deletion.memberId !== member.id)
+      throw new QueueError(
+        503,
+        'Another member data deletion is in progress. Please retry shortly.',
+      );
+    await this.revokeCreation(state.group.key, member.tokenHash);
+    // Existing members still recover by their token hash. A deleted credential
+    // cannot recreate its former identity through the unauthenticated join path.
+    state.metadata.joinSecret = randomToken();
+    const id = member.id;
     const authoredItemIds = new Set(
       state.items
         .filter((item) => item.createdByMemberId === id || item.noteByMemberId === id)
@@ -1503,28 +1873,85 @@ export class SharedQueue {
         .filter((route) => route.createdByMemberId === id)
         .map((route) => route.id),
     );
+    const lastMember = state.metadata.members.length === 1;
+    const progress: NonNullable<Metadata['deletion']> = state.metadata.deletion ?? {
+      memberId: id,
+      reportCursor: null,
+      reportsDone: false,
+      pushDone: false,
+    };
+    const pending = async () => {
+      progress.continuation = crypto.randomUUID();
+      state.metadata.deletion = progress;
+      await this.writer.db.patch(state.group._id, {
+        metadata: clean({ ...state.group.metadata, deletion: progress }),
+      });
+      await this.writer.scheduler.runAfter(0, internal.groups.continueDeletion, {
+        groupId: state.group._id,
+        continuation: progress.continuation,
+      });
+      return { deleted: false, pending: true } as const;
+    };
+    const relatedReport = (report: Doc<'contentReports'>) =>
+      lastMember ||
+      report.reporterId === id ||
+      (report.target === 'member' && report.targetId === id) ||
+      (report.target === 'route' && authoredRouteIds.has(report.targetId)) ||
+      (report.target === 'item' && authoredItemIds.has(report.targetId));
+    if (!progress.reportsDone) {
+      const reports = await this.writer.db
+        .query('contentReports')
+        .withIndex('group', (q) => q.eq('groupId', state.group._id))
+        .paginate({
+          cursor: progress.reportCursor,
+          numItems: 50,
+          maximumRowsRead: 50,
+          maximumBytesRead: 1024 * 1024,
+        });
+      for (const report of reports.page)
+        if (relatedReport(report)) await this.writer.db.delete(report._id);
+      progress.reportCursor = reports.continueCursor;
+      progress.reportsDone = reports.isDone;
+      return pending();
+    }
+    // Clear the durable queue in bounded batches, including legacy jobs whose
+    // oversized tokens predate validation. Peers retain their in-app events.
+    if (!progress.pushDone) {
+      const deliveries = await this.writer.db
+        .query('pushDeliveries')
+        .withIndex('group', (q) => q.eq('groupId', state.group._id))
+        .paginate({
+          cursor: null,
+          numItems: 100,
+          maximumRowsRead: 100,
+          maximumBytesRead: 1024 * 1024,
+        });
+      for (const delivery of deliveries.page) await this.writer.db.delete(delivery._id);
+      progress.pushDone = deliveries.isDone;
+      return pending();
+    }
+    const operations = await this.writer.db
+      .query('operations')
+      .withIndex(lastMember ? 'groupKey' : 'member', (q) =>
+        lastMember
+          ? q.eq('groupId', state.group._id)
+          : q.eq('groupId', state.group._id).eq('memberId', id),
+      )
+      .paginate({
+        cursor: null,
+        numItems: 1000,
+        maximumRowsRead: 1000,
+        maximumBytesRead: 1024 * 1024,
+      });
+    for (const operation of operations.page) await this.writer.db.delete(operation._id);
+    if (!operations.isDone) return pending();
     const personLink = await this.ctx.db
       .query('personGroupLinks')
       .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', id))
       .unique();
     if (personLink) await this.writer.db.delete(personLink._id);
-    await this.removeMemberPush(state, id);
-    const operations = await this.writer.db
-      .query('operations')
-      .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', id))
-      .collect();
-    for (const operation of operations) await this.writer.db.delete(operation._id);
-    const reports = await this.writer.db
-      .query('contentReports')
-      .withIndex('group', (q) => q.eq('groupId', state.group._id))
-      .collect();
-    const relatedReport = (report: Doc<'contentReports'>) =>
-      report.reporterId === id ||
-      (report.target === 'member' && report.targetId === id) ||
-      (report.target === 'route' && authoredRouteIds.has(report.targetId)) ||
-      (report.target === 'item' && authoredItemIds.has(report.targetId));
-    for (const report of reports)
-      if (relatedReport(report)) await this.writer.db.delete(report._id);
+    await this.removeMemberPush(state, id, false);
+    delete state.metadata.deletion;
     if (state.metadata.nameMemberId === id) {
       delete state.metadata.name;
       delete state.metadata.nameMemberId;
@@ -1556,6 +1983,7 @@ export class SharedQueue {
       }));
     for (const round of state.metadata.rounds) {
       delete round.scores[id];
+      if (round.scoreVersions) delete round.scoreVersions[id];
       round.eligibleMemberIds = round.eligibleMemberIds.filter((memberId) => memberId !== id);
       if (
         round.status === 'voting' &&
@@ -1570,15 +1998,9 @@ export class SharedQueue {
       await this.writer.db.patch(state.group._id, { adminHash: '' });
     }
     if (!state.metadata.members.length) {
+      await this.revokeCreation(state.group.key);
       for (const table of RECORD_TABLES)
         for (const row of state.records[table] || []) await this.writer.db.delete(row._id);
-      for (const operation of await this.writer.db
-        .query('operations')
-        .withIndex('groupKey', (q) => q.eq('groupId', state.group._id))
-        .collect())
-        await this.writer.db.delete(operation._id);
-      for (const report of reports)
-        if (!relatedReport(report)) await this.writer.db.delete(report._id);
       await this.writer.db.delete(state.group._id);
     } else await this.commit(state, RECORD_TABLES, {});
     return { deleted: true };
@@ -1698,6 +2120,40 @@ export class SharedQueue {
           member.notificationsReadRevision = revision;
           return;
         }
+        if (
+          input.consentId !== undefined ||
+          input.consentRevision !== undefined ||
+          input.consentEnabled !== undefined
+        ) {
+          if (
+            !input.consentId ||
+            input.consentRevision === undefined ||
+            input.consentEnabled === undefined ||
+            (input.action === 'subscribe' && !input.consentEnabled)
+          )
+            throw new QueueError(400, 'Invalid push consent identity.');
+          const previous = member.pushConsent;
+          if (
+            previous &&
+            (input.consentRevision < previous.revision ||
+              (input.consentRevision === previous.revision &&
+                (input.consentId !== previous.id || input.consentEnabled !== previous.enabled)))
+          )
+            throw new QueueError(
+              409,
+              'Push alert consent changed. Check Notifications before trying again.',
+            );
+          member.pushConsent = {
+            id: input.consentId,
+            revision: input.consentRevision,
+            enabled: input.consentEnabled,
+          };
+        } else if (input.action === 'subscribe' && member.pushConsent?.enabled === false)
+          throw new QueueError(
+            409,
+            'Push alert consent changed. Check Notifications before trying again.',
+          );
+        if (input.action === 'consent') return;
         const subscriptions = await this.writer.db
           .query('pushSubscriptions')
           .withIndex('member', (q) => q.eq('groupId', state.group._id).eq('memberId', member.id))
@@ -1735,6 +2191,10 @@ export class SharedQueue {
         const input = parseInput(presenceSchema, data);
         const personal = input.scope === 'member',
           travel = input.scope === 'travel';
+        if (personal || travel || input.scope === 'journey')
+          member.presenceVersion = (member.presenceVersion ?? 0) + 1;
+        if (!personal && !travel)
+          state.metadata.journeyVersion = (state.metadata.journeyVersion ?? 0) + 1;
         if (input.scope === 'journey') {
           const action = input.action;
           if (action === 'cancel') {

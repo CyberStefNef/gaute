@@ -214,3 +214,43 @@ test('normal selection policy rejection may mean the served update is already ru
   });
   assert.equal(await check(), 'current');
 });
+
+test('a recreated update checker recognizes the installed pending download without fetching again', async () => {
+  let downloads = 0;
+  let pending = false;
+  const client = {
+    checkForUpdateAsync: async () => ({ isAvailable: true, isRollBackToEmbedded: false }),
+    fetchUpdateAsync: async () => {
+      downloads++;
+      pending = true;
+      return { isNew: true, isRollBackToEmbedded: false };
+    },
+  };
+  assert.equal(
+    await createUpdateChecker(client, undefined, () => ({ isUpdatePending: pending }))(),
+    'ready',
+  );
+  assert.equal(
+    await createUpdateChecker(client, undefined, () => ({ isUpdatePending: pending }))(),
+    'ready',
+  );
+  assert.equal(downloads, 1);
+});
+
+test('restart failure leaves saved state available and retry saves again before reloading successfully', async () => {
+  const disk = { plan: '' };
+  let attempts = 0;
+  const sequence: string[] = [];
+  const save = async () => {
+    disk.plan = 'current';
+    sequence.push('save');
+  };
+  const reload = async () => {
+    sequence.push('reload');
+    if (++attempts === 1) throw Error('Injected native reload failure');
+  };
+  await assert.rejects(restartAfterSaving(save, reload), /reload failure/);
+  assert.equal(disk.plan, 'current');
+  await restartAfterSaving(save, reload);
+  assert.deepEqual(sequence, ['save', 'reload', 'save', 'reload']);
+});

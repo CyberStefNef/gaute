@@ -47,6 +47,22 @@ export const APP_PATH_PATTERN = new RegExp(
 export function isAppPath(path: string) {
   return APP_PATH_PATTERN.test(path);
 }
+/** A plain primary click; browsers keep modified clicks for new tabs and windows. */
+export function plainClick(event: {
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  shiftKey?: boolean;
+  altKey?: boolean;
+  button?: number;
+}) {
+  return (
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    (event.button == null || event.button === 0)
+  );
+}
 export function tabForPath(path: string): AppTab | undefined {
   return (Object.keys(TAB_PATHS) as AppTab[]).find((key) => TAB_PATHS[key] === path);
 }

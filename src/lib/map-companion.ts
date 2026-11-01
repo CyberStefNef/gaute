@@ -214,7 +214,12 @@ const journeyProgress = (journey: Journey, now: number) => {
   const linear = clamp((now - journey.start) / journey.duration, 0, 1);
   return journey.motion === 'slide' ? 1 - (1 - linear) ** 3 : linear;
 };
-type Configuration = { venues: CompanionVenue[]; selected?: string; bottomInset?: number };
+type Configuration = {
+  venues: CompanionVenue[];
+  selected?: string;
+  bottomInset?: number;
+  size?: CompanionSize;
+};
 
 export class MapCompanion {
   private coordinate?: CompanionCoordinate;
@@ -250,6 +255,7 @@ export class MapCompanion {
   private lastPanStepAt = 0;
   private recent: string[] = [];
   private configuration: Configuration = { venues: [] };
+  private started = false;
   private timer?: ReturnType<typeof setInterval>;
   private lastFrame?: CompanionFrame;
   private readonly contact = new TerrainContact();
@@ -278,9 +284,16 @@ export class MapCompanion {
   }
 
   start() {
-    if (this.disposed || this.timer) return;
-    this.timer = setInterval(() => this.advance(), 50);
+    if (this.disposed || this.started) return;
+    this.started = true;
+    this.syncTimer();
     void this.refresh();
+  }
+  private syncTimer() {
+    if (!this.started || this.disposed || !this.active || this.paused || this.reduced) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    } else this.timer ??= setInterval(() => this.advance(), 50);
   }
   beginDrag() {
     if (!this.coordinate || !this.active || this.disposed || this.reduced) return;
@@ -376,17 +389,21 @@ export class MapCompanion {
   }
   dispose() {
     this.disposed = true;
+    this.started = false;
     if (this.ownsBehavior) this.behavior.dispose();
     this.epoch++;
     this.panRequest = undefined;
-    clearInterval(this.timer);
-    this.timer = undefined;
+    this.syncTimer();
   }
   configure(next: Configuration) {
     if (this.disposed) return;
     const previous = this.configuration;
     const selectionChanged = next.selected !== previous.selected;
-    const changed = selectionChanged || next.bottomInset !== previous.bottomInset;
+    const changed =
+      selectionChanged ||
+      next.bottomInset !== previous.bottomInset ||
+      next.size?.width !== previous.size?.width ||
+      next.size?.height !== previous.size?.height;
     const refreshInterrupted = this.busy;
     const oldVenues = new Map(previous.venues.map((venue) => [venue.id, venue]));
     const venuesChanged =
@@ -447,11 +464,11 @@ export class MapCompanion {
       this.moving = false;
       this.cameraAnimationUntil = 0;
     }
-    clearInterval(this.timer);
-    this.timer = undefined;
+    this.syncTimer();
     if (active) {
       this.emit(this.clock());
-      this.start();
+      if (this.started) void this.refresh();
+      else this.start();
     }
   }
   setReducedMotion(reduced: boolean) {
@@ -461,6 +478,7 @@ export class MapCompanion {
     this.behavior.advance(this.clock());
     this.behavior.configure({ reduced });
     if (reduced) this.freeze();
+    this.syncTimer();
     this.emit(this.clock());
     void this.refresh();
   }
@@ -626,14 +644,23 @@ export class MapCompanion {
   }
   togglePause() {
     if (this.disposed || !this.active) return;
+    this.setPaused(!this.paused);
+  }
+  setPaused(paused: boolean) {
+    if (this.disposed || paused === this.paused) return;
     this.invalidate();
     this.manualTarget = undefined;
     this.freeze();
-    this.paused = !this.paused;
+    this.paused = paused;
     this.behavior.advance(this.clock());
     this.behavior.configure({ paused: this.paused });
     this.venue = undefined;
     this.holdUntil = this.clock() + 500;
+    if (paused) {
+      this.moving = false;
+      this.cameraAnimationUntil = 0;
+    }
+    this.syncTimer();
     this.emit(this.clock());
     if (!this.paused && this.selectedPending) {
       this.holdUntil = 0;
@@ -641,11 +668,8 @@ export class MapCompanion {
       void this.refresh();
     }
   }
-  setPaused(paused: boolean) {
-    if (paused !== this.paused) this.togglePause();
-  }
   async walkTo(coordinate: CompanionCoordinate) {
-    if (!this.usable() || !this.coordinate || !validCoordinate(coordinate)) return;
+    if (!this.usable() || this.paused || !this.coordinate || !validCoordinate(coordinate)) return;
     if (!this.behavior.focus('map')) return;
     const token = this.invalidate();
     this.freeze();
@@ -1050,6 +1074,7 @@ export class MapCompanion {
     const coordinate = this.coordinate;
     if (
       !coordinate ||
+      this.paused ||
       !this.map.terrain ||
       this.terrainRequest ||
       now - this.terrainSampleAt < 120 ||
@@ -1067,6 +1092,7 @@ export class MapCompanion {
       .then((sample) => {
         if (
           this.disposed ||
+          this.paused ||
           !this.active ||
           !this.behavior.owns('map') ||
           !this.coordinate ||

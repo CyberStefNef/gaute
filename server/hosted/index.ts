@@ -1,7 +1,12 @@
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { getRequestListener } from '@hono/node-server';
 import { cors } from 'hono/cors';
+import { bodyLimit } from 'hono/body-limit';
+import { PriceProposals } from './price-proposals';
+import type { Position } from '../../src/lib/location-accuracy';
+import type { PriceProposalInput } from '../../src/lib/price-proposals';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +14,7 @@ import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { conditionLabel } from '../../src/lib/copy';
 import { isAppPath } from '../../src/lib/navigation';
 import { hostedCatalogue } from './catalogue';
+import { isCurrency } from '../../src/lib/cities';
 import {
   publicPages,
   publicSitemap,
@@ -62,18 +68,20 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
   };
 }
 export function createHostedApp(config: HostedConfig = hostedConfig()) {
-  let catalogue: { stamp: string; text: string; data: Catalogue } | undefined;
+  let catalogue: { stamp: string; text: string; data: Catalogue; hash: string } | undefined;
   function loadCatalogue() {
     const stat = statSync(config.catalogueFile, { bigint: true }),
       stamp = [stat.dev, stat.ino, stat.mtimeNs, stat.size].join(':');
     if (catalogue?.stamp !== stamp) {
       const data = hostedCatalogue(JSON.parse(readFileSync(config.catalogueFile, 'utf8'))),
         text = JSON.stringify(data);
-      catalogue = { stamp, text, data };
+      catalogue = { stamp, text, data, hash: createHash('sha256').update(text).digest('hex') };
     }
     return catalogue!;
   }
   loadCatalogue();
+  let proposals: PriceProposals | undefined;
+  const proposalStore = () => (proposals ??= new PriceProposals(config.dataDir));
   let template: string | undefined;
   function appTemplate() {
     if (template === undefined) {
@@ -100,8 +108,9 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   });
   const corsOptions = {
     origin: '*',
-    allowMethods: ['GET', 'OPTIONS'],
-    allowHeaders: ['Content-Type'],
+    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowHeaders: ['Content-Type', 'If-None-Match'],
+    exposeHeaders: ['ETag'],
   };
   const api = new Hono();
   api.use('*', cors(corsOptions), async (c, next) => {
@@ -118,16 +127,64 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
       !cities!.every((id) => seed.data.cities!.some((city) => city.id === id))
     )
       return c.json({ error: 'Unknown city' }, 400);
-    const venues =
-      requested === undefined || requested === 'all'
-        ? seed.data.venues
-        : seed.data.venues.filter((venue) => cities!.includes(venue.city!));
-    const data = venues.length === seed.data.venues.length ? seed.data : { ...seed.data, venues };
+    // Absent capability means the original clients, which reject the entire
+    // packet when any city or price uses a currency they do not understand.
+    const capability = c.req.query('supportedCurrencies');
+    const currencies = capability === undefined ? ['NOK', 'SEK', 'DKK'] : capability.split(',');
+    if (!currencies.length || !currencies.every(isCurrency))
+      return c.json({ error: 'Invalid supportedCurrencies' }, 400);
+    const metadata = seed.data.cities!.filter((city) => currencies.includes(city.currency));
+    if (!metadata.length) return c.json({ error: 'No supported cities' }, 400);
+    const allowedCities = new Set(metadata.map((city) => city.id));
+    if (
+      requested !== undefined &&
+      requested !== 'all' &&
+      !cities!.every((id) => allowedCities.has(id))
+    )
+      return c.json({ error: 'City requires an unsupported currency' }, 400);
+    const venues = seed.data.venues
+      .filter(
+        (venue) =>
+          allowedCities.has(venue.city!) &&
+          (requested === undefined || requested === 'all' || cities!.includes(venue.city!)),
+      )
+      .map((venue) => ({
+        ...venue,
+        offers: venue.offers.filter((offer) => currencies.includes(offer.currency!)),
+        ...(venue.unsizedPrices
+          ? {
+              unsizedPrices: venue.unsizedPrices.filter((price) =>
+                currencies.includes(price.currency!),
+              ),
+            }
+          : {}),
+      }));
+    const data = { ...seed.data, cities: metadata, venues };
     if (c.req.query('full') === '1') {
-      if (data !== seed.data) return c.json(data);
-      return c.body(seed.text, 200, {
-        'Content-Type': 'application/json; charset=utf-8',
-      });
+      // Bind validators to both filters; a legacy validator cannot hide EUR
+      // discovery after a client upgrade, even when the underlying file is unchanged.
+      const hash = createHash('sha256')
+        .update(
+          JSON.stringify([
+            seed.hash,
+            [...new Set(currencies)].sort(),
+            requested === undefined || requested === 'all' ? 'all' : [...new Set(cities)].sort(),
+          ]),
+        )
+        .digest('hex');
+      const etag = '"' + hash + '"';
+      c.header('ETag', etag);
+      if (
+        c.req
+          .header('If-None-Match')
+          ?.split(',')
+          .some((tag) => {
+            const value = tag.trim().replace(/^W\//, '');
+            return value === '*' || value === etag;
+          })
+      )
+        return c.body(null, 304);
+      return c.json(data);
     }
     return c.json({
       ...data,
@@ -139,6 +196,53 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
         };
       }),
     });
+  });
+  api.use(
+    '/price-proposals/*',
+    bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: 'Request too large' }, 413) }),
+  );
+  api.post('/price-proposals/:venueId/:action', async (c) => {
+    const action = c.req.param('action');
+    if (action !== 'check-in' && action !== 'submit') return c.json({ error: 'Not found' }, 404);
+    let body;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: 'Invalid request' }, 400);
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body))
+      return c.json({ error: 'Invalid request' }, 400);
+    const catalogue = loadCatalogue().data;
+    const store = proposalStore();
+    try {
+      return c.json(
+        action === 'check-in'
+          ? store.checkIn(catalogue, c.req.param('venueId'), body.position as Position)
+          : store.propose(
+              catalogue,
+              c.req.param('venueId'),
+              body.token,
+              body.proposal as PriceProposalInput,
+            ),
+      );
+    } catch (error) {
+      // Only authored validation errors are safe to show to contributors.
+      const message = error instanceof Error ? error.message : '';
+      const allowed = [
+        'This place is currently unavailable.',
+        'This bar has no verified map location yet.',
+        'Use a fresh, precise location to check in. Try again outdoors.',
+        'Move closer to the bar to propose a price.',
+        'Too many check-ins for this bar. Try again later.',
+        'Enter a serving size (100–3000 ml) and a valid price.',
+        'Choose a listed beer or skip the beer name.',
+        'Choose a price condition from the available options.',
+        'This beer is no longer available. Choose another beer or skip it.',
+        'Check in at the bar again to propose a price.',
+      ];
+      if (!allowed.includes(message)) throw error;
+      return c.json({ error: message }, message.startsWith('Too many') ? 429 : 400);
+    }
   });
   api.all('/catalogue', (c) => c.json({ error: 'GET required' }, 405));
   api.all('*', (c) => c.json({ error: 'Not found' }, 404));
@@ -222,7 +326,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     }
     return c.text('Not found', 404);
   });
-  return { config, fetch: app.fetch, close: () => {} };
+  return { config, fetch: app.fetch, close: () => proposals?.close() };
 }
 export async function startServer(config: HostedConfig = hostedConfig()) {
   const app = createHostedApp(config),

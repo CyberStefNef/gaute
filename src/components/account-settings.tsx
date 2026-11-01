@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { CurrencySettings } from '@/components/currency-settings';
 import { useTranslation } from '@/lib/language';
 import React, { useState } from 'react';
@@ -27,7 +28,9 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
     error: languageError,
   } = useTranslation();
   const { colors, preference, setPreference } = useAppTheme();
-  const { prepareForRestart } = useStore();
+  const { prepareForRestart } = useStore(
+    useShallow((state) => ({ prepareForRestart: state.prepareForRestart })),
+  );
   const version = appUpdateInfo.version || Constants.expoConfig?.version || '1.1.2';
   const { isUpdatePending, isDownloading, isChecking, checkError, downloadError } =
     Updates.useUpdates();

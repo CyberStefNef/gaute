@@ -87,4 +87,16 @@ crons.interval(
   makeFunctionReference<'mutation'>('retention:expireTransient'),
   {},
 );
+crons.interval(
+  'Expire abandoned group preparations',
+  { hours: 1 },
+  internal.groups.expireCreations,
+  {},
+);
+crons.interval(
+  'Resume interrupted group deletions',
+  { minutes: 5 },
+  internal.groups.recoverDeletions,
+  {},
+);
 export default crons;

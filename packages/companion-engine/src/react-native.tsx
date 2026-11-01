@@ -26,6 +26,7 @@ import {
   measure,
   useFrameCallback,
   type SharedValue,
+  type FrameInfo,
   type AnimatedRef,
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
@@ -78,7 +79,7 @@ type NativeSurface = NativeSurfaceRef & {
   activity?: SharedValue<ScrollActivity>;
 };
 const nativeSurfaces = new WeakMap<SurfaceSource, NativeSurface>();
-const readNativeSurfaceBatch = async (sources: readonly SurfaceSource[]) => {
+const readNativeSurfaceBatch = async (sources: readonly SurfaceSource[], signal?: AbortSignal) => {
   const descriptors = sources.map((source) => nativeSurfaces.get(source)!);
   const values = await measureSurfaceBatch(
     descriptors.map(({ ref, scroll, readOffset }) => ({
@@ -86,6 +87,7 @@ const readNativeSurfaceBatch = async (sources: readonly SurfaceSource[]) => {
       scroll,
       readOffset,
     })),
+    signal,
   );
   return values.map((value, index): MeasuredSurface | undefined => {
     if (!value) return undefined;
@@ -503,177 +505,236 @@ export function useCompanionMotion({
     behavior.focus(owner, undefined, 'recover');
   }, [behavior, owner]);
   const allowed = useSharedValue(enabled);
-  const physicsFrame = useFrameCallback((frame) => {
-    if (!allowed.value && rescueActive.value) {
-      rescueActive.set(false);
-      scheduleOnRN(finishRescue);
-    }
-    const dt = Math.max(1, Math.min(40, frame.timeSincePreviousFrame ?? 16));
-    const scroll = readScrollOffset?.() ?? scrollOffset?.value ?? lastScroll.value;
-    // Changing pages is not a scroll. Platform attachment no longer changes
-    // this clock: it lives in the same native runtime as the position.
-    const changedOwner = observedOwner.value !== owner;
-    if (changedOwner) {
-      observedOwner.set(owner);
-      lastVisibleY.set(
-        Math.max(bounds.top, Math.min(bounds.bottom, y.value + lift.value - scrollShift.value)),
-      );
-    }
-    const delta = changedOwner ? 0 : scroll - lastScroll.value;
-    const userScrolling = isUserScroll(scrollActivity?.value, owner);
-    const gestureIntent = stepScrollGesture(
-      changedOwner
-        ? { ...idleScrollGesture, generation: scrollGesture.value.generation + 1 }
-        : scrollGesture.value,
-      delta,
-      dt,
-      userScrolling,
-    );
-    scrollGesture.set(gestureIntent);
-    lastScroll.set(scroll);
-    if (
-      allowed.value &&
-      !held.value &&
-      !throwActive.value &&
-      !rescueActive.value &&
-      scrollOffset &&
-      userScrolling
-    ) {
-      const foot = y.value + lift.value - scrollShift.value;
-      const mode = scrollGestureAction(gestureIntent);
-      if (mode === 'descend') {
-        if (descentRequested.value !== gestureIntent.generation) {
-          descentRequested.set(gestureIntent.generation);
-          scheduleOnRN(beginDescent);
-        }
-        lastVisibleY.set(Math.max(bounds.top, Math.min(bounds.bottom, foot)));
-      } else if (mode) {
-        // Detach at the last displayed position, before the fast scroll carries
-        // the supporting platform away. No teleport to a viewport edge.
-        startRescue(mode, clampPoint({ x: x.value, y: lastVisibleY.value }, bounds));
-      } else lastVisibleY.set(Math.max(bounds.top, Math.min(bounds.bottom, foot)));
-    }
-    if (rescueActive.value) {
-      rescueAge.set(rescueAge.value + dt);
-      if (userScrolling && Math.abs(delta) > 1) {
-        scrollQuiet.set(0);
-        scrollEpoch.set(scrollEpoch.value + 1);
-        landingRequested.set(false);
-        if (landing.value)
-          scheduleOnRN(beginRescue, rescueDirection.value < 0 ? 'rocket' : 'parachute');
-        landing.set(false);
-        const opposite = delta * rescueDirection.value < 0;
-        reversalDistance.set(opposite ? reversalDistance.value + Math.abs(delta) : 0);
-        // Small touch corrections and decaying inertia must not alternate poses.
-        if (opposite && reversalDistance.value >= 160 && Math.abs(gestureIntent.velocity) > 1100) {
-          rescueDirection.set(-rescueDirection.value);
-          reversalDistance.set(0);
-          scheduleOnRN(beginRescue, rescueDirection.value < 0 ? 'rocket' : 'parachute');
-        }
-      } else scrollQuiet.set(scrollQuiet.value + dt);
-      if (!landing.value) {
-        const point = stepScrollRecovery(
-          { x: x.value, y: y.value, ...flightVelocity.value },
-          flightRegion.value,
-          bounds,
-          rescueAge.value,
-          dt,
-          rescueDirection.value < 0 ? 'rocket' : 'parachute',
-        );
-        x.set(point.x);
-        y.set(point.y);
-        flightVelocity.set({ vx: point.vx, vy: point.vy });
-        if (scrollQuiet.value > 200 && rescueAge.value > 350 && !landingRequested.value) {
-          landingRequested.set(true);
-          scheduleOnRN(landRescue, rescueDirection.value < 0 ? 'rocket' : 'parachute');
-        }
-      } else {
-        const targetY = Math.max(
-          bounds.top,
-          Math.min(
-            bounds.bottom,
-            rescueY.value - (landingFollowsScroll.value ? scroll - landingBaseline.value : 0),
-          ),
-        );
-        landingAge.set(landingAge.value + dt);
-        const point = stepScrollLanding(
-          { x: x.value, y: y.value, ...flightVelocity.value },
-          { x: rescueX.value, y: targetY },
-          dt,
-        );
-        x.set(point.x);
-        y.set(point.y);
-        flightVelocity.set({ vx: point.vx, vy: point.vy });
-        if (
-          landingAge.value > 500 &&
-          Math.hypot(point.x - rescueX.value, point.y - targetY) < 1 &&
-          Math.hypot(point.vx, point.vy) < 5
-        ) {
-          x.set(rescueX.value);
-          y.set(targetY);
-          motionRuntime.set({
-            generation: motionRuntime.value.generation + 1,
-            support: {
-              point: { x: rescueX.value, y: targetY },
-              baseline: landingFollowsScroll.value ? scroll : undefined,
-            },
-          });
-          rescueActive.set(false);
-          scheduleOnRN(finishRescue);
-        }
+  // A new function unregisters/re-registers the UI clock in Reanimated. Keep
+  // it stable across pose and catalogue rerenders, while refreshing its inputs.
+  const physicsStep = useCallback(
+    (frame: FrameInfo) => {
+      'worklet';
+      if (!allowed.value && rescueActive.value) {
+        rescueActive.set(false);
+        scheduleOnRN(finishRescue);
       }
-      return;
-    }
-    if (!throwActive.value) {
-      if (!allowed.value || held.value) return;
-      const sample = stepMotion(
-        motionRuntime.value,
-        { x: x.value, y: y.value },
-        scroll,
+      const dt = Math.max(1, Math.min(40, frame.timeSincePreviousFrame ?? 16));
+      const scroll = readScrollOffset?.() ?? scrollOffset?.value ?? lastScroll.value;
+      // Changing pages is not a scroll. Platform attachment no longer changes
+      // this clock: it lives in the same native runtime as the position.
+      const changedOwner = observedOwner.value !== owner;
+      if (changedOwner) {
+        observedOwner.set(owner);
+        lastVisibleY.set(
+          Math.max(bounds.top, Math.min(bounds.bottom, y.value + lift.value - scrollShift.value)),
+        );
+      }
+      const delta = changedOwner ? 0 : scroll - lastScroll.value;
+      const userScrolling = isUserScroll(scrollActivity?.value, owner);
+      const gestureIntent = stepScrollGesture(
+        changedOwner
+          ? { ...idleScrollGesture, generation: scrollGesture.value.generation + 1 }
+          : scrollGesture.value,
+        delta,
         dt,
-        bounds,
-        motionPlatforms.value,
+        userScrolling,
       );
-      motionRuntime.set(sample.runtime);
-      x.set(sample.point.x);
-      y.set(sample.point.y);
-      lastVisibleY.set(sample.point.y);
-      if (sample.completed !== undefined) scheduleOnRN(finishNativeLeg, sample.completed);
-      if (sample.recovered) scheduleOnRN(finishNativeRecovery);
-      return;
-    }
-    if (!allowed.value) {
-      throwActive.set(false);
-      scheduleOnRN(finishThrow, false);
-      return;
-    }
-    const surfaces = motionPlatforms.value.map((platform) => motionPlatformRect(platform, scroll));
-    const body = stepThrow(
-      { x: x.value, y: y.value, vx: velocityX.value, vy: velocityY.value, settled: false },
-      bounds,
-      surfaces,
-      frame.timeSincePreviousFrame ?? 16,
-    );
-    x.set(body.x);
-    y.set(body.y);
-    velocityX.set(body.vx);
-    velocityY.set(body.vy);
-    if (body.settled) {
-      const index = surfaces.findIndex((rect) => isOnTop(body, rect, 1));
-      motionRuntime.set({
-        generation: motionRuntime.value.generation + 1,
-        support:
-          index < 0
-            ? undefined
-            : {
-                point: { x: body.x, y: body.y },
-                baseline: motionPlatforms.value[index].baseline === undefined ? undefined : scroll,
+      scrollGesture.set(gestureIntent);
+      lastScroll.set(scroll);
+      if (
+        allowed.value &&
+        !held.value &&
+        !throwActive.value &&
+        !rescueActive.value &&
+        scrollOffset &&
+        userScrolling
+      ) {
+        const foot = y.value + lift.value - scrollShift.value;
+        const mode = scrollGestureAction(gestureIntent);
+        if (mode === 'descend') {
+          if (descentRequested.value !== gestureIntent.generation) {
+            descentRequested.set(gestureIntent.generation);
+            scheduleOnRN(beginDescent);
+          }
+          lastVisibleY.set(Math.max(bounds.top, Math.min(bounds.bottom, foot)));
+        } else if (mode) {
+          // Detach at the last displayed position, before the fast scroll carries
+          // the supporting platform away. No teleport to a viewport edge.
+          startRescue(mode, clampPoint({ x: x.value, y: lastVisibleY.value }, bounds));
+        } else lastVisibleY.set(Math.max(bounds.top, Math.min(bounds.bottom, foot)));
+      }
+      if (rescueActive.value) {
+        rescueAge.set(rescueAge.value + dt);
+        if (userScrolling && Math.abs(delta) > 1) {
+          scrollQuiet.set(0);
+          scrollEpoch.set(scrollEpoch.value + 1);
+          landingRequested.set(false);
+          if (landing.value)
+            scheduleOnRN(beginRescue, rescueDirection.value < 0 ? 'rocket' : 'parachute');
+          landing.set(false);
+          const opposite = delta * rescueDirection.value < 0;
+          reversalDistance.set(opposite ? reversalDistance.value + Math.abs(delta) : 0);
+          // Small touch corrections and decaying inertia must not alternate poses.
+          if (
+            opposite &&
+            reversalDistance.value >= 160 &&
+            Math.abs(gestureIntent.velocity) > 1100
+          ) {
+            rescueDirection.set(-rescueDirection.value);
+            reversalDistance.set(0);
+            scheduleOnRN(beginRescue, rescueDirection.value < 0 ? 'rocket' : 'parachute');
+          }
+        } else scrollQuiet.set(scrollQuiet.value + dt);
+        if (!landing.value) {
+          const point = stepScrollRecovery(
+            { x: x.value, y: y.value, ...flightVelocity.value },
+            flightRegion.value,
+            bounds,
+            rescueAge.value,
+            dt,
+            rescueDirection.value < 0 ? 'rocket' : 'parachute',
+          );
+          x.set(point.x);
+          y.set(point.y);
+          flightVelocity.set({ vx: point.vx, vy: point.vy });
+          if (scrollQuiet.value > 200 && rescueAge.value > 350 && !landingRequested.value) {
+            landingRequested.set(true);
+            scheduleOnRN(landRescue, rescueDirection.value < 0 ? 'rocket' : 'parachute');
+          }
+        } else {
+          const targetY = Math.max(
+            bounds.top,
+            Math.min(
+              bounds.bottom,
+              rescueY.value - (landingFollowsScroll.value ? scroll - landingBaseline.value : 0),
+            ),
+          );
+          landingAge.set(landingAge.value + dt);
+          const point = stepScrollLanding(
+            { x: x.value, y: y.value, ...flightVelocity.value },
+            { x: rescueX.value, y: targetY },
+            dt,
+          );
+          x.set(point.x);
+          y.set(point.y);
+          flightVelocity.set({ vx: point.vx, vy: point.vy });
+          if (
+            landingAge.value > 500 &&
+            Math.hypot(point.x - rescueX.value, point.y - targetY) < 1 &&
+            Math.hypot(point.vx, point.vy) < 5
+          ) {
+            x.set(rescueX.value);
+            y.set(targetY);
+            motionRuntime.set({
+              generation: motionRuntime.value.generation + 1,
+              support: {
+                point: { x: rescueX.value, y: targetY },
+                baseline: landingFollowsScroll.value ? scroll : undefined,
               },
-      });
-      throwActive.set(false);
-      scheduleOnRN(finishThrow, true);
-    }
-  }, false);
+            });
+            rescueActive.set(false);
+            scheduleOnRN(finishRescue);
+          }
+        }
+        return;
+      }
+      if (!throwActive.value) {
+        if (!allowed.value || held.value) return;
+        const sample = stepMotion(
+          motionRuntime.value,
+          { x: x.value, y: y.value },
+          scroll,
+          dt,
+          bounds,
+          motionPlatforms.value,
+        );
+        motionRuntime.set(sample.runtime);
+        x.set(sample.point.x);
+        y.set(sample.point.y);
+        lastVisibleY.set(sample.point.y);
+        if (sample.completed !== undefined) scheduleOnRN(finishNativeLeg, sample.completed);
+        if (sample.recovered) scheduleOnRN(finishNativeRecovery);
+        return;
+      }
+      if (!allowed.value) {
+        throwActive.set(false);
+        scheduleOnRN(finishThrow, false);
+        return;
+      }
+      const surfaces = motionPlatforms.value.map((platform) =>
+        motionPlatformRect(platform, scroll),
+      );
+      const body = stepThrow(
+        { x: x.value, y: y.value, vx: velocityX.value, vy: velocityY.value, settled: false },
+        bounds,
+        surfaces,
+        frame.timeSincePreviousFrame ?? 16,
+      );
+      x.set(body.x);
+      y.set(body.y);
+      velocityX.set(body.vx);
+      velocityY.set(body.vy);
+      if (body.settled) {
+        const index = surfaces.findIndex((rect) => isOnTop(body, rect, 1));
+        motionRuntime.set({
+          generation: motionRuntime.value.generation + 1,
+          support:
+            index < 0
+              ? undefined
+              : {
+                  point: { x: body.x, y: body.y },
+                  baseline:
+                    motionPlatforms.value[index].baseline === undefined ? undefined : scroll,
+                },
+        });
+        throwActive.set(false);
+        scheduleOnRN(finishThrow, true);
+      }
+    },
+    [
+      allowed,
+      rescueActive,
+      finishRescue,
+      readScrollOffset,
+      scrollOffset,
+      lastScroll,
+      observedOwner,
+      owner,
+      lastVisibleY,
+      bounds,
+      y,
+      lift,
+      scrollShift,
+      scrollActivity,
+      scrollGesture,
+      held,
+      throwActive,
+      descentRequested,
+      beginDescent,
+      startRescue,
+      x,
+      rescueAge,
+      scrollQuiet,
+      scrollEpoch,
+      landingRequested,
+      landing,
+      beginRescue,
+      rescueDirection,
+      reversalDistance,
+      flightVelocity,
+      flightRegion,
+      landRescue,
+      rescueY,
+      landingFollowsScroll,
+      landingBaseline,
+      landingAge,
+      rescueX,
+      motionRuntime,
+      motionPlatforms,
+      finishNativeLeg,
+      finishNativeRecovery,
+      finishThrow,
+      velocityX,
+      velocityY,
+    ],
+  );
+  const physicsFrame = useFrameCallback(physicsStep, false);
   useEffect(() => {
     scheduleOnUI(() => {
       'worklet';
@@ -935,6 +996,7 @@ export function useCompanionMotion({
     };
     const step = async () => {
       const measured = await readSurfaces().catch(() => []);
+      if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken) return;
       const snapshot = await readMotion();
       if (!alive || !behavior.owns(owner) || behavior.getSnapshot().token !== behaviorToken) return;
       // Pose and surface rebasing use one native snapshot. A delayed JS plan

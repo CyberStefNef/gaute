@@ -1,3 +1,4 @@
+import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -36,7 +37,7 @@ function CheckIn({ venueId }: { venueId: string }) {
   const privacy = useSocialPrivacy();
   const journal = useVisitJournal();
   const store = useStore(),
-    { catalogue } = store;
+    catalogue = useCatalogueData();
   const group = useSocialQuery(api.social.groupChoice, {
     groupKey: store.notificationGroupId ?? null,
     memberId: store.groupMemberId,

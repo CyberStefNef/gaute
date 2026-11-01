@@ -1,4 +1,10 @@
 import { authoritativeOffers, cheapest, eligible, type Offer, type Venue } from './domain';
+import {
+  hasOfferExceptions,
+  offerConditionText,
+  offerSchedule,
+  unresolvedOfferApplicability,
+} from './offer-schedule';
 
 const outdated =
   /historical|current price unverified|current price unconfirmed|photo date unknown|applicability unverified|undated|source date unknown/i;
@@ -28,8 +34,14 @@ export function priceAvailabilityLabel(offer: Offer, date: Date | null): string 
   if (date && eligible(offer, date)) return undefined;
   if (outdated.test(offer.condition)) return 'Price needs confirmation';
   if (soldOut.test(offer.condition)) return 'Currently sold out';
+  if (
+    hasOfferExceptions(offer.condition) ||
+    unresolvedOfferApplicability(offer.condition) ||
+    offerSchedule(offerConditionText(offer.condition)).unresolved
+  )
+    return 'Check access and availability';
   const access =
-    /student|members?|medlem|admission|ticket|entry|private|booking|reserv|season|access|unconfirmed|unverified/i;
+    /student|members?|medlem|admission|ticket|entry|private|booking|reserv|season|access|unconfirmed|unverified|take.?away|delivery|pick.?up/i;
   if (offer.priceEstimate || access.test(offer.condition)) return 'Check access and availability';
   if (
     /monday|tuesday|wednesday|thursday|friday|saturday|sunday|mandag|tirsdag|onsdag|torsdag|fredag|lordag|lørdag|sondag|søndag|happy.?hour|before|after|until|\b\d{1,2}[:.]\d{2}\b/i.test(

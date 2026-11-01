@@ -1,3 +1,4 @@
+import { BACKEND_URL } from '@/lib/backend-url';
 import { localIdentityExport } from '@/lib/local-identity-export';
 import { useEffect, useState } from 'react';
 import { ConvexHttpClient } from 'convex/browser';
@@ -91,7 +92,7 @@ function DataAccess() {
           savedProfiles:
             state?.status === 'active'
               ? await localIdentityExport(
-                  process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer',
+                  BACKEND_URL,
                   state.personId,
                   (await backend.mergedIdentityOrigins()).origins.map((row) => row.id),
                   { readState },
@@ -191,7 +192,7 @@ function DataDeletion() {
 }
 
 async function acknowledgeLocalDeletion() {
-  const key = `socialDeletion:${new URL(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer').origin}`;
+  const key = `socialDeletion:${new URL(BACKEND_URL).origin}`;
   const marker = await readState<DeletionMarker>(key);
   if (!marker?.receipt) throw Error('The deletion receipt must be saved before local completion.');
   await writeState(key, { ...marker, localCleared: true });
@@ -218,7 +219,7 @@ function DeletionProgress() {
     [busy, setBusy] = useState(false);
   useEffect(() => {
     let live = true;
-    const address = process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer';
+    const address = BACKEND_URL;
     const client = new ConvexHttpClient(address, {
       logger: false,
       fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(12000) }),

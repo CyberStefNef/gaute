@@ -126,16 +126,3 @@ export function venueMapsUrl(venue: Venue, platform: 'apple' | 'android' | 'web'
   if (platform === 'android') return 'geo:0,0?q=' + encodeURIComponent(identity(venue));
   return venueGoogleMapsUrl(venue);
 }
-
-export function venueWalkingDirectionsUrl(venue: MapsVenue): string {
-  const url = new URL('https://www.google.com/maps/dir/');
-  url.searchParams.set('api', '1');
-  url.searchParams.set('destination', identity(venue));
-  url.searchParams.set('travelmode', 'walking');
-  const id = placeId(venue);
-  if (id) {
-    url.searchParams.set('destination_place_id', id);
-    if (url.href.length > 2048) url.searchParams.delete('destination_place_id');
-  }
-  return url.toString();
-}

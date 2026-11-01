@@ -28,11 +28,18 @@ export function rebaseScrollSurfaces(
   });
 }
 
+type PendingRead = {
+  version: number;
+  promise: Promise<MeasuredSurface[]>;
+  next?: Promise<MeasuredSurface[]>;
+};
+
 /** Native measurement can fail or never call back. Bound it, and discard unmounted sources. */
 export class SurfaceRegistry {
   private sources = new Set<SurfaceSource>();
   private scrolls = new Map<string, Set<ScrollSource>>();
   private version = 0;
+  private reads = new Map<string, PendingRead>();
   private listeners = new Set<() => void>();
   getVersion = () => this.version;
   subscribe = (listener: () => void) => {
@@ -67,7 +74,25 @@ export class SurfaceRegistry {
       this.invalidate();
     };
   }
-  async read(scope: string, timeoutMs = 180): Promise<MeasuredSurface[]> {
+  read(scope: string, timeoutMs = 180): Promise<MeasuredSurface[]> {
+    const key = JSON.stringify([scope, timeoutMs]);
+    const pending = this.reads.get(key);
+    if (pending) {
+      if (pending.version === this.version) return pending.promise;
+      // Layout churn keeps only one follow-up. It samples the latest mounted
+      // sources after this batch, instead of enqueueing a batch per revision.
+      return (pending.next ??= pending.promise.then(() => this.read(scope, timeoutMs)));
+    }
+    const read: PendingRead = {
+      version: this.version,
+      promise: this.measure(scope, timeoutMs).finally(() => {
+        if (this.reads.get(key) === read) this.reads.delete(key);
+      }),
+    };
+    this.reads.set(key, read);
+    return read.promise;
+  }
+  private async measure(scope: string, timeoutMs: number): Promise<MeasuredSurface[]> {
     // Virtualized lists already bound mounted views. Insertion-order truncation
     // starves the visible controls near the bottom of a long list.
     const sources = [...this.sources].filter((source) => source.scope() === scope);
@@ -78,40 +103,48 @@ export class SurfaceRegistry {
       group.push(source);
       batches.set(source.batch, group);
     }
-    const batchResults = new Map(
-      [...batches].map(([measure, group]) => [
-        measure,
-        Promise.resolve().then(() => measure(group)),
-      ]),
-    );
-    const result = await Promise.allSettled(
-      sources.map(async (source) => {
-        const batch = source.batch;
+    const groups = [
+      ...[...batches].map(([batch, group]) => ({
+        sources: group,
+        measure: (signal: AbortSignal) => batch(group, signal),
+      })),
+      ...sources
+        .filter((source) => !source.batch)
+        .map((source) => ({
+          sources: [source],
+          measure: async () => [await source.measure()],
+        })),
+    ];
+    const results = await Promise.allSettled(
+      groups.map(async (group) => {
         let timer: ReturnType<typeof setTimeout> | undefined;
+        const controller = new AbortController();
         try {
-          const value = await Promise.race([
-            batch
-              ? batchResults
-                  .get(batch)!
-                  .then((values) => values[batches.get(batch)!.indexOf(source)])
-              : Promise.resolve().then(() => source.measure()),
+          // A native batch has one timeout and one result array. A list with 500
+          // surfaces must not allocate 500 timeout races and linear index lookups.
+          const values = await Promise.race([
+            Promise.resolve().then(() => group.measure(controller.signal)),
             new Promise<undefined>((resolve) => {
               timer = setTimeout(() => resolve(undefined), timeoutMs);
             }),
           ]);
-          return this.sources.has(source) &&
-            source.scope() === scope &&
-            value &&
-            validRect(value.rect)
-            ? value
-            : undefined;
+          return group.sources.flatMap((source, index) => {
+            const value = values?.[index];
+            return this.sources.has(source) &&
+              source.scope() === scope &&
+              value &&
+              validRect(value.rect)
+              ? [value]
+              : [];
+          });
         } finally {
           clearTimeout(timer);
+          controller.abort();
         }
       }),
     );
-    const measured = result.flatMap((item) =>
-      item.status === 'fulfilled' && item.value ? [item.value] : [],
+    const measured = results.flatMap((result) =>
+      result.status === 'fulfilled' ? result.value : [],
     );
     // Explicit semantics win over the generic Card registered at the same edge.
     const unique: MeasuredSurface[] = [];

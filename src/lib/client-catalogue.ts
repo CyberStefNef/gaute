@@ -1,4 +1,5 @@
-import { canonicalBeerCatalogue } from './beers';
+import { canonicalBeerSteps } from './beers';
+import { finishSteps, runSteps } from './cooperative-work';
 import type { Catalogue, Venue } from './domain';
 import { cityForVenue, isCurrency, validateCities } from './cities';
 import { publicOffer } from './public-prices';
@@ -15,6 +16,12 @@ import { validSwedishAlcoholLicences, validSwedishAlcoholReview } from './swedis
 export const emptyCatalogue: Catalogue = { fetchedAt: '', source: '', venues: [] };
 
 export function clientCatalogue(value: unknown): Catalogue {
+  return finishSteps(catalogueSteps(value));
+}
+export function clientCatalogueInBackground(value: unknown, signal?: AbortSignal) {
+  return runSteps(catalogueSteps(value), signal);
+}
+function* catalogueSteps(value: unknown): Generator<void, Catalogue> {
   if (!value || typeof value !== 'object') throw new Error('Invalid catalogue');
   const catalogue = value as Catalogue;
   if (
@@ -44,7 +51,9 @@ export function clientCatalogue(value: unknown): Catalogue {
   const cities = validateCities(catalogue.cities);
   const registry = Object.fromEntries(cities.map((city) => [city.id, city]));
   const ids = new Set<string>();
-  const venues = catalogue.venues.map((venue: Venue) => {
+  const venues: Venue[] = [];
+  for (const venue of catalogue.venues) {
+    yield;
     if (
       !venue ||
       typeof venue.id !== 'string' ||
@@ -113,7 +122,7 @@ export function clientCatalogue(value: unknown): Catalogue {
       )
     )
       throw new Error('Invalid catalogue venue municipality');
-    return {
+    venues.push({
       ...venue,
       city: city.id,
       offers: venue.offers.map((offer) =>
@@ -127,8 +136,8 @@ export function clientCatalogue(value: unknown): Catalogue {
             })),
           }
         : {}),
-    };
-  });
+    });
+  }
   // Replace the cache as a whole: server corrections and removals must win.
-  return canonicalBeerCatalogue({ ...catalogue, cities, venues });
+  return yield* canonicalBeerSteps({ ...catalogue, cities, venues });
 }

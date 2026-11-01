@@ -35,6 +35,9 @@ function harness(file: string, name: string, props: any, ghostMode = 'off') {
   const jsx = (type: string, props: any) => ({ type, props });
   const api = { social: { friends: 'friends', ghost: 'ghost' } };
   const mocks: Record<string, any> = {
+    '@/lib/catalogue-provider': {
+      useCatalogueData: () => mocks['@/lib/store'].useStore().catalogue,
+    },
     react: {
       useState: (initial: any) => {
         const key = index++;
@@ -68,22 +71,23 @@ function harness(file: string, name: string, props: any, ghostMode = 'off') {
     '@/lib/meeting-place': { meetingPlaceMatches },
     '@/lib/cities': { cityForVenue: () => ({ name: 'Oslo' }) },
     '@/lib/store': {
-      useStore: () => ({
-        catalogue: {
-          venues: [
-            {
-              id: 'sip',
-              name: 'SIP Oslo',
-              address: 'Storgata',
-              city: 'oslo',
-              latitude: null,
-              longitude: null,
-              offers: [],
-            },
-          ],
-        },
-        showRestrictedVenues: false,
-      }),
+      useStore: (select = (state: unknown) => state) =>
+        select({
+          catalogue: {
+            venues: [
+              {
+                id: 'sip',
+                name: 'SIP Oslo',
+                address: 'Storgata',
+                city: 'oslo',
+                latitude: null,
+                longitude: null,
+                offers: [],
+              },
+            ],
+          },
+          showRestrictedVenues: false,
+        }),
     },
     './ui/multi-select': { MultiSelect: 'MultiSelect' },
     './ui/calendar': { Calendar: 'Calendar' },

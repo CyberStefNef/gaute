@@ -12,6 +12,7 @@ function nativeLocation(location: object) {
     exports: {} as {
       getPositionIfGranted: () => Promise<any>;
       getPosition: () => Promise<any>;
+      getPriceCheckInPosition: () => Promise<any>;
     },
   };
   new Function('require', 'module', 'exports', code)(
@@ -106,4 +107,22 @@ test('an explicit approximate grant uses a cached area without escalating permis
       timestamp,
     });
   }
+});
+
+test('price check-ins request a new high-accuracy fix instead of a browse cache', async () => {
+  const fix = { coords: { latitude: 59.91, longitude: 10.75, accuracy: 8 }, timestamp: Date.now() };
+  const location = nativeLocation({
+    Accuracy: { High: 4 },
+    getForegroundPermissionsAsync: async () => ({ status: 'granted' }),
+    getLastKnownPositionAsync: () => assert.fail('Check-ins must not use cached fixes'),
+    getCurrentPositionAsync: async (options: object) => {
+      assert.deepEqual(options, { accuracy: 4, mayShowUserSettingsDialog: false });
+      return fix;
+    },
+  });
+  assert.deepEqual(await location.getPriceCheckInPosition(), {
+    ...fix.coords,
+    timestamp: fix.timestamp,
+    approximate: false,
+  });
 });

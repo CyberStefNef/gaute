@@ -1,3 +1,4 @@
+import { BACKEND_URL } from '@/lib/backend-url';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -13,7 +14,7 @@ import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
 import { identityPairTarget } from '@/lib/identity-links';
 import { readState, writeState } from '@/lib/storage';
-const origin = process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer';
+const origin = BACKEND_URL;
 const key = `identityPairTarget:${new URL(origin).origin}`;
 type Claim = {
   id: string;

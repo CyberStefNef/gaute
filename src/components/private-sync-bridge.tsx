@@ -1,3 +1,4 @@
+import { BACKEND_URL } from '@/lib/backend-url';
 import {
   createContext,
   useContext,
@@ -80,7 +81,7 @@ export function PrivateSyncBridge({ children }: { children: React.ReactNode }) {
       )
         throw Error('The selected profile changed. Synchronization stopped.');
     };
-    const key = `privateSync:${new URL(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer').origin}:${personId}`;
+    const key = `privateSync:${new URL(BACKEND_URL).origin}:${personId}`;
     async function capture(): Promise<PrivateSyncState> {
       assertActive();
       const { store, appearance, language } = latest.current;
@@ -158,13 +159,11 @@ export function PrivateSyncBridge({ children }: { children: React.ReactNode }) {
       assertActive,
       lock: async (work) => {
         await flushPrivateLocalEdits();
-        return identityStorageLock(
-          privateLocalLock(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer'),
-          () =>
-            identityStorageLock(key, async () => {
-              if (alive && !stopped) await assertPrivateLocalOwner(personId);
-              return work();
-            }),
+        return identityStorageLock(privateLocalLock(BACKEND_URL), () =>
+          identityStorageLock(key, async () => {
+            if (alive && !stopped) await assertPrivateLocalOwner(personId);
+            return work();
+          }),
         );
       },
       unique: () =>
@@ -246,37 +245,30 @@ export function usePrivateSync() {
 export function useSyncVersions() {
   const { state } = useSocial();
   const personId = state?.status === 'active' ? state.personId : null;
-  const key = personId
-    ? `privateSync:${new URL(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer').origin}:${personId}:drafts`
-    : null;
+  const key = personId ? `privateSync:${new URL(BACKEND_URL).origin}:${personId}:drafts` : null;
   const [rows, setRows] = useState<{
     key: string;
     versions: PrivateSyncVersion[];
   } | null>(null);
   async function refresh() {
     if (key)
-      await identityStorageLock(
-        privateLocalLock(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer'),
-        async () => {
-          const versions = await privateSyncVersions(key, {
-            read: readState,
-            write: writeState,
-          }).read();
-          setRows({ key, versions });
-        },
-      );
+      await identityStorageLock(privateLocalLock(BACKEND_URL), async () => {
+        const versions = await privateSyncVersions(key, {
+          read: readState,
+          write: writeState,
+        }).read();
+        setRows({ key, versions });
+      });
   }
   return {
     versions: rows?.key === key ? rows.versions : [],
     refresh,
     async remove(id: string) {
       if (!key) return;
-      await identityStorageLock(
-        privateLocalLock(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer'),
-        () =>
-          identityStorageLock(key.replace(/:drafts$/, ''), () =>
-            privateSyncVersions(key, { read: readState, write: writeState }).remove(id),
-          ),
+      await identityStorageLock(privateLocalLock(BACKEND_URL), () =>
+        identityStorageLock(key.replace(/:drafts$/, ''), () =>
+          privateSyncVersions(key, { read: readState, write: writeState }).remove(id),
+        ),
       );
       await refresh();
     },

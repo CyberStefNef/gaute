@@ -607,3 +607,246 @@ test('Android OTA serves only the current published Play runtime with explicit p
     f.cleanup();
   }
 });
+
+test('full catalogue refreshes support conditional requests and invalidate after publication', async (t) => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const seed = JSON.parse(f.seed);
+  seed.venues.push({ ...seed.venues[0], id: 'lund-pub', city: 'lund' });
+  writeFileSync(f.config.catalogueFile, JSON.stringify(seed));
+  const app = createHostedApp(f.config);
+  const get = (query = '?full=1&cities=all', etag?: string) =>
+    app.fetch(
+      new Request('https://gaute.test/api/catalogue' + query, {
+        headers: etag ? { 'If-None-Match': etag } : {},
+      }),
+    );
+  const first = await get();
+  const etag = first.headers.get('ETag')!;
+  assert.match(etag, /^"[a-f0-9]{64}"$/);
+  assert.match(first.headers.get('Access-Control-Expose-Headers')!, /ETag/i);
+  for (const validator of [etag, 'W/' + etag, '"other", W/' + etag, '*']) {
+    const unchanged = await get(undefined, validator);
+    assert.equal(unchanged.status, 304);
+    assert.equal(unchanged.headers.get('ETag'), etag);
+    assert.equal(await unchanged.text(), '');
+  }
+  assert.equal((await get(undefined, '"different"')).status, 200);
+  const subset = await get('?full=1&cities=oslo', etag);
+  assert.equal(subset.status, 200, 'All-city validators cannot validate a subset');
+  const subsetTag = subset.headers.get('ETag')!;
+  assert.notEqual(subsetTag, etag);
+  assert.equal((await get('?full=1&cities=oslo,oslo', subsetTag)).status, 304);
+  assert.equal((await get('?full=1&cities=unknown', '*')).status, 400);
+  const projection = await get('?full=0&cities=all', etag);
+  assert.equal(projection.status, 200);
+  assert.equal(projection.headers.get('ETag'), null);
+  // Same-sized atomic publications are detected even when mtime is preserved.
+  const before = statSync(f.config.catalogueFile);
+  const replacement = f.config.catalogueFile + '.next';
+  seed.venues[0].name = 'Oslo Pub';
+  writeFileSync(replacement, JSON.stringify(seed));
+  utimesSync(replacement, before.atime, before.mtime);
+  renameSync(replacement, f.config.catalogueFile);
+  const changed = await get(undefined, etag);
+  assert.equal(changed.status, 200);
+  assert.notEqual(changed.headers.get('ETag'), etag);
+  assert.equal((await changed.json()).venues[0].name, 'Oslo Pub');
+  const cors = await app.fetch(
+    new Request('https://gaute.test/api/catalogue?full=1', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://gaute.test',
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'if-none-match',
+      },
+    }),
+  );
+  assert.equal(cors.status, 204);
+  assert.match(cors.headers.get('Access-Control-Allow-Headers')!, /If-None-Match/i);
+});
+
+test('currency capabilities protect legacy packets, explicit filters and validators while public pages retain EUR', async (t) => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const seed = JSON.parse(f.seed);
+  writeFileSync(
+    path.join(f.config.webDir, '.app-template.html'),
+    readFileSync('public/index.html', 'utf8'),
+  );
+  const germanCities = ['hamburg', 'berlin'].map((id, index) => ({
+    id,
+    name: id,
+    localName: id,
+    country: 'Germany',
+    countryCode: 'DE',
+    currency: 'EUR',
+    timeZone: 'Europe/Berlin',
+    center: { latitude: 53 - index, longitude: 10 + index * 3 },
+    bounds: [9 + index * 3, 52 - index, 11 + index * 3, 54 - index],
+  }));
+  seed.cities = [...Object.values(BOOTSTRAP_CITIES), ...germanCities];
+  seed.venues[0].city = 'oslo';
+  seed.venues[0].offers.push({ ...seed.venues[0].offers[0], id: 'eur-in-oslo', currency: 'EUR' });
+  seed.venues[0].unsizedPrices = [
+    { ...seed.venues[0].offers[0], id: 'unsized-eur', ml: undefined, currency: 'EUR' },
+  ];
+  seed.venues.push(
+    ...germanCities.map((city) => ({
+      ...seed.venues[0],
+      id: city.id + '-pub',
+      city: city.id,
+      name: city.id + ' pub',
+      ...city.center,
+      unsizedPrices: [],
+      offers: [{ ...seed.venues[0].offers[0], currency: 'EUR', price: 4.5, ml: 500 }],
+    })),
+  );
+  writeFileSync(f.config.catalogueFile, JSON.stringify(seed));
+  const app = createHostedApp(f.config);
+  t.after(() => app.close());
+  const get = (query: string, etag?: string) =>
+    app.fetch(
+      new Request('https://gaute.test/api/catalogue' + query, {
+        headers: etag ? { 'If-None-Match': etag } : {},
+      }),
+    );
+  const capability = '&supportedCurrencies=NOK,SEK,DKK,EUR';
+  for (const full of ['0', '1']) {
+    for (const cities of ['', '&cities=all', '&cities=oslo']) {
+      const response = await get('?full=' + full + cities);
+      assert.equal(response.status, 200);
+      const legacy = await response.json();
+      assert.deepEqual(
+        legacy.cities.map((city: { id: string }) => city.id),
+        Object.keys(BOOTSTRAP_CITIES),
+      );
+      assert.equal(legacy.venues.length, 1);
+      assert.ok(
+        legacy.venues[0].offers.every((offer: { currency: string }) => offer.currency !== 'EUR'),
+      );
+      assert.deepEqual(legacy.venues[0].unsizedPrices, []);
+      clientCatalogue(legacy);
+    }
+    const updated = clientCatalogue(
+      await (await get('?full=' + full + '&cities=all' + capability)).json(),
+    );
+    assert.equal(updated.cities!.length, 8);
+    assert.equal(updated.venues.length, 3);
+    assert.equal(updated.venues[2].offers[0].currency, 'EUR');
+    assert.equal((await get('?full=' + full + '&cities=berlin')).status, 400);
+    const subset = clientCatalogue(
+      await (await get('?full=' + full + '&cities=berlin' + capability)).json(),
+    );
+    assert.deepEqual(
+      subset.venues.map((venue) => venue.city),
+      ['berlin'],
+    );
+    assert.equal(
+      subset.cities!.length,
+      8,
+      'Metadata retains complete compatible coverage for maps',
+    );
+  }
+  const euros = clientCatalogue(await (await get('?full=1&supportedCurrencies=EUR')).json());
+  assert.deepEqual(
+    euros.cities!.map((city) => city.id),
+    ['hamburg', 'berlin'],
+  );
+  assert.equal(euros.venues.length, 2);
+  const legacy = await get('?full=1');
+  const updated = await get('?full=1' + capability, legacy.headers.get('ETag')!);
+  assert.equal(updated.status, 200);
+  assert.notEqual(updated.headers.get('ETag'), legacy.headers.get('ETag'));
+  assert.equal(
+    (await get('?full=1&supportedCurrencies=EUR,DKK,SEK,NOK,EUR', updated.headers.get('ETag')!))
+      .status,
+    304,
+  );
+  for (const query of [
+    '&supportedCurrencies=',
+    '&supportedCurrencies=USD',
+    '&cities=unknown' + capability,
+  ])
+    assert.equal((await get('?full=1' + query)).status, 400);
+  const html = await (await app.fetch(new Request('https://gaute.test/venue/berlin-pub'))).text();
+  assert.match(html, /4,5 EUR \/ 500 ml/);
+  const sitemap = await (await app.fetch(new Request('https://gaute.test/sitemap.xml'))).text();
+  assert.match(sitemap, /venue\/berlin-pub/);
+});
+
+test('price proposal API checks location, bounds requests and keeps proposals out of public prices', async () => {
+  const f = fixture();
+  const app = createHostedApp(f.config);
+  const post = (action: string, body: unknown) =>
+    app.fetch(
+      new Request('http://localhost/api/price-proposals/bar/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    );
+  try {
+    assert.equal((await post('check-in', {})).status, 400);
+    assert.equal(
+      (
+        await post('check-in', {
+          position: { latitude: 0, longitude: 0, accuracy: 5, timestamp: Date.now() },
+        })
+      ).status,
+      400,
+    );
+    const response = await post('check-in', {
+      position: { latitude: 59.91, longitude: 10.75, accuracy: 5, timestamp: Date.now() },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const { token } = await response.json();
+    const body = {
+      token,
+      proposal: { ml: 400, price: 80 },
+    };
+    for (const fields of [
+      { beer: 'Unlisted beer' },
+      { condition: 'Free-form text' },
+      { beerTypeId: 'invented-id' },
+    ]) {
+      assert.equal(
+        (await post('submit', { token, proposal: { ...body.proposal, ...fields } })).status,
+        400,
+      );
+    }
+    const first = await post('submit', body);
+    assert.equal(first.status, 200);
+    assert.deepEqual(await (await post('submit', body)).json(), await first.json());
+    assert.equal((await post('submit', { ...body, token: 'wrong' })).status, 400);
+    assert.equal((await post('submit', { junk: 'x'.repeat(5000) })).status, 413);
+    const publicResponse = await app.fetch(new Request('http://localhost/api/catalogue?full=1'));
+    const published = await publicResponse.json();
+    const seed = JSON.parse(f.seed);
+    assert.deepEqual(
+      published.venues[0].offers.map(
+        ({ beer, ml, price }: { beer: string; ml: number; price: number }) => ({ beer, ml, price }),
+      ),
+      seed.venues[0].offers.map(
+        ({ beer, ml, price }: { beer: string; ml: number; price: number }) => ({ beer, ml, price }),
+      ),
+    );
+    assert.equal(
+      (
+        await app.fetch(
+          new Request('http://localhost/api/price-proposals/bar/check-in', {
+            method: 'OPTIONS',
+            headers: { Origin: 'https://example.com', 'Access-Control-Request-Method': 'POST' },
+          }),
+        )
+      ).headers
+        .get('access-control-allow-methods')
+        ?.includes('POST'),
+      true,
+    );
+  } finally {
+    app.close();
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});

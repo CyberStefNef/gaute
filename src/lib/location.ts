@@ -110,3 +110,27 @@ async function findPosition(permission: Location.LocationPermissionResponse): Pr
     if (timer) clearTimeout(timer);
   }
 }
+
+// Price contributions require a new precise fix, rather than browse-location caches.
+export async function getPriceCheckInPosition(): Promise<Position> {
+  let permission = await Location.getForegroundPermissionsAsync();
+  if (permission.status !== 'granted' && permission.canAskAgain)
+    permission = await Location.requestForegroundPermissionsAsync();
+  if (permission.status !== 'granted')
+    throw Error('Allow location in Settings to find nearby bars.');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const position = await Promise.race([
+      Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+        mayShowUserSettingsDialog: false,
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Error('Location timed out. Try again outdoors.')), 15000);
+      }),
+    ]);
+    return positionWithAccuracy(position, permission);
+  } finally {
+    clearTimeout(timer);
+  }
+}
