@@ -5,12 +5,6 @@ export function shiftEventDate(date: string, days: number) {
   return value.toISOString().slice(0, 10);
 }
 
-export function eventMonthDays(month: string) {
-  const first = `${month}-01`;
-  const offset = (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7;
-  return Array.from({ length: 42 }, (_, i) => shiftEventDate(first, i - offset));
-}
-
 export function eventTimeChoices(current: string) {
   const values = Array.from(
     { length: 96 },

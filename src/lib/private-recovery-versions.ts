@@ -1,3 +1,4 @@
+import { uniqueId } from './unique-id';
 import { validatePrivateSync, type PrivateSyncState } from './private-sync-state';
 
 type Entry = { id: string; savedAt: number; data?: PrivateSyncState };
@@ -40,7 +41,7 @@ export function privateRecoveryVersions(key: string, io: IO) {
       const complete = await io.read<{ id: string }>(key + ':recoveryComplete');
       if (last && complete?.id !== last.id && JSON.stringify(last.data) === JSON.stringify(data))
         return last.id;
-      const id = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+      const id = uniqueId();
       // Publish the complete immutable entry and its inventory in one atomic
       // key write. A failed inventory write cannot leave orphan private data
       // which a later deletion would be unable to enumerate.

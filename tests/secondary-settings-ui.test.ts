@@ -25,6 +25,8 @@ function quietHours(value: any) {
   let cursor = 0;
   const jsx = (type: any, props: any) => ({ type, props });
   const mocks: any = {
+    '@/lib/clipboard': { copyText: async () => {} },
+    '@/lib/unique-id': { uniqueId: () => 'test-unique-id' },
     react: {
       useState(initial: any) {
         const index = cursor++;
@@ -135,6 +137,8 @@ test('friend options expose mute, remove and block without a person-report actio
   const friend = { id: 'friend-one', displayName: 'Maja', muted: false };
   const jsx = (type: any, props: any) => ({ type, props });
   const mocks: any = {
+    '@/lib/clipboard': { copyText: async () => {} },
+    '@/lib/unique-id': { uniqueId: () => 'test-unique-id' },
     react: {
       useState(initial: any) {
         const index = cursor++;

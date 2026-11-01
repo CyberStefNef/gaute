@@ -1,8 +1,8 @@
+import { copyText } from '@/lib/clipboard';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
-import { Platform, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
+import { View } from 'react-native';
 import Check from 'lucide-react-native/icons/check';
 import Copy from 'lucide-react-native/icons/copy';
 import { Button } from './ui/button';
@@ -22,8 +22,7 @@ export function CopyLink({ url }: { url: string }) {
           setCopied('');
           void (async () => {
             try {
-              if (Platform.OS === 'web') await navigator.clipboard.writeText(url);
-              else await Clipboard.setStringAsync(url);
+              await copyText(url);
               setCopied(url);
             } catch {
               setError('Select and copy the link below.');

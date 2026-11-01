@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -88,7 +89,7 @@ function ReportForm({ eventId }: { eventId: Id<'privateEvents'> }) {
             onPress={() => {
               if (!backend) return;
               const input = pending || {
-                operationId: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
+                operationId: uniqueId(),
                 eventId,
                 reason,
                 details,

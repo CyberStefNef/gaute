@@ -1,3 +1,4 @@
+import { uniqueId } from './unique-id';
 import { createStore } from 'zustand/vanilla';
 import type { Venue, Offer, PlannedBeer } from './domain';
 import { cityForVenue, isCityId, type CityId } from './cities';
@@ -296,7 +297,7 @@ export function createAppStore(options: Options) {
       if (!get().ready) throw new Error('Your saved plan is still loading.');
       if (shared.readonly) throw new Error('This group is view-only.');
       const item: PlannedBeer = publicPlannedBeer({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        id: uniqueId(),
         kind: 'bar',
         venueId: v.id,
         venue: v.name,

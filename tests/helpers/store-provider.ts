@@ -214,6 +214,10 @@ export function mountStore(
     },
     './app-state': { createAppStore, sharedState },
     './backend-url': { BACKEND_URL: 'https://gaute.beer' },
+    './web-preference': {
+      webPreference: (_key: string, _parse: unknown, fallback: unknown) => fallback,
+    },
+    './unique-id': { uniqueId: () => 'test-unique-id' },
     'react/jsx-runtime': {
       jsx: (type: unknown, props: any) => {
         if (typeof type === 'symbol') {

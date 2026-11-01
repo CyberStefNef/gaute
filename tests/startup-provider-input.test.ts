@@ -35,6 +35,9 @@ function mount(file: string, name: string) {
   };
   const jsx = (type: unknown, props: unknown) => ({ type, props });
   const mocks: Record<string, unknown> = {
+    './web-preference': {
+      webPreference: (_key: string, _parse: unknown, fallback: unknown) => fallback,
+    },
     './private-local-edits': { privateLocalEdit: (work: () => void) => work() },
     './regional-format': { regionalLocale: () => 'en-GB' },
     react,

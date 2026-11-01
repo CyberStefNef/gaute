@@ -60,6 +60,8 @@ function page(organizer = true, others = false) {
   const states: any[] = [];
   const jsx = (type: string, props: any) => ({ type, props });
   const mocks: Record<string, any> = {
+    '@/lib/clipboard': { copyText: async () => {} },
+    '@/lib/unique-id': { uniqueId: () => 'test-unique-id' },
     react: {
       useState: (initial: any) => {
         const key = index++;

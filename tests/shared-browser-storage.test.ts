@@ -211,6 +211,18 @@ test('deleted group snapshots and offline edits cannot be restored by another st
   assert.equal(stored.includes('Private deleted content'), false);
 });
 
+test('person deletion removes remembered group credentials from browser storage', async () => {
+  const h = browser();
+  const a = h.controller();
+  await a.hydrate();
+  await a.flushForRestart();
+  await a.clearAfterPersonDeletion();
+  assert.equal(await h.storage.readState('convexSession'), null);
+  assert.deepEqual(await h.storage.readState('convexGroupIdentities'), {});
+  const stored = JSON.stringify([...h.records.values()]);
+  assert.equal(stored.includes(initial().memberToken!), false);
+});
+
 const viewerInvite = inviteUrl(SHARED_BASE_URL, 'view.' + 'b'.repeat(64) + '.' + 'v'.repeat(43));
 
 function queueRequest(queue: ReturnType<typeof database>['queue']): GroupBackend['request'] {

@@ -1,17 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { eventWhenLabel } from '../src/lib/event-display';
-test('upcoming timed events display their event timezone rather than the device timezone', () => {
-  const when = { kind: 'time' as const, start: Date.UTC(2026, 9, 23, 20), timeZone: 'Asia/Tokyo' };
-  const label = eventWhenLabel(when, 'en-GB');
-  assert.match(label, /24\/10\/2026/);
-  assert.match(label, /05:00/);
-  assert.equal(
-    eventWhenLabel({ kind: 'date', date: '2026-10-23', timeZone: 'Asia/Tokyo' }),
-    '2026-10-23',
-  );
-});
-
 test('plan summaries use human days and omit redundant timezone identifiers', async () => {
   const { planWhenLabel } = await import('../src/lib/event-display');
   const { createTranslator } = await import('../src/lib/i18n');

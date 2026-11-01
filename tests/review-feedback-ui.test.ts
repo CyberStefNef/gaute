@@ -119,6 +119,7 @@ function harness(
   const refresh = async () => permission;
   const jsx = (type: any, props: any) => ({ type, props });
   const mocks: any = {
+    '@/lib/unique-id': { uniqueId: () => 'test-unique-id' },
     'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: hooks,
     'react/jsx-runtime': { jsx, jsxs: jsx },

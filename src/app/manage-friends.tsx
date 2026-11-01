@@ -1,7 +1,7 @@
+import { copyText } from '@/lib/clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { socialInviteLink } from '@/lib/social-links';
@@ -114,7 +114,7 @@ function FriendList() {
                         onPress={() =>
                           void run(async () => {
                             if (!(await shareLink(link, t('Join me on Gaute'))))
-                              await Clipboard.setStringAsync(link);
+                              await copyText(link);
                           })
                         }
                       >
@@ -123,7 +123,7 @@ function FriendList() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onPress={() => void run(() => Clipboard.setStringAsync(link))}
+                        onPress={() => void run(() => copyText(link))}
                       >
                         <Text>{t('Copy invitation')}</Text>
                       </Button>

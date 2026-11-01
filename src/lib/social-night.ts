@@ -86,8 +86,3 @@ export function resolveSocialNight(
     expiresAt: boundary(date + 24 * 60 * 60 * 1000, timeZone),
   };
 }
-
-/** Read-time expiry remains authoritative even when an expiry job is delayed. */
-export function isSocialNightActive(night: SocialNight, now: number) {
-  return Number.isFinite(now) && now >= night.startsAt && now < night.expiresAt;
-}

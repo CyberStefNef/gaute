@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Ghost from 'lucide-react-native/icons/ghost';
@@ -50,7 +51,7 @@ function useGhostControl() {
         });
       } else if (mode !== 'off' && privacyBackend) {
         await privacyBackend.restrictGhost({
-          operationId: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
+          operationId: uniqueId(),
           mode,
           timeZone,
           occurredAt: Date.now(),
