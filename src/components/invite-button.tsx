@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import UserPlus from 'lucide-react-native/icons/user-plus';
 import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
@@ -9,7 +10,13 @@ import { Text } from './ui/text';
 export function InviteButton({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation(),
     { colors } = useAppTheme(),
-    { ready, shared, shareUrl } = useStore(),
+    { ready, shared, shareUrl } = useStore(
+      useShallow((state) => ({
+        ready: state.ready,
+        shared: state.shared,
+        shareUrl: state.shareUrl,
+      })),
+    ),
     navigation = useAppNavigation();
   return (
     <Button

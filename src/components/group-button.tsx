@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import Users from 'lucide-react-native/icons/users';
 import { useStore } from '@/lib/store';
 import { useAppNavigation } from '@/lib/use-app-navigation';
@@ -6,7 +7,13 @@ import { useAppTheme } from '@/lib/appearance';
 import { Button } from './ui/button';
 
 export function GroupButton() {
-  const store = useStore();
+  const store = useStore(
+    useShallow((state) => ({
+      groupClosed: state.groupClosed,
+      leftTonight: state.leftTonight,
+      shared: state.shared,
+    })),
+  );
   const navigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();

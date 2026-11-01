@@ -11,6 +11,7 @@ for (const available of [true, false])
     const toast: any = (message: string, options: any) => toasts.push({ message, ...options });
     toast.dismiss = () => {};
     const mocks: Record<string, any> = {
+      'zustand/react/shallow': { useShallow: (select: unknown) => select },
       react: {
         useMemo: (create: () => any) => create(),
         useEffect: (effect: () => any) => effect(),
