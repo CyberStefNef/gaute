@@ -54,6 +54,7 @@ for (const [name, project] of [
       'address',
       'aliases',
       'city',
+      'googlePlaceId',
       'id',
       'latitude',
       'longitude',

@@ -23,6 +23,63 @@ test('map handover uses Apple Maps on iOS and a system geo link on Android', () 
   assert.equal(venueMapsUrl(v, 'web'), venueGoogleMapsUrl(v));
 });
 
+test('an observed place ID opens the exact listing with a complete identity fallback', () => {
+  const v = venue({
+    id: '407',
+    name: 'Brødrene Bergh',
+    address: 'Karl Johans gate 35, 0162 Oslo',
+    googlePlaceId: 'ChIJK0kmY_hvQUYRy1iqgxnVkcA',
+    googleMapsUrl: 'https://maps.app.goo.gl/OtherListing',
+  });
+  const maps = new URL(venueGoogleMapsUrl(v));
+  assert.equal(maps.pathname, '/maps/search/');
+  assert.equal(maps.searchParams.get('api'), '1');
+  assert.equal(maps.searchParams.get('query_place_id'), v.googlePlaceId);
+  assert.equal(
+    maps.searchParams.get('query'),
+    'Brødrene Bergh, Karl Johans gate 35, 0162 Oslo, Oslo, Norway',
+  );
+});
+
+test('operator supplied listing and share links retain their real listing identity', () => {
+  for (const googleMapsUrl of [
+    'https://www.google.com/maps?cid=4290171020911274723',
+    'https://maps.google.com/maps?cid=4290171020911274723',
+    'https://maps.app.goo.gl/AbC123def456',
+    'https://goo.gl/maps/AbC123def456',
+    'https://www.google.no/maps/place/Amundsen+Bryggeri/@59.913,10.73,17z/data=!4m2!3m1!1s0x46416e0000000000:0x123456789abcdef',
+  ])
+    assert.equal(venueGoogleMapsUrl(venue({ googleMapsUrl })), googleMapsUrl);
+});
+
+test('untrusted, private, API-keyed, embedded and bare-coordinate links fall back to the named venue', () => {
+  for (const googleMapsUrl of [
+    'javascript:alert(1)',
+    'http://www.google.com/maps?cid=123',
+    'https://google.com.attacker.example/maps?cid=123',
+    'https://attacker.example/https://www.google.com/maps',
+    'https://www.google.com/url?q=https://attacker.example',
+    'https://www.google.com@attacker.example/maps',
+    'https://user:pass@www.google.com/maps?cid=123',
+    'https://www.google.com/maps/embed/v1/place?key=secret&q=Amundsen',
+    'https://www.google.com/maps/embed?pb=public-iframe-data',
+    'https://maps.app.goo.gl/AbC123?api_key=secret',
+    'https://www.google.com/maps?cid=123&access_token=secret',
+    'https://www.google.com/maps/d/u/0/viewer?mid=private',
+    'https://www.google.com/maps/@59.91,10.73,17z',
+    'https://maps.google.com/?q=59.91,10.73',
+    'https://www.google.com/maps/dir/?api=1&destination=Another+pub',
+    'https://www.google.com/maps?cid=123\n&key=secret',
+    'https://www.google.com/maps?cid=123#key=secret',
+    'https://www.google.com/maps/place/%7B%7Bentry.address%7D%7D',
+  ]) {
+    const result = new URL(venueGoogleMapsUrl(venue({ googleMapsUrl })));
+    assert.equal(result.pathname, '/maps/search/', googleMapsUrl);
+    assert.match(result.searchParams.get('query')!, /Amundsen.*Stortingsgata 20/, googleMapsUrl);
+    assert.equal(result.searchParams.has('key'), false);
+  }
+});
+
 test('name and full address searches retain Unicode and distinguish each destination', () => {
   for (const [city, name, address, suffix] of [
     ['oslo', 'RØØR', 'Rosenkrantz’ gate 4, 0159 Oslo', 'Oslo, Norway'],
@@ -66,6 +123,7 @@ test('Apple Maps searches for the venue even without coordinates or an address',
     address: '',
     latitude: null,
     longitude: null,
+    googlePlaceId: 'ChIJGoogleOnly',
   });
   const apple = new URL(venueAppleMapsUrl(v));
   assert.equal(apple.searchParams.get('q'), 'Amundsen Bryggeri & Spiseri, Oslo, Norway');
@@ -74,4 +132,11 @@ test('Apple Maps searches for the venue even without coordinates or an address',
     false,
     'Google IDs cannot identify an Apple business listing',
   );
+});
+
+test('malformed place IDs never override a safe identity or operator URL', () => {
+  for (const googlePlaceId of ['javascript:alert(1)', 'some place', '<script>', 'x'.repeat(2100)]) {
+    const v = venue({ googlePlaceId, googleMapsUrl: 'https://maps.app.goo.gl/AbC123def456' });
+    assert.equal(venueGoogleMapsUrl(v), v.googleMapsUrl);
+  }
 });
