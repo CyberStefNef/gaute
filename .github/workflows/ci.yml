@@ -66,6 +66,7 @@ jobs:
         ports: ['3210:3210', '3211:3211']
         env:
           INSTANCE_NAME: gaute-ci
+          CONVEX_SITE_ORIGIN: http://127.0.0.1:3211
           INSTANCE_SECRET: '0000000000000000000000000000000000000000000000000000000000000001'
           DISABLE_BEACON: 'true'
         options: --health-cmd "curl -f http://localhost:3210/version" --health-interval 5s --health-timeout 5s --health-retries 20
