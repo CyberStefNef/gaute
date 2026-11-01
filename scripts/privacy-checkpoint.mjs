@@ -1,13 +1,5 @@
-import {
-  readFileSync,
-  writeFileSync,
-  mkdirSync,
-  renameSync,
-  openSync,
-  fsyncSync,
-  closeSync,
-  rmSync,
-} from 'node:fs';
+import { writeFileAtomic } from './deploy/atomic-file.mjs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -39,21 +31,7 @@ function timestamp(name) {
 }
 function atomic(file, value) {
   mkdirSync(path.dirname(path.resolve(file)), { recursive: true, mode: 0o700 });
-  const temp = file + '.pending';
-  const fd = openSync(temp, 'wx', 0o600);
-  writeFileSync(fd, JSON.stringify(value));
-  try {
-    fsyncSync(fd);
-  } finally {
-    closeSync(fd);
-  }
-  renameSync(temp, file);
-  const directory = openSync(path.dirname(path.resolve(file)), 'r');
-  try {
-    fsyncSync(directory);
-  } finally {
-    closeSync(directory);
-  }
+  writeFileAtomic(file, JSON.stringify(value), { mode: 0o600, durable: true });
 }
 function envFile() {
   const file = need('--env-file'),

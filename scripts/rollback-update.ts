@@ -1,4 +1,5 @@
-import { readFileSync, mkdirSync, writeFileSync, renameSync } from 'node:fs';
+import { writeFileAtomic } from './deploy/atomic-file.mjs';
+import { readFileSync, mkdirSync } from 'node:fs';
 import { sign, createPublicKey, X509Certificate } from 'node:crypto';
 import path from 'node:path';
 
@@ -30,6 +31,5 @@ const signature = sign('RSA-SHA256', Buffer.from(directive), key).toString('base
 const directory = path.join(platform === 'ios' ? 'updates/ios' : 'updates', 'rollbacks');
 mkdirSync(directory, { recursive: true });
 const destination = path.join(directory, runtimeVersion + '.json');
-writeFileSync(destination + '.tmp', JSON.stringify({ directive, signature }), { mode: 0o644 });
-renameSync(destination + '.tmp', destination);
+writeFileAtomic(destination, JSON.stringify({ directive, signature }), { mode: 0o644 });
 console.log(`Signed ${platform} rollback prepared at ${destination}`);
