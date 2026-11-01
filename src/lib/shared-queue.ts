@@ -270,11 +270,25 @@ export class SharedQueueSync {
   async clearAfterPersonDeletion() {
     this.setActive(false);
     await this.writes.catch(() => {});
+    // Browser identities merge on write, so each one must be revoked explicitly.
+    const stored =
+      await this.deps.readState<Record<string, RememberedGroup>>('convexGroupIdentities');
+    for (const [key, identity] of Object.entries({ ...stored, ...this.identities })) {
+      const separator = key.lastIndexOf('#');
+      this.forgottenSessions.push({
+        baseUrl: key.slice(0, separator),
+        token: key.slice(separator + 1),
+        memberToken: identity.memberToken,
+        storageGeneration: identity.storageGeneration,
+      });
+    }
+    if (this.session) this.forgottenSessions.push(this.session);
     this.session = null;
     this.identities = {};
     this.forgottenIdentities.clear();
     this.status = 'personal';
     this.error = '';
+    await this.save(null);
     await this.deps.writeState('convexSession', null);
     await this.deps.writeState('convexGroupIdentities', {});
     this.emit();

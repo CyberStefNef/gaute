@@ -1,7 +1,8 @@
+import { copyText } from '@/lib/clipboard';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import QRCode from 'react-native-qrcode-svg';
 import Eye from 'lucide-react-native/icons/eye';
@@ -51,11 +52,9 @@ export function InviteDialog({
       }
       usage.record('share_fallback');
       try {
-        if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-          await navigator.clipboard.writeText(url);
-          setFallback({ url, copied: true });
-          return;
-        }
+        await copyText(url);
+        setFallback({ url, copied: true });
+        return;
       } catch {
         // The same action still exposes a selectable link when copying is denied.
       }

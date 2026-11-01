@@ -14,6 +14,7 @@ export function canonicalVenueId(
   }
   return id;
 }
+/** @public Used by the standalone catalogue publisher. */
 export function venueIndexWithRedirects(
   venues: readonly { id: string; name: string }[],
   mapping: Readonly<Record<string, string>> = redirects,

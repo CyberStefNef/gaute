@@ -33,14 +33,32 @@ function usablePosition(position: Location.LocationObject, maxAge: number, maxAc
   );
 }
 
-export async function getPosition(): Promise<Position> {
+async function foregroundPermission() {
   let permission = await Location.getForegroundPermissionsAsync();
-  if (permission.status !== 'granted' && permission.canAskAgain) {
+  if (permission.status !== 'granted' && permission.canAskAgain)
     permission = await Location.requestForegroundPermissionsAsync();
-  }
   if (permission.status !== 'granted')
     throw new Error('Allow location in Settings to find nearby bars.');
-  return readPosition(permission);
+  return permission;
+}
+
+/** expo-location has no timeout option; a stalled fix must not hold the action forever. */
+async function currentPosition(accuracy: Location.Accuracy, timeoutMs: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy, mayShowUserSettingsDialog: false }),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function getPosition(): Promise<Position> {
+  return readPosition(await foregroundPermission());
 }
 
 // Restore location without opening a permission dialog on app launch/resume.
@@ -53,22 +71,9 @@ export async function getPositionIfGranted(): Promise<Position | null> {
   }).catch(() => null);
   if (cached && usablePosition(cached, 300000, 25000))
     return positionWithAccuracy(cached, permission);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const position = await Promise.race([
-      Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Low,
-        mayShowUserSettingsDialog: false,
-      }),
-      new Promise<null>((resolve) => {
-        timer = setTimeout(() => resolve(null), 5000);
-      }),
-    ]);
-    if (!position || !usablePosition(position, 300000, 25000)) return null;
-    return positionWithAccuracy(position, permission);
-  } finally {
-    clearTimeout(timer);
-  }
+  const position = await currentPosition(Location.Accuracy.Low, 5000);
+  if (!position || !usablePosition(position, 300000, 25000)) return null;
+  return positionWithAccuracy(position, permission);
 }
 
 let pending: Promise<Position> | undefined;
@@ -89,48 +94,19 @@ async function findPosition(permission: Location.LocationPermissionResponse): Pr
   }).catch(() => null);
   if (cached && usablePosition(cached, 60000, reduced ? 25000 : 150))
     return positionWithAccuracy(cached, permission);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const position = await Promise.race([
-      Location.getCurrentPositionAsync({
-        accuracy: reduced ? Location.Accuracy.Low : Location.Accuracy.Balanced,
-        mayShowUserSettingsDialog: false,
-      }),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('Location timed out. Try again outdoors.')),
-          15000,
-        );
-      }),
-    ]);
-    if (!usablePosition(position, 60000, 25000))
-      throw new Error('Could not locate you. Try again.');
-    return positionWithAccuracy(position, permission);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  const position = await currentPosition(
+    reduced ? Location.Accuracy.Low : Location.Accuracy.Balanced,
+    15000,
+  );
+  if (!position) throw new Error('Location timed out. Try again outdoors.');
+  if (!usablePosition(position, 60000, 25000)) throw new Error('Could not locate you. Try again.');
+  return positionWithAccuracy(position, permission);
 }
 
 // Price contributions require a new precise fix, rather than browse-location caches.
 export async function getPriceCheckInPosition(): Promise<Position> {
-  let permission = await Location.getForegroundPermissionsAsync();
-  if (permission.status !== 'granted' && permission.canAskAgain)
-    permission = await Location.requestForegroundPermissionsAsync();
-  if (permission.status !== 'granted')
-    throw Error('Allow location in Settings to find nearby bars.');
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const position = await Promise.race([
-      Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
-        mayShowUserSettingsDialog: false,
-      }),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(Error('Location timed out. Try again outdoors.')), 15000);
-      }),
-    ]);
-    return positionWithAccuracy(position, permission);
-  } finally {
-    clearTimeout(timer);
-  }
+  const permission = await foregroundPermission();
+  const position = await currentPosition(Location.Accuracy.High, 15000);
+  if (!position) throw new Error('Location timed out. Try again outdoors.');
+  return positionWithAccuracy(position, permission);
 }

@@ -182,13 +182,3 @@ export function primaryNavigationSelection(
   }
   return { ...entry, selected, details };
 }
-
-export function createPrimaryNavigationTracker() {
-  let previous: PrimaryNavigationSelection | undefined;
-  return {
-    visit(entryKey: string, path: string, mode?: string) {
-      previous = primaryNavigationSelection(previous, { key: entryKey, path, mode });
-      return previous.selected;
-    },
-  };
-}

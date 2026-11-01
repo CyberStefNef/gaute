@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { BACKEND_URL } from '@/lib/backend-url';
 import {
   createContext,
@@ -166,8 +167,7 @@ export function PrivateSyncBridge({ children }: { children: React.ReactNode }) {
           }),
         );
       },
-      unique: () =>
-        `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
+      unique: () => uniqueId(),
       remote: () =>
         backend.query(makeFunctionReference<'query'>('privateSync:read'), {
           expectedPersonId: personId,

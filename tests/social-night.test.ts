@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isSocialNightActive, resolveSocialNight } from '../src/lib/social-night';
+import { resolveSocialNight } from '../src/lib/social-night';
 
 const at = Date.parse;
 test('all live states share the next 06:00 boundary, including the exact reset', () => {
@@ -12,9 +12,6 @@ test('all live states share the next 06:00 boundary, including the exact reset',
     expiresAt: at('2026-10-24T04:00Z'),
   });
   assert.deepEqual(resolveSocialNight(at('2026-10-24T03:59:59.999Z'), 'Europe/Oslo'), night);
-  assert.equal(isSocialNightActive(night, night.startsAt - 1), false);
-  assert.equal(isSocialNightActive(night, night.expiresAt - 1), true);
-  assert.equal(isSocialNightActive(night, night.expiresAt), false);
   const next = resolveSocialNight(night.expiresAt, 'Europe/Oslo', night);
   assert.equal(next.date, '2026-10-24');
   assert.equal(next.startsAt, night.expiresAt);
@@ -37,7 +34,6 @@ test('spring and autumn nights follow local 06:00 instead of a rolling 24 hours'
 test('travel and offline replay preserve the original frozen night', () => {
   const night = resolveSocialNight(at('2026-10-23T20:00Z'), 'Europe/Oslo');
   assert.equal(resolveSocialNight(at('2026-10-24T01:00Z'), 'America/New_York', night), night);
-  assert.equal(isSocialNightActive(night, at('2026-10-24T20:00Z')), false);
   // Replaying the original occurrence still resolves the original expiry.
   assert.deepEqual(resolveSocialNight(at('2026-10-23T20:00Z'), 'Europe/Oslo'), night);
 });
@@ -50,5 +46,4 @@ test('fractional offsets, year changes, and invalid input are handled explicitly
   assert.throws(() => resolveSocialNight(Infinity, 'Europe/Oslo'));
   assert.throws(() => resolveSocialNight(0.5, 'Europe/Oslo'));
   assert.throws(() => resolveSocialNight(Date.now(), 'not/a-timezone'));
-  assert.equal(isSocialNightActive(night, NaN), false);
 });

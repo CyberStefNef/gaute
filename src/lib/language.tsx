@@ -1,3 +1,4 @@
+import { webPreference } from './web-preference';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useLocales } from 'expo-localization';
@@ -12,14 +13,7 @@ import {
 } from './i18n';
 
 const STORAGE_KEY = 'language';
-function initialPreference(): LanguagePreference {
-  if (Platform.OS !== 'web' || typeof localStorage === 'undefined') return 'system';
-  try {
-    return languagePreference(JSON.parse(localStorage.getItem('pils:' + STORAGE_KEY) || 'null'));
-  } catch {
-    return 'system';
-  }
-}
+const initialPreference = () => webPreference(STORAGE_KEY, languagePreference, 'system');
 
 type LanguageContextValue = ReturnType<typeof createTranslator> & {
   preference: LanguagePreference;

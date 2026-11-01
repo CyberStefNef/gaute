@@ -166,6 +166,7 @@ test('the SQLite store upgrade preserves offline plans and existing vault refere
   };
   await previous.write('convexSession', session);
   const mocks = {
+    './unique-id': { uniqueId: () => 'test-unique-id' },
     'expo-sqlite': {
       openDatabaseAsync: async () => ({
         execAsync: async (sql: string) => {

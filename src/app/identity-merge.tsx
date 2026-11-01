@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { BACKEND_URL } from '@/lib/backend-url';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -173,7 +174,7 @@ export default function IdentityMerge() {
                     onPress={() =>
                       void run(async () => {
                         const next: SavedMerge = {
-                          operationId: `merge_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
+                          operationId: uniqueId('merge_'),
                           sourceId: preview.source.id,
                           targetId: preview.target.id,
                           previewHash: preview.hash,

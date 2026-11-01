@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import type { FunctionArgs } from 'convex/server';
 import { View } from 'react-native';
@@ -89,7 +90,7 @@ export function SocialIntent({ venueId }: { venueId?: string }) {
                 .restrictGhost({
                   mode: 'stop-intent',
                   targetOperationId: current.operationId,
-                  operationId: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
+                  operationId: uniqueId(),
                   occurredAt: Date.now(),
                   timeZone,
                 })
@@ -186,7 +187,7 @@ export function SocialIntent({ venueId }: { venueId?: string }) {
                 setError('');
                 const occurredAt = Date.now();
                 const input: FunctionArgs<typeof api.social.setIntent> = pending || {
-                  operationId: `${occurredAt.toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
+                  operationId: uniqueId(),
                   kind: venueId ? 'heading' : 'available',
                   occurredAt,
                   timeZone,

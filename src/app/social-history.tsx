@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { useVisibleVenues } from '@/lib/use-venue-catalogue';
 import { eventCivilInput, eventWhen } from '@/lib/event-time';
 import { Input } from '@/components/ui/input';
@@ -201,9 +202,7 @@ function VisitCorrection({ visit, done }: { visit: CachedVisit; done: () => void
     [search, setSearch] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const [operationId] = useState(
-    () => `edit_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`,
-  );
+  const [operationId] = useState(() => uniqueId('edit_'));
   const [submitted, setSubmitted] = useState<{
     operationId: string;
     visitId: Id<'visits'>;

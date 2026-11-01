@@ -1,7 +1,7 @@
+import { copyText } from '@/lib/clipboard';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
 import { Bell, Check, Ellipsis, MapPin, UserPlus } from 'lucide-react-native';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
@@ -143,7 +143,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
     const url = socialInviteLink('event', value.inviteId, value.token, SHARED_BASE_URL);
     try {
       if (!(await shareLink(url, t('Join my Gaute event')))) {
-        await Clipboard.setStringAsync(url);
+        await copyText(url);
         setNotice('Invite link copied');
       }
     } catch (value) {
@@ -499,7 +499,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
                           SHARED_BASE_URL,
                         );
                         if (!(await shareLink(url, t('Join my Gaute event')))) {
-                          await Clipboard.setStringAsync(url);
+                          await copyText(url);
                           setNotice('Invite link copied');
                         }
                       })
@@ -513,7 +513,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
                     disabled={busy}
                     onPress={() =>
                       void run(async () => {
-                        await Clipboard.setStringAsync(
+                        await copyText(
                           socialInviteLink('event', invite.inviteId, invite.token, SHARED_BASE_URL),
                         );
                         setNotice('Invite link copied');

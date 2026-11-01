@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import { Modal, View, ScrollView } from 'react-native';
 import { SafeAreaView, ModalSafeAreaProvider } from '@/components/ui/safe-area';
@@ -28,7 +29,7 @@ import { beerCount } from '@/lib/tonight';
 
 type Action = 'end' | 'start' | 'leave' | 'discard' | 'remove';
 function groupActionId() {
-  return 'evening-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  return uniqueId('evening-');
 }
 export default function Group() {
   const s = useStore(),

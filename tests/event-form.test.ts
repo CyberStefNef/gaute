@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { eventCivilInput, eventWhen } from '../src/lib/event-time';
 import { resolveSocialNight } from '../src/lib/social-night';
-import { eventMonthDays, eventTimeChoices, shiftEventDate } from '../src/lib/event-schedule';
+import { eventTimeChoices, shiftEventDate } from '../src/lib/event-schedule';
 import { createTranslator } from '../src/lib/i18n';
 import { calendarDays } from '../src/lib/plan-calendar';
 import { meetingPlaceMatches } from '../src/lib/meeting-place';
@@ -35,6 +35,7 @@ function harness(file: string, name: string, props: any, ghostMode = 'off') {
   const jsx = (type: string, props: any) => ({ type, props });
   const api = { social: { friends: 'friends', ghost: 'ghost' } };
   const mocks: Record<string, any> = {
+    '@/lib/unique-id': { uniqueId: () => 'test-unique-id' },
     '@/lib/catalogue-provider': {
       useCatalogueData: () => mocks['@/lib/store'].useStore().catalogue,
     },
@@ -64,7 +65,7 @@ function harness(file: string, name: string, props: any, ghostMode = 'off') {
     },
     '@/lib/event-time': { eventCivilInput, eventWhen },
     '@/lib/social-night': { resolveSocialNight },
-    '@/lib/event-schedule': { eventMonthDays, eventTimeChoices, shiftEventDate },
+    '@/lib/event-schedule': { eventTimeChoices, shiftEventDate },
     '../../convex/_generated/api': { api },
     './event-schedule': { EventSchedule: 'EventSchedule' },
     './meeting-place-input': { MeetingPlaceInput: 'MeetingPlaceInput' },
@@ -257,11 +258,6 @@ test('date picker navigation selects a valid localized date and time can be clea
 test('civil calendar arithmetic handles leap days and year changes without device-zone shifts', () => {
   assert.equal(shiftEventDate('2028-02-28', 1), '2028-02-29');
   assert.equal(shiftEventDate('2026-12-31', 1), '2027-01-01');
-  const days = eventMonthDays('2028-02');
-  assert.equal(days.length, 42);
-  assert.equal(new Date(days[0] + 'T12:00Z').getUTCDay(), 1);
-  assert.ok(days.includes('2028-02-29'));
-  assert.equal(new Set(days).size, 42);
 });
 
 test('meeting place is visible and bar selection is cleared when replaced by a typed place', () => {

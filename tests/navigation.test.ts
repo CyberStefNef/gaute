@@ -11,9 +11,19 @@ import {
   primaryTabForPath,
   primaryNavigationEntry,
   screenParentPath,
-  createPrimaryNavigationTracker,
+  primaryNavigationSelection,
 } from '../src/lib/navigation';
 import { GautePresence } from '../src/lib/gaute-presence';
+
+function createPrimaryNavigationTracker() {
+  let previous: ReturnType<typeof primaryNavigationSelection> | undefined;
+  return {
+    visit(key: string, path: string, mode?: string) {
+      previous = primaryNavigationSelection(previous, { key, path, mode });
+      return previous.selected;
+    },
+  };
+}
 
 test('app-shell matching covers direct entries without exposing unknown or private paths', () => {
   for (const path of [

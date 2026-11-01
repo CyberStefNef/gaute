@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/lib/store';
@@ -33,10 +34,7 @@ export default function AskFriends() {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return { date: resolveSocialNight(Date.now(), timeZone).date, timeZone };
   });
-  const [operationId] = useState(
-    () =>
-      `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
-  );
+  const [operationId] = useState(() => uniqueId());
   return (
     <Screen>
       <ScreenHeader title={t('Ask friends')} />
