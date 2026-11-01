@@ -16,6 +16,7 @@ export function NotificationPrompt() {
         enablePush: state.enablePush,
         currentMemberId: state.currentMemberId,
         pushEnabled: state.pushEnabled,
+        pendingPushRegistration: state.pendingPushRegistration,
         readonly: state.readonly,
         ready: state.ready,
         shared: state.shared,
@@ -28,7 +29,14 @@ export function NotificationPrompt() {
     latest.current = store;
   }, [store]);
   useEffect(() => {
-    if (!store.ready || !store.shared || store.readonly || Platform.OS === 'web' || asked.current)
+    if (
+      !store.ready ||
+      !store.shared ||
+      store.readonly ||
+      store.pendingPushRegistration ||
+      Platform.OS === 'web' ||
+      asked.current
+    )
       return;
     let active = true;
     const version = notificationPromptVersion(supportsPush);
@@ -108,6 +116,7 @@ export function NotificationPrompt() {
     store.shared,
     store.readonly,
     store.pushEnabled,
+    store.pendingPushRegistration,
     store.currentMemberId,
     t,
     language,

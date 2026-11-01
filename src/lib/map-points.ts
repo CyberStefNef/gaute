@@ -1,6 +1,7 @@
 import { authoritativeOffers, eligible, perHalf, type Venue, type Offer } from './domain';
 import { cityForVenue } from './cities';
-import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP } from './map-markers';
+import type { CompanionVenue } from './map-companion';
+import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP, mapMarkerBounds } from './map-markers';
 import { restrictedVenue } from './venue-access';
 import { compareText } from './sort-text';
 export type MapPoint = { venue: Venue; offer: Offer; comparisonEligible?: boolean };
@@ -200,4 +201,48 @@ export function mapClusterExpansion(
       return { center: [(west + east) / 2, (south + north) / 2], zoom: next };
   }
   return undefined;
+}
+
+/** Collision footprints shared by native and web companion maps. */
+export function mapCompanionVenues(
+  groups: MapGroup<MapVenuePoint>[],
+  target: Pick<Venue, 'id' | 'name' | 'latitude' | 'longitude'> | undefined,
+  label: (point: MapVenuePoint) => string,
+): CompanionVenue[] {
+  const placeBounds = {
+    left: -MAP_PLACE_MARKER_WIDTH / 2,
+    right: MAP_PLACE_MARKER_WIDTH / 2,
+    top: -MAP_PLACE_MARKER_HEIGHT / 2,
+    bottom: MAP_PLACE_MARKER_HEIGHT / 2,
+  };
+  const points: {
+    venue: NonNullable<typeof target>;
+    marker: NonNullable<CompanionVenue['marker']>;
+  }[] = groups.map(({ point, count }) => ({
+    venue: point.venue,
+    marker: point.offer ? mapMarkerBounds(label(point), count) : placeBounds,
+  }));
+  if (target && !points.some(({ venue }) => venue.id === target.id))
+    points.push({ venue: target, marker: placeBounds });
+  const seen = new Set<string>();
+  return points.flatMap(({ venue, marker }): CompanionVenue[] => {
+    if (
+      seen.has(venue.id) ||
+      venue.latitude == null ||
+      venue.longitude == null ||
+      !Number.isFinite(venue.latitude) ||
+      !Number.isFinite(venue.longitude)
+    )
+      return [];
+    seen.add(venue.id);
+    return [
+      {
+        id: venue.id,
+        name: venue.name,
+        latitude: venue.latitude,
+        longitude: venue.longitude,
+        marker,
+      },
+    ];
+  });
 }

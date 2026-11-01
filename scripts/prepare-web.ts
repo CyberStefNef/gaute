@@ -1,5 +1,6 @@
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { publicPages, publicSitemap, serviceWorkerSource } from './web-public';
 import { clientCatalogue } from '../src/lib/client-catalogue';
@@ -26,13 +27,14 @@ async function main() {
     await writeFile(file, html);
   }
   await writeFile(path.join(root, 'sitemap.xml'), publicSitemap(catalogue));
+  const mapLibreVersion = createRequire(import.meta.url)('maplibre-gl/package.json').version;
   const files = [
     '/index.html',
     '/manifest.webmanifest',
     '/favicon.ico',
     '/pwa.js',
     '/appearance.js',
-    '/maplibre-worker.mjs',
+    `/maplibre-worker.mjs?v=${mapLibreVersion}`,
   ];
   async function assets(dir: string) {
     for (const entry of await readdir(path.join(root, dir), { withFileTypes: true })) {
@@ -46,7 +48,7 @@ async function main() {
   files.sort();
   const hash = createHash('sha256');
   for (const file of files)
-    hash.update(file).update(await readFile(path.join(root, file.slice(1))));
+    hash.update(file).update(await readFile(path.join(root, file.split('?', 1)[0].slice(1))));
   await writeFile(
     path.join(root, 'sw.js'),
     serviceWorkerSource(hash.digest('hex').slice(0, 16), files),

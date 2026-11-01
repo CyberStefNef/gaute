@@ -15,6 +15,8 @@ export function NotificationObserver() {
         disablePush: state.disablePush,
         currentMemberId: state.currentMemberId,
         pushEnabled: state.pushEnabled,
+        pendingPushRegistration: state.pendingPushRegistration,
+        pushConsentId: state.pushConsentId,
         readonly: state.readonly,
         ready: state.ready,
         shared: state.shared,
@@ -33,7 +35,8 @@ export function NotificationObserver() {
   }, [store.ready, appNavigation]);
   const groupId = store.shared ? store.currentMemberId : undefined;
   useEffect(() => {
-    if (!store.ready || !store.pushEnabled || store.readonly) return;
+    if (!store.ready || !store.pushEnabled || store.pendingPushRegistration || store.readonly)
+      return;
     let active = true;
     let refreshes = Promise.resolve();
     const refresh = (devicePushToken?: DevicePushToken) =>
@@ -41,8 +44,9 @@ export function NotificationObserver() {
         if (!active) return;
         try {
           const token = await pushToken(false, devicePushToken);
-          if (!active) return;
-          if (token) await latest.current.enablePush(token, language);
+          if (!active || latest.current.pendingPushRegistration) return;
+          if (token)
+            await latest.current.enablePush(token, language, latest.current.pushConsentId ?? null);
           else await latest.current.disablePush();
         } catch {
           /* Keep the saved registration and retry when the app returns online. */
@@ -58,6 +62,13 @@ export function NotificationObserver() {
       stopTokenChanges();
       sub.remove();
     };
-  }, [store.ready, store.pushEnabled, store.readonly, groupId, language]);
+  }, [
+    store.ready,
+    store.pushEnabled,
+    store.pendingPushRegistration,
+    store.readonly,
+    groupId,
+    language,
+  ]);
   return null;
 }

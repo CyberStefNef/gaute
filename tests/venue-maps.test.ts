@@ -1,11 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  venueAppleMapsUrl,
-  venueGoogleMapsUrl,
-  venueWalkingDirectionsUrl,
-  venueMapsUrl,
-} from '../src/lib/venue-maps';
+import { venueAppleMapsUrl, venueGoogleMapsUrl, venueMapsUrl } from '../src/lib/venue-maps';
 
 type MapsVenue = Parameters<typeof venueGoogleMapsUrl>[0];
 const venue = (overrides: Partial<MapsVenue> = {}): MapsVenue => ({
@@ -44,11 +39,6 @@ test('an observed place ID opens the exact listing with a complete identity fall
     maps.searchParams.get('query'),
     'Brødrene Bergh, Karl Johans gate 35, 0162 Oslo, Oslo, Norway',
   );
-  const directions = new URL(venueWalkingDirectionsUrl(v));
-  assert.equal(directions.searchParams.get('destination_place_id'), v.googlePlaceId);
-  assert.equal(directions.searchParams.get('destination'), maps.searchParams.get('query'));
-  assert.equal(directions.searchParams.get('travelmode'), 'walking');
-  assert.equal(directions.searchParams.has('origin'), false);
 });
 
 test('operator supplied listing and share links retain their real listing identity', () => {
@@ -60,17 +50,6 @@ test('operator supplied listing and share links retain their real listing identi
     'https://www.google.no/maps/place/Amundsen+Bryggeri/@59.913,10.73,17z/data=!4m2!3m1!1s0x46416e0000000000:0x123456789abcdef',
   ])
     assert.equal(venueGoogleMapsUrl(venue({ googleMapsUrl })), googleMapsUrl);
-  const directions = new URL(
-    venueWalkingDirectionsUrl(
-      venue({ googleMapsUrl: 'https://www.google.com/maps?cid=4290171020911274723' }),
-    ),
-  );
-  assert.match(directions.searchParams.get('destination')!, /Amundsen.*Stortingsgata 20/);
-  assert.equal(
-    directions.searchParams.has('destination_place_id'),
-    false,
-    'A CID must not be invented into a Place ID',
-  );
 });
 
 test('untrusted, private, API-keyed, embedded and bare-coordinate links fall back to the named venue', () => {
@@ -108,10 +87,8 @@ test('name and full address searches retain Unicode and distinguish each destina
     ['copenhagen', 'Søernes Ølbar', 'Sortedam Dossering 12, 2200 København', 'København, Denmark'],
   ] as const) {
     const v = venue({ city, name, address });
-    const maps = new URL(venueGoogleMapsUrl(v)),
-      directions = new URL(venueWalkingDirectionsUrl(v));
+    const maps = new URL(venueGoogleMapsUrl(v));
     assert.equal(maps.searchParams.get('query'), `${name}, ${address}, ${suffix}`);
-    assert.equal(directions.searchParams.get('destination'), maps.searchParams.get('query'));
     assert.equal(maps.searchParams.has('query_place_id'), false);
     assert.ok(!maps.searchParams.get('query')!.includes(String(v.latitude)));
     const apple = new URL(venueAppleMapsUrl(v));
@@ -131,7 +108,7 @@ test('only identity-free records use finite valid coordinate fallbacks', () => {
   assert.equal(new URL(venueAppleMapsUrl(coordinates)).searchParams.get('q'), '59.914,10.733');
   for (const invalid of [null, NaN, Infinity, -Infinity, 91]) {
     const v = venue({ name: '', address: '', latitude: invalid });
-    for (const url of [venueGoogleMapsUrl(v), venueWalkingDirectionsUrl(v)]) {
+    for (const url of [venueGoogleMapsUrl(v)]) {
       assert.ok(!/NaN|Infinity|null|undefined/.test(url));
       assert.match(url, /^https:\/\/www\.google\.com\/maps\//);
     }
@@ -161,9 +138,5 @@ test('malformed place IDs never override a safe identity or operator URL', () =>
   for (const googlePlaceId of ['javascript:alert(1)', 'some place', '<script>', 'x'.repeat(2100)]) {
     const v = venue({ googlePlaceId, googleMapsUrl: 'https://maps.app.goo.gl/AbC123def456' });
     assert.equal(venueGoogleMapsUrl(v), v.googleMapsUrl);
-    assert.equal(
-      new URL(venueWalkingDirectionsUrl(v)).searchParams.has('destination_place_id'),
-      false,
-    );
   }
 });

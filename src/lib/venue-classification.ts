@@ -91,27 +91,3 @@ export function validVenueClassification(value: unknown): value is VenueClassifi
       (classification.primaryType === 'unknown' && knownPrimaryType(classification.candidateType)))
   );
 }
-
-/** Research order only. Classification never establishes admission or changes visibility. */
-export function venueClassificationPriority(classification?: VenueClassification): number {
-  if (!validVenueClassification(classification) || !classification) return 10;
-  if (classification.primaryType === 'unknown') return 10;
-  if (classification.primaryType === 'bar') return 0;
-  if (classification.primaryType === 'restaurant-bar') return 1;
-  // A hotel or activity venue can have a separately evidenced bar. Conversely,
-  // weddings on a public restaurant's activity list do not demote its bar.
-  if (
-    classification.activities.includes('bar') &&
-    ['restaurant', 'cafe', 'hotel', 'activity-venue', 'other'].includes(classification.primaryType)
-  )
-    return 2;
-  return {
-    restaurant: 3,
-    cafe: 4,
-    'activity-venue': 5,
-    hotel: 6,
-    'event-venue': 7,
-    institution: 8,
-    other: 9,
-  }[classification.primaryType];
-}

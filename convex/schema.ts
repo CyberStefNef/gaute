@@ -9,6 +9,15 @@ const record = () =>
     'key',
   ]);
 export default defineSchema({
+  groupCreations: defineTable({
+    key: v.string(),
+    adminHash: v.string(),
+    memberHash: v.string(),
+    status: v.union(v.literal('pending'), v.literal('created')),
+    expiresAt: v.number(),
+  })
+    .index('key', ['key'])
+    .index('pending', ['status', 'expiresAt']),
   groups: defineTable({
     key: v.string(),
     revision: v.number(),
@@ -38,10 +47,18 @@ export default defineSchema({
   })
     .index('status', ['status', 'createdAt'])
     .index('resolved', ['status', 'resolvedAt'])
-    .index('group', ['groupId', 'createdAt']),
-  operations: defineTable({ groupId: v.id('groups'), key: v.string(), memberId: v.string() })
+    .index('group', ['groupId', 'createdAt'])
+    .index('reporter', ['groupId', 'reporterHash', 'createdAt']),
+  operations: defineTable({
+    groupId: v.id('groups'),
+    key: v.string(),
+    memberId: v.string(),
+    actionDigest: v.optional(v.string()),
+    actionResult: v.optional(v.any()),
+  })
     .index('groupKey', ['groupId', 'key'])
-    .index('member', ['groupId', 'memberId']),
+    .index('member', ['groupId', 'memberId'])
+    .index('queueMember', ['groupId', 'memberId', 'actionDigest']),
   venues: defineTable({ key: v.string(), name: v.string() }).index('key', ['key']),
   pushSubscriptions: defineTable({
     groupId: v.id('groups'),
@@ -62,5 +79,7 @@ export default defineSchema({
     ticketId: v.optional(v.string()),
     nextAttemptAt: v.number(),
     scheduledJob: v.optional(v.id('_scheduled_functions')),
+    deliveryAttempt: v.optional(v.string()),
+    leaseUntil: v.optional(v.number()),
   }).index('group', ['groupId']),
 });

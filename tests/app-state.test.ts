@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createAppStore, sharedState } from '../src/lib/app-state';
 import type { SharedQueueSync } from '../src/lib/shared-queue';
 import type { Venue } from '../src/lib/domain';
+import type { RoutePlan } from '../src/lib/routes';
 
 const venue: Venue = {
   id: 'oslo-selector-pub',
@@ -13,7 +14,7 @@ const venue: Venue = {
   longitude: 10.7,
   offers: [],
 };
-function mount() {
+function mount(profileName = '') {
   const writes: [string, unknown][] = [];
   const shared = {
     session: null,
@@ -30,7 +31,7 @@ function mount() {
       writes.push([key, value]);
     },
     record() {},
-    profileName: () => '',
+    profileName: () => profileName,
     onAdd() {},
     planReadable: () => true,
     flushPlan: async () => {},
@@ -87,4 +88,20 @@ test('city actions persist choices in order and shared read-only state blocks pl
   Object.assign(shared, { readonly: true });
   assert.throws(() => store.getState().add(venue), /view-only/);
   assert.equal(store.getState().plan.length, 0);
+});
+
+test('saving a personal route creates its group using the saved profile name', async () => {
+  const { store, shared, writes } = mount('Gaute');
+  const calls: unknown[] = [];
+  shared.create = async (plan, name) => {
+    calls.push({ plan, name });
+  };
+  const result = { route: { id: 'saved' }, invite: 'invite' } as Awaited<
+    ReturnType<SharedQueueSync['saveRoute']>
+  >;
+  shared.saveRoute = async () => result;
+  const plan = { start: { id: 'station' }, end: { id: 'park' } } as RoutePlan;
+  assert.equal(await store.getState().saveRoute('Evening', plan), result);
+  assert.deepEqual(calls, [{ plan: [], name: 'Gaute' }]);
+  assert.deepEqual(writes, [['personalPlan', []]]);
 });

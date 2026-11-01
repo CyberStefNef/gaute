@@ -74,7 +74,7 @@ export function useMapStartup({
     };
   }, [automatic, setCity, setFocus, setPosition, citiesRevision]);
   return useMemo(
-    () => ({ loaded: true, initialView, interact, rememberView }),
+    () => ({ initialView, interact, rememberView }),
     [initialView, interact, rememberView],
   );
 }

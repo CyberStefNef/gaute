@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getPosition, getPositionIfGranted } from '../src/lib/location.web';
+import {
+  getPosition,
+  getPositionIfGranted,
+  getPriceCheckInPosition,
+} from '../src/lib/location.web';
 
 function browser(value: object) {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
@@ -94,6 +98,23 @@ test('GPS timeout becomes a retryable user message', async () => {
   });
   try {
     await assert.rejects(getPosition(), /Location timed out/);
+  } finally {
+    restore();
+  }
+});
+
+test('web price check-ins require an uncached precise fix with a bounded wait', async () => {
+  const fix = { coords: { latitude: 59.91, longitude: 10.75, accuracy: 8 }, timestamp: Date.now() };
+  const restore = browser({
+    geolocation: {
+      getCurrentPosition: (success: PositionCallback, _: unknown, options: PositionOptions) => {
+        assert.deepEqual(options, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+        success(fix as GeolocationPosition);
+      },
+    },
+  });
+  try {
+    assert.deepEqual(await getPriceCheckInPosition(), { ...fix.coords, timestamp: fix.timestamp });
   } finally {
     restore();
   }

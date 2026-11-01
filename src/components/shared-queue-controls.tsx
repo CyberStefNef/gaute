@@ -29,6 +29,10 @@ export function SharedQueueControls() {
       leaveShared: state.leaveShared,
       memberName: state.memberName,
       pendingChanges: state.pendingChanges,
+      pendingOnlineActions: state.pendingOnlineActions,
+      retryOnlineActions: state.retryOnlineActions,
+      rejectedChanges: state.rejectedChanges,
+      discardRejectedChanges: state.discardRejectedChanges,
       readonly: state.readonly,
       ready: state.ready,
       renameMember: state.renameMember,
@@ -104,6 +108,38 @@ export function SharedQueueControls() {
                     >
                       <Text>{t('Retry connection')}</Text>
                     </Button>
+                  )}
+                  {!!s.pendingOnlineActions && (
+                    <View className="gap-2">
+                      <Text className="text-xs text-muted-foreground">
+                        {t(
+                          'Some online actions need confirmation. Retry to check their saved results.',
+                        )}
+                      </Text>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onPress={() => void run(s.retryOnlineActions)}
+                      >
+                        <Text>{t('Retry unfinished actions')}</Text>
+                      </Button>
+                    </View>
+                  )}
+                  {!!s.rejectedChanges && (
+                    <View className="gap-2">
+                      <Text className="text-xs text-muted-foreground">
+                        {t('Some edits were rejected. Discard them to sync your other changes.')}
+                      </Text>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onPress={() => void run(s.discardRejectedChanges)}
+                      >
+                        <Text>{t('Discard rejected edits')}</Text>
+                      </Button>
+                    </View>
                   )}
                 </>
               )}

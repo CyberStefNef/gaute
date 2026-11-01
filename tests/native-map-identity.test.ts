@@ -78,6 +78,8 @@ function load(
     '@/lib/currency-context': {
       useCurrency: () => ({ price: (amount: number, currency: string) => ({ amount, currency }) }),
     },
+    './journey-map': { default: (props: object) => load('journey-map', mapStyle)(props) },
+    './map-zoom-controls': { MapZoomControls: 'Zoom' },
     './gaute-map-companion': { GauteMapCompanion: 'Companion' },
     './map-marker-pool': { MapMarkerPool: 'MapMarkerPool' },
     './native-map-bubbles': { NativeMapBubbles: 'NativeMapBubbles' },
@@ -100,6 +102,7 @@ function load(
 function markers(element: any): Element[] {
   if (!element) return [];
   if (Array.isArray(element)) return element.flatMap(markers);
+  if (typeof element.type === 'function') return markers(element.type(element.props));
   return [
     ...(element.type === 'Marker' ? [element] : []),
     ...(element.children || []).flatMap(markers),

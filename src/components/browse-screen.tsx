@@ -32,7 +32,7 @@ import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estim
 import { cityAtPosition, cityForVenue } from '@/lib/cities';
 import { useGaute } from '@/lib/gaute-context';
 import { webAttributes } from '@/lib/web-attributes';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import { createAnimatedComponent, useAnimatedRef } from 'react-native-reanimated';
 import { FlashList } from '@shopify/flash-list';
 import type { VenueResult } from '@/lib/venue-search';
 import {
@@ -43,7 +43,7 @@ import {
 import { useBrowse } from '@/lib/browse-context';
 import type { AppTab } from '@/lib/navigation';
 import { useAppNavigation } from '@/lib/use-app-navigation';
-const AnimatedPricesList = Animated.createAnimatedComponent(FlashList<VenueResult>);
+const AnimatedPricesList = createAnimatedComponent(FlashList<VenueResult>);
 // Search and sorting replace/reorder results; preserving an item anchor would
 // move the viewport as the order changes. Tab switches retain the mounted list.
 const resultScrollPosition = { disabled: true };
@@ -171,52 +171,48 @@ function MapCanvas() {
     })),
   );
   return (
-    <>
-      {startup.loaded && (
-        <BeerMap
-          city={city}
-          points={points}
-          unpricedVenues={unpricedVenues}
-          overview={overview}
-          overviewCity={filters.beerId ? city : undefined}
-          initialView={startup.initialView}
-          onInteraction={interactWithMap}
-          onViewChange={(view) => {
-            startup.rememberView(view);
-            if (view.zoom < CITY_AGGREGATE_ZOOM) return;
-            const visibleCity = cityAtPosition(view);
-            if (visibleCity && visibleCity.id !== city) setCity(visibleCity.id);
-          }}
-          onCitySelect={(next) => {
-            setCity(next);
-            setFocus(undefined);
-          }}
-          onSelect={(id) => {
-            if (selected === id) {
-              dismissSelection();
-              return;
-            }
-            setClusterVenues([]);
-            setSelected(id);
-            setMapTarget(
-              points.some((point) => point.venue.id === id)
-                ? undefined
-                : catalogue.venues.find((venue) => venue.id === id),
-            );
-          }}
-          onCluster={(venues) => {
-            dismissSelection();
-            setClusterQuery('');
-            setClusterVenues(venues);
-          }}
-          target={unpricedTarget}
-          focus={focus}
-          location={position}
-          selected={selected}
-          onDismiss={dismissSelection}
-        />
-      )}
-    </>
+    <BeerMap
+      city={city}
+      points={points}
+      unpricedVenues={unpricedVenues}
+      overview={overview}
+      overviewCity={filters.beerId ? city : undefined}
+      initialView={startup.initialView}
+      onInteraction={interactWithMap}
+      onViewChange={(view) => {
+        startup.rememberView(view);
+        if (view.zoom < CITY_AGGREGATE_ZOOM) return;
+        const visibleCity = cityAtPosition(view);
+        if (visibleCity && visibleCity.id !== city) setCity(visibleCity.id);
+      }}
+      onCitySelect={(next) => {
+        setCity(next);
+        setFocus(undefined);
+      }}
+      onSelect={(id) => {
+        if (selected === id) {
+          dismissSelection();
+          return;
+        }
+        setClusterVenues([]);
+        setSelected(id);
+        setMapTarget(
+          points.some((point) => point.venue.id === id)
+            ? undefined
+            : catalogue.venues.find((venue) => venue.id === id),
+        );
+      }}
+      onCluster={(venues) => {
+        dismissSelection();
+        setClusterQuery('');
+        setClusterVenues(venues);
+      }}
+      target={unpricedTarget}
+      focus={focus}
+      location={position}
+      selected={selected}
+      onDismiss={dismissSelection}
+    />
   );
 }
 function MapBrowseContent() {

@@ -774,3 +774,79 @@ test('currency capabilities protect legacy packets, explicit filters and validat
   const sitemap = await (await app.fetch(new Request('https://gaute.test/sitemap.xml'))).text();
   assert.match(sitemap, /venue\/berlin-pub/);
 });
+
+test('price proposal API checks location, bounds requests and keeps proposals out of public prices', async () => {
+  const f = fixture();
+  const app = createHostedApp(f.config);
+  const post = (action: string, body: unknown) =>
+    app.fetch(
+      new Request('http://localhost/api/price-proposals/bar/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    );
+  try {
+    assert.equal((await post('check-in', {})).status, 400);
+    assert.equal(
+      (
+        await post('check-in', {
+          position: { latitude: 0, longitude: 0, accuracy: 5, timestamp: Date.now() },
+        })
+      ).status,
+      400,
+    );
+    const response = await post('check-in', {
+      position: { latitude: 59.91, longitude: 10.75, accuracy: 5, timestamp: Date.now() },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const { token } = await response.json();
+    const body = {
+      token,
+      proposal: { ml: 400, price: 80 },
+    };
+    for (const fields of [
+      { beer: 'Unlisted beer' },
+      { condition: 'Free-form text' },
+      { beerTypeId: 'invented-id' },
+    ]) {
+      assert.equal(
+        (await post('submit', { token, proposal: { ...body.proposal, ...fields } })).status,
+        400,
+      );
+    }
+    const first = await post('submit', body);
+    assert.equal(first.status, 200);
+    assert.deepEqual(await (await post('submit', body)).json(), await first.json());
+    assert.equal((await post('submit', { ...body, token: 'wrong' })).status, 400);
+    assert.equal((await post('submit', { junk: 'x'.repeat(5000) })).status, 413);
+    const publicResponse = await app.fetch(new Request('http://localhost/api/catalogue?full=1'));
+    const published = await publicResponse.json();
+    const seed = JSON.parse(f.seed);
+    assert.deepEqual(
+      published.venues[0].offers.map(
+        ({ beer, ml, price }: { beer: string; ml: number; price: number }) => ({ beer, ml, price }),
+      ),
+      seed.venues[0].offers.map(
+        ({ beer, ml, price }: { beer: string; ml: number; price: number }) => ({ beer, ml, price }),
+      ),
+    );
+    assert.equal(
+      (
+        await app.fetch(
+          new Request('http://localhost/api/price-proposals/bar/check-in', {
+            method: 'OPTIONS',
+            headers: { Origin: 'https://example.com', 'Access-Control-Request-Method': 'POST' },
+          }),
+        )
+      ).headers
+        .get('access-control-allow-methods')
+        ?.includes('POST'),
+      true,
+    );
+  } finally {
+    app.close();
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});

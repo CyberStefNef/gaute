@@ -35,10 +35,7 @@ export function GroupDataDeletion({
     setError('');
     try {
       if (invite) await deleteGroupIdentity(invite);
-      else {
-        await deleteAllGroupData();
-        await clearProfile();
-      }
+      else await deleteAllGroupData(clearProfile);
       setConfirming(false);
       setDone(true);
       onDeleted?.();

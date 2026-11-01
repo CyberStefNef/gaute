@@ -14,14 +14,6 @@ export function isOnTop(point: Point, rect: Rect, tolerance = 1) {
     Math.abs(point.y - rect.top) <= tolerance
   );
 }
-export function isOnSide(point: Point, rect: Rect, tolerance = 1) {
-  'worklet';
-  return (
-    point.y >= rect.top - tolerance &&
-    point.y <= rect.bottom + tolerance &&
-    (Math.abs(point.x - rect.left) <= tolerance || Math.abs(point.x - rect.right) <= tolerance)
-  );
-}
 export function validRect(rect: Rect) {
   return (
     [rect.left, rect.top, rect.right, rect.bottom].every(Number.isFinite) &&

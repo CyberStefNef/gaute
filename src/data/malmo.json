@@ -270,7 +270,7 @@
       {
         "id": "malmo-permit-12808070-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 69.0,
+        "price": 69,
         "ml": 440,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -384,7 +384,7 @@
       {
         "id": "malmo-permit-12807320-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -573,7 +573,7 @@
       {
         "id": "malmo-permit-12808500-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -790,7 +790,7 @@
       {
         "id": "malmo-permit-12803720-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 59.0,
+        "price": 59,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -968,7 +968,7 @@
       {
         "id": "malmo-permit-12805630-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1017,7 +1017,7 @@
       {
         "id": "malmo-permit-12800880-olpriser-published-20260601",
         "beer": "Bryggmästarns",
-        "price": 50.0,
+        "price": 50,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1077,7 +1077,7 @@
       {
         "id": "malmo-permit-12807060-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1126,7 +1126,7 @@
       {
         "id": "malmo-permit-12805520-olpriser-published-20260601",
         "beer": "Rychtar",
-        "price": 72.0,
+        "price": 72,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1298,7 +1298,7 @@
       {
         "id": "malmo-permit-12808080-olpriser-published-20260601",
         "beer": "Weltenburger",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1347,7 +1347,7 @@
       {
         "id": "malmo-permit-12803930-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1408,7 +1408,7 @@
       {
         "id": "malmo-permit-12800820-olpriser-published-20260601",
         "beer": "Melleruds",
-        "price": 90.0,
+        "price": 90,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1468,7 +1468,7 @@
       {
         "id": "malmo-permit-12808250-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1688,7 +1688,7 @@
       {
         "id": "malmo-permit-32047321-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 77.0,
+        "price": 77,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1737,7 +1737,7 @@
       {
         "id": "malmo-permit-12802490-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -1845,7 +1845,7 @@
       {
         "id": "malmo-permit-12808470-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -2402,7 +2402,7 @@
       {
         "id": "malmo-permit-12801930-olpriser-published-20260601",
         "beer": "TT",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -2462,7 +2462,7 @@
       {
         "id": "malmo-permit-12801790-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -2511,7 +2511,7 @@
       {
         "id": "malmo-permit-12806460-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -2654,7 +2654,7 @@
       {
         "id": "malmo-permit-12803980-olpriser-published-20260601",
         "beer": "Efes",
-        "price": 58.0,
+        "price": 58,
         "ml": 300,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -2715,7 +2715,7 @@
       {
         "id": "malmo-permit-12805640-olpriser-published-20260601",
         "beer": "Gradisca",
-        "price": 119.0,
+        "price": 119,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -3118,7 +3118,7 @@
       {
         "id": "malmo-permit-12805560-olpriser-published-20260601",
         "beer": "Pivot pils",
-        "price": 95.0,
+        "price": 95,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -3179,7 +3179,7 @@
       {
         "id": "malmo-permit-12806090-olpriser-published-20260601",
         "beer": "Schöffenhofer Hefeweissen",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -3276,7 +3276,7 @@
       {
         "id": "malmo-permit-12808550-olpriser-published-20260601",
         "beer": "St: Eriks",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -3583,7 +3583,7 @@
       {
         "id": "malmo-permit-12800530-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 74.0,
+        "price": 74,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -3715,7 +3715,7 @@
       {
         "id": "malmo-permit-12802230-olpriser-published-20260601",
         "beer": "Pilsner urquell",
-        "price": 90.0,
+        "price": 90,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -4153,7 +4153,7 @@
       {
         "id": "malmo-permit-12808580-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 70.0,
+        "price": 70,
         "ml": 300,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -4262,7 +4262,7 @@
       {
         "id": "malmo-permit-12806860-olpriser-published-20260601",
         "beer": "Eriksberg",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -4311,7 +4311,7 @@
       {
         "id": "malmo-permit-12801440-olpriser-published-20260601",
         "beer": "Three Hearts",
-        "price": 80.0,
+        "price": 80,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -4396,7 +4396,7 @@
       {
         "id": "malmo-permit-12803300-olpriser-published-20260601",
         "beer": "Kronenbourg",
-        "price": 95.0,
+        "price": 95,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -5421,7 +5421,7 @@
       {
         "id": "malmo-permit-12807830-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -5506,7 +5506,7 @@
       {
         "id": "malmo-permit-32036621-olpriser-published-20260601",
         "beer": "Hof",
-        "price": 78.0,
+        "price": 78,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -6027,7 +6027,7 @@
       {
         "id": "malmo-permit-12806810-olpriser-published-20260601",
         "beer": "Singha",
-        "price": 79.0,
+        "price": 79,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -6076,7 +6076,7 @@
       {
         "id": "malmo-permit-12807810-olpriser-published-20260601",
         "beer": "Snowflake",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -6244,7 +6244,7 @@
       {
         "id": "malmo-permit-12805840-olpriser-published-20260601",
         "beer": "TT",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -6340,7 +6340,7 @@
       {
         "id": "malmo-permit-12801130-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -6731,7 +6731,7 @@
       {
         "id": "malmo-permit-12807230-olpriser-published-20260601",
         "beer": "Casual lager",
-        "price": 82.0,
+        "price": 82,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -6791,7 +6791,7 @@
       {
         "id": "malmo-permit-12805390-olpriser-published-20260601",
         "beer": "Bernard",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -6852,7 +6852,7 @@
       {
         "id": "malmo-permit-12801710-olpriser-published-20260601",
         "beer": "Becks",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -7088,7 +7088,7 @@
       {
         "id": "malmo-permit-12802470-olpriser-published-20260601",
         "beer": "Astro pils",
-        "price": 90.0,
+        "price": 90,
         "ml": 375,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -7361,7 +7361,7 @@
       {
         "id": "malmo-permit-12804840-olpriser-published-20260601",
         "beer": "Eriksberg",
-        "price": 99.0,
+        "price": 99,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -7667,7 +7667,7 @@
       {
         "id": "malmo-permit-12804670-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 96.0,
+        "price": 96,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -7728,7 +7728,7 @@
       {
         "id": "malmo-permit-12804280-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 70.0,
+        "price": 70,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -7989,7 +7989,7 @@
       {
         "id": "malmo-permit-12803800-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8086,7 +8086,7 @@
       {
         "id": "malmo-permit-12802600-olpriser-published-20260601",
         "beer": "San Miguel",
-        "price": 82.0,
+        "price": 82,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8135,7 +8135,7 @@
       {
         "id": "malmo-permit-12806940-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8195,7 +8195,7 @@
       {
         "id": "malmo-permit-12804530-olpriser-published-20260601",
         "beer": "Ichnusa",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8244,7 +8244,7 @@
       {
         "id": "malmo-permit-12802000-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8341,7 +8341,7 @@
       {
         "id": "malmo-permit-12802190-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 59.0,
+        "price": 59,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8401,7 +8401,7 @@
       {
         "id": "malmo-permit-12808390-olpriser-published-20260601",
         "beer": "Brewski",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8450,7 +8450,7 @@
       {
         "id": "malmo-permit-12802940-olpriser-published-20260601",
         "beer": "Fat 21",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8510,7 +8510,7 @@
       {
         "id": "malmo-permit-12807240-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8912,7 +8912,7 @@
       {
         "id": "malmo-permit-12804780-olpriser-published-20260601",
         "beer": "Budvar",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -8973,7 +8973,7 @@
       {
         "id": "malmo-permit-12801910-olpriser-published-20260601",
         "beer": "Staropramen",
-        "price": 67.0,
+        "price": 67,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -9033,7 +9033,7 @@
       {
         "id": "malmo-permit-12807630-olpriser-published-20260601",
         "beer": "Budvar",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -9082,7 +9082,7 @@
       {
         "id": "malmo-permit-12801390-olpriser-published-20260601",
         "beer": "Fat 21",
-        "price": 49.0,
+        "price": 49,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -9308,7 +9308,7 @@
       {
         "id": "malmo-permit-12801380-olpriser-published-20260601",
         "beer": "Budvar",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -9357,7 +9357,7 @@
       {
         "id": "malmo-permit-12801530-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 70.0,
+        "price": 70,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -9540,7 +9540,7 @@
       {
         "id": "malmo-permit-12800590-olpriser-published-20260601",
         "beer": "Corona",
-        "price": 93.0,
+        "price": 93,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -9636,7 +9636,7 @@
       {
         "id": "malmo-permit-12801290-olpriser-published-20260601",
         "beer": "Spaten",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -10627,7 +10627,7 @@
       {
         "id": "malmo-permit-12804150-olpriser-published-20260601",
         "beer": "TT",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -10847,7 +10847,7 @@
       {
         "id": "malmo-permit-12808360-olpriser-published-20260601",
         "beer": "Ofrälse",
-        "price": 55.0,
+        "price": 55,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -10896,7 +10896,7 @@
       {
         "id": "malmo-permit-12802890-olpriser-published-20260601",
         "beer": "Mariestads",
-        "price": 99.0,
+        "price": 99,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11283,7 +11283,7 @@
       {
         "id": "malmo-permit-12807980-olpriser-published-20260601",
         "beer": "Sibbarps",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11404,7 +11404,7 @@
       {
         "id": "malmo-permit-12803610-olpriser-published-20260601",
         "beer": "Budvar",
-        "price": 90.0,
+        "price": 90,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11453,7 +11453,7 @@
       {
         "id": "malmo-permit-12803470-olpriser-published-20260601",
         "beer": "Smålands",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11514,7 +11514,7 @@
       {
         "id": "malmo-permit-12806890-olpriser-published-20260601",
         "beer": "Birra Moretti",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11575,7 +11575,7 @@
       {
         "id": "malmo-permit-12800040-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11635,7 +11635,7 @@
       {
         "id": "malmo-permit-12806130-olpriser-published-20260601",
         "beer": "Superbock",
-        "price": 65.0,
+        "price": 65,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11684,7 +11684,7 @@
       {
         "id": "malmo-permit-12807380-olpriser-published-20260601",
         "beer": "Jever",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11865,7 +11865,7 @@
       {
         "id": "malmo-permit-12802740-olpriser-published-20260601",
         "beer": "Arboga",
-        "price": 47.0,
+        "price": 47,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -11925,7 +11925,7 @@
       {
         "id": "malmo-permit-12800130-olpriser-published-20260601",
         "beer": "Spaten",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12058,7 +12058,7 @@
       {
         "id": "malmo-permit-12802860-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 88.0,
+        "price": 88,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12107,7 +12107,7 @@
       {
         "id": "malmo-permit-32031721-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 70.0,
+        "price": 70,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12214,7 +12214,7 @@
       {
         "id": "malmo-permit-12800740-olpriser-published-20260601",
         "beer": "Spaten",
-        "price": 96.0,
+        "price": 96,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12263,7 +12263,7 @@
       {
         "id": "malmo-permit-12807280-olpriser-published-20260601",
         "beer": "Guldkällan",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12359,7 +12359,7 @@
       {
         "id": "malmo-permit-12803040-olpriser-published-20260601",
         "beer": "Hubertus",
-        "price": 90.0,
+        "price": 90,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12408,7 +12408,7 @@
       {
         "id": "malmo-permit-12801870-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 103.0,
+        "price": 103,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12750,7 +12750,7 @@
       {
         "id": "malmo-permit-32172941-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12835,7 +12835,7 @@
       {
         "id": "malmo-permit-12806520-olpriser-published-20260601",
         "beer": "Birra Moretti",
-        "price": 107.0,
+        "price": 107,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -12884,7 +12884,7 @@
       {
         "id": "malmo-permit-12800860-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -13016,7 +13016,7 @@
       {
         "id": "malmo-permit-12805850-olpriser-published-20260601",
         "beer": "Three Towers",
-        "price": 59.0,
+        "price": 59,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -13337,7 +13337,7 @@
       {
         "id": "malmo-permit-12807960-olpriser-published-20260601",
         "beer": "Peroni",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -13392,7 +13392,7 @@
       {
         "id": "malmo-permit-12807580-olpriser-published-20260601",
         "beer": "Sibbarps",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -13489,7 +13489,7 @@
       {
         "id": "malmo-permit-12802510-olpriser-published-20260601",
         "beer": "Eriksberg",
-        "price": 92.0,
+        "price": 92,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -13549,7 +13549,7 @@
       {
         "id": "malmo-permit-32094521-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -13610,7 +13610,7 @@
       {
         "id": "malmo-permit-12808670-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 90.0,
+        "price": 90,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -13659,7 +13659,7 @@
       {
         "id": "malmo-permit-12802080-olpriser-published-20260601",
         "beer": "Budvar",
-        "price": 83.0,
+        "price": 83,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -13708,7 +13708,7 @@
       {
         "id": "malmo-permit-12806300-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 84.0,
+        "price": 84,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -14107,7 +14107,7 @@
       {
         "id": "malmo-permit-12807490-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -14192,7 +14192,7 @@
       {
         "id": "malmo-permit-12801770-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -14241,7 +14241,7 @@
       {
         "id": "malmo-permit-12807160-olpriser-published-20260601",
         "beer": "Stella",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -14418,7 +14418,7 @@
       {
         "id": "malmo-permit-12801360-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 76.0,
+        "price": 76,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -14600,7 +14600,7 @@
       {
         "id": "malmo-permit-12806140-olpriser-published-20260601",
         "beer": "TT",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -14891,7 +14891,7 @@
       {
         "id": "malmo-permit-12800420-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -14951,7 +14951,7 @@
       {
         "id": "malmo-permit-12805660-olpriser-published-20260601",
         "beer": "Kronenbourg",
-        "price": 114.0,
+        "price": 114,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -15000,7 +15000,7 @@
       {
         "id": "malmo-permit-12808190-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 60.0,
+        "price": 60,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -15571,7 +15571,7 @@
       {
         "id": "malmo-permit-12807620-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -15631,7 +15631,7 @@
       {
         "id": "malmo-permit-12806820-olpriser-published-20260601",
         "beer": "Heineken",
-        "price": 65.0,
+        "price": 65,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -15680,7 +15680,7 @@
       {
         "id": "malmo-permit-12800770-olpriser-published-20260601",
         "beer": "Kajuteriets lager (Åbro)",
-        "price": 90.0,
+        "price": 90,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -16012,7 +16012,7 @@
       {
         "id": "malmo-permit-12806370-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -16097,7 +16097,7 @@
       {
         "id": "malmo-permit-12805770-olpriser-published-20260601",
         "beer": "Weltenburger",
-        "price": 95.0,
+        "price": 95,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -16158,7 +16158,7 @@
       {
         "id": "malmo-permit-12801200-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 70.0,
+        "price": 70,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -16268,7 +16268,7 @@
       {
         "id": "malmo-permit-12808600-olpriser-published-20260601",
         "beer": "Superbock",
-        "price": 68.0,
+        "price": 68,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -16884,7 +16884,7 @@
       {
         "id": "malmo-permit-12804020-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 59.0,
+        "price": 59,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -16933,7 +16933,7 @@
       {
         "id": "malmo-permit-12802840-olpriser-published-20260601",
         "beer": "Arboga",
-        "price": 76.0,
+        "price": 76,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -17166,7 +17166,7 @@
       {
         "id": "malmo-permit-12800020-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -17452,7 +17452,7 @@
       {
         "id": "malmo-permit-12808340-olpriser-published-20260601",
         "beer": "Ishnusa",
-        "price": 110.0,
+        "price": 110,
         "ml": 660,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -17560,7 +17560,7 @@
       {
         "id": "malmo-permit-12805950-olpriser-published-20260601",
         "beer": "Peroni",
-        "price": 80.0,
+        "price": 80,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -17719,7 +17719,7 @@
       {
         "id": "malmo-permit-12808400-olpriser-published-20260601",
         "beer": "Hyllie bryggeri skånsk lager",
-        "price": 100.0,
+        "price": 100,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -17780,7 +17780,7 @@
       {
         "id": "malmo-permit-12807390-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -17865,7 +17865,7 @@
       {
         "id": "malmo-permit-12808350-olpriser-published-20260601",
         "beer": "Höga kusten",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -17925,7 +17925,7 @@
       {
         "id": "malmo-permit-12802920-olpriser-published-20260601",
         "beer": "Estrella Damm",
-        "price": 90.0,
+        "price": 90,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -18203,7 +18203,7 @@
       {
         "id": "malmo-permit-12801560-olpriser-published-20260601",
         "beer": "Kirin ichiban",
-        "price": 99.0,
+        "price": 99,
         "ml": 450,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -18263,7 +18263,7 @@
       {
         "id": "malmo-permit-12801520-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 80.0,
+        "price": 80,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -18312,7 +18312,7 @@
       {
         "id": "malmo-permit-12806220-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 85.0,
+        "price": 85,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -18583,7 +18583,7 @@
       {
         "id": "malmo-permit-12808410-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -18632,7 +18632,7 @@
       {
         "id": "malmo-permit-12807790-olpriser-published-20260601",
         "beer": "Estrella Damm",
-        "price": 65.0,
+        "price": 65,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -18802,7 +18802,7 @@
       {
         "id": "malmo-permit-12807850-olpriser-published-20260601",
         "beer": "Sibbarps",
-        "price": 100.0,
+        "price": 100,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -19336,7 +19336,7 @@
       {
         "id": "malmo-permit-12807100-olpriser-published-20260601",
         "beer": "Peroni",
-        "price": 55.0,
+        "price": 55,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -19397,7 +19397,7 @@
       {
         "id": "malmo-permit-12807560-olpriser-published-20260601",
         "beer": "Spaten",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -19630,7 +19630,7 @@
       {
         "id": "malmo-permit-12087210-olpriser-published-20260601",
         "beer": "Tsingtao",
-        "price": 119.0,
+        "price": 119,
         "ml": 640,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -19727,7 +19727,7 @@
       {
         "id": "malmo-permit-12804080-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 69.0,
+        "price": 69,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -19787,7 +19787,7 @@
       {
         "id": "malmo-permit-12804110-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 70.0,
+        "price": 70,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -20089,7 +20089,7 @@
       {
         "id": "malmo-permit-12801660-olpriser-published-20260601",
         "beer": "Möllan lager",
-        "price": 80.0,
+        "price": 80,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -20492,7 +20492,7 @@
       {
         "id": "malmo-permit-12803490-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 60.0,
+        "price": 60,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -20552,7 +20552,7 @@
       {
         "id": "malmo-permit-12801500-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 92.0,
+        "price": 92,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -20785,7 +20785,7 @@
       {
         "id": "malmo-permit-12803400-olpriser-published-20260601",
         "beer": "Bryggmästarens",
-        "price": 65.0,
+        "price": 65,
         "ml": 375,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -21228,7 +21228,7 @@
       {
         "id": "malmo-permit-12806630-olpriser-published-20260601",
         "beer": "Sibbarps",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -21289,7 +21289,7 @@
       {
         "id": "malmo-permit-12806750-olpriser-published-20260601",
         "beer": "Remmarlöv",
-        "price": 65.0,
+        "price": 65,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -21338,7 +21338,7 @@
       {
         "id": "malmo-permit-12803680-olpriser-published-20260601",
         "beer": "Spaten",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -21507,7 +21507,7 @@
       {
         "id": "malmo-permit-12806380-olpriser-published-20260601",
         "beer": "Stella",
-        "price": 99.0,
+        "price": 99,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -21568,7 +21568,7 @@
       {
         "id": "malmo-permit-12807590-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -21617,7 +21617,7 @@
       {
         "id": "malmo-permit-32232121-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 95.0,
+        "price": 95,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -21948,7 +21948,7 @@
       {
         "id": "malmo-permit-12806910-olpriser-published-20260601",
         "beer": "Klackabacken",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22009,7 +22009,7 @@
       {
         "id": "malmo-permit-12806020-olpriser-published-20260601",
         "beer": "Mikkeller",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22058,7 +22058,7 @@
       {
         "id": "malmo-permit-12806870-olpriser-published-20260601",
         "beer": "Bryggmästarens",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22107,7 +22107,7 @@
       {
         "id": "malmo-permit-12805490-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22167,7 +22167,7 @@
       {
         "id": "malmo-permit-12808520-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22299,7 +22299,7 @@
       {
         "id": "malmo-permit-12807480-olpriser-published-20260601",
         "beer": "Mocca lager",
-        "price": 63.0,
+        "price": 63,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22359,7 +22359,7 @@
       {
         "id": "malmo-permit-12804380-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 60.0,
+        "price": 60,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22408,7 +22408,7 @@
       {
         "id": "malmo-permit-12320120-olpriser-published-20260601",
         "beer": "Fat 21",
-        "price": 95.0,
+        "price": 95,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22468,7 +22468,7 @@
       {
         "id": "malmo-permit-12804980-olpriser-published-20260601",
         "beer": "Carlsberg export",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22528,7 +22528,7 @@
       {
         "id": "malmo-permit-12803900-olpriser-published-20260601",
         "beer": "Pripps",
-        "price": 80.0,
+        "price": 80,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22589,7 +22589,7 @@
       {
         "id": "malmo-permit-12801750-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 82.0,
+        "price": 82,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22722,7 +22722,7 @@
       {
         "id": "malmo-permit-12804200-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 90.0,
+        "price": 90,
         "ml": 440,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22771,7 +22771,7 @@
       {
         "id": "malmo-permit-12807550-olpriser-published-20260601",
         "beer": "Mygel Lager",
-        "price": 65.0,
+        "price": 65,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22874,7 +22874,7 @@
       {
         "id": "malmo-permit-12802770-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -22959,7 +22959,7 @@
       {
         "id": "malmo-permit-12806450-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23019,7 +23019,7 @@
       {
         "id": "malmo-permit-12805680-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23068,7 +23068,7 @@
       {
         "id": "malmo-permit-12806730-olpriser-published-20260601",
         "beer": "Kronenbourg",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23346,7 +23346,7 @@
       {
         "id": "malmo-permit-12802160-olpriser-published-20260601",
         "beer": "Pripps",
-        "price": 53.0,
+        "price": 53,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23395,7 +23395,7 @@
       {
         "id": "malmo-permit-12802210-olpriser-published-20260601",
         "beer": "Mariestads",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23492,7 +23492,7 @@
       {
         "id": "malmo-permit-12800421-olpriser-published-20260601",
         "beer": "Grängesberg",
-        "price": 78.0,
+        "price": 78,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23541,7 +23541,7 @@
       {
         "id": "malmo-permit-12808750-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23727,7 +23727,7 @@
       {
         "id": "malmo-permit-12807510-olpriser-published-20260601",
         "beer": "Wisby lager",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23884,7 +23884,7 @@
       {
         "id": "malmo-permit-12806970-olpriser-published-20260601",
         "beer": "Peroni",
-        "price": 70.0,
+        "price": 70,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -23944,7 +23944,7 @@
       {
         "id": "malmo-permit-12806120-olpriser-published-20260601",
         "beer": "Krusovice",
-        "price": 79.0,
+        "price": 79,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -24005,7 +24005,7 @@
       {
         "id": "malmo-permit-12805890-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -24951,7 +24951,7 @@
       {
         "id": "malmo-permit-12800150-olpriser-published-20260601",
         "beer": "Heineken",
-        "price": 89.0,
+        "price": 89,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -25036,7 +25036,7 @@
       {
         "id": "malmo-permit-12805000-olpriser-published-20260601",
         "beer": "Spaten",
-        "price": 77.0,
+        "price": 77,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -25557,7 +25557,7 @@
       {
         "id": "malmo-permit-12804890-olpriser-published-20260601",
         "beer": "Poppels",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -26090,7 +26090,7 @@
       {
         "id": "malmo-permit-12802250-olpriser-published-20260601",
         "beer": "TT",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -26257,7 +26257,7 @@
       {
         "id": "malmo-permit-12807820-olpriser-published-20260601",
         "beer": "Sibbarps",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -26318,7 +26318,7 @@
       {
         "id": "malmo-permit-12800630-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -26461,7 +26461,7 @@
       {
         "id": "malmo-permit-12801570-olpriser-published-20260601",
         "beer": "Fat 21",
-        "price": 59.0,
+        "price": 59,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -26716,7 +26716,7 @@
       {
         "id": "malmo-permit-12806880-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -26959,7 +26959,7 @@
       {
         "id": "malmo-permit-12806190-olpriser-published-20260601",
         "beer": "Asahi",
-        "price": 90.0,
+        "price": 90,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -27211,7 +27211,7 @@
       {
         "id": "malmo-permit-12804000-olpriser-published-20260601",
         "beer": "Norrland",
-        "price": 58.0,
+        "price": 58,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -27260,7 +27260,7 @@
       {
         "id": "malmo-permit-12802440-olpriser-published-20260601",
         "beer": "Pripps blå",
-        "price": 64.0,
+        "price": 64,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -27309,7 +27309,7 @@
       {
         "id": "malmo-permit-12807050-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -27370,7 +27370,7 @@
       {
         "id": "malmo-permit-12808330-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -27419,7 +27419,7 @@
       {
         "id": "malmo-permit-12801760-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 55.0,
+        "price": 55,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -27608,7 +27608,7 @@
       {
         "id": "malmo-permit-12807570-olpriser-published-20260601",
         "beer": "Mellerud",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -27865,7 +27865,7 @@
       {
         "id": "malmo-permit-12804760-olpriser-published-20260601",
         "beer": "Mariestads",
-        "price": 60.0,
+        "price": 60,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -28635,7 +28635,7 @@
       {
         "id": "malmo-permit-12801150-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 95.0,
+        "price": 95,
         "ml": 580,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -28684,7 +28684,7 @@
       {
         "id": "se-deep-b17d80d6227ea1",
         "beer": "Japanese Rice Lager",
-        "price": 110.0,
+        "price": 110,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28696,7 +28696,7 @@
       {
         "id": "se-deep-abdfa906225b60",
         "beer": "Japanese Rice Lager",
-        "price": 55.0,
+        "price": 55,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28708,7 +28708,7 @@
       {
         "id": "se-deep-c874ed818037f7",
         "beer": "Burst IPA",
-        "price": 105.0,
+        "price": 105,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28720,7 +28720,7 @@
       {
         "id": "se-deep-f7072006f90c45",
         "beer": "Burst IPA",
-        "price": 55.0,
+        "price": 55,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28732,7 +28732,7 @@
       {
         "id": "se-deep-e10921c765ceb6",
         "beer": "Mikkeller - Peach Out",
-        "price": 105.0,
+        "price": 105,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28744,7 +28744,7 @@
       {
         "id": "se-deep-94d09eac506e06",
         "beer": "Mikkeller - Peach Out",
-        "price": 55.0,
+        "price": 55,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28756,7 +28756,7 @@
       {
         "id": "se-deep-f19be175fd6c12",
         "beer": "Organic Hop Shop",
-        "price": 115.0,
+        "price": 115,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28768,7 +28768,7 @@
       {
         "id": "se-deep-66e212e6fabbd2",
         "beer": "Organic Hop Shop",
-        "price": 60.0,
+        "price": 60,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28780,7 +28780,7 @@
       {
         "id": "se-deep-d4286b6f4a0642",
         "beer": "Don't Go Chasing Watermelons",
-        "price": 145.0,
+        "price": 145,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28792,7 +28792,7 @@
       {
         "id": "se-deep-431f11847b7071",
         "beer": "Don't Gose Chasing Watermelons",
-        "price": 75.0,
+        "price": 75,
         "checkedAt": "2026-10-21T18:43:29.209738Z",
         "condition": "regular",
         "source": "https://weiq.app/ramentobiiru-ms/ramen-to-biiru-saluhallen-txj",
@@ -28855,7 +28855,7 @@
       {
         "id": "malmo-permit-12804630-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -28904,7 +28904,7 @@
       {
         "id": "malmo-permit-12807500-olpriser-published-20260601",
         "beer": "Obolon",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -28953,7 +28953,7 @@
       {
         "id": "malmo-permit-12804730-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 55.0,
+        "price": 55,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -29013,7 +29013,7 @@
       {
         "id": "malmo-permit-12808630-olpriser-published-20260601",
         "beer": "Astro",
-        "price": 80.0,
+        "price": 80,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -29386,7 +29386,7 @@
       {
         "id": "malmo-permit-12805370-olpriser-published-20260601",
         "beer": "Budvar",
-        "price": 95.0,
+        "price": 95,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -29678,7 +29678,7 @@
       {
         "id": "malmo-permit-12805050-olpriser-published-20260601",
         "beer": "Berliner Kindl",
-        "price": 70.0,
+        "price": 70,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -29727,7 +29727,7 @@
       {
         "id": "malmo-permit-12804960-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 95.0,
+        "price": 95,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -29812,7 +29812,7 @@
       {
         "id": "malmo-permit-12804680-olpriser-published-20260601",
         "beer": "Asahi",
-        "price": 69.0,
+        "price": 69,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -29861,7 +29861,7 @@
       {
         "id": "malmo-permit-12801600-olpriser-published-20260601",
         "beer": "Que",
-        "price": 85.0,
+        "price": 85,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -29910,7 +29910,7 @@
       {
         "id": "malmo-permit-12806680-olpriser-published-20260601",
         "beer": "Three Hearts",
-        "price": 80.0,
+        "price": 80,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -29959,7 +29959,7 @@
       {
         "id": "malmo-permit-12803890-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -30019,7 +30019,7 @@
       {
         "id": "malmo-permit-12804260-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 74.0,
+        "price": 74,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -30257,7 +30257,7 @@
       {
         "id": "malmo-permit-12801370-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -30592,7 +30592,7 @@
       {
         "id": "malmo-permit-12805510-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 79.0,
+        "price": 79,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -30641,7 +30641,7 @@
       {
         "id": "malmo-permit-12802450-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -31068,7 +31068,7 @@
       {
         "id": "malmo-permit-12802750-olpriser-published-20260601",
         "beer": "Bryggmästarens",
-        "price": 100.0,
+        "price": 100,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -31165,7 +31165,7 @@
       {
         "id": "malmo-permit-12808220-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -31524,7 +31524,7 @@
       {
         "id": "malmo-permit-12805400-olpriser-published-20260601",
         "beer": "Kirin",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -32146,7 +32146,7 @@
       {
         "id": "malmo-permit-12803670-olpriser-published-20260601",
         "beer": "Scandwich lager",
-        "price": 69.0,
+        "price": 69,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -32642,7 +32642,7 @@
       {
         "id": "malmo-permit-12808650-olpriser-published-20260601",
         "beer": "Sibbarp",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -32691,7 +32691,7 @@
       {
         "id": "malmo-permit-12800800-olpriser-published-20260601",
         "beer": "Spaten",
-        "price": 95.0,
+        "price": 95,
         "ml": 550,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -32776,7 +32776,7 @@
       {
         "id": "malmo-permit-12808460-olpriser-published-20260601",
         "beer": "Leo",
-        "price": 59.0,
+        "price": 59,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -32825,7 +32825,7 @@
       {
         "id": "malmo-permit-32091121-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -33017,7 +33017,7 @@
       {
         "id": "malmo-permit-12800600-olpriser-published-20260601",
         "beer": "Sibbarps",
-        "price": 98.0,
+        "price": 98,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -33144,7 +33144,7 @@
       {
         "id": "se-deep-35eca694054611",
         "beer": "Carlsberg Sort Guld III",
-        "price": 70.0,
+        "price": 70,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33156,7 +33156,7 @@
       {
         "id": "se-deep-5f215f9b52902e",
         "beer": "Carlsberg Export III",
-        "price": 65.0,
+        "price": 65,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33168,7 +33168,7 @@
       {
         "id": "se-deep-8d246e90d1ce09",
         "beer": "Eriksberg",
-        "price": 75.0,
+        "price": 75,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33180,7 +33180,7 @@
       {
         "id": "se-deep-87045275c2e4fc",
         "beer": "Tuborg Gold",
-        "price": 70.0,
+        "price": 70,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33192,7 +33192,7 @@
       {
         "id": "se-deep-69f2e38771ff06",
         "beer": "Mariestad Export",
-        "price": 75.0,
+        "price": 75,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33204,7 +33204,7 @@
       {
         "id": "se-deep-6f511dd15c0b69",
         "beer": "Falcon Strong Brew 7.2%",
-        "price": 80.0,
+        "price": 80,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33216,7 +33216,7 @@
       {
         "id": "se-deep-45327eb064d1c3",
         "beer": "Knize",
-        "price": 69.0,
+        "price": 69,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33228,7 +33228,7 @@
       {
         "id": "se-deep-3f4ccb25b65c01",
         "beer": "Pripps Blå III 5%",
-        "price": 61.0,
+        "price": 61,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33240,7 +33240,7 @@
       {
         "id": "se-deep-cb81c2859591c7",
         "beer": "Pripps Blå III 5%",
-        "price": 70.0,
+        "price": 70,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33252,7 +33252,7 @@
       {
         "id": "se-deep-4a37dac2814fca",
         "beer": "Staropramen III 5%",
-        "price": 70.0,
+        "price": 70,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33264,7 +33264,7 @@
       {
         "id": "se-deep-a52ce3d0b95684",
         "beer": "Staropramen III 5%",
-        "price": 80.0,
+        "price": 80,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33276,7 +33276,7 @@
       {
         "id": "se-deep-d5c335b09f9b8a",
         "beer": "Carlsberg Hof 4.2%",
-        "price": 61.0,
+        "price": 61,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33288,7 +33288,7 @@
       {
         "id": "se-deep-11e0b86d821e26",
         "beer": "Carlsberg Hof 4.2%",
-        "price": 70.0,
+        "price": 70,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33300,7 +33300,7 @@
       {
         "id": "se-deep-6a992487038b32",
         "beer": "Falcon Export 5.2%",
-        "price": 61.0,
+        "price": 61,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33312,7 +33312,7 @@
       {
         "id": "se-deep-cfece9917ea456",
         "beer": "Falcon Export 5.2%",
-        "price": 69.0,
+        "price": 69,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33324,7 +33324,7 @@
       {
         "id": "se-deep-76d206aaaa74c6",
         "beer": "Brooklyn East IPA 6.9%",
-        "price": 75.0,
+        "price": 75,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33336,7 +33336,7 @@
       {
         "id": "se-deep-36b9378a0b2f88",
         "beer": "Brooklyn East IPA 6.9%",
-        "price": 90.0,
+        "price": 90,
         "checkedAt": "2026-10-21T18:31:18.644584Z",
         "condition": "regular",
         "source": "https://www.slottsstadensrestaurang.se/",
@@ -33571,7 +33571,7 @@
       {
         "id": "malmo-permit-12802350-olpriser-published-20260601",
         "beer": "Lager med smak",
-        "price": 85.0,
+        "price": 85,
         "ml": 440,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -33829,7 +33829,7 @@
       {
         "id": "malmo-permit-12808570-olpriser-published-20260601",
         "beer": "Birra Moretti",
-        "price": 90.0,
+        "price": 90,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -33892,7 +33892,19 @@
         "beer": "Menabrea Bionda 4.8%",
         "price": 119,
         "checkedAt": "2026-10-21T18:31:34.538207Z",
-        "condition": "Evening menu weekdays from 14:00 and weekends from 11:00.",
+        "condition": "Evening menu weekdays from 14:00.",
+        "source": "https://spazio.nu/assets/Kvallsmeny-DFaNpNTG.pdf",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:31:34.538207Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "se-deep-f0ac564d1eeeef-weekend",
+        "beer": "Menabrea Bionda 4.8%",
+        "price": 119,
+        "checkedAt": "2026-10-21T18:31:34.538207Z",
+        "condition": "Evening menu weekends from 11:00.",
         "source": "https://spazio.nu/assets/Kvallsmeny-DFaNpNTG.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T18:31:34.538207Z",
@@ -33904,7 +33916,19 @@
         "beer": "Mariestad 5.3%",
         "price": 99,
         "checkedAt": "2026-10-21T18:31:34.538207Z",
-        "condition": "Evening menu weekdays from 14:00 and weekends from 11:00.",
+        "condition": "Evening menu weekdays from 14:00.",
+        "source": "https://spazio.nu/assets/Kvallsmeny-DFaNpNTG.pdf",
+        "sourceKind": "menu",
+        "sourceObservedAt": "2026-10-21T18:31:34.538207Z",
+        "currency": "SEK",
+        "ml": 400
+      },
+      {
+        "id": "se-deep-e6641a2d6c87f1-weekend",
+        "beer": "Mariestad 5.3%",
+        "price": 99,
+        "checkedAt": "2026-10-21T18:31:34.538207Z",
+        "condition": "Evening menu weekends from 11:00.",
         "source": "https://spazio.nu/assets/Kvallsmeny-DFaNpNTG.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T18:31:34.538207Z",
@@ -33965,7 +33989,7 @@
       {
         "id": "malmo-permit-12805010-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 95.0,
+        "price": 95,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -34211,7 +34235,7 @@
       {
         "id": "malmo-permit-12806550-olpriser-published-20260601",
         "beer": "Prego",
-        "price": 80.0,
+        "price": 80,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -34260,7 +34284,7 @@
       {
         "id": "malmo-permit-12805540-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -34434,7 +34458,7 @@
       {
         "id": "malmo-permit-12800180-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 50.0,
+        "price": 50,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -35328,7 +35352,7 @@
       {
         "id": "malmo-permit-12801880-olpriser-published-20260601",
         "beer": "Sibbarps",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -35993,7 +36017,7 @@
       {
         "id": "malmo-permit-12800910-olpriser-published-20260601",
         "beer": "Remmarlöv",
-        "price": 90.0,
+        "price": 90,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -36054,7 +36078,7 @@
       {
         "id": "malmo-permit-12807600-olpriser-published-20260601",
         "beer": "Amarcord",
-        "price": 99.0,
+        "price": 99,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -36115,7 +36139,7 @@
       {
         "id": "malmo-permit-12804230-olpriser-published-20260601",
         "beer": "Eriksberg",
-        "price": 89.0,
+        "price": 89,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -36227,7 +36251,7 @@
       {
         "id": "malmo-permit-12803380-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 58.0,
+        "price": 58,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -36446,7 +36470,7 @@
       {
         "id": "malmo-permit-12808660-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 99.0,
+        "price": 99,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -36777,7 +36801,7 @@
       {
         "id": "malmo-permit-12801220-olpriser-published-20260601",
         "beer": "Mariestads",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -37070,7 +37094,7 @@
       {
         "id": "malmo-permit-12801670-olpriser-published-20260601",
         "beer": "Singha",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -37119,7 +37143,7 @@
       {
         "id": "malmo-permit-12806510-olpriser-published-20260601",
         "beer": "Wartenburg",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -37240,7 +37264,7 @@
       {
         "id": "malmo-permit-12804570-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -37289,7 +37313,7 @@
       {
         "id": "malmo-permit-12801030-olpriser-published-20260601",
         "beer": "Budvar",
-        "price": 89.0,
+        "price": 89,
         "ml": 550,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -37350,7 +37374,7 @@
       {
         "id": "malmo-permit-12807070-olpriser-published-20260601",
         "beer": "Cobra",
-        "price": 93.0,
+        "price": 93,
         "ml": 660,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -37410,7 +37434,7 @@
       {
         "id": "malmo-permit-12805120-olpriser-published-20260601",
         "beer": "Tuborg",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -37860,7 +37884,7 @@
       {
         "id": "malmo-permit-12808270-olpriser-published-20260601",
         "beer": "Hof",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -37945,7 +37969,7 @@
       {
         "id": "malmo-permit-12805480-olpriser-published-20260601",
         "beer": "Staropramen",
-        "price": 85.0,
+        "price": 85,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -38006,7 +38030,7 @@
       {
         "id": "malmo-permit-12806230-olpriser-published-20260601",
         "beer": "Pumpin Iron",
-        "price": 50.0,
+        "price": 50,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -38254,7 +38278,7 @@
       {
         "id": "malmo-permit-12807950-olpriser-published-20260601",
         "beer": "Hyllie",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -38303,7 +38327,7 @@
       {
         "id": "malmo-permit-12800430-olpriser-published-20260601",
         "beer": "Mariestads",
-        "price": 89.0,
+        "price": 89,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -38360,7 +38384,7 @@
         "beer": "Volynski Weizen Lager",
         "price": 60,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -38372,7 +38396,7 @@
         "beer": "Volynski Weizen Lager",
         "price": 95,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -38384,7 +38408,7 @@
         "beer": "Volynski Vermont IPA",
         "price": 65,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -38396,7 +38420,7 @@
         "beer": "Volynski Vermont IPA",
         "price": 105,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -38408,7 +38432,7 @@
         "beer": "Forever FANCY East Coast IPA",
         "price": 65,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -38420,7 +38444,7 @@
         "beer": "Forever FANCY East Coast IPA",
         "price": 100,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -38432,7 +38456,7 @@
         "beer": "Underwood Coco Milk",
         "price": 100,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -38444,7 +38468,7 @@
         "beer": "Varvar Citra APA",
         "price": 135,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -38456,7 +38480,7 @@
         "beer": "Varvar Kalamansi",
         "price": 135,
         "checkedAt": "2026-10-21T17:18:24.437688Z",
-        "condition": "Regular menu price; draught, rotating 4 taps from 6 listedbeers",
+        "condition": "Regular menu price; draught",
         "source": "https://www.ukrainianbeerbar.com/menues/ukrainianbeerbar_meny_dryck.pdf",
         "sourceKind": "menu",
         "sourceObservedAt": "2026-10-21T17:18:24.437688Z",
@@ -39158,7 +39182,7 @@
       }
     ],
     "menuStatus": "Operator beer menu checked; explicit servings are comparable and unmeasured prices remain unsized",
-    "reviewNotes": "PDF pages1–2 rendered and size/price columns checked. Only4of6listed draught beers available at once. Repeated identical RelaxCenterAura/CAB rows deduplicated; 4x15cl mixed flight excluded from single-beer comparison.",
+    "reviewNotes": "PDF pages1–2 rendered and size/price columns checked. Only4of6listed draught beers available at once. Repeated identical RelaxCenterAura/CAB rows deduplicated; 4x15cl mixed flight excluded from single-beer comparison. Applicability normalization: se-menu-e2c7e9fcb6d3: Regular menu price; draught, rotating 4 taps from 6 listedbeers | se-menu-814504f9533b: Regular menu price; draught, rotating 4 taps from 6 listedbeers | se-menu-d0c46132dcc8: Regular menu price; draught, rotating 4 taps from 6 listedbeers | se-menu-4317a5e86647: Regular menu price; draught, rotating 4 taps from 6 listedbeers | se-menu-f6fc81ac749f: Regular menu price; draught, rotating 4 taps from 6 listedbeers | se-menu-41b38790e8eb: Regular menu price; draught, rotating 4 taps from 6 listedbeers | se-menu-8e9cee3bebc6: Regular menu price; draught, rotating 4 taps from 6 listedbeers | se-menu-580e80ca09c2: Regular menu price; draught, rotating 4 taps from 6 listedbeers | se-menu-ad1d9644db32: Regular menu price; draught, rotating 4 taps from 6 listedbeers",
     "locationSource": "https://www.openstreetmap.org/node/3462383071",
     "locationCheckedAt": "2026-10-21T16:23:48.962673Z",
     "locationPrecision": "address",
@@ -39179,7 +39203,7 @@
       {
         "id": "malmo-permit-12805980-olpriser-published-20260601",
         "beer": "Bryggmästarns",
-        "price": 85.0,
+        "price": 85,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -39713,7 +39737,7 @@
       {
         "id": "malmo-permit-12805870-olpriser-published-20260601",
         "beer": "Eriksberg",
-        "price": 63.0,
+        "price": 63,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -39970,7 +39994,7 @@
       {
         "id": "malmo-permit-12805210-olpriser-published-20260601",
         "beer": "Rocket Brewing",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -40055,7 +40079,7 @@
       {
         "id": "malmo-permit-12807010-olpriser-published-20260601",
         "beer": "Norrlands",
-        "price": 79.0,
+        "price": 79,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -40116,7 +40140,7 @@
       {
         "id": "malmo-permit-32354321-olpriser-published-20260601",
         "beer": "Skåne guld",
-        "price": 79.0,
+        "price": 79,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -41125,7 +41149,7 @@
       {
         "id": "malmo-permit-12802760-olpriser-published-20260601",
         "beer": "Carlsberg",
-        "price": 75.0,
+        "price": 75,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -41210,7 +41234,7 @@
       {
         "id": "malmo-permit-12803660-olpriser-published-20260601",
         "beer": "Pripps",
-        "price": 65.0,
+        "price": 65,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -41295,7 +41319,7 @@
       {
         "id": "malmo-permit-32111721-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 70.0,
+        "price": 70,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -41344,7 +41368,7 @@
       {
         "id": "malmo-permit-12804720-olpriser-published-20260601",
         "beer": "Remmarlövs",
-        "price": 75.0,
+        "price": 75,
         "ml": 330,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -41441,7 +41465,7 @@
       {
         "id": "malmo-permit-12800362-olpriser-published-20260601",
         "beer": "Falcon",
-        "price": 45.0,
+        "price": 45,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -41501,7 +41525,7 @@
       {
         "id": "malmo-permit-12803360-olpriser-published-20260601",
         "beer": "Pripps blå",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -41645,7 +41669,7 @@
       {
         "id": "malmo-permit-12803730-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 65.0,
+        "price": 65,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -41694,7 +41718,7 @@
       {
         "id": "malmo-permit-12805880-olpriser-published-20260601",
         "beer": "Bryggmästarens",
-        "price": 75.0,
+        "price": 75,
         "ml": 400,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -42251,7 +42275,7 @@
       {
         "id": "malmo-permit-12800620-olpriser-published-20260601",
         "beer": "Mariestad",
-        "price": 125.0,
+        "price": 125,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",
@@ -42892,7 +42916,7 @@
       {
         "id": "malmo-permit-12807290-olpriser-published-20260601",
         "beer": "Eriksberg",
-        "price": 89.0,
+        "price": 89,
         "ml": 500,
         "currency": "SEK",
         "checkedAt": "2026-10-21T18:58:10.060541Z",

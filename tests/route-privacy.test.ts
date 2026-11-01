@@ -170,3 +170,57 @@ test('client blocks GPS plans before any network request and scrubs cached and l
   assert.ok(result.invite.includes('&route='));
   sync.setActive(false);
 });
+
+test('saved route display fields are validated before storing and unknown fields are stripped', async () => {
+  const { queue } = database();
+  const host = await queue.create('Host');
+  const stop = {
+    venue: { ...start, address: 'Station', offers: [] },
+    offer: {
+      id: 'lager',
+      beer: 'Lager',
+      price: 60,
+      ml: 500,
+      condition: '',
+      checkedAt: '2026-10-20',
+      sourceKind: 'imported' as const,
+      currency: 'NOK' as const,
+    },
+  };
+  const plan = { ...publicPlan, stops: [stop] };
+  assert.equal(isRoutePlan(plan), true);
+  assert.equal(
+    isRoutePlan({ ...plan, stops: [{ ...stop, offer: { ...stop.offer, currency: 'INVALID' } }] }),
+    false,
+  );
+  for (const invalid of [
+    { ...stop, offer: { ...stop.offer, condition: {} } },
+    { ...stop, offer: { ...stop.offer, currency: 'INVALID' } },
+    { ...stop, venue: { ...stop.venue, address: [] } },
+  ]) {
+    await assert.rejects(
+      () =>
+        queue.routes(
+          host.token,
+          { action: 'save', id: 'invalid', name: 'Walk', plan: { ...plan, stops: [invalid] } },
+          host,
+        ),
+      { status: 400 },
+    );
+  }
+  await queue.routes(
+    host.token,
+    {
+      action: 'save',
+      id: 'valid',
+      name: 'A route name longer than forty characters is allowed',
+      plan: { ...plan, exactHalf: true, mode: 'spread', privatePayload: 'discard' },
+    },
+    host,
+  );
+  const stored = (await queue.get(host.token, host)).metadata.routes[0];
+  assert.equal(stored.plan.stops[0].offer.condition, '');
+  assert.equal(stored.plan.exactHalf, true);
+  assert.equal(stored.plan.mode, 'spread');
+  assert.equal('privatePayload' in stored.plan, false);
+});
