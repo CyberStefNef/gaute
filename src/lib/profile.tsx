@@ -8,13 +8,14 @@ import React, {
   useState,
 } from 'react';
 import { readState, writeState } from './storage';
+import type { AccountNameProfile } from './account-name';
 
-type LocalProfile = { version: 1; displayName: string };
+type LocalProfile = AccountNameProfile;
 const EMPTY_PROFILE: LocalProfile = { version: 1, displayName: '' };
 const ProfileContext = createContext<{
   profile: LocalProfile;
   error: string;
-  saveName: (name: string) => Promise<void>;
+  saveName: (name: string, pendingSocialName?: LocalProfile['pendingSocialName']) => Promise<void>;
   clearProfile: () => Promise<void>;
 } | null>(null);
 
@@ -35,7 +36,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         ) {
           throw new Error('Invalid profile');
         }
-        setProfile({ version: 1, displayName: saved.displayName });
+        setProfile(saved);
       })
       .catch(() => {
         if (active) setError('Your profile couldn’t be loaded. Try saving your name again.');
@@ -47,20 +48,28 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, []);
-  const saveName = useCallback(async (value: string) => {
-    const displayName = value.normalize('NFC').trim().replace(/\s+/g, ' ');
-    if (!displayName || displayName.length > 40) throw new Error('Use a name of 1–40 characters.');
-    const next: LocalProfile = { version: 1, displayName };
-    const write = writes.current.catch(() => {}).then(() => writeState('profile', next));
-    writes.current = write;
-    try {
-      await write;
-    } catch {
-      throw new Error('Your name couldn’t be saved. Try again.');
-    }
-    setProfile(next);
-    setError('');
-  }, []);
+  const saveName = useCallback(
+    async (value: string, pendingSocialName?: LocalProfile['pendingSocialName']) => {
+      const displayName = value.normalize('NFC').trim().replace(/\s+/g, ' ');
+      if (!displayName || displayName.length > 40)
+        throw new Error('Use a name of 1–40 characters.');
+      const next: LocalProfile = {
+        version: 1,
+        displayName,
+        ...(pendingSocialName ? { pendingSocialName } : {}),
+      };
+      const write = writes.current.catch(() => {}).then(() => writeState('profile', next));
+      writes.current = write;
+      try {
+        await write;
+      } catch {
+        throw new Error('Your name couldn’t be saved. Try again.');
+      }
+      setProfile(next);
+      setError('');
+    },
+    [],
+  );
   const clearProfile = useCallback(async () => {
     const write = writes.current.catch(() => {}).then(() => writeState('profile', EMPTY_PROFILE));
     writes.current = write;

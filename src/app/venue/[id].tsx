@@ -11,7 +11,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import ExternalLink from 'lucide-react-native/icons/external-link';
 import Plus from 'lucide-react-native/icons/plus';
-import Check from 'lucide-react-native/icons/check';
+import Heart from 'lucide-react-native/icons/heart';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/lib/store';
@@ -29,6 +29,7 @@ import { restrictedVenue } from '@/lib/venue-access';
 import { UnsizedPrices } from '@/components/unsized-prices';
 import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
 import { useLinkedVenue } from '@/lib/use-linked-venue';
+import { SocialCheckIn } from '@/components/social-check-in';
 export default function VenueDetail() {
   const appNavigation = useAppNavigation();
   const { t, number: money } = useTranslation();
@@ -38,10 +39,22 @@ export default function VenueDetail() {
     id: string;
     offer?: string;
   }>();
-  const { setCity, add, plan, readonly, sharedError } = useStore();
+  const {
+    setCity,
+    add,
+    plan,
+    readonly,
+    sharedError,
+    favoritePlaces,
+    favoritesReady,
+    favoritesError,
+    toggleFavorite,
+  } = useStore();
+  const [savingFavorite, setSavingFavorite] = useState(false),
+    [favoriteError, setFavoriteError] = useState('');
   const { venue, status, retry } = useLinkedVenue(id);
   const now = useNow();
-  const [added, setAdded] = useState(false);
+  const [, setAdded] = useState(false);
   useEffect(() => {
     if (venue) setCity(cityForVenue(venue).id);
   }, [venue, setCity]);
@@ -90,9 +103,39 @@ export default function VenueDetail() {
     <Screen>
       <ScreenHeader title={t('Venue details')} backLabel={t('Back')} />
       <ScreenScroll>
-        <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight">
-          {venue.name}
-        </Text>
+        <View className="flex-row items-start gap-2">
+          <Text
+            accessibilityRole="header"
+            className="min-w-0 flex-1 text-3xl font-bold tracking-tight"
+          >
+            {venue.name}
+          </Text>
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={!favoritesReady || savingFavorite}
+            accessibilityLabel={t(
+              favoritePlaces.includes(venue.id)
+                ? 'Remove from my favourite places'
+                : 'Save as a favourite place',
+            )}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: favoritePlaces.includes(venue.id) }}
+            onPress={() => {
+              setSavingFavorite(true);
+              setFavoriteError('');
+              void toggleFavorite(venue.id)
+                .catch((value) => setFavoriteError(value.message))
+                .finally(() => setSavingFavorite(false));
+            }}
+          >
+            <Heart
+              size={22}
+              color={colors.primary}
+              fill={favoritePlaces.includes(venue.id) ? colors.primary : 'transparent'}
+            />
+          </Button>
+        </View>
         {!!venue.address && (
           <Text className="mt-2 text-muted-foreground">
             {venue.address} · {t(city.name)}
@@ -104,7 +147,7 @@ export default function VenueDetail() {
             <VenueAccessNote venue={venue} details />
           </Card>
         )}
-        <View className="mb-6 mt-4 flex-row flex-wrap gap-2">
+        <View className="mb-4 mt-4 flex-row flex-wrap gap-2">
           {hasLocation && (
             <Button
               variant="outline"
@@ -122,6 +165,9 @@ export default function VenueDetail() {
           )}
           <VenueDirections key={venue.id} venue={venue} />
         </View>
+        {favoriteError || favoritesError ? (
+          <Text accessibilityRole="alert">{t(favoriteError || favoritesError)}</Text>
+        ) : null}
         {offer ? (
           <Card className="mb-4 gap-0 p-5">
             <View className="flex-row items-start justify-between gap-3">
@@ -205,6 +251,7 @@ export default function VenueDetail() {
             </Text>
           </Button>
         )}
+        <SocialCheckIn key={`check-in:${venue.id}`} venueId={venue.id} />
         <VenueOffers
           key={venue.id}
           venue={venue}
@@ -227,12 +274,6 @@ export default function VenueDetail() {
             {t(sharedError)}
           </Text>
         )}
-        {added && !readonly && (
-          <View className="mb-5 flex-row items-center gap-2 rounded-xl bg-secondary p-3">
-            <Check size={16} color={colors.primary} />
-            <Text className="text-sm">{t('Bar added to Tonight')}</Text>
-          </View>
-        )}
         {!closed && (
           <Card className="mb-5 gap-0 p-5">
             <Text className="text-lg font-bold">{t('Opening hours')}</Text>
@@ -242,15 +283,15 @@ export default function VenueDetail() {
           </Card>
         )}
         {(!!website || !!venue.menuUrl) && (
-          <View className="gap-3">
+          <View className="flex-row flex-wrap gap-3">
             {!!website && (
-              <Button variant="outline" onPress={() => void Linking.openURL(website)}>
+              <Button variant="ghost" onPress={() => void Linking.openURL(website)}>
                 <Text>{t('Venue website')}</Text>
                 <ExternalLink size={15} color={colors.primary} />
               </Button>
             )}
             {!!venue.menuUrl && (
-              <Button variant="outline" onPress={() => void Linking.openURL(venue.menuUrl!)}>
+              <Button variant="ghost" onPress={() => void Linking.openURL(venue.menuUrl!)}>
                 <Text>{t('Venue menu')}</Text>
                 <ExternalLink size={15} color={colors.primary} />
               </Button>

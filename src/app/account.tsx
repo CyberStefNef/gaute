@@ -2,24 +2,24 @@ import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import UserRound from 'lucide-react-native/icons/user-round';
-import Users from 'lucide-react-native/icons/users';
 import MapPin from 'lucide-react-native/icons/map-pin';
-import Route from 'lucide-react-native/icons/route';
-import RefreshCw from 'lucide-react-native/icons/refresh-cw';
+import Settings from 'lucide-react-native/icons/settings';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Check from 'lucide-react-native/icons/check';
+import X from 'lucide-react-native/icons/x';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { Card } from '@/components/ui/card';
+import { MenuList, MenuListItem } from '@/components/ui/menu-list';
+import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import { useProfile } from '@/lib/profile';
-import { useStore } from '@/lib/store';
-import { PRICE_REFRESH_FAILED } from '@/lib/copy';
+import { useAccountName } from '@/lib/use-account-name';
+import { LOCAL_NAME_PENDING } from '@/lib/account-name';
 import { useGaute } from '@/lib/gaute-context';
 import { useCompanionSurface } from '@gaute/companion-engine/react-native';
-import { GroupDataDeletion } from '@/components/group-data-deletion';
 
 export default function Account() {
   const appNavigation = useAppNavigation();
@@ -27,14 +27,27 @@ export default function Account() {
   const gaute = useGaute();
   const profileIcon = useCompanionSurface({ scope: '/account', label: t('Your profile') });
   const { colors } = useAppTheme();
-  const { profile, saveName, error: profileError } = useProfile();
-  const { refresh, refreshing, catalogue, message, savedGroups } = useStore();
-  const [draft, setDraft] = useState<string>();
+  const {
+    displayName,
+    pendingName,
+    owner,
+    ready,
+    saveName,
+    error: profileError,
+    needsGroupUpdate,
+  } = useAccountName();
+  const scope = owner ?? 'local';
+  const [draft, setDraft] = useState<{ scope: string; value: string }>();
+  const [editingScope, setEditingScope] = useState<string>();
+  const needsName = ready && !displayName;
+  const editing = editingScope === scope || needsName;
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
-  const name = draft ?? profile.displayName;
-  const changed = name.trim() !== profile.displayName;
+  const [savedScope, setSavedScope] = useState<string>();
+  const [failure, setFailure] = useState<{ scope: string; message: string }>();
+  const error = failure?.scope === scope ? failure.message : '';
+  const saved = savedScope === scope;
+  const name = draft?.scope === scope ? draft.value : (pendingName ?? displayName);
+  const changed = name.trim() !== displayName || pendingName !== undefined || needsGroupUpdate;
   useEffect(() => {
     let alive = true;
     // The stack transition can still be moving during its first layout.
@@ -52,29 +65,30 @@ export default function Account() {
     };
   }, [gaute, profileIcon]);
   async function save() {
-    if (busy || !changed || !name.trim()) return;
+    if (!ready || busy || (!changed && !error) || !name.trim()) return;
     setBusy(true);
-    setError('');
+    setEditingScope(scope);
+    setFailure(undefined);
     try {
-      await saveName(name);
+      const result = await saveName(name);
       setDraft(undefined);
-      setSaved(true);
+      setSavedScope(result.localOnly ? undefined : scope);
+      setEditingScope(undefined);
     } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : 'Your name couldn’t be saved. Try again.',
-      );
+      setFailure({
+        scope,
+        message:
+          failure instanceof Error ? failure.message : 'Your name couldn’t be saved. Try again.',
+      });
     } finally {
       setBusy(false);
     }
-  }
-  function openTonight(section: 'plan' | 'people') {
-    appNavigation.open({ pathname: '/tonight', params: { section } }, 'navigate');
   }
   return (
     <Screen>
       <ScreenHeader title={t('Account')} />
       <ScreenScroll>
-        <Card className="gap-4 p-5">
+        <Card className="gap-3 p-4">
           <View className="flex-row items-center gap-3">
             <View
               ref={profileIcon}
@@ -84,44 +98,78 @@ export default function Account() {
                   gaute.setProfileIcon({ left: x, right: x + width, top: y, bottom: y + height });
                 })
               }
-              className="h-14 w-14 items-center justify-center rounded-full bg-secondary"
+              className="h-11 w-11 items-center justify-center rounded-full bg-secondary"
             >
-              <UserRound size={27} color={colors.primary} />
+              <UserRound size={23} color={colors.primary} />
             </View>
             <View className="min-w-0 flex-1 gap-1">
-              <Text className="text-xl font-bold" numberOfLines={2}>
-                {profile.displayName || t('Your profile')}
+              <Text className="text-lg font-semibold" numberOfLines={2}>
+                {displayName || t('Your profile')}
               </Text>
-              <Text className="text-sm text-muted-foreground">{t('On this device')}</Text>
             </View>
+            {!needsName ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                accessibilityLabel={t(editing ? 'Cancel name change' : 'Edit name')}
+                accessibilityState={{ expanded: editing }}
+                disabled={busy || !ready}
+                onPress={() => {
+                  setEditingScope(editing ? undefined : scope);
+                  setDraft(undefined);
+                  setFailure(undefined);
+                  setSavedScope(undefined);
+                }}
+              >
+                {editing ? (
+                  <X size={20} color={colors.primary} />
+                ) : (
+                  <Pencil size={20} color={colors.primary} />
+                )}
+              </Button>
+            ) : (
+              <View className="h-11 w-11" />
+            )}
           </View>
-          <View className="gap-2">
-            <Label htmlFor="account-name">{t('Your name')}</Label>
-            <Input
-              nativeID="account-name"
-              accessibilityLabel={t('Your name')}
-              value={name}
-              onChangeText={(value) => {
-                setDraft(value);
-                setSaved(false);
-                setError('');
-              }}
-              placeholder={t('How friends know you')}
-              maxLength={40}
-              autoComplete="name"
-              autoCapitalize="words"
-              autoCorrect={false}
-              returnKeyType="done"
-              editable={!busy}
-              onSubmitEditing={() => void save()}
-            />
-            <Text className="text-xs leading-5 text-muted-foreground">
-              {t('Used when you create or join a group.')}
+          {editing && (
+            <View className="flex-row items-center gap-2">
+              <Input
+                className="min-w-0 flex-1"
+                nativeID="account-name"
+                accessibilityLabel={t('Your name')}
+                value={name}
+                onChangeText={(value) => {
+                  setDraft({ scope, value });
+                  setSavedScope(undefined);
+                  setFailure(undefined);
+                }}
+                placeholder={t('How friends know you')}
+                maxLength={40}
+                autoComplete="name"
+                autoCapitalize="words"
+                autoCorrect={false}
+                returnKeyType="done"
+                editable={!busy}
+                onSubmitEditing={() => void save()}
+              />
+              <Button
+                size="icon"
+                accessibilityLabel={t(busy ? 'Saving…' : 'Save name')}
+                disabled={!ready || busy || (!changed && !error) || !name.trim()}
+                onPress={() => void save()}
+              >
+                <Check size={20} color={colors.primaryForeground} />
+              </Button>
+            </View>
+          )}
+          {pendingName !== undefined && (
+            <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
+              {t(LOCAL_NAME_PENDING)}
             </Text>
-          </View>
-          <Button disabled={busy || !changed || !name.trim()} onPress={() => void save()}>
-            <Text>{t(busy ? 'Saving…' : 'Save name')}</Text>
-          </Button>
+          )}
+          {!ready && !profileError && (
+            <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
+          )}
           {saved && (
             <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
               {t('Name saved')}
@@ -133,50 +181,21 @@ export default function Account() {
             </Text>
           )}
         </Card>
-        <Card className="mt-4 gap-1 p-3">
-          <Button variant="ghost" className="justify-start" onPress={() => openTonight('plan')}>
-            <MapPin size={19} color={colors.primary} />
-            <Text>{t('Tonight')}</Text>
-          </Button>
-          <Button variant="ghost" className="justify-start" onPress={() => openTonight('people')}>
-            <Users size={19} color={colors.primary} />
-            <Text>{t('Your groups')}</Text>
-          </Button>
-          <Button
-            variant="ghost"
-            className="justify-start"
-            onPress={() => {
-              appNavigation.open('/route');
-            }}
-          >
-            <Route size={19} color={colors.primary} />
-            <Text>{t('Plan a route')}</Text>
-          </Button>
-          <Button
-            variant="ghost"
-            className="justify-start"
-            disabled={refreshing}
-            onPress={() => void refresh()}
-          >
-            <RefreshCw size={19} color={colors.primary} />
-            <Text>{t(refreshing ? 'Refreshing…' : 'Refresh prices')}</Text>
-          </Button>
-          {message === PRICE_REFRESH_FAILED && !!catalogue.fetchedAt && (
-            <Text className="px-4 pb-2 text-xs text-muted-foreground">{t('Saved prices')}</Text>
-          )}
-        </Card>
-        <Button variant="outline" className="mt-4" onPress={() => appNavigation.open('/settings')}>
-          <Text>{t('Settings')}</Text>
-        </Button>
-        {savedGroups.map((group) => (
-          <GroupDataDeletion key={group.invite} invite={group.invite} label={group.label} />
-        ))}
-        <GroupDataDeletion
-          onDeleted={() => {
-            setDraft(undefined);
-            setSaved(false);
-          }}
-        />
+        <MenuList className="mt-4">
+          <MenuListItem
+            title={t('My places')}
+            icon={<MapPin size={20} color={colors.primary} />}
+            onPress={() =>
+              appNavigation.open({ pathname: '/social-map', params: { mode: 'mine' } })
+            }
+          />
+          <Separator />
+          <MenuListItem
+            title={t('Settings')}
+            icon={<Settings size={20} color={colors.primary} />}
+            onPress={() => appNavigation.open('/settings')}
+          />
+        </MenuList>
       </ScreenScroll>
     </Screen>
   );

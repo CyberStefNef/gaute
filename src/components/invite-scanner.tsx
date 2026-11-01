@@ -7,6 +7,8 @@ import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { scannedInviteTarget } from '@/lib/scan-invite';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
+import ArrowRight from 'lucide-react-native/icons/arrow-right';
 import { Text } from './ui/text';
 
 export function InviteScanner() {
@@ -19,6 +21,10 @@ export function InviteScanner() {
   const [focused, setFocused] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const [invite, setInvite] = useState('');
+  const [requesting, setRequesting] = useState(false);
+  const requested = useRef(false);
+  const [promptAttempted, setPromptAttempted] = useState(false);
   const [scanning, setScanning] = useState(true);
   const locked = useRef(false);
   useFocusEffect(
@@ -37,12 +43,32 @@ export function InviteScanner() {
     });
     return () => subscription.remove();
   }, [refreshPermission]);
+  useEffect(() => {
+    if (
+      !focused ||
+      !foreground ||
+      !permission ||
+      permission.granted ||
+      !permission.canAskAgain ||
+      requested.current
+    )
+      return;
+    requested.current = true;
+    setPromptAttempted(true);
+    setRequesting(true);
+    void requestPermission()
+      .catch(() => setError('Camera access is unavailable. You can paste an invite link instead.'))
+      .finally(() => setRequesting(false));
+  }, [focused, foreground, permission, requestPermission]);
   async function allowCamera() {
+    setRequesting(true);
     setError('');
     try {
       await requestPermission();
     } catch {
       setError('Camera access is unavailable. You can paste an invite link instead.');
+    } finally {
+      setRequesting(false);
     }
   }
   function retry() {
@@ -54,16 +80,13 @@ export function InviteScanner() {
   }
   return (
     <View className="min-h-0 flex-1 gap-4 p-4">
-      <Text className="text-sm text-muted-foreground">
-        {t('Point your camera at a Gaute group invite QR code.')}
-      </Text>
-      {!permission ? (
+      {!permission ||
+      requesting ||
+      (!permission.granted && permission.canAskAgain && !promptAttempted) ? (
         <ActivityIndicator color={colors.primary} />
       ) : !permission.granted ? (
         <View className="gap-3">
-          <Text>
-            {t('Allow camera access to scan an invite. You can also paste the link in Tonight.')}
-          </Text>
+          <Text>{t('Camera access is off.')}</Text>
           <Button
             onPress={() => {
               if (permission.canAskAgain) void allowCamera();
@@ -73,7 +96,7 @@ export function InviteScanner() {
                 );
             }}
           >
-            <Text>{t(permission.canAskAgain ? 'Allow camera' : 'Open settings')}</Text>
+            <Text>{t(permission.canAskAgain ? 'Try again' : 'Open settings')}</Text>
           </Button>
         </View>
       ) : (
@@ -131,6 +154,32 @@ export function InviteScanner() {
           <Text>{t('Scan again')}</Text>
         </Button>
       )}
+      <View className="flex-row items-center gap-2">
+        <Input
+          className="min-w-0 flex-1"
+          accessibilityLabel={t('Friend invite link')}
+          placeholder={t('Paste an invite link')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          value={invite}
+          onChangeText={setInvite}
+        />
+        <Button
+          size="icon"
+          accessibilityLabel={t('Open shared plan')}
+          disabled={!invite.trim()}
+          onPress={() => {
+            try {
+              appNavigation.open(scannedInviteTarget(invite.trim()), 'replace');
+            } catch {
+              setError('Invalid invite link.');
+            }
+          }}
+        >
+          <ArrowRight size={20} color={colors.primaryForeground} />
+        </Button>
+      </View>
       <Button variant="ghost" onPress={() => appNavigation.back('/tonight')}>
         <Text>{t('Cancel')}</Text>
       </Button>

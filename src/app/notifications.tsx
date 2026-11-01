@@ -3,10 +3,10 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Bell from 'lucide-react-native/icons/bell';
-import MapPin from 'lucide-react-native/icons/map-pin';
 import { Screen, ScreenHeader, ScreenScroll, EmptyState } from '@/components/screen';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { ActionRow } from '@/components/action-row';
+import { SettingToggle } from '@/components/setting-toggle';
 import { Text } from '@/components/ui/text';
 import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
@@ -110,7 +110,7 @@ export default function NotificationsScreen() {
   ).length;
   return (
     <Screen>
-      <ScreenHeader title={t('Notifications')} />
+      <ScreenHeader title={t('Group activity')} />
       <ScreenScroll>
         {!!error && (
           <Text accessibilityRole="alert" className="mb-3 text-destructive">
@@ -127,21 +127,16 @@ export default function NotificationsScreen() {
           />
         ) : (
           <View className="gap-4">
-            <Card className="gap-3 p-4">
-              <View className="flex-row items-center gap-2">
-                <Bell size={20} color={colors.primary} />
-                <Text className="flex-1 font-semibold">{t('Group alerts')}</Text>
-              </View>
-              <Text className="text-sm text-muted-foreground">
-                {t('Get updates when friends check in and invite you to join them.')}
-              </Text>
+            <View className="gap-2 border-b border-border pb-3">
               {supportsPush ? (
-                <Button
-                  variant={s.pushEnabled ? 'outline' : 'default'}
+                <SettingToggle
+                  label={t('Group alerts')}
+                  checked={s.pushEnabled && !settingsRequired}
                   disabled={busy}
+                  busy={busy}
                   onPress={() =>
                     void act(async () => {
-                      if (s.pushEnabled) await s.disablePush();
+                      if (s.pushEnabled && !settingsRequired) await s.disablePush();
                       else if (settingsRequired) await Linking.openSettings();
                       else {
                         const token = await pushToken(true);
@@ -149,17 +144,7 @@ export default function NotificationsScreen() {
                       }
                     })
                   }
-                >
-                  <Text>
-                    {t(
-                      s.pushEnabled
-                        ? 'Turn off push alerts'
-                        : settingsRequired
-                          ? 'Open settings'
-                          : 'Enable push alerts',
-                    )}
-                  </Text>
-                </Button>
+                />
               ) : (
                 <Text className="text-sm text-muted-foreground">{t(pushUnavailableMessage)}</Text>
               )}
@@ -179,75 +164,52 @@ export default function NotificationsScreen() {
                   )}
                 </>
               )}
-            </Card>
-            <View className="flex-row items-center justify-between gap-2">
-              <Text accessibilityRole="header" className="flex-1 text-lg font-semibold">
-                {t('Group activity')}
-              </Text>
-              {!!unread && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy}
-                  onPress={() =>
-                    void act(() =>
-                      s.readNotifications(Math.max(...s.groupNotifications.map((n) => n.revision))),
-                    )
-                  }
-                >
-                  <Text>{t('Mark all read')}</Text>
-                </Button>
-              )}
             </View>
-            {!s.groupNotifications.length && (
-              <Text className="text-sm text-muted-foreground">
-                {t(
-                  'No updates yet. Check in at a bar or send a Come here invite to get the evening started.',
+            {!!unread ? (
+              <View className="flex-row items-center justify-end gap-2">
+                {!!unread && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onPress={() =>
+                      void act(() =>
+                        s.readNotifications(
+                          Math.max(...s.groupNotifications.map((n) => n.revision)),
+                        ),
+                      )
+                    }
+                  >
+                    <Text>{t('Mark all read')}</Text>
+                  </Button>
                 )}
-              </Text>
+              </View>
+            ) : null}
+            {!s.groupNotifications.length && (
+              <Text className="text-sm text-muted-foreground">{t('No updates yet.')}</Text>
             )}
             {[...s.groupNotifications].reverse().map((n) => (
-              <Card key={n.id} className="gap-2 p-4">
-                <View className="flex-row items-center gap-2">
-                  {n.revision > s.notificationsReadRevision && (
-                    <View
-                      accessibilityLabel={t('Unread')}
-                      className="h-2 w-2 rounded-full bg-primary"
-                    />
-                  )}
-                  <Text className="flex-1 font-semibold">
-                    {t(n.kind === 'come-here' ? 'Come here!' : 'Group check-in')}
-                  </Text>
-                  <Text className="text-xs text-muted-foreground">
-                    {new Date(n.createdAt).toLocaleString(locale, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </Text>
-                </View>
-                <Text>
-                  {t(
-                    n.kind === 'come-here'
-                      ? '%{name} wants you to join them at %{venue}.'
-                      : '%{name} checked in at %{venue}.',
-                    { name: n.memberName, venue: n.venueName },
-                  )}
-                </Text>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onPress={() => {
-                    if (n.revision > s.notificationsReadRevision)
-                      void act(() => s.readNotifications(n.revision));
-                    appNavigation.open({ pathname: '/explore', params: { venue: n.venueId } });
-                  }}
-                >
-                  <MapPin size={16} color={colors.primary} />
-                  <Text>{t('Show bar on map')}</Text>
-                </Button>
-              </Card>
+              <ActionRow
+                key={n.id}
+                unread={n.revision > s.notificationsReadRevision}
+                title={t(
+                  n.kind === 'come-here'
+                    ? '%{name} wants you to join them at %{venue}.'
+                    : '%{name} checked in at %{venue}.',
+                  { name: n.memberName, venue: n.venueName },
+                )}
+                subtitle={new Date(n.createdAt).toLocaleString(locale, {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+                onPress={() => {
+                  if (n.revision > s.notificationsReadRevision)
+                    void act(() => s.readNotifications(n.revision));
+                  appNavigation.open({ pathname: '/explore', params: { venue: n.venueId } });
+                }}
+              />
             ))}
           </View>
         )}

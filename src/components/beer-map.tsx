@@ -1,4 +1,4 @@
-import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
+import { cityMarkerClusters, cityMarkerWidth } from '@/lib/city-marker-layout';
 import {
   CITY_AGGREGATE_ZOOM,
   supportedMapBounds,
@@ -19,10 +19,11 @@ import {
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { useOfflineMapStyle } from '@/lib/map-theme';
+import { MapAttribution } from './map-attribution';
 import { GauteMapCompanion, type GauteMapHandle } from './gaute-map-companion';
 import type { CompanionVenue } from '@/lib/map-companion';
 import React, { useMemo, useRef, useEffect, useState } from 'react';
-import { View, StyleSheet, Text, Linking, type ViewInstance } from 'react-native';
+import { View, StyleSheet, Text, type ViewInstance } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
@@ -167,33 +168,39 @@ export default function BeerMap({
     void citiesRevision;
     return cityAggregates([...points.map((point) => point.venue), ...unpricedVenues]);
   }, [points, unpricedVenues, citiesRevision]);
-  const [cityOffsets, setCityOffsets] = useState<Record<string, [number, number]>>({});
+  const [cityMarkers, setCityMarkers] = useState<
+    ReturnType<
+      typeof cityMarkerClusters<{ id: string; x: number; y: number; width: number; count: number }>
+    >
+  >([]);
   useEffect(() => {
     if (!mapReady || viewport.zoom >= CITY_AGGREGATE_ZOOM || !map.current) return;
     let active = true;
     const nativeMap = map.current;
     void Promise.all(
-      cityGroups.map(async ({ city, count }) => {
-        const [x, y] = await nativeMap.project([
-          CITIES[city].center.longitude,
-          CITIES[city].center.latitude,
-        ]);
-        return {
-          id: city,
-          x,
-          y,
-          width: cityMarkerWidth(CITIES[city].localName + ' · ' + money(count)),
-        };
-      }),
+      [...cityGroups]
+        .sort((a, b) => b.count - a.count)
+        .map(async ({ city, count }) => {
+          const [x, y] = await nativeMap.project([
+            CITIES[city].center.longitude,
+            CITIES[city].center.latitude,
+          ]);
+          return { id: city, x, y, count, width: cityMarkerWidth(CITIES[city].localName) };
+        }),
     )
       .then((markers) => {
-        if (active) setCityOffsets(cityMarkerOffsets(markers, mapSize));
+        if (active)
+          setCityMarkers(
+            cityMarkerClusters(markers, mapSize, (n) =>
+              cityMarkerWidth(t('%{count} cities', { count: n })),
+            ),
+          );
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [mapReady, viewport, cityGroups, mapSize, money]);
+  }, [mapReady, viewport, cityGroups, mapSize, t]);
   const groups = useMemo(
     () =>
       viewport.zoom < CITY_AGGREGATE_ZOOM
@@ -372,58 +379,84 @@ export default function BeerMap({
             }
           />
           {viewport.zoom < CITY_AGGREGATE_ZOOM &&
-            cityGroups.map(({ city: cityId, count }) => (
-              <Marker
-                key={'city-' + cityId}
-                id={'city-' + cityId}
-                offset={cityOffsets[cityId] ?? [0, 0]}
-                lngLat={[CITIES[cityId].center.longitude, CITIES[cityId].center.latitude]}
-                onPress={(event) => {
-                  event.stopPropagation();
-                  onInteraction?.();
-                  onCitySelect?.(cityId);
-                }}
-              >
-                <View
-                  collapsable={false}
-                  accessible
-                  accessibilityRole="button"
-                  accessibilityLabel={CITIES[cityId].localName + ', ' + t('barCount', { count })}
-                  style={{
-                    minHeight: 44,
-                    width: cityMarkerWidth(CITIES[cityId].localName + ' · ' + money(count)),
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <View
-                    style={{
-                      height: 30,
-                      paddingHorizontal: 10,
-                      borderRadius: 15,
-                      borderWidth: 2,
-                      borderColor: colors.card,
-                      backgroundColor: colors.primary,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      elevation: 2,
+            cityMarkers
+              .filter((group) =>
+                group.members.every(
+                  (member) =>
+                    CITIES[member.id] && cityGroups.some((city) => city.city === member.id),
+                ),
+              )
+              .map(({ members, width }) => {
+                const cityId = members[0].id,
+                  count = members.reduce((sum, m) => sum + m.count, 0);
+                return (
+                  <Marker
+                    key={'city-' + members.map((m) => m.id).join('-')}
+                    id={'city-' + cityId}
+                    lngLat={[CITIES[cityId].center.longitude, CITIES[cityId].center.latitude]}
+                    onPress={(event) => {
+                      event.stopPropagation();
+                      onInteraction?.();
+                      if (members.length === 1) onCitySelect?.(cityId);
+                      else
+                        camera.current?.fitBounds(
+                          [
+                            Math.min(...members.map((m) => CITIES[m.id].center.longitude)),
+                            Math.min(...members.map((m) => CITIES[m.id].center.latitude)),
+                            Math.max(...members.map((m) => CITIES[m.id].center.longitude)),
+                            Math.max(...members.map((m) => CITIES[m.id].center.latitude)),
+                          ],
+                          { padding: { top: 65, bottom: 80, left: 55, right: 55 }, duration: 650 },
+                        );
                     }}
                   >
-                    <Text
-                      maxFontSizeMultiplier={1.2}
+                    <View
+                      collapsable={false}
+                      accessible
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        members.length === 1
+                          ? CITIES[cityId].localName + ', ' + t('barCount', { count })
+                          : members.map((m) => CITIES[m.id].localName).join(', ')
+                      }
                       style={{
-                        fontSize: 13,
-                        lineHeight: 19,
-                        fontWeight: '700',
-                        color: colors.primaryForeground,
+                        minHeight: 44,
+                        width,
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
-                      {CITIES[cityId].localName} · {money(count)}
-                    </Text>
-                  </View>
-                </View>
-              </Marker>
-            ))}
+                      <View
+                        style={{
+                          height: 30,
+                          paddingHorizontal: 10,
+                          borderRadius: 15,
+                          borderWidth: 2,
+                          borderColor: colors.card,
+                          backgroundColor: colors.primary,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          elevation: 2,
+                        }}
+                      >
+                        <Text
+                          maxFontSizeMultiplier={1.2}
+                          style={{
+                            fontSize: 13,
+                            lineHeight: 19,
+                            fontWeight: '700',
+                            color: colors.primaryForeground,
+                          }}
+                        >
+                          {members.length === 1
+                            ? CITIES[cityId].localName
+                            : t('%{count} cities', { count: members.length })}
+                        </Text>
+                      </View>
+                    </View>
+                  </Marker>
+                );
+              })}
           {!!target && target.latitude != null && target.longitude != null && (
             <Marker
               style={{ zIndex: 10 }}
@@ -642,20 +675,7 @@ export default function BeerMap({
           </Text>
         </View>
       )}
-      <Text
-        onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright')}
-        style={{
-          position: 'absolute',
-          bottom: 5,
-          left: 5,
-          fontSize: 9,
-          color: colors.primary,
-          backgroundColor: colors.card,
-          padding: 2,
-        }}
-      >
-        © OpenStreetMap contributors · Protomaps
-      </Text>
+      <MapAttribution />
     </View>
   );
 }

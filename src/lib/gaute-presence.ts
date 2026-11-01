@@ -1,4 +1,4 @@
-import { tabForPath, sheetForPath, type SheetRoute } from './navigation';
+import { TAB_ORDER, tabForPath, sheetForPath, type AppTab, type SheetRoute } from './navigation';
 import type {
   CompanionFrame,
   CompanionPixel,
@@ -8,7 +8,7 @@ import type {
 import { SurfaceRegistry, CompanionBehavior, livelyBehavior } from '@gaute/companion-engine';
 import { GAUTE_ACCOUNT_DURATION } from './gaute-interactions';
 
-export type GauteTab = 'map' | 'list' | 'tonight';
+export type GauteTab = AppTab;
 export type GauteMapPose = { point: CompanionPixel; frame: CompanionFrame };
 type Capture = () => GauteMapPose | undefined | Promise<GauteMapPose | undefined>;
 export type GauteFlight = {
@@ -311,9 +311,12 @@ export function gauteTabPoint(
   rect?: CompanionRect,
 ): CompanionPixel {
   if (rect) return { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 + 4 };
-  const barWidth = Math.min(width - 16, 560),
-    index = ['map', 'list', 'tonight'].indexOf(tab);
-  return { x: (width - barWidth) / 2 + (barWidth * (index + 0.5)) / 3, y: height - bottom - 26 };
+  const barWidth = Math.min(width - 16, 748),
+    index = TAB_ORDER.indexOf(tab);
+  return {
+    x: (width - barWidth) / 2 + (barWidth * (index + 0.5)) / TAB_ORDER.length,
+    y: height - bottom - 32,
+  };
 }
 
 /** Runs in Reanimated's UI runtime as well as deterministic transition tests. */

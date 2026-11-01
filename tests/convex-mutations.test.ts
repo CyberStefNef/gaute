@@ -27,7 +27,7 @@ test('notification acknowledgement reads members once and leaves unrelated colle
     );
   });
   assert.equal(typeof result.revision, 'number');
-  assert.deepEqual(reads, ['groups', 'members']);
+  assert.deepEqual(reads, ['groups', 'members', 'personGroupLinks']);
   const current = await queue.get(group.token, group);
   assert.equal(current.metadata.members[0].name, 'Before');
 });

@@ -7,11 +7,12 @@ import {
   RefreshControl,
   ActivityIndicator,
   Image,
-  type ViewInstance,
 } from 'react-native';
 import { SafeAreaView } from './ui/safe-area';
 import { CITY_AGGREGATE_ZOOM } from '@/lib/map-startup';
 import { NotificationButton } from './notification-button';
+import { SocialGhost } from './social-ghost';
+import { GroupButton } from './group-button';
 import Tonight from './tonight';
 import { Card } from './ui/card';
 import { contentStyle, EmptyState } from './screen';
@@ -20,7 +21,7 @@ import LocateFixed from 'lucide-react-native/icons/locate-fixed';
 import Route from 'lucide-react-native/icons/route';
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import X from 'lucide-react-native/icons/x';
-import CircleUserRound from 'lucide-react-native/icons/circle-user-round';
+import { AppHeader, AccountButton } from './app-header';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -44,12 +45,11 @@ import {
 import { useBrowse } from '@/lib/browse-context';
 import type { AppTab } from '@/lib/navigation';
 import { useAppNavigation } from '@/lib/use-app-navigation';
-export function BrowseScreen({ tab }: { tab: AppTab }) {
+export function BrowseScreen({ tab }: { tab: Exclude<AppTab, 'friends'> }) {
   const gaute = useGaute();
   const navigation = useAppNavigation();
   const priceScrollRef = useAnimatedRef<FlatList>();
   const priceScroll = useCompanionScroll('list', tab === 'list' ? priceScrollRef : null);
-  const accountButton = React.useRef<ViewInstance>(null);
   const {
     t,
     date,
@@ -63,8 +63,6 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
     refreshing,
     refresh,
     message,
-    sharedError,
-    readonly,
     locating,
     focus,
     setFocus,
@@ -77,7 +75,6 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
     setClusterVenues,
     clusterQuery,
     setClusterQuery,
-    tonightPanel,
     query,
     setQuery,
     sort,
@@ -160,59 +157,9 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
           return false;
         }}
       >
-        <View className="z-10 border-b border-border bg-card">
-          <View className="w-full max-w-6xl self-center px-2 py-2">
-            <View className="flex-row items-center gap-1">
-              <Image
-                source={require('../../assets/icon.png')}
-                accessibilityLabel="Gaute"
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 9,
-                  marginHorizontal: 4,
-                }}
-              />
-              {tab === 'tonight' ? (
-                <Text className="flex-1 px-2 text-lg font-bold">{t('Tonight')}</Text>
-              ) : (
-                <View
-                  className={`min-w-0 flex-1 flex-row items-center rounded-xl border bg-background pl-3 web:focus-within:border-ring web:focus-within:ring-2 web:focus-within:ring-ring/30 ${searchFocused ? 'border-ring' : 'border-input'}`}
-                >
-                  <Search size={17} color={colors.mutedForeground} />
-                  <Input
-                    accessibilityLabel={t('Search bars')}
-                    placeholder={t('Search bars')}
-                    value={query}
-                    onChangeText={(value) => {
-                      interactWithMap();
-                      setQuery(value);
-                      dismissSelection();
-                    }}
-                    autoCorrect={false}
-                    autoCapitalize="none"
-                    returnKeyType="search"
-                    underlineColorAndroid="transparent"
-                    onFocus={() => {
-                      interactWithMap();
-                      setSearchFocused(true);
-                    }}
-                    onBlur={() => setSearchFocused(false)}
-                    onSubmitEditing={() => selectTab('list')}
-                    className="h-11 w-0 min-w-0 flex-1 rounded-none border-0 bg-transparent dark:bg-transparent px-2 py-2 shadow-none focus-visible:border-transparent focus-visible:ring-0"
-                  />
-                  {!!query && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      accessibilityLabel={t('Clear search')}
-                      onPress={() => setQuery('')}
-                    >
-                      <X size={17} color={colors.mutedForeground} />
-                    </Button>
-                  )}
-                </View>
-              )}
+        <AppHeader
+          action={
+            <>
               {tab !== 'tonight' && (
                 <Button
                   variant={filterCount ? 'secondary' : 'ghost'}
@@ -227,53 +174,65 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                   )}
                 </Button>
               )}
-              <NotificationButton />
-              <Button
-                ref={accountButton}
-                variant="ghost"
-                size="icon"
-                accessibilityLabel={t('Account')}
-                onLayout={() =>
-                  accountButton.current?.measureInWindow((x, y, width, height) => {
-                    gaute.accountIcon = { x: x + width / 2, y: y + height / 2 };
-                  })
-                }
-                onPressIn={() => gaute.prepare()}
-                onPress={() => {
-                  navigation.open('/account');
+              {tab === 'tonight' && <GroupButton />}
+              {tab === 'tonight' && <SocialGhost />}
+              {tab !== 'tonight' && <NotificationButton />}
+              <AccountButton />
+            </>
+          }
+        >
+          {tab === 'tonight' ? (
+            <Text accessibilityRole="header" className="min-w-0 flex-1 px-1 text-lg font-semibold">
+              {t('Tonight')}
+            </Text>
+          ) : (
+            <View
+              className={`h-11 min-w-0 flex-1 flex-row items-center rounded-xl border bg-background pl-3 web:focus-within:border-ring web:focus-within:ring-2 web:focus-within:ring-ring/30 ${searchFocused ? 'border-ring' : 'border-input'}`}
+            >
+              <Search size={17} color={colors.mutedForeground} />
+              <Input
+                accessibilityLabel={t('Search bars')}
+                placeholder={t('Search bars')}
+                value={query}
+                onChangeText={(value) => {
+                  interactWithMap();
+                  setQuery(value);
+                  dismissSelection();
                 }}
-              >
-                <CircleUserRound size={22} color={colors.primary} />
-              </Button>
+                autoCorrect={false}
+                autoCapitalize="none"
+                returnKeyType="search"
+                underlineColorAndroid="transparent"
+                onFocus={() => {
+                  interactWithMap();
+                  setSearchFocused(true);
+                }}
+                onBlur={() => setSearchFocused(false)}
+                onSubmitEditing={() => selectTab('list')}
+                className="h-full w-0 min-w-0 flex-1 rounded-none border-0 bg-transparent dark:bg-transparent px-2 py-2 shadow-none focus-visible:border-transparent focus-visible:ring-0"
+              />
+              {!!query && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  accessibilityLabel={t('Clear search')}
+                  onPress={() => setQuery('')}
+                >
+                  <X size={17} color={colors.mutedForeground} />
+                </Button>
+              )}
             </View>
-            {tab !== 'tonight' && readonly && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onPress={() => {
-                  navigation.open(
-                    { pathname: '/tonight', params: { section: 'people' } },
-                    'navigate',
-                  );
-                }}
-              >
-                <Text>{t('Viewing a shared plan · Switch to your plan in People')}</Text>
-              </Button>
-            )}
-            {tab !== 'tonight' && !!sharedError && (
-              <Text accessibilityRole="alert" className="px-2 text-xs text-destructive">
-                {t(sharedError)}
-              </Text>
-            )}
-            {needsSyncNotice(message) && (
-              <Text
-                accessibilityLiveRegion="polite"
-                className="mt-2 px-2 text-xs leading-5 text-muted-foreground"
-              >
-                {t(message)}
-              </Text>
-            )}
-          </View>
+          )}
+        </AppHeader>
+        <View className="w-full max-w-[760px] self-center px-4">
+          {needsSyncNotice(message) && (
+            <Text
+              accessibilityLiveRegion="polite"
+              className="mt-2 px-2 text-xs leading-5 text-muted-foreground"
+            >
+              {t(message)}
+            </Text>
+          )}
         </View>
         {tab !== 'tonight' ? (
           <>
@@ -558,7 +517,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                   keyExtractor={(p) => p.venue.id}
                   keyboardShouldPersistTaps="handled"
                   keyboardDismissMode="on-drag"
-                  contentContainerStyle={{ ...contentStyle, gap: 12 }}
+                  contentContainerStyle={{ ...contentStyle, paddingTop: 0, gap: 12 }}
                   refreshControl={
                     <RefreshControl
                       refreshing={refreshing}
@@ -567,24 +526,42 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
                     />
                   }
                   ListHeaderComponent={
-                    <View className="flex-row gap-2">
+                    <View className="-mb-3 flex-row gap-2">
                       <Button
-                        variant={sort === 'price' ? 'secondary' : 'outline'}
+                        variant="ghost"
                         size="sm"
+                        className="h-11 min-h-11 px-0 py-0"
                         accessibilityState={{ selected: sort === 'price' }}
                         onPress={() => setSort('price')}
                       >
-                        <Text>{t('Cheapest')}</Text>
+                        <View
+                          className={
+                            'h-7 flex-row items-center rounded-full px-2.5 ' +
+                            (sort === 'price' ? 'bg-secondary' : '')
+                          }
+                        >
+                          <Text className="text-xs">{t('Cheapest')}</Text>
+                        </View>
                       </Button>
                       <Button
-                        variant={sort === 'nearby' ? 'secondary' : 'outline'}
+                        variant="ghost"
                         size="sm"
+                        className="h-11 min-h-11 px-0 py-0"
                         disabled={locating}
                         accessibilityState={{ selected: sort === 'nearby' }}
                         onPress={() => (position ? setSort('nearby') : void locate())}
                       >
-                        <LocateFixed size={16} color={colors.primary} />
-                        <Text>{locating ? t('Locating…') : t('Near me')}</Text>
+                        <View
+                          className={
+                            'h-7 flex-row items-center gap-1 rounded-full px-2.5 ' +
+                            (sort === 'nearby' ? 'bg-secondary' : '')
+                          }
+                        >
+                          <LocateFixed size={14} color={colors.primary} />
+                          <Text className="text-xs">
+                            {locating ? t('Locating…') : t('Near me')}
+                          </Text>
+                        </View>
                       </Button>
                     </View>
                   }
@@ -629,7 +606,7 @@ export function BrowseScreen({ tab }: { tab: AppTab }) {
             )}
           </>
         ) : (
-          <Tonight initialPanel={tonightPanel} onExplore={() => selectTab('map')} />
+          <Tonight onExplore={() => selectTab('map')} />
         )}
       </SafeAreaView>
     </CompanionSurfaceScope>

@@ -28,6 +28,7 @@ export default function InviteScreen() {
       try {
         usage.record('share_started');
         const s = latest.current;
+        if (s.shared && !s.shareUrl) throw Error('Open a new invite to reconnect to this group.');
         const editUrl = s.shared ? s.shareUrl : await s.createShared();
         const url = view && !s.readonly ? await s.createViewLink() : editUrl;
         if (request.current === id) setInvite({ url, view });

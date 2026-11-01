@@ -14,6 +14,9 @@ import { useStore } from '@/lib/store';
 import { beerCount, PERSONAL_COUNTER, type PlannedBar } from '@/lib/tonight';
 import { findCityForVenue, plannedCurrency } from '@/lib/cities';
 import { Button } from './ui/button';
+import { GroupRatings } from './group-ratings';
+import { PlanOptions } from './plan-options';
+import Star from 'lucide-react-native/icons/star';
 import { Card } from './ui/card';
 import { Checkbox } from './ui/checkbox';
 import { Text } from './ui/text';
@@ -28,14 +31,18 @@ export function TonightBar({
   last,
   draggable = false,
   stage,
+  compact = false,
   children,
+  action,
 }: {
   entry: PlannedBar;
   first: boolean;
   last: boolean;
   draggable?: boolean;
   stage?: string;
+  compact?: boolean;
   children?: ReactNode;
+  action?: ReactNode;
 }) {
   const appNavigation = useAppNavigation();
   const { bar, entries, done } = entry;
@@ -51,6 +58,7 @@ export function TonightBar({
     'tonight',
   );
   const [editing, setEditing] = useState(false);
+  const [ratingsOpen, setRatingsOpen] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const memberId = s.shared ? s.currentMemberId : PERSONAL_COUNTER;
   const count = memberId ? beerCount(entries, memberId) : 0;
@@ -61,8 +69,13 @@ export function TonightBar({
     const item = entries.find((item) => memberId && beerCount([item], memberId) > 0);
     if (item) s.countBeer(item.id, -1);
   }
+  const Container = compact ? View : Card;
   return (
-    <Card ref={spot} collapsable={false} className="mb-2 gap-0 p-3">
+    <Container
+      ref={spot}
+      collapsable={false}
+      className={compact ? 'gap-0 border-b border-border py-2' : 'mb-2 gap-0 p-3'}
+    >
       <View className="flex-row items-center gap-2">
         {!stage && (
           <Checkbox
@@ -85,11 +98,13 @@ export function TonightBar({
             })
           }
         >
-          {stage && <Text className="mb-1 text-xs font-semibold text-primary">{stage}</Text>}
+          {stage && !compact && (
+            <Text className="mb-1 text-xs font-semibold text-primary">{stage}</Text>
+          )}
           <Text className={'text-sm font-semibold ' + (done ? 'text-muted-foreground' : '')}>
             {bar.venue}
           </Text>
-          {city && <Text className="text-xs text-muted-foreground">{t(city.name)}</Text>}
+          {city && !stage && <Text className="text-xs text-muted-foreground">{t(city.name)}</Text>}
         </BarTitle>
         {!s.readonly && (
           <Button
@@ -104,7 +119,7 @@ export function TonightBar({
           </Button>
         )}
       </View>
-      {bar.priceEstimate && (
+      {bar.priceEstimate && (!compact || editing) && (
         <View className="mt-2 gap-1">
           <Text className="text-xs text-muted-foreground">
             {priceLabel(bar, currency ? format(bar.price, currency) : number(bar.price))} ·{' '}
@@ -159,15 +174,15 @@ export function TonightBar({
         </View>
       )}
       {children}
-      {!!others.length && (
-        <Text className="mt-2 text-xs leading-5 text-muted-foreground">
-          {others
-            .map((member) => `${member.name}: ${number(beerCount(entries, member.id))}`)
-            .join(' · ')}
-        </Text>
-      )}
       {editing && !s.readonly && (
         <View className="mt-2 gap-2 border-t border-border pt-2">
+          {!!others.length && (
+            <Text className="text-xs text-muted-foreground">
+              {others
+                .map((member) => `${member.name}: ${number(beerCount(entries, member.id))}`)
+                .join(' · ')}
+            </Text>
+          )}
           {confirmRemove && (
             <View className="gap-2 rounded-md bg-secondary p-3">
               <Text className="text-sm">
@@ -228,7 +243,37 @@ export function TonightBar({
           </View>
         </View>
       )}
-    </Card>
+      {action ||
+      (s.shared &&
+        !s.groupClosed &&
+        !s.leftTonight &&
+        (!compact || editing) &&
+        (s.isGroupAdmin || s.groupRounds?.some((round) => round.venueId === bar.venueId))) ? (
+        <View className="mt-3 flex-row items-center gap-2 border-t border-border pt-2">
+          {action}
+          {s.shared &&
+          !s.groupClosed &&
+          !s.leftTonight &&
+          (!compact || editing) &&
+          (s.isGroupAdmin || s.groupRounds?.some((round) => round.venueId === bar.venueId)) ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ml-auto"
+              accessibilityLabel={t('Ratings') + ' · ' + bar.venue}
+              onPress={() => setRatingsOpen(true)}
+            >
+              <Star size={20} color={colors.primary} />
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
+      {ratingsOpen && (
+        <PlanOptions title={bar.venue} close={() => setRatingsOpen(false)}>
+          <GroupRatings venueId={bar.venueId} venueName={bar.venue} />
+        </PlanOptions>
+      )}
+    </Container>
   );
 }
 

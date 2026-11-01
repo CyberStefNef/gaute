@@ -49,17 +49,20 @@ All Actions are pinned to full commit hashes. Production jobs run only on `main`
 
 Required secrets:
 
-| Secret                                                                               | Purpose                                                                 |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `UPDATE_SIGNING_KEY`                                                                 | Existing OTA private key matching `certificates/update-certificate.pem` |
-| `GOOGLE_SERVICES_JSON`                                                               | Firebase production Android configuration                               |
-| `PLAY_UPLOAD_SIGNING_KEY`                                                            | Base64 Play upload keystore                                             |
-| `PLAY_UPLOAD_KEY_ALIAS`, `PLAY_UPLOAD_KEYSTORE_PASSWORD`, `PLAY_UPLOAD_KEY_PASSWORD` | Play upload signing identity                                            |
-| `PLAY_SERVICE_ACCOUNT_JSON`                                                          | Publisher credentials for the current Gaute listing                     |
-| `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_HOST_FINGERPRINT`            | Pinned production SSH/SCP connection                                    |
-| `CONVEX_SELF_HOSTED_ADMIN_KEY`                                                       | Shared backend deployment                                               |
+| Secret                                                                               | Purpose                                                                   |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `UPDATE_SIGNING_KEY`                                                                 | Existing OTA private key matching `certificates/update-certificate.pem`   |
+| `GOOGLE_SERVICES_JSON`                                                               | Firebase production Android configuration                                 |
+| `GOOGLE_SERVICES_GAUTE_APPS_JSON`                                                    | Staged `gaute-apps` Firebase configuration; unused until native migration |
+| `PLAY_UPLOAD_SIGNING_KEY`                                                            | Base64 Play upload keystore                                               |
+| `PLAY_UPLOAD_KEY_ALIAS`, `PLAY_UPLOAD_KEYSTORE_PASSWORD`, `PLAY_UPLOAD_KEY_PASSWORD` | Play upload signing identity                                              |
+| `PLAY_SERVICE_ACCOUNT_JSON`                                                          | Publisher credentials for the current Gaute listing                       |
+| `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_HOST_FINGERPRINT`            | Pinned production SSH/SCP connection                                      |
+| `CONVEX_SELF_HOSTED_ADMIN_KEY`                                                       | Shared backend deployment                                                 |
 
 Repository variables include `PLAY_UPLOAD_CERT_SHA256`, optional `PUBLIC_PRIVACY_EMAIL`, and the existing Apple identifiers/runtime. The retired standalone APK signing keys remain private development/recovery material, not a production publication path. `PLAY_TESTING_ENABLED` is not used: every explicitly requested native release targets the current tester programme.
+
+Google setup is migrating to **Gaute** (`gaute-apps`); see the [migration state and cutover gates](google-play-release.md#google-project-migration). `PLAY_SERVICE_ACCOUNT_JSON` now holds the verified new-project publisher with the same app permissions. The active Firebase SDK secret and EAS push binding still use `gaute-beer` for installed Android builds. The new SDK file is staged separately in GitHub and EAS; setting that candidate variable does not select it in `app.config.ts` or start a release.
 
 The server provides Node 24 at `/usr/local/bin/node`, `gaute.service`, Caddy, `/etc/gaute/gaute.env`, and state under `/var/lib/gaute`. The deployer can stage immutable code releases, stage/register Play metadata, switch the web pointer and restart the service. Play metadata updates use the same deployment lock.
 

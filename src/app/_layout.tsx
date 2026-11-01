@@ -1,7 +1,10 @@
+import { AppNavigationOrigin } from '@/components/app-navigation-origin';
 import '../../global.css';
 import { NotificationPrompt } from '@/components/notification-prompt';
 import { NotificationObserver } from '@/components/notification-observer';
 import React from 'react';
+import { View } from 'react-native';
+import { AppPrimaryNavigation } from '@/components/app-tab-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PortalHost } from '@rn-primitives/portal';
 import { AppearanceProvider, useAppTheme } from '@/lib/appearance';
@@ -21,6 +24,12 @@ import { GauteProvider } from '@/lib/gaute-context';
 import { GauteCompanion } from '@/components/gaute-companion';
 import { BrowseProvider } from '@/lib/browse-context';
 import { SHEET_ROUTES } from '@/lib/navigation';
+import { GroupPrivacyBridge } from '@/components/group-privacy-bridge';
+import { IdentityTransitionGuard } from '@/components/identity-transition-guard';
+import { PrivateSyncBridge } from '@/components/private-sync-bridge';
+import { SocialProvider } from '@/lib/social-context';
+import { GroupConnectionNotice } from '@/components/group-connection-notice';
+import { Toaster } from '@/components/ui/sonner';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
@@ -33,7 +42,9 @@ export default function Layout() {
         <AppearanceProvider>
           <CurrencyProvider>
             <ProfileProvider>
-              <AppLayout />
+              <SocialProvider>
+                <AppLayout />
+              </SocialProvider>
             </ProfileProvider>
           </CurrencyProvider>
         </AppearanceProvider>
@@ -49,52 +60,63 @@ function AppLayout() {
         <LocalUsageProvider>
           <QueryProvider>
             <StoreProvider>
-              <GauteProvider>
-                <BrowseProvider>
-                  <StatusBar style={isDark ? 'light' : 'dark'} />
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      contentStyle: { backgroundColor: colors.background },
-                    }}
-                  >
-                    <Stack.Screen name="index" options={{ animation: 'none' }} />
-                    <Stack.Screen name="(tabs)" />
-                    {SHEET_ROUTES.map((name) => (
-                      <Stack.Screen
-                        key={name}
-                        name={name}
-                        options={{
-                          presentation: 'transparentModal',
-                          animation: 'none',
-                          gestureEnabled: false,
-                          contentStyle: { backgroundColor: 'transparent' },
-                        }}
-                      />
-                    ))}
-                    {(
-                      [
-                        'account',
-                        'group-safety',
-                        'settings',
-                        'notifications',
-                        'queue-map',
-                        'scan',
-                        'join',
-                        'venue/[id]',
-                      ] as const
-                    ).map((name) => (
-                      <Stack.Screen key={name} name={name} />
-                    ))}
-                  </Stack>
-                  <NotificationObserver />
-                  <NotificationPrompt />
-                  <UpdateBanner />
-                  <OfflineSetup />
-                  <PortalHost />
-                  <GauteCompanion />
-                </BrowseProvider>
-              </GauteProvider>
+              <PrivateSyncBridge>
+                <GroupPrivacyBridge />
+                <IdentityTransitionGuard />
+                <GauteProvider>
+                  <AppNavigationOrigin>
+                    <BrowseProvider>
+                      <StatusBar style={isDark ? 'light' : 'dark'} />
+                      <View className="min-h-0 flex-1">
+                        <Stack
+                          screenOptions={{
+                            headerShown: false,
+                            contentStyle: { backgroundColor: colors.background },
+                          }}
+                        >
+                          <Stack.Screen name="index" options={{ animation: 'none' }} />
+                          <Stack.Screen name="(tabs)" />
+                          {SHEET_ROUTES.map((name) => (
+                            <Stack.Screen
+                              key={name}
+                              name={name}
+                              options={{
+                                presentation: 'transparentModal',
+                                animation: 'none',
+                                gestureEnabled: false,
+                                contentStyle: { backgroundColor: 'transparent' },
+                              }}
+                            />
+                          ))}
+                          {(
+                            [
+                              'account',
+                              'group-safety',
+                              'settings',
+                              'notifications',
+                              'queue-map',
+                              'scan',
+                              'join',
+                              'venue/[id]',
+                            ] as const
+                          ).map((name) => (
+                            <Stack.Screen key={name} name={name} />
+                          ))}
+                        </Stack>
+                      </View>
+                      <AppPrimaryNavigation />
+                      <NotificationObserver />
+                      <NotificationPrompt />
+                      <UpdateBanner />
+                      <OfflineSetup />
+                      <PortalHost />
+                      <Toaster />
+                      <GroupConnectionNotice />
+                      <GauteCompanion />
+                    </BrowseProvider>
+                  </AppNavigationOrigin>
+                </GauteProvider>
+              </PrivateSyncBridge>
             </StoreProvider>
           </QueryProvider>
         </LocalUsageProvider>

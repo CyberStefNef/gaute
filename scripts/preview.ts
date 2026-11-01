@@ -11,31 +11,44 @@ async function main() {
   const web = path.join(root, 'web');
   mkdirSync(root, { recursive: true });
   rmSync(web, { recursive: true, force: true });
-  const result = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', web], {
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      CI: '1',
-      EXPO_PUBLIC_PREVIEW: '1',
-      EXPO_PUBLIC_CONVEX_URL: process.env.EXPO_PUBLIC_CONVEX_URL || 'http://127.0.0.1:3210',
+  const result = spawnSync(
+    'npx',
+    ['expo', 'export', '--platform', 'web', '--max-workers', '2', '--output-dir', web],
+    {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        CI: '1',
+        EXPO_PUBLIC_PREVIEW: '1',
+        EXPO_PUBLIC_CONVEX_URL: process.env.EXPO_PUBLIC_CONVEX_URL || 'http://127.0.0.1:3210',
+      },
     },
-  });
+  );
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
-  // A previous app preview may have installed the production offline worker on
-  // localhost. Replace it with an inert preview worker so it cannot keep serving
-  // an older app shell. This file is generated only in the isolated preview.
-  writeFileSync(
-    path.join(web, 'sw.js'),
-    `
+  if (process.env.GAUTE_PREVIEW_OFFLINE === '1') {
+    const prepared = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/prepare-web.ts'], {
+      cwd: process.cwd(),
+      stdio: 'inherit',
+      env: { ...process.env, GAUTE_WEB_OUTPUT: web },
+    });
+    if (prepared.error) throw prepared.error;
+    if (prepared.status !== 0) process.exit(prepared.status ?? 1);
+  } else {
+    // A previous app preview may have installed the production offline worker on
+    // localhost. Replace it with an inert preview worker so it cannot keep serving
+    // an older app shell. This file is generated only in the isolated preview.
+    writeFileSync(
+      path.join(web, 'sw.js'),
+      `
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const key of await caches.keys()) if (key.startsWith('gaute-shell-')) await caches.delete(key);
   await self.clients.claim();
-  for (const client of await self.clients.matchAll({type: 'window'})) await client.navigate(client.url);
 })()));
 `,
-  );
+    );
+  }
   writeFileSync(path.join(root, 'catalogue.json'), JSON.stringify(bundledCatalogue));
   const config = hostedConfig({
     ...process.env,

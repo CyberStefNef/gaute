@@ -1,13 +1,51 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery } from './_generated/server';
+import { groupPrivacyPolicy } from './groupPrivacyPolicy';
 import { internal } from './_generated/api';
 
 const args = { id: v.id('pushDeliveries') };
 export const pending = internalQuery({
   args,
   handler: async (ctx, { id }) => {
+    if (process.env.GAUTE_RESTORE_MODE === '1') return null;
     const job = await ctx.db.get(id);
     if (!job || job.expiresAt <= Date.now()) return null;
+    const group = await ctx.db.get(job.groupId);
+    if (
+      !group ||
+      group.metadata.eveningClosedAt ||
+      (job.eveningRevision ?? 1) !== (group.metadata.eveningRevision ?? 1)
+    )
+      return null;
+    const members = (
+      await ctx.db
+        .query('members')
+        .withIndex('groupKey', (q) => q.eq('groupId', job.groupId))
+        .collect()
+    ).map((row) => row.value);
+    const recipient = members.find((member) => member.id === job.memberId);
+    const actor = members.find((member) => member.id === job.event.memberId);
+    if (
+      !recipient ||
+      recipient.leftTonight ||
+      actor?.leftTonight ||
+      (recipient.participationRevision ?? 1) !== (job.participationRevision ?? 1) ||
+      (actor?.participationRevision ?? 1) !== (job.actorParticipationRevision ?? 1) ||
+      !actor ||
+      recipient.suspended ||
+      actor.suspended ||
+      recipient.blockedMemberIds?.includes(actor.id) ||
+      actor.blockedMemberIds?.includes(recipient.id)
+    )
+      return null;
+    const event = await ctx.db
+      .query('notifications')
+      .withIndex('groupKey', (q) => q.eq('groupId', job.groupId).eq('key', job.event.id))
+      .unique();
+    if (!event?.value.recipientIds.includes(job.memberId)) return null;
+    const privacy = await groupPrivacyPolicy(ctx, job.groupId, job.memberId);
+    if (!privacy.field(job.event.memberId, 'notification:' + job.event.id)) return null;
+
     const subscription = await ctx.db
       .query('pushSubscriptions')
       .withIndex('member', (q) => q.eq('groupId', job.groupId).eq('memberId', job.memberId))
@@ -62,6 +100,7 @@ export const finish = internalMutation({
 export const recover = internalMutation({
   args: { cursor: v.optional(v.string()) },
   handler: async (ctx, { cursor }) => {
+    if (process.env.GAUTE_RESTORE_MODE === '1') return;
     const page = await ctx.db
       .query('pushDeliveries')
       .paginate({ cursor: cursor ?? null, numItems: 100 });

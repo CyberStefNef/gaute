@@ -2,7 +2,9 @@ import { useAppTheme } from '@/lib/appearance';
 import React from 'react';
 import { KeyboardAvoidingView, Platform, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
-import { usePathname, type Href } from 'expo-router';
+import { usePathname, useLocalSearchParams, type Href } from 'expo-router';
+import { screenParentPath } from '@/lib/navigation';
+import { AppHeader } from './app-header';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import {
@@ -23,7 +25,7 @@ export const contentStyle = {
   width: '100%' as const,
   maxWidth: 760,
   alignSelf: 'center' as const,
-  padding: 20,
+  padding: 16,
   paddingBottom: 40,
 };
 
@@ -38,7 +40,11 @@ export function Screen({
   const [scope] = React.useState(requestedScope ?? path);
   return (
     <CompanionSurfaceScope scope={scope}>
-      <SafeAreaView className="flex-1 bg-background" {...webAttributes({ companionScope: scope })}>
+      <SafeAreaView
+        edges={['top', 'left', 'right']}
+        className="flex-1 bg-background"
+        {...webAttributes({ companionScope: scope })}
+      >
         <KeyboardAvoidingView
           className="flex-1"
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -52,7 +58,7 @@ export function Screen({
 
 export function ScreenHeader({
   title,
-  fallback = '/explore',
+  fallback,
   backLabel = 'Back',
   action,
 }: {
@@ -65,31 +71,24 @@ export function ScreenHeader({
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const spot = useGauteSpot(title);
+  const path = usePathname();
+  const params = useLocalSearchParams<{ mode?: string }>();
   return (
-    <View className="border-b border-border bg-card">
-      <View
-        ref={spot}
-        collapsable={false}
-        className="w-full max-w-3xl flex-row items-center gap-3 self-center px-4 py-3"
-      >
+    <AppHeader
+      ref={spot}
+      title={title}
+      leading={
         <Button
           variant="ghost"
           size="icon"
           accessibilityLabel={t(backLabel)}
-          onPress={() => navigation.back(fallback)}
+          onPress={() => navigation.back(fallback ?? (screenParentPath(path, params.mode) as Href))}
         >
           <ArrowLeft size={22} color={colors.primary} />
         </Button>
-        <Text
-          accessibilityRole="header"
-          className="min-w-0 flex-1 text-xl font-semibold tracking-tight"
-          numberOfLines={1}
-        >
-          {title}
-        </Text>
-        {action}
-      </View>
-    </View>
+      }
+      action={action}
+    />
   );
 }
 

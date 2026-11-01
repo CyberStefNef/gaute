@@ -1,0 +1,1742 @@
+{
+  "version": 1,
+  "title": "Gaute visual review",
+  "scenarios": [
+    {
+      "id": "EXP-01",
+      "section": "Explore",
+      "screen": "Explore",
+      "state": "Map ready",
+      "route": "/explore",
+      "expect": ["Search bars", "Locate me on map"],
+      "avoid": [],
+      "setup": "Open Explore and prepare: map ready.",
+      "reference": {
+        "path": "output/shared-banner-removed-explore-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EXP-02",
+      "section": "Explore",
+      "screen": "Explore",
+      "state": "Search results",
+      "route": "/explore",
+      "expect": ["Search bars", "See all"],
+      "avoid": [],
+      "setup": "Open Explore and prepare: search results."
+    },
+    {
+      "id": "EXP-03",
+      "section": "Explore",
+      "screen": "Explore",
+      "state": "Venue selected on map",
+      "route": "/explore",
+      "expect": ["Add SIP Oslo to Tonight"],
+      "avoid": [],
+      "setup": "Open Explore and prepare: venue selected on map.",
+      "reference": {
+        "path": "output/discovery-final-r3-venue-settled-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EXP-04",
+      "section": "Explore",
+      "screen": "Explore",
+      "state": "No results",
+      "route": "/explore",
+      "expect": ["Search bars"],
+      "avoid": [],
+      "setup": "Search for a nonexistent venue and wait for the empty result."
+    },
+    {
+      "id": "EXP-05",
+      "section": "Explore",
+      "screen": "Explore",
+      "state": "Location permission denied",
+      "route": "/explore",
+      "expect": ["Search bars"],
+      "avoid": [],
+      "setup": "Open Explore and prepare: location permission denied.",
+      "gate": "Device permission state"
+    },
+    {
+      "id": "EXP-06",
+      "section": "Explore",
+      "screen": "Explore",
+      "state": "Map unavailable",
+      "route": "/explore",
+      "expect": ["Search bars"],
+      "avoid": [],
+      "setup": "Disconnect the map resource while keeping the app available."
+    },
+    {
+      "id": "PRI-01",
+      "section": "Explore",
+      "screen": "Prices",
+      "state": "Price list",
+      "route": "/prices",
+      "expect": ["Prices", "Search bars"],
+      "avoid": [],
+      "setup": "Open Prices and prepare: price list.",
+      "reference": {
+        "path": "output/shared-banner-removed-prices-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "PRI-02",
+      "section": "Explore",
+      "screen": "Prices",
+      "state": "Filtered results",
+      "route": "/prices",
+      "expect": ["Prices"],
+      "avoid": [],
+      "setup": "Apply a price and city filter."
+    },
+    {
+      "id": "PRI-03",
+      "section": "Explore",
+      "screen": "Prices",
+      "state": "No matching prices",
+      "route": "/prices",
+      "expect": ["Prices"],
+      "avoid": [],
+      "setup": "Apply filters with no matches."
+    },
+    {
+      "id": "VEN-01",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Regular venue",
+      "route": "/venue/[id]",
+      "expect": ["Save visit"],
+      "avoid": [],
+      "setup": "Open Venue and prepare: regular venue."
+    },
+    {
+      "id": "VEN-02",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Favourite selected",
+      "route": "/venue/[id]",
+      "expect": ["Save visit"],
+      "avoid": [],
+      "setup": "Save the venue as a favourite."
+    },
+    {
+      "id": "VEN-03",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Check-in saved",
+      "route": "/venue/[id]",
+      "expect": ["Save visit"],
+      "avoid": [],
+      "setup": "Save an acknowledged private visit.",
+      "reference": {
+        "path": "output/social-events-final-check-in-group-after-save.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "VEN-04",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Audience selection",
+      "route": "/venue/[id]",
+      "expect": ["Save visit"],
+      "avoid": [],
+      "setup": "Open check-in audience choices with friends and a linked group.",
+      "reference": {
+        "path": "output/social-events-final-check-in-group-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "VEN-05",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Restricted venue",
+      "route": "/venue/[id]",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open a restricted venue fixture; verify its access condition."
+    },
+    {
+      "id": "VEN-06",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Estimated price",
+      "route": "/venue/[id]",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open a venue with an estimated price and explicit currency."
+    },
+    {
+      "id": "FIL-01",
+      "section": "Explore",
+      "screen": "Filters",
+      "state": "Default filters",
+      "route": "/filters",
+      "expect": ["Close filters", "Choose beer", "When", "Reset"],
+      "avoid": ["Check prices for today"],
+      "setup": "Open Filters and wait for the sheet body, including Choose beer, When and Reset. The backing map Filters action is not sufficient.",
+      "reference": {
+        "path": "output/discovery-filters-before.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "FIL-02",
+      "section": "Explore",
+      "screen": "Filters",
+      "state": "Active filters",
+      "route": "/filters",
+      "expect": ["Filters"],
+      "avoid": [],
+      "setup": "Choose multiple filters and a city."
+    },
+    {
+      "id": "ROU-01",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Route creation",
+      "route": "/route",
+      "expect": ["Route planner", "Close"],
+      "avoid": [],
+      "setup": "Open Route and prepare: route creation."
+    },
+    {
+      "id": "ROU-02",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Generated route",
+      "route": "/route",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Generate a route with at least three stops.",
+      "reference": {
+        "path": "output/discovery-route-map-waited.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "ROU-03",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Saved route",
+      "route": "/route",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open a saved group route.",
+      "reference": {
+        "path": "output/discovery-final-route-aligned-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "ROU-04",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Route unavailable",
+      "route": "/route",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open a saved route whose coverage is unavailable."
+    },
+    {
+      "id": "TON-01",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Empty personal plan",
+      "route": "/tonight",
+      "expect": ["New plan", "Your groups"],
+      "avoid": ["Manage group", "Add a bar", "[text] \"Group\""],
+      "setup": "Open Tonight and prepare: empty personal plan.",
+      "reference": {
+        "path": "output/tonight-no-empty-stops-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "TON-02",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Personal plan with stops",
+      "route": "/tonight",
+      "expect": ["Add a bar", "Manage SIP Oslo"],
+      "avoid": ["Manage group"],
+      "setup": "Open Tonight and prepare: personal plan with stops.",
+      "reference": {
+        "path": "output/tonight-first-stop-from-map-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "TON-03",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Shared itinerary",
+      "route": "/tonight",
+      "expect": ["Manage group", "Head here", "New plan"],
+      "avoid": ["All ratings"],
+      "setup": "Open Tonight and prepare: shared itinerary."
+    },
+    {
+      "id": "TON-04",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Heading to a stop",
+      "route": "/tonight",
+      "expect": ["Manage group", "Change arrival"],
+      "avoid": [],
+      "setup": "Open Tonight and prepare: heading to a stop."
+    },
+    {
+      "id": "TON-05",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "At the current stop",
+      "route": "/tonight",
+      "expect": ["Manage group", "I’m here too"],
+      "avoid": [],
+      "setup": "Open Tonight and prepare: at the current stop."
+    },
+    {
+      "id": "TON-06",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Manage a stop",
+      "route": "/tonight",
+      "expect": ["Manage SIP Oslo", "Remove SIP Oslo from tonight"],
+      "avoid": [],
+      "setup": "Open Tonight and prepare: manage a stop."
+    },
+    {
+      "id": "TON-07",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Revealed ratings",
+      "route": "/tonight",
+      "expect": ["SIP Oslo", "Revealed", "All ratings"],
+      "avoid": [],
+      "setup": "Open Ratings on a shared stop with a revealed round."
+    },
+    {
+      "id": "TON-08",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Plans options",
+      "route": "/tonight",
+      "expect": ["Connect calendar", "Invitations and updates"],
+      "avoid": [],
+      "setup": "Open Tonight and prepare: plans options.",
+      "reference": {
+        "path": "output/tonight-quiet-plan-options-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "TON-09",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Offline group",
+      "route": "/tonight",
+      "expect": ["Manage group", "Connection needed"],
+      "avoid": [],
+      "setup": "Disconnect the device after loading the group."
+    },
+    {
+      "id": "TON-10",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Ghost active",
+      "route": "/tonight",
+      "expect": ["Ghost mode"],
+      "avoid": [],
+      "setup": "Enable Ghost and wait for acknowledgement."
+    },
+    {
+      "id": "TON-11",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Ghost pending",
+      "route": "/tonight",
+      "expect": ["Ghost mode"],
+      "avoid": [],
+      "setup": "Enable Ghost offline and keep its pending restriction."
+    },
+    {
+      "id": "TON-12",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Evening ended",
+      "route": "/tonight",
+      "expect": ["Tonight has ended", "Open group"],
+      "avoid": [],
+      "setup": "Open Tonight and prepare: evening ended."
+    },
+    {
+      "id": "TON-13",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Left the evening",
+      "route": "/tonight",
+      "expect": ["You left tonight", "Open group"],
+      "avoid": [],
+      "setup": "Open Tonight and prepare: left the evening."
+    },
+    {
+      "id": "GRP-01",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "No group",
+      "route": "/group",
+      "expect": ["Create shared plan", "Join", "Your groups"],
+      "avoid": ["Group options", "Enter invite link", "Paste an invite link"],
+      "setup": "Open Group and prepare: no group."
+    },
+    {
+      "id": "GRP-02",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Active member",
+      "route": "/group",
+      "expect": ["People", "Your groups", "Group options"],
+      "avoid": ["Saved group"],
+      "setup": "Open Group and prepare: active member.",
+      "reference": {
+        "path": "output/discovery-final-r4-people-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "GRP-03",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Active admin",
+      "route": "/group",
+      "expect": ["People", "Your groups", "Group options"],
+      "avoid": ["Saved group"],
+      "setup": "Open Group and prepare: active admin."
+    },
+    {
+      "id": "GRP-04",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Named group",
+      "route": "/group",
+      "expect": ["People", "Your groups", "Group options"],
+      "avoid": ["Saved group"],
+      "setup": "Admin opens a saved, named group; verify People and the Group options menu."
+    },
+    {
+      "id": "GRP-05",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "End confirmation",
+      "route": "/group",
+      "expect": ["End tonight", "Cancel"],
+      "avoid": [],
+      "setup": "Open Group and prepare: end confirmation."
+    },
+    {
+      "id": "GRP-06",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Leave confirmation",
+      "route": "/group",
+      "expect": ["Leave tonight", "Cancel"],
+      "avoid": [],
+      "setup": "Open Group and prepare: leave confirmation."
+    },
+    {
+      "id": "GRP-07",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Ended group",
+      "route": "/group",
+      "expect": ["Tonight has ended", "Group options"],
+      "avoid": [],
+      "setup": "Open Group and prepare: ended group."
+    },
+    {
+      "id": "GRP-08",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Rounds order",
+      "route": "/group",
+      "expect": ["People"],
+      "avoid": [],
+      "setup": "Start payment rounds and show the current payer.",
+      "reference": {
+        "path": "output/discovery-final-payment-paid-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "GRP-09",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Member activity",
+      "route": "/group",
+      "expect": ["People"],
+      "avoid": [],
+      "setup": "Have members check in or start travelling."
+    },
+    {
+      "id": "QUE-01",
+      "section": "Tonight",
+      "screen": "Queue map",
+      "state": "Planned stops",
+      "route": "/queue-map",
+      "expect": ["Queue map", "Back"],
+      "avoid": [],
+      "setup": "Open Queue map and prepare: planned stops.",
+      "reference": {
+        "path": "output/discovery-final-queue-map-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "QUE-02",
+      "section": "Tonight",
+      "screen": "Queue map",
+      "state": "No stops",
+      "route": "/queue-map",
+      "expect": ["Queue map", "Back"],
+      "avoid": [],
+      "setup": "Open the map with an empty group."
+    },
+    {
+      "id": "INV-01",
+      "section": "Tonight",
+      "screen": "Group invitation",
+      "state": "Invitation ready",
+      "route": "/invite",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open Group invitation and prepare: invitation ready.",
+      "sensitive": true,
+      "gate": "Invite capability / QR: do not publish raw captures"
+    },
+    {
+      "id": "INV-02",
+      "section": "Tonight",
+      "screen": "Group invitation",
+      "state": "Invite opened",
+      "route": "/tonight",
+      "expect": ["Manage group"],
+      "avoid": ["Join group", "Go to my Tonight"],
+      "setup": "Open a synthetic native group invitation; wait until the linked group opens automatically.",
+      "reference": {
+        "path": "output/review-r3/390-join.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "INV-03",
+      "section": "Tonight",
+      "screen": "Group invitation",
+      "state": "View-only group",
+      "route": "/join",
+      "expect": ["View only"],
+      "avoid": [],
+      "setup": "Open Group invitation and prepare: view-only group."
+    },
+    {
+      "id": "INV-04",
+      "section": "Tonight",
+      "screen": "Group invitation",
+      "state": "Expired group invitation",
+      "route": "/join",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open a deliberately invalid or expired synthetic invitation."
+    },
+    {
+      "id": "SCN-01",
+      "section": "Tonight",
+      "screen": "Join",
+      "state": "Camera scanner",
+      "route": "/scan",
+      "expect": ["[group] \"Join\"", "Paste an invite link"],
+      "avoid": ["Enter invite link"],
+      "setup": "Open Invite scanner and prepare: paste invitation.",
+      "reference": {
+        "path": "output/discovery-final-r4-scan-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "SCN-02",
+      "section": "Tonight",
+      "screen": "Join",
+      "state": "Invalid invitation",
+      "route": "/scan",
+      "expect": ["[group] \"Join\"", "Paste an invite link"],
+      "avoid": ["Enter invite link"],
+      "setup": "Paste a deliberately invalid link.",
+      "reference": {
+        "path": "output/discovery-final-r3-scan-error-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "SCN-03",
+      "section": "Tonight",
+      "screen": "Join",
+      "state": "Camera permission",
+      "route": "/scan",
+      "expect": ["[group] \"Join\"", "Paste an invite link"],
+      "avoid": ["Enter invite link"],
+      "setup": "Open Invite scanner and prepare: camera permission.",
+      "gate": "Native camera permission dialog"
+    },
+    {
+      "id": "FRI-01",
+      "section": "Friends",
+      "screen": "Friends",
+      "state": "No friends",
+      "route": "/friends",
+      "expect": ["Friends", "Manage friends"],
+      "avoid": [],
+      "setup": "Open Friends and prepare: no friends."
+    },
+    {
+      "id": "FRI-02",
+      "section": "Friends",
+      "screen": "Friends",
+      "state": "Friend activity",
+      "route": "/friends",
+      "expect": ["Friends", "Manage friends"],
+      "avoid": [],
+      "setup": "Use synthetic friends with acknowledged availability and activity.",
+      "reference": {
+        "path": "output/review-r3/390-friends-loaded.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "FRI-03",
+      "section": "Friends",
+      "screen": "Friends",
+      "state": "Availability active",
+      "route": "/friends",
+      "expect": ["Friends"],
+      "avoid": [],
+      "setup": "Set acknowledged availability and wait for the resulting status."
+    },
+    {
+      "id": "FRI-04",
+      "section": "Friends",
+      "screen": "Friends",
+      "state": "Connecting",
+      "route": "/friends",
+      "expect": ["Friends", "Loading…"],
+      "avoid": [],
+      "setup": "Open Friends and prepare: connecting."
+    },
+    {
+      "id": "FRI-05",
+      "section": "Friends",
+      "screen": "Friends",
+      "state": "Connection failed",
+      "route": "/friends",
+      "expect": ["Friends"],
+      "avoid": [],
+      "setup": "Make the service unreachable before startup."
+    },
+    {
+      "id": "FPL-01",
+      "section": "Friends",
+      "screen": "Friends map",
+      "state": "Former Places link, no activity",
+      "route": "/friend-places",
+      "expect": ["[group] \"Friends map\"", "No shared activity right now."],
+      "avoid": ["Choose a friend", "Community places"],
+      "setup": "Open the former /friend-places link. It redirects to the single live Friends map; historical friend places are removed."
+    },
+    {
+      "id": "FPL-02",
+      "section": "Friends",
+      "screen": "Friends map",
+      "state": "Former Places link, current friends",
+      "route": "/friend-places",
+      "expect": ["[group] \"Friends map\""],
+      "avoid": ["Choose a friend", "Community places"],
+      "setup": "Open the former /friend-places link. It redirects to the single live Friends map; historical friend places are removed."
+    },
+    {
+      "id": "FPL-03",
+      "section": "Friends",
+      "screen": "Friends map",
+      "state": "Former Places link, live map",
+      "route": "/friend-places",
+      "expect": ["[group] \"Friends map\"", "Maja Map Test", "SIP Oslo"],
+      "avoid": ["Choose a friend", "Community places"],
+      "setup": "Open the former /friend-places link. It redirects to the single live Friends map; historical friend places are removed.",
+      "reference": {
+        "path": "output/review-r3/390-shared-places-final.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "MFR-01",
+      "section": "Friends",
+      "screen": "Manage friends",
+      "state": "No connections",
+      "route": "/manage-friends",
+      "expect": [
+        "Manage friends",
+        "Invite a friend",
+        "No friends yet.",
+        "[group] \"Manage friends\""
+      ],
+      "avoid": [],
+      "setup": "Open Manage friends and prepare: no connections."
+    },
+    {
+      "id": "MFR-02",
+      "section": "Friends",
+      "screen": "Manage friends",
+      "state": "Connected friends",
+      "route": "/manage-friends",
+      "expect": [
+        "Manage friends",
+        "Options for Maja Test",
+        "[group] \"Manage friends\"",
+        "Invite a friend"
+      ],
+      "avoid": [],
+      "setup": "Use at least three synthetic friends with different status lengths."
+    },
+    {
+      "id": "MFR-03",
+      "section": "Friends",
+      "screen": "Manage friends",
+      "state": "Anchored friend menu",
+      "route": "/manage-friends",
+      "expect": ["Mute activity", "Remove friend", "Block"],
+      "avoid": ["Report a concern"],
+      "setup": "Open one friend’s mute, remove and report controls."
+    },
+    {
+      "id": "FIN-01",
+      "section": "Friends",
+      "screen": "Friend invitation",
+      "state": "Accept invitation",
+      "route": "/friend-invite",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Capture only with an invalidated synthetic token.",
+      "sensitive": true
+    },
+    {
+      "id": "FIN-02",
+      "section": "Friends",
+      "screen": "Friend invitation",
+      "state": "Invitation accepted",
+      "route": "/friend-invite",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open Friend invitation and prepare: invitation accepted."
+    },
+    {
+      "id": "FIN-03",
+      "section": "Friends",
+      "screen": "Friend invitation",
+      "state": "Invalid invitation",
+      "route": "/friend-invite",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open a deliberately invalid synthetic invitation."
+    },
+    {
+      "id": "INB-01",
+      "section": "Friends",
+      "screen": "Inbox",
+      "state": "Empty inbox",
+      "route": "/social-inbox",
+      "expect": ["Inbox", "No updates yet.", "[group] \"Inbox\""],
+      "avoid": [],
+      "setup": "Open Inbox and prepare: empty inbox.",
+      "reference": {
+        "path": "output/review-r3/390-cold-inbox.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "INB-02",
+      "section": "Friends",
+      "screen": "Inbox",
+      "state": "Populated inbox",
+      "route": "/social-inbox",
+      "expect": ["[group] \"Inbox\"", "Shared check-in from Maja Map Test"],
+      "avoid": [],
+      "setup": "Use synthetic friend and event updates.",
+      "reference": {
+        "path": "output/coherent-friends/390-inbox.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "MPL-01",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Empty places",
+      "route": "/social-map?mode=mine",
+      "expect": ["My places", "Visit history", "[group] \"My places\"", "No saved places yet."],
+      "avoid": ["No visits yet.", "No favourites yet."],
+      "setup": "Open My places and prepare: empty places."
+    },
+    {
+      "id": "MPL-02",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Favourite places",
+      "route": "/social-map?mode=mine",
+      "expect": ["My places", "Visit history"],
+      "avoid": [],
+      "setup": "Save several favourites using real venue pages.",
+      "reference": {
+        "path": "output/social-events-final-my-places-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "MPL-03",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Visited places",
+      "route": "/social-map?mode=mine",
+      "expect": ["My places", "Visit history"],
+      "avoid": [],
+      "setup": "Use acknowledged private visits."
+    },
+    {
+      "id": "HIS-01",
+      "section": "Account",
+      "screen": "Visit history",
+      "state": "No visits",
+      "route": "/social-history",
+      "expect": ["Visit history", "No visits yet.", "[group] \"Visit history\""],
+      "avoid": ["Favourites"],
+      "setup": "Open Visit history and prepare: no visits."
+    },
+    {
+      "id": "HIS-02",
+      "section": "Account",
+      "screen": "Visit history",
+      "state": "Saved visits",
+      "route": "/social-history",
+      "expect": ["Visit history", "Back"],
+      "avoid": [],
+      "setup": "Open Visit history and prepare: saved visits.",
+      "reference": {
+        "path": "output/review-r3/390-private-history.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "HIS-03",
+      "section": "Account",
+      "screen": "Visit history",
+      "state": "Edit a visit",
+      "route": "/social-history",
+      "expect": ["Visit history", "Back"],
+      "avoid": [],
+      "setup": "Open a visit correction and retain its acknowledgement state."
+    },
+    {
+      "id": "HIS-04",
+      "section": "Account",
+      "screen": "Visit history",
+      "state": "Delete confirmation",
+      "route": "/social-history",
+      "expect": ["Visit history", "Back"],
+      "avoid": [],
+      "setup": "Open deletion confirmation; do not confirm."
+    },
+    {
+      "id": "PLN-01",
+      "section": "Plans",
+      "screen": "New plan",
+      "state": "Tonight, undecided time",
+      "route": "/ask-friends",
+      "expect": ["What’s the plan?", "Meeting place", "Invite friends"],
+      "avoid": [],
+      "setup": "Open New plan and prepare: tonight, undecided time.",
+      "reference": {
+        "path": "output/place-form-final-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "PLN-02",
+      "section": "Plans",
+      "screen": "New plan",
+      "state": "Choose date",
+      "route": "/ask-friends",
+      "expect": ["Choose date"],
+      "avoid": [],
+      "setup": "Open the date picker.",
+      "reference": {
+        "path": "output/simple-event-calendar-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "PLN-03",
+      "section": "Plans",
+      "screen": "New plan",
+      "state": "Choose time",
+      "route": "/ask-friends",
+      "expect": ["Choose a time"],
+      "avoid": [],
+      "setup": "Open the time picker.",
+      "reference": {
+        "path": "output/simple-event-time-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "PLN-04",
+      "section": "Plans",
+      "screen": "New plan",
+      "state": "Search for a bar",
+      "route": "/ask-friends",
+      "expect": ["Meeting place"],
+      "avoid": [],
+      "setup": "Type a matching bar name in the meeting-place input.",
+      "reference": {
+        "path": "output/place-bar-search-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "PLN-05",
+      "section": "Plans",
+      "screen": "New plan",
+      "state": "Friends selected",
+      "route": "/ask-friends",
+      "expect": ["Meeting place", "selected"],
+      "avoid": [],
+      "setup": "Select recipients from three synthetic friends."
+    },
+    {
+      "id": "EVT-01",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Organizer alone",
+      "route": "/event/[id]",
+      "expect": ["Plan options", "Invite friends"],
+      "avoid": [],
+      "setup": "Open Plan details and prepare: organizer alone.",
+      "reference": {
+        "path": "output/plan-cleanup-owner-dark-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EVT-02",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Organizer with replies",
+      "route": "/event/[id]",
+      "expect": ["Plan options"],
+      "avoid": [],
+      "setup": "Use accepted synthetic participants with current response revisions."
+    },
+    {
+      "id": "EVT-03",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Guest before reply",
+      "route": "/event/[id]",
+      "expect": ["I’m in", "Maybe", "Can’t make it"],
+      "avoid": [],
+      "setup": "Open Plan details and prepare: guest before reply.",
+      "reference": {
+        "path": "output/plan-cleanup-guest-before-reply-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EVT-04",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Guest accepted privately",
+      "route": "/event/[id]",
+      "expect": ["Place suggestions"],
+      "avoid": [],
+      "setup": "Accept without sharing the response.",
+      "reference": {
+        "path": "output/plan-cleanup-guest-accepted-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EVT-05",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Guest place suggestion",
+      "route": "/event/[id]",
+      "expect": ["Place suggestions"],
+      "avoid": [],
+      "setup": "Accept, then submit a venue suggestion.",
+      "reference": {
+        "path": "output/plan-cleanup-guest-suggestion-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EVT-06",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Organizer options",
+      "route": "/event/[id]",
+      "expect": ["Plan"],
+      "avoid": [],
+      "setup": "Open the organizer’s options menu.",
+      "reference": {
+        "path": "output/plan-cleanup-options-dark-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EVT-07",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Edit plan",
+      "route": "/event/[id]",
+      "expect": ["Cancel"],
+      "avoid": [],
+      "setup": "Open the isolated plan editor.",
+      "reference": {
+        "path": "output/plan-cleanup-editor-dark-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EVT-08",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Cancel confirmation",
+      "route": "/event/[id]",
+      "expect": ["Cancel event"],
+      "avoid": [],
+      "setup": "Open cancellation confirmation without confirming.",
+      "reference": {
+        "path": "output/plan-cleanup-cancel-confirmation-android.png",
+        "platform": "android",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "EVT-09",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Cancelled plan",
+      "route": "/event/[id]",
+      "expect": ["Plan cancelled"],
+      "avoid": [],
+      "setup": "Open Plan details and prepare: cancelled plan."
+    },
+    {
+      "id": "EVT-10",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Reconfirmation needed",
+      "route": "/event/[id]",
+      "expect": ["Plan"],
+      "avoid": [],
+      "setup": "Change schedule or audience after a guest has replied."
+    },
+    {
+      "id": "EIN-01",
+      "section": "Plans",
+      "screen": "Plan invitation",
+      "state": "Unclaimed invitation",
+      "route": "/event-invite",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Use an invalidated synthetic invite for any published screenshot.",
+      "sensitive": true
+    },
+    {
+      "id": "EIN-02",
+      "section": "Plans",
+      "screen": "Plan invitation",
+      "state": "Invalid invitation",
+      "route": "/event-invite",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open a deliberately invalid invite."
+    },
+    {
+      "id": "ACC-01",
+      "section": "Account",
+      "screen": "Account",
+      "state": "Name missing",
+      "route": "/account",
+      "expect": ["Account", "How friends know you", "Save name"],
+      "avoid": [],
+      "setup": "Open Account and prepare: name missing.",
+      "reference": {
+        "path": "output/default-friends-review/gaute-review-final-empty-account-390.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "ACC-02",
+      "section": "Account",
+      "screen": "Account",
+      "state": "Name saved",
+      "route": "/account",
+      "expect": ["Account", "Edit name", "[group] \"Account\""],
+      "avoid": [],
+      "setup": "Use a synthetic account name.",
+      "reference": {
+        "path": "output/review-r3/390-account.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "ACC-03",
+      "section": "Account",
+      "screen": "Account",
+      "state": "Edit name",
+      "route": "/account",
+      "expect": ["Account"],
+      "avoid": [],
+      "setup": "Open Account name editing."
+    },
+    {
+      "id": "ACC-04",
+      "section": "Account",
+      "screen": "Account",
+      "state": "Offline name draft",
+      "route": "/account",
+      "expect": ["Account"],
+      "avoid": [],
+      "setup": "Save a name offline and retain its explicit review state.",
+      "reference": {
+        "path": "output/default-friends-review/gaute-review-final-unbound-draft-390.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "SET-01",
+      "section": "Account",
+      "screen": "Settings",
+      "state": "Language, appearance and currency",
+      "route": "/settings",
+      "expect": ["Settings", "Language", "Appearance", "[group] \"Settings\""],
+      "avoid": [],
+      "setup": "Open Settings and prepare: privacy and appearance.",
+      "reference": {
+        "path": "output/review-r3/390-settings.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "SET-02",
+      "section": "Account",
+      "screen": "Settings",
+      "state": "Ghost settings active",
+      "route": "/settings",
+      "expect": ["Settings"],
+      "avoid": [],
+      "setup": "Enable an indefinite restriction before opening Settings."
+    },
+    {
+      "id": "SET-03",
+      "section": "Account",
+      "screen": "Settings",
+      "state": "Offline maps",
+      "route": "/offline-maps",
+      "expect": ["Offline maps", "Download map", "[group] \"Offline maps\""],
+      "avoid": ["Render Error"],
+      "setup": "Open Offline maps from Settings and wait for city download offers. No download is started."
+    },
+    {
+      "id": "SYN-01",
+      "section": "Account",
+      "screen": "Backup & sync",
+      "state": "Not linked",
+      "route": "/identity-settings",
+      "expect": [
+        "Backup & sync",
+        "Use another device",
+        "Sync across devices",
+        "[group] \"Backup & sync\""
+      ],
+      "avoid": [],
+      "setup": "Open Backup & sync and prepare: not linked."
+    },
+    {
+      "id": "SYN-02",
+      "section": "Account",
+      "screen": "Backup & sync",
+      "state": "Linked account",
+      "route": "/identity-settings",
+      "expect": ["Backup & sync", "Back"],
+      "avoid": [],
+      "setup": "Use only synthetic profiles and sessions."
+    },
+    {
+      "id": "SYN-03",
+      "section": "Account",
+      "screen": "Backup & sync",
+      "state": "Conflict review",
+      "route": "/identity-settings",
+      "expect": ["Backup & sync", "Back"],
+      "avoid": [],
+      "setup": "Prepare a real private-sync conflict with two preserved versions."
+    },
+    {
+      "id": "SYN-04",
+      "section": "Account",
+      "screen": "Backup & sync",
+      "state": "Saved versions",
+      "route": "/identity-settings",
+      "expect": ["Backup & sync", "Back"],
+      "avoid": [],
+      "setup": "Preserve two distinct synthetic private versions."
+    },
+    {
+      "id": "SYN-05",
+      "section": "Account",
+      "screen": "Backup & sync",
+      "state": "Restore access",
+      "route": "/identity-settings",
+      "expect": ["Backup & sync", "Restore access"],
+      "avoid": [],
+      "setup": "Retain the owner checkpoint and remove the matching authentication session."
+    },
+    {
+      "id": "TRF-01",
+      "section": "Account",
+      "screen": "Device transfer",
+      "state": "No transfer",
+      "route": "/identity-transfer",
+      "expect": ["Continue your Gaute", "Back"],
+      "avoid": [],
+      "setup": "Open Device transfer and prepare: no transfer."
+    },
+    {
+      "id": "TRF-02",
+      "section": "Account",
+      "screen": "Device transfer",
+      "state": "Transfer confirmation",
+      "route": "/identity-transfer",
+      "expect": ["Continue your Gaute", "Back"],
+      "avoid": [],
+      "setup": "Open Device transfer and prepare: transfer confirmation.",
+      "sensitive": true,
+      "gate": "Device pairing code / capability"
+    },
+    {
+      "id": "MRG-01",
+      "section": "Account",
+      "screen": "Merge profiles",
+      "state": "Merge unavailable",
+      "route": "/identity-merge",
+      "expect": ["Merge your profiles", "Back"],
+      "avoid": [],
+      "setup": "Open Merge profiles and prepare: merge unavailable."
+    },
+    {
+      "id": "MRG-02",
+      "section": "Account",
+      "screen": "Merge profiles",
+      "state": "Merge confirmation",
+      "route": "/identity-merge",
+      "expect": ["Merge your profiles", "Back"],
+      "avoid": [],
+      "setup": "Open Merge profiles and prepare: merge confirmation.",
+      "sensitive": true,
+      "gate": "Profile transfer capability"
+    },
+    {
+      "id": "DAT-01",
+      "section": "Account",
+      "screen": "Your data",
+      "state": "Data overview",
+      "route": "/my-data",
+      "expect": ["Your Gaute data", "Export my data", "[group] \"Your Gaute data\""],
+      "avoid": [],
+      "setup": "Open Your data and prepare: data overview."
+    },
+    {
+      "id": "DAT-02",
+      "section": "Account",
+      "screen": "Your data",
+      "state": "Export pending",
+      "route": "/my-data",
+      "expect": ["Your Gaute data", "Back"],
+      "avoid": [],
+      "setup": "Request export and pause completion."
+    },
+    {
+      "id": "DAT-03",
+      "section": "Account",
+      "screen": "Your data",
+      "state": "Delete confirmation",
+      "route": "/my-data",
+      "expect": ["Your Gaute data", "Back"],
+      "avoid": [],
+      "setup": "Open the deletion confirmation; never delete another actor."
+    },
+    {
+      "id": "CAL-01",
+      "section": "Account",
+      "screen": "Calendar sync",
+      "state": "Not connected",
+      "route": "/calendar-settings",
+      "expect": ["Calendar", "Google Calendar"],
+      "avoid": [],
+      "setup": "Open Calendar → options → Calendar sync; prepare: not connected."
+    },
+    {
+      "id": "CAL-02",
+      "section": "Account",
+      "screen": "Calendar sync",
+      "state": "Connected",
+      "route": "/calendar-settings",
+      "expect": ["Connected"],
+      "avoid": [],
+      "setup": "Open Calendar → options → Calendar sync; prepare: connected.",
+      "gate": "Live provider acceptance"
+    },
+    {
+      "id": "CAL-03",
+      "section": "Account",
+      "screen": "Calendar sync",
+      "state": "Reconnect required",
+      "route": "/calendar-settings",
+      "expect": ["Reconnect"],
+      "avoid": [],
+      "setup": "Open Calendar → options → Calendar sync; prepare: reconnect required.",
+      "gate": "Live provider recovery"
+    },
+    {
+      "id": "CAL-04",
+      "section": "Account",
+      "screen": "Calendar sync",
+      "state": "Provider unavailable",
+      "route": "/calendar-settings",
+      "expect": [
+        "Calendar sync",
+        "Google Calendar",
+        "Calendar connection is not available yet.",
+        "[group] \"Calendar sync\""
+      ],
+      "avoid": [],
+      "setup": "Open Calendar → options → Calendar sync; prepare: provider unavailable."
+    },
+    {
+      "id": "NOT-01",
+      "section": "Safety & updates",
+      "screen": "Group activity",
+      "state": "No activity",
+      "route": "/notifications",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Open Group activity and prepare: no activity."
+    },
+    {
+      "id": "NOT-02",
+      "section": "Safety & updates",
+      "screen": "Group activity",
+      "state": "Recent activity",
+      "route": "/notifications",
+      "expect": ["Back"],
+      "avoid": [],
+      "setup": "Use synthetic group check-ins and come-here notifications.",
+      "reference": {
+        "path": "output/discovery-final-notifications-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "PRF-01",
+      "section": "Safety & updates",
+      "screen": "Notification preferences",
+      "state": "Notifications off",
+      "route": "/social-notifications",
+      "expect": [
+        "Friends notification settings",
+        "This device",
+        "[group] \"Friends notification settings\""
+      ],
+      "avoid": [],
+      "setup": "Open Notification preferences and prepare: notifications off."
+    },
+    {
+      "id": "PRF-02",
+      "section": "Safety & updates",
+      "screen": "Notification preferences",
+      "state": "Quiet hours",
+      "route": "/social-notifications",
+      "expect": [
+        "Friends notification settings",
+        "From:",
+        "Until:",
+        "Save quiet hours",
+        "[group] \"Friends notification settings\""
+      ],
+      "avoid": [],
+      "setup": "Set explicit quiet hours and open their controls.",
+      "reference": {
+        "path": "output/social-events-final-social-notifications-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "PRF-03",
+      "section": "Safety & updates",
+      "screen": "Notification preferences",
+      "state": "Permission denied",
+      "route": "/social-notifications",
+      "expect": ["Friends notification settings", "Back"],
+      "avoid": [],
+      "setup": "Open Notification preferences and prepare: permission denied.",
+      "gate": "Native notification permission"
+    },
+    {
+      "id": "SAF-01",
+      "section": "Safety & updates",
+      "screen": "Group safety",
+      "state": "Members and actions",
+      "route": "/group-safety",
+      "expect": ["Group safety"],
+      "avoid": [],
+      "setup": "Open Group safety and prepare: members and actions.",
+      "reference": {
+        "path": "output/discovery-final-group-safety-en-mobile.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "dark",
+        "note": "Historical capture; current-source equivalence has not been established."
+      }
+    },
+    {
+      "id": "SAF-02",
+      "section": "Safety & updates",
+      "screen": "Group safety",
+      "state": "Remove confirmation",
+      "route": "/group-safety",
+      "expect": ["Group safety"],
+      "avoid": [],
+      "setup": "Open member removal confirmation, do not confirm."
+    },
+    {
+      "id": "SAF-03",
+      "section": "Safety & updates",
+      "screen": "Group safety",
+      "state": "Report form",
+      "route": "/group-safety",
+      "expect": ["Group safety"],
+      "avoid": [],
+      "setup": "Prepare a report but do not send it."
+    },
+    {
+      "id": "SSR-01",
+      "section": "Safety & updates",
+      "screen": "Social safety",
+      "state": "Blocked people",
+      "route": "/social-safety",
+      "expect": [
+        "Safety and blocked people",
+        "Blocked people",
+        "[group] \"Safety and blocked people\"",
+        "No blocked people."
+      ],
+      "avoid": [],
+      "setup": "Open Social safety and prepare: blocked people."
+    },
+    {
+      "id": "SSR-02",
+      "section": "Safety & updates",
+      "screen": "Social safety",
+      "state": "Report confirmation",
+      "route": "/social-safety",
+      "expect": ["Safety and blocked people", "Back"],
+      "avoid": [],
+      "setup": "Prepare a synthetic report without submitting it."
+    },
+    {
+      "id": "COM-01",
+      "section": "Friends",
+      "screen": "Popular places",
+      "state": "Unavailable",
+      "route": "/community",
+      "expect": ["Popular places", "No popular places to show yet.", "[group] \"Popular places\""],
+      "avoid": [],
+      "setup": "Open Community places and prepare: unavailable."
+    },
+    {
+      "id": "COM-02",
+      "section": "Friends",
+      "screen": "Popular places",
+      "state": "Eligible aggregates",
+      "route": "/community",
+      "expect": ["Popular places", "Back"],
+      "avoid": [],
+      "setup": "Open Community places and prepare: eligible aggregates.",
+      "gate": "Public anonymity / operational approval"
+    },
+    {
+      "id": "FMP-01",
+      "section": "Friends",
+      "screen": "Friends map",
+      "state": "No activity",
+      "route": "/social-map",
+      "expect": ["Friends map", "No shared activity right now."],
+      "avoid": [],
+      "setup": "Use acknowledged synthetic friend status and wait for the map."
+    },
+    {
+      "id": "FMP-02",
+      "section": "Friends",
+      "screen": "Friends map",
+      "state": "Friend check-in",
+      "route": "/social-map",
+      "expect": ["Friends map", "Maja Map Test", "SIP Oslo"],
+      "avoid": [],
+      "setup": "Use acknowledged synthetic friend status and wait for the map."
+    },
+    {
+      "id": "FMP-03",
+      "section": "Friends",
+      "screen": "Friends map",
+      "state": "Friend destination",
+      "route": "/social-map",
+      "expect": ["Friends map"],
+      "avoid": [],
+      "setup": "Use acknowledged synthetic friend status and wait for the map."
+    },
+    {
+      "id": "NPM-01",
+      "section": "Safety & updates",
+      "screen": "Group notifications",
+      "state": "Notification prompt",
+      "route": "/group",
+      "expect": ["Phone notifications", "NOT NOW", "ENABLE NOTIFICATIONS"],
+      "avoid": [],
+      "setup": "Create a group on a fresh synthetic Android installation and keep the notification prompt open."
+    },
+    {
+      "id": "RAT-01",
+      "section": "Tonight",
+      "screen": "Stop ratings",
+      "state": "Voting, waiting for your score",
+      "route": "/tonight",
+      "expect": ["SIP Oslo", "Tap a star", "Scores stay hidden"],
+      "avoid": ["Revealed"],
+      "setup": "Open the rating dialog after synthetic peers vote; keep the reviewer vote unset."
+    },
+    {
+      "id": "GRP-10",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Choose next admin",
+      "route": "/group",
+      "expect": ["Choose the next admin", "Leave tonight", "Cancel"],
+      "avoid": ["Leave tonight?", "The group keeps going."],
+      "setup": "An admin with other active members opens Leave tonight."
+    },
+    {
+      "id": "GRP-11",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Remove member confirmation",
+      "route": "/group",
+      "expect": ["Remove this membership", "Confirm removal"],
+      "avoid": [],
+      "setup": "Admin selects the remove action beside another member."
+    },
+    {
+      "id": "GRP-12",
+      "section": "Tonight",
+      "screen": "Your groups",
+      "state": "Saved groups",
+      "route": "/groups",
+      "expect": ["Your groups", "Open saved group"],
+      "avoid": ["Group options", "Group activity", "Group safety"],
+      "setup": "Open Your groups from the Group header; use a synthetic profile with saved memberships."
+    },
+    {
+      "id": "CAL-05",
+      "section": "Plans",
+      "screen": "Calendar",
+      "state": "Date without plans",
+      "route": "/calendar",
+      "expect": ["[group] \"Calendar\"", "Previous month", "Next month", "No plans on this date."],
+      "avoid": ["Upcoming plans", "Connect Google Calendar", "Google Calendar"],
+      "setup": "Select a future date without a plan in the authenticated calendar."
+    },
+    {
+      "id": "CAL-06",
+      "section": "Plans",
+      "screen": "Calendar",
+      "state": "Date with plans",
+      "route": "/calendar",
+      "expect": ["[group] \"Calendar\"", "Test evening with Maja"],
+      "avoid": ["No plans on this date.", "Upcoming plans"],
+      "setup": "Select the marked date for the accepted synthetic Test evening with Maja plan."
+    },
+    {
+      "id": "PLN-06",
+      "section": "Plans",
+      "screen": "New plan",
+      "state": "Search and select friends",
+      "route": "/ask-friends",
+      "expect": ["Invite friends", "Clear selection", "Done", "Search friends"],
+      "avoid": ["Choose who to invite"],
+      "setup": "Open the centered Invite friends picker with synthetic friends. Search and select multiple people while retaining earlier selections across searches."
+    },
+    {
+      "id": "GRP-13",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Group options",
+      "route": "/group",
+      "expect": ["End tonight for everyone", "Leave tonight"],
+      "avoid": ["Choose the next admin"],
+      "setup": "Open Group options as admin. Do not activate a destructive action."
+    },
+    {
+      "id": "SET-04",
+      "section": "Account",
+      "screen": "Offline maps",
+      "state": "Map credits",
+      "route": "/offline-maps",
+      "expect": ["Map credits and licenses", "Close", "OpenStreetMap"],
+      "avoid": ["Render Error"],
+      "setup": "Open Map credits and licenses from the shared menu rows."
+    }
+  ]
+}

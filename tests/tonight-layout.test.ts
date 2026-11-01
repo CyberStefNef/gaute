@@ -1,0 +1,256 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { transformSync } from 'esbuild';
+import { createTranslator } from '../src/lib/i18n';
+import { planWhenLabel } from '../src/lib/event-display';
+import { plannedBars, beerCount, PERSONAL_COUNTER } from '../src/lib/tonight';
+
+type Node = { type: any; props: any };
+function nodes(value: any): Node[] {
+  if (Array.isArray(value)) return value.flatMap(nodes);
+  return value && typeof value === 'object' && value.props
+    ? [value, ...nodes(value.props.children)]
+    : [];
+}
+function text(value: any): string {
+  return Array.isArray(value)
+    ? value.map(text).join('')
+    : value?.props
+      ? text(value.props.children)
+      : typeof value === 'string'
+        ? value
+        : '';
+}
+function harness(file: string, overrides = {}) {
+  const routes: unknown[] = [],
+    state: any[] = [];
+  let index = 0,
+    exploreCalls = 0;
+  const store: any = {
+    plan: [],
+    shared: false,
+    readonly: false,
+    groupUnavailable: false,
+    groupClosed: false,
+    leftTonight: false,
+    groupMembers: [],
+    currentGroupProof: () => {
+      throw Error('No group');
+    },
+    ...overrides,
+  };
+  const result: { data: any; error: string } = { data: [], error: '' };
+  const jsx = (type: any, props: any) => ({ type, props });
+  const mocks: Record<string, any> = {
+    react: {
+      useState: (initial: any) => {
+        const key = index++;
+        if (!(key in state)) state[key] = typeof initial === 'function' ? initial() : initial;
+        return [
+          state[key],
+          (value: any) => {
+            state[key] = typeof value === 'function' ? value(state[key]) : value;
+          },
+        ];
+      },
+    },
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    'react-native': { View: 'View' },
+    'react-native-reanimated': {
+      __esModule: true,
+      default: { ScrollView: 'ScrollView' },
+      useAnimatedRef: () => ({ current: null }),
+    },
+    '@/lib/use-app-navigation': {
+      useAppNavigation: () => ({ open: (route: unknown) => routes.push(route) }),
+    },
+    '@/lib/language': { useTranslation: () => createTranslator('en') },
+    '@/lib/appearance': { useAppTheme: () => ({ colors: {} }) },
+    '@/lib/store': { useStore: () => store },
+    '@/lib/tonight': { plannedBars, beerCount, PERSONAL_COUNTER },
+    '@/lib/use-now': { useNow: () => new Date(Date.UTC(2026, 9, 26, 12)) },
+    '@/lib/event-display': { planWhenLabel },
+    '@/lib/gaute-context': { useGaute: () => ({ pageChanged: () => {} }) },
+    '@gaute/companion-engine/react-native': {
+      CompanionScrollProvider: 'Provider',
+      useCompanionScroll: () => ({}),
+    },
+    './gaute-spot': { useGauteSpot: () => null },
+    './screen': { contentStyle: {} },
+    './group-journey': { GroupJourney: 'GroupJourney' },
+    './saved-routes': { default: 'SavedRoutes' },
+    './tonight-bar-list': { TonightBarList: 'TonightBarList' },
+    './social-hub': { SocialHub: 'SocialHub' },
+    './action-row': { ActionRow: 'ActionRow' },
+    './social-entry': { SocialEntry: 'SocialEntry' },
+    './ui/button': { Button: 'Button' },
+    './ui/text': { Text: 'Text' },
+    './ui/card': { Card: 'Card' },
+    './ui/dropdown-menu': Object.fromEntries(
+      ['DropdownMenu', 'DropdownMenuTrigger', 'DropdownMenuContent', 'DropdownMenuItem'].map(
+        (key) => [key, key],
+      ),
+    ),
+    './plan-options': { PlanOptions: 'PlanOptions' },
+    './ui/accordion': Object.fromEntries(
+      ['Accordion', 'AccordionContent', 'AccordionItem', 'AccordionTrigger'].map((key) => [
+        key,
+        key,
+      ]),
+    ),
+    'expo-router': { router: { push: (route: unknown) => routes.push(route) } },
+    '@/lib/social-context': { useSocial: () => ({ enabled: true }), useSocialQuery: () => result },
+    '../../convex/_generated/api': {
+      api: { events: { upcoming: 'upcoming', groupInvitations: 'groupInvitations' } },
+    },
+  };
+  const code = transformSync(readFileSync(file, 'utf8'), {
+    loader: 'tsx',
+    jsx: 'automatic',
+    format: 'cjs',
+  }).code;
+  const module = { exports: {} as Record<string, (props: any) => Node> };
+  new Function('require', 'module', 'exports', code)(
+    (key: string) => {
+      if (key.startsWith('lucide-react-native/')) return { default: 'Icon' };
+      assert.ok(key in mocks, key);
+      return mocks[key];
+    },
+    module,
+    module.exports,
+  );
+  const render = () => {
+    index = 0;
+    return nodes(
+      (module.exports.default || module.exports.SocialHub || module.exports.GroupButton)({
+        onExplore: () => exploreCalls++,
+      }),
+    );
+  };
+  const planning = () => {
+    const node = render().find(
+      (node) => typeof node.type === 'function' && node.type.name === 'PlanningHub',
+    );
+    assert.ok(node);
+    index = 100;
+    return nodes(node.type({}));
+  };
+  return { store, result, routes, render, planning, explored: () => exploreCalls };
+}
+
+test('empty personal Tonight shows plans and group access without unused stop controls', () => {
+  const h = harness('src/components/tonight.tsx');
+  const tree = h.render();
+  assert.ok(!tree.some((n) => n.type === 'Text' && ['Stops', 'No stops yet'].includes(text(n))));
+  assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
+  assert.ok(tree.some((n) => n.type === 'SocialHub'));
+  assert.ok(!tree.some((n) => n.type === 'Button' && text(n) === 'Group'));
+  assert.deepEqual(h.routes, []);
+});
+
+test('adding from Explore reveals personal stops and removing the last bar hides them again', () => {
+  const h = harness('src/components/tonight.tsx');
+  h.store.plan = [{ id: 'stop', venueId: 'venue', done: false, beerCounts: {} }];
+  let tree = h.render();
+  assert.ok(tree.some((n) => n.type === 'Text' && text(n) === 'Stops'));
+  const add = tree.filter((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar');
+  assert.equal(add.length, 1);
+  add[0].props.onPress();
+  assert.equal(h.explored(), 1);
+  assert.ok(tree.some((n) => n.type === 'TonightBarList'));
+  h.store.plan = [];
+  tree = h.render();
+  assert.ok(!tree.some((n) => n.type === 'TonightBarList'));
+  assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
+});
+
+test('a created group keeps stop planning available before its first bar', () => {
+  const h = harness('src/components/tonight.tsx', { shared: true });
+  const tree = h.render();
+  assert.ok(!tree.some((n) => n.type === 'Text' && text(n) === 'Stops'));
+  assert.ok(tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
+  assert.ok(tree.some((n) => n.type === 'GroupJourney'));
+  assert.ok(tree.some((n) => n.props.accessibilityLabel === 'Manage group'));
+});
+
+test('ended and unavailable groups retain recovery access without editable stop controls', () => {
+  const h = harness('src/components/tonight.tsx', { shared: true, groupClosed: true });
+  let tree = h.render();
+  assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
+  const group = tree.find(
+    (n) => n.type === 'ActionRow' && n.props.accessibilityLabel === 'Open group',
+  )!;
+  assert.equal(group.props.subtitle, 'Tonight has ended');
+  group.props.onPress();
+  assert.deepEqual(h.routes, ['/group']);
+  assert.ok(tree.some((n) => n.type === 'SocialHub'));
+  h.store.groupClosed = false;
+  h.store.groupUnavailable = true;
+  tree = h.render();
+  assert.ok(!tree.some((n) => n.type === 'SocialHub'));
+  assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
+  assert.ok(tree.some((n) => n.props.accessibilityLabel === 'Manage group'));
+});
+
+test('Plans replaces raw timezone/status fields with readable dates and preserves exceptional states', () => {
+  const h = harness('src/components/social-hub.tsx');
+  h.result.data = [
+    {
+      id: 'live',
+      title: 'Beer with friends',
+      when: { kind: 'date', date: '2026-10-26', timeZone: 'Europe/Stockholm' },
+      state: 'tentative',
+      endsAt: Date.UTC(2026, 9, 27),
+      needsReconfirmation: false,
+    },
+    {
+      id: 'expired',
+      title: 'Expired',
+      when: { kind: 'date', date: '2026-10-25', timeZone: 'Europe/Stockholm' },
+      state: 'confirmed',
+      endsAt: 1,
+    },
+  ];
+  let tree = h.planning();
+  const body = tree.map(text).join(' ');
+  assert.match(body, /Tonight · Time undecided/);
+  assert.ok(!body.includes('Europe/Stockholm'));
+  assert.ok(!body.includes('tentative'));
+  assert.ok(!body.includes('2026-10-26'));
+  assert.ok(!body.includes('Expired'));
+  tree.find((n) => n.type === 'Button')!.props.onPress();
+  assert.deepEqual(h.routes[0], { pathname: '/event/[id]', params: { id: 'live' } });
+  h.result.data[0].state = 'cancelled';
+  h.result.data[0].needsReconfirmation = true;
+  tree = h.planning();
+  assert.match(tree.map(text).join(' '), /Plan cancelled/);
+  assert.match(tree.map(text).join(' '), /Reconfirm your reply/);
+});
+
+test('planning destinations stay available without a name gate and loading never pretends to be empty', () => {
+  const h = harness('src/components/social-hub.tsx');
+  const root = h.render();
+  assert.equal(root.find((n) => n.type === 'SocialEntry')!.props.requireName, false);
+  root.find((n) => n.type === 'Button' && text(n) === 'New plan')!.props.onPress();
+  assert.ok(root.find((n) => n.type === 'DropdownMenuTrigger'));
+  root.find((n) => n.props.accessibilityLabel === 'Invitations and updates')!.props.onPress();
+  root.find((n) => n.props.accessibilityLabel === 'Calendar')!.props.onPress();
+  assert.deepEqual(h.routes, ['/ask-friends', '/social-inbox', '/calendar']);
+  h.result.data = undefined;
+  assert.match(h.planning().map(text).join(' '), /Loading/);
+  h.result.data = [];
+  assert.match(h.planning().map(text).join(' '), /No upcoming plans/);
+});
+
+test('Tonight header offers group access for a personal plan without duplicating active group context', () => {
+  const h = harness('src/components/group-button.tsx');
+  const button = h.render().find((n) => n.props.accessibilityLabel === 'Your groups')!;
+  button.props.onPress();
+  assert.deepEqual(h.routes, ['/group']);
+  h.store.shared = true;
+  assert.equal(h.render().length, 0);
+  h.store.shared = false;
+  h.store.groupClosed = true;
+  assert.equal(h.render().length, 0);
+});

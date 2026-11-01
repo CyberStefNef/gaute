@@ -11,7 +11,7 @@ export function showNotificationGroup(_groupId: string | null) {
 export async function notificationSettingsRequired() {
   return false;
 }
-export function observeNotifications(_open: (groupId: string) => void) {
+export function observeNotifications(_open: (groupId: string) => void, _openSocial?: () => void) {
   return () => {};
 }
 export function observePushTokenChanges(_changed: (token: DevicePushToken) => void) {

@@ -75,7 +75,14 @@ const itemSchema = v.pipe(
   v.check((item) => validPriceEstimate(item.priceEstimate, item.price)),
   v.check((item) => validUndatedPrice(item)),
 );
-const operationFields = { id: id(160), itemId: id(120) };
+const operationFields = {
+  id: id(160),
+  itemId: id(120),
+  eveningRevision: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
+  participationRevision: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
+  occurredAt: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  privacyRevision: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+};
 export const operationSchema = v.pipe(
   v.variant('type', [
     v.looseObject({ ...operationFields, type: v.literal('remove') }),

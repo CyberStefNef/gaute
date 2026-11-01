@@ -2,13 +2,40 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SimulatedClock } from 'xstate';
 import { CompanionBehavior } from '@gaute/companion-engine';
-import { APP_PATHS, TAB_PATHS, isAppPath, tabForPath, sheetForPath } from '../src/lib/navigation';
+import {
+  APP_PATHS,
+  TAB_PATHS,
+  isAppPath,
+  tabForPath,
+  sheetForPath,
+  primaryTabForPath,
+  primaryNavigationEntry,
+  screenParentPath,
+  createPrimaryNavigationTracker,
+} from '../src/lib/navigation';
 import { GautePresence } from '../src/lib/gaute-presence';
 
 test('app-shell matching covers direct entries without exposing unknown or private paths', () => {
-  for (const path of ['/', ...APP_PATHS, '/venue/example', '/venue/example/'])
+  for (const path of [
+    '/',
+    ...APP_PATHS,
+    '/venue/example',
+    '/venue/example/',
+    '/event/example',
+    '/event/example/',
+  ])
     assert.equal(isAppPath(path), true, path);
-  for (const path of ['/unknown', '/api/catalogue', '/updates/current', '/venue', '/venue/a/b'])
+  for (const path of [
+    '/unknown',
+    '/api/catalogue',
+    '/updates/current',
+    '/venue',
+    '/venue/a/b',
+    '/event',
+    '/event/a/b',
+    '/friends/private',
+    '/social-safety/private',
+  ])
     assert.equal(isAppPath(path), false, path);
 });
 
@@ -74,4 +101,93 @@ test('resource screens and local pickers are not classified as tabs or rising sh
     assert.equal(tabForPath(path), undefined);
     assert.equal(sheetForPath(path), undefined);
   }
+});
+
+test('ordinary pages retain clear primary ownership and cold back destinations', () => {
+  assert.equal(primaryTabForPath('/social-inbox'), 'friends');
+  assert.equal(primaryTabForPath('/friend-places'), 'friends');
+  assert.equal(primaryTabForPath('/social-map', 'mine'), undefined);
+  assert.equal(primaryTabForPath('/social-map'), 'friends');
+  assert.equal(primaryTabForPath('/settings'), undefined);
+  assert.equal(primaryTabForPath('/community'), 'map');
+  assert.equal(screenParentPath('/social-inbox'), '/friends');
+  assert.equal(screenParentPath('/social-map', 'mine'), '/account');
+  assert.equal(screenParentPath('/social-notifications'), '/social-inbox');
+  assert.equal(screenParentPath('/my-data'), '/account');
+});
+
+test('shared resource details preserve their entry section across Back and distinct visits', () => {
+  const nav = createPrimaryNavigationTracker();
+  assert.equal(nav.visit('prices', '/prices'), 'list');
+  assert.equal(nav.visit('venue-from-prices', '/venue/example'), 'list');
+  assert.equal(nav.visit('account', '/account'), undefined);
+  assert.equal(nav.visit('venue-from-prices', '/venue/example'), 'list');
+  assert.equal(nav.visit('friends', '/friends'), 'friends');
+  assert.equal(nav.visit('places', '/friend-places'), 'friends');
+  assert.equal(nav.visit('venue-from-friends', '/venue/example'), 'friends');
+  assert.equal(nav.visit('event-from-friends', '/event/example'), 'friends');
+  assert.equal(nav.visit('venue-from-friends', '/venue/example'), 'friends');
+  assert.equal(nav.visit('personal-places', '/social-map', 'mine'), undefined);
+  assert.equal(nav.visit('venue-from-account', '/venue/example'), undefined);
+});
+
+test('cold resources use canonical sections and focused sheets preserve the source context', () => {
+  assert.equal(createPrimaryNavigationTracker().visit('cold-venue', '/venue/example'), 'map');
+  assert.equal(createPrimaryNavigationTracker().visit('cold-event', '/event/example'), 'tonight');
+  const nav = createPrimaryNavigationTracker();
+  nav.visit('tonight', '/tonight');
+  nav.visit('route-sheet', '/route');
+  assert.equal(nav.visit('venue-from-route', '/venue/example'), 'tonight');
+});
+
+test('resource provenance ignores mismatched pathname and stack-state transition frames', () => {
+  const nav = createPrimaryNavigationTracker();
+  const prices = { key: 'tabs', name: '(tabs)' };
+  const oldVenue = { key: 'prices-venue', name: 'venue/[id]', params: { id: 'example' } };
+  nav.visit('tabs', '/prices');
+  assert.equal(primaryNavigationEntry('/venue/example', prices), undefined);
+  const first = primaryNavigationEntry('/venue/example', oldVenue)!;
+  assert.equal(nav.visit(first.key, first.path), 'list');
+  nav.visit('tabs', '/tonight');
+  assert.equal(primaryNavigationEntry('/venue/example', prices), undefined);
+  const second = primaryNavigationEntry('/venue/example', {
+    ...oldVenue,
+    key: 'tonight-venue',
+  })!;
+  assert.equal(nav.visit(second.key, second.path), 'tonight');
+  assert.equal(primaryNavigationEntry('/venue/other', oldVenue), undefined);
+  assert.equal(primaryNavigationEntry('/tonight', oldVenue), undefined);
+  assert.equal(primaryNavigationEntry('/account', prices), undefined);
+  assert.equal(isAppPath('/recaps'), false);
+});
+
+test('navigation entry resolves nested Expo wrappers but retains the application tab group', () => {
+  const venue = { key: 'actual-venue', name: 'venue/[id]', params: { id: 'example' } };
+  const wrapped = {
+    key: '__root:0',
+    name: '__root',
+    state: {
+      index: 1,
+      routes: [
+        {
+          key: 'tabs',
+          name: '(tabs)',
+          state: { index: 0, routes: [{ key: 'prices', name: 'prices' }] },
+        },
+        venue,
+      ],
+    },
+  };
+  assert.deepEqual(primaryNavigationEntry('/venue/example', wrapped), {
+    key: 'actual-venue',
+    path: '/venue/example',
+    mode: undefined,
+  });
+  assert.equal(
+    primaryNavigationEntry('/prices', {
+      ...wrapped,
+      state: { ...wrapped.state, index: 0 },
+    })?.key,
+    'tabs',
+  );
 });

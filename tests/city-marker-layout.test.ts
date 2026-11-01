@@ -1,6 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cityMarkerOffsets, cityMarkerWidth } from '../src/lib/city-marker-layout';
+import {
+  cityMarkerOffsets,
+  cityMarkerWidth,
+  cityMarkerClusters,
+} from '../src/lib/city-marker-layout';
+
+test('dense city labels combine into one zoom target without dropping city membership', () => {
+  const cities = [
+    { id: 'copenhagen', x: 180, y: 400, width: 130 },
+    { id: 'malmo', x: 195, y: 402, width: 80 },
+    { id: 'lund', x: 204, y: 385, width: 65 },
+    { id: 'oslo', x: 140, y: 120, width: 65 },
+  ];
+  const groups = cityMarkerClusters(cities, { width: 390, height: 700 }, () => 100);
+  assert.equal(groups.length, 2);
+  assert.deepEqual(
+    groups[0].members.map((m) => m.id),
+    ['copenhagen', 'malmo', 'lund'],
+  );
+  assert.equal(groups[0].x, 180);
+  assert.deepEqual(
+    groups[1].members.map((m) => m.id),
+    ['oslo'],
+  );
+  const zoomed = cityMarkerClusters(
+    cities.map((c, i) => ({ ...c, x: i * 180 + 70 })),
+    { width: 900, height: 700 },
+    () => 100,
+  );
+  assert.equal(zoomed.length, 4);
+  assert.equal(cities.length, 4);
+});
 
 test('nearby Copenhagen, Lund and Malmö selectors retain separate 44px hit areas', () => {
   for (const size of [

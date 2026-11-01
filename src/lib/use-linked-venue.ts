@@ -1,3 +1,4 @@
+import { canonicalVenueId } from './venue-id';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './store';
 import type { Catalogue, Venue } from './domain';
@@ -17,7 +18,7 @@ export function useLinkedVenue(id: string | undefined) {
     venue?: Venue;
   }>();
   const venue = id
-    ? (catalogue.venues.find((row) => row.id === id) ??
+    ? (catalogue.venues.find((row) => row.id === canonicalVenueId(id)) ??
       (result?.id === id && result.previous === catalogue ? result.venue : undefined))
     : undefined;
   useEffect(() => {
@@ -45,7 +46,7 @@ export function useLinkedVenue(id: string | undefined) {
           id,
           status: latest ? 'missing' : 'failed',
           previous: latestCatalogue.current,
-          venue: latest?.venues.find((row) => row.id === id),
+          venue: latest?.venues.find((row) => row.id === canonicalVenueId(id)),
         });
     } catch {
       if (mounted.current && current.current === id && request.current === attempt)

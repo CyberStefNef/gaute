@@ -21,7 +21,7 @@ export function NotificationButton() {
       variant="ghost"
       size="icon"
       accessibilityLabel={
-        unread ? t('Notifications · %{count} unread', { count: unread }) : t('Notifications')
+        unread ? t('Group activity · %{count} unread', { count: unread }) : t('Group activity')
       }
       onPress={() => appNavigation.open('/notifications')}
     >

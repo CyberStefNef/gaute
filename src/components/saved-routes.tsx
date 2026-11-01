@@ -42,7 +42,6 @@ export default function SavedRoutes() {
       collapsible
       value={expanded ? 'routes' : ''}
       onValueChange={(value) => setExpanded(value === 'routes')}
-      className="mt-3"
     >
       <AccordionItem value="routes" className="border-0">
         <AccordionTrigger

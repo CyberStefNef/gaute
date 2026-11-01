@@ -24,6 +24,7 @@ export const resolve = internalMutation({
 export const expire = internalMutation({
   args: {},
   handler: async (ctx) => {
+    if (process.env.GAUTE_RESTORE_MODE === '1') return;
     const reports = await ctx.db
       .query('contentReports')
       .withIndex('resolved', (q) =>
