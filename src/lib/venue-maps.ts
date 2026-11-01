@@ -27,21 +27,24 @@ function placeId(venue: Venue) {
   return id && /^[A-Za-z0-9_-]{8,}$/.test(id) && id.length < 1800 ? id : undefined;
 }
 
-function identity(venue: Venue): string {
-  const name = text(venue.name),
-    address = text(venue.address);
-  const city = cityForVenue(venue);
-  if (name || address)
-    return [name, address, city.localName, city.country].filter(Boolean).join(', ');
-  if (
+function validCoordinates(venue: Venue) {
+  return (
     venue.latitude != null &&
     venue.longitude != null &&
     Number.isFinite(venue.latitude) &&
     Number.isFinite(venue.longitude) &&
     Math.abs(venue.latitude) <= 90 &&
     Math.abs(venue.longitude) <= 180
-  )
-    return `${venue.latitude},${venue.longitude}`;
+  );
+}
+
+function identity(venue: Venue): string {
+  const name = text(venue.name),
+    address = text(venue.address);
+  const city = cityForVenue(venue);
+  if (name || address)
+    return [name, address, city.localName, city.country].filter(Boolean).join(', ');
+  if (validCoordinates(venue)) return `${venue.latitude},${venue.longitude}`;
   return `${city.localName}, ${city.country}`;
 }
 
@@ -117,6 +120,8 @@ export function venueGoogleMapsUrl(venue: Venue): string {
 export function venueAppleMapsUrl(venue: Venue): string {
   const url = new URL('https://maps.apple.com/');
   url.searchParams.set('q', identity(venue));
+  // sll steers the search near the venue; ll would drop an unnamed pin instead.
+  if (validCoordinates(venue)) url.searchParams.set('sll', `${venue.latitude},${venue.longitude}`);
   return url.toString();
 }
 
