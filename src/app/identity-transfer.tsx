@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { BACKEND_URL } from '@/lib/backend-url';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
@@ -26,7 +27,12 @@ export default function IdentityTransfer() {
   const params = useLocalSearchParams<{ claim?: string; '#'?: string }>(),
     url = Linking.useLinkingURL();
   const social = useSocial(),
-    store = useStore(),
+    store = useStore(
+      useShallow((state) => ({
+        archiveIdentity: state.archiveIdentity,
+        ready: state.ready,
+      })),
+    ),
     restoreIdentity = useIdentityRestoration(),
     { t } = useTranslation();
   const { identityRuntime } = social;

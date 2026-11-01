@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { BACKEND_URL } from './backend-url';
 import { favoritePlaces } from './favorite-places';
 import { reconcileMergedLocalState } from './reconcile-merged-local-state';
@@ -12,7 +13,17 @@ import { readIdentityArchive } from './identity-local-state';
 import { encodePrivateSync, validatePrivateSync } from './private-sync-state';
 const origin = BACKEND_URL;
 export function useIdentityRestoration() {
-  const store = useStore(),
+  const store = useStore(
+      useShallow((state) => ({
+        flushSettings: state.flushSettings,
+        importGroupAccess: state.importGroupAccess,
+        replaceFavorites: state.replaceFavorites,
+        replacePrivatePlan: state.replacePrivatePlan,
+        restoreIdentity: state.restoreIdentity,
+        setCity: state.setCity,
+        setShowRestrictedVenues: state.setShowRestrictedVenues,
+      })),
+    ),
     profile = useProfile(),
     appearance = useAppTheme(),
     language = useTranslation(),

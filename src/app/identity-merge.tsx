@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { BACKEND_URL } from '@/lib/backend-url';
 import { useEffect, useState } from 'react';
@@ -29,7 +30,14 @@ export default function IdentityMerge() {
   const { source } = useLocalSearchParams<{ source?: string }>();
   const social = useSocial(),
     { identityRuntime } = social,
-    store = useStore(),
+    store = useStore(
+      useShallow((state) => ({
+        archiveIdentity: state.archiveIdentity,
+        groupVaultProofs: state.groupVaultProofs,
+        pendingChanges: state.pendingChanges,
+        ready: state.ready,
+      })),
+    ),
     { t } = useTranslation(),
     restore = useIdentityRestoration(),
     { client: sync } = usePrivateSync();

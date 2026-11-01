@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
@@ -37,7 +38,15 @@ function CheckIn({ venueId }: { venueId: string }) {
     now = useNow();
   const privacy = useSocialPrivacy();
   const journal = useVisitJournal();
-  const store = useStore(),
+  const store = useStore(
+      useShallow((state) => ({
+        flush: state.flush,
+        groupMemberId: state.groupMemberId,
+        notificationGroupId: state.notificationGroupId,
+        readonly: state.readonly,
+        shared: state.shared,
+      })),
+    ),
     catalogue = useCatalogueData();
   const group = useSocialQuery(api.social.groupChoice, {
     groupKey: store.notificationGroupId ?? null,

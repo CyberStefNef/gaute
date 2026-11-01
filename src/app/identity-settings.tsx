@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { copyText } from '@/lib/clipboard';
 import { BACKEND_URL } from '@/lib/backend-url';
 import { router } from 'expo-router';
@@ -37,7 +38,18 @@ const sourceOfferKey = `identitySession:${new URL(origin).origin}:source-offer`;
 type Offer = { id: string; token: string; expiresAt: number; mode: 'transfer' | 'sync' };
 export default function IdentitySettings() {
   const social = useSocial(),
-    store = useStore(),
+    store = useStore(
+      useShallow((state) => ({
+        archiveIdentity: state.archiveIdentity,
+        groupVaultProofs: state.groupVaultProofs,
+        importGroupAccess: state.importGroupAccess,
+        pendingChanges: state.pendingChanges,
+        ready: state.ready,
+        resumeMergedGroupDraft: state.resumeMergedGroupDraft,
+        selectIdentityGroupAccess: state.selectIdentityGroupAccess,
+        shared: state.shared,
+      })),
+    ),
     restoreIdentity = useIdentityRestoration(),
     { t, locale } = useTranslation();
   const { client: sync, status: syncStatus } = usePrivateSync();

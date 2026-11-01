@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { planWhenLabel } from '@/lib/event-display';
 import Plus from 'lucide-react-native/icons/plus';
 import Inbox from 'lucide-react-native/icons/inbox';
@@ -112,7 +113,11 @@ function PlanningHub() {
 }
 
 function GroupEventInvitations() {
-  const store = useStore(),
+  const store = useStore(
+      useShallow((state) => ({
+        currentGroupProof: state.currentGroupProof,
+      })),
+    ),
     { backend } = useSocial(),
     { t } = useTranslation();
   let proof: { token: string; memberToken: string } | undefined;
