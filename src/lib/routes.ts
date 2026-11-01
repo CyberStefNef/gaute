@@ -364,12 +364,6 @@ function pathProjection(
   progress = total ? along / total : 0;
   return { distance: nearest, progress };
 }
-export function metresFromPath(
-  point: { latitude: number; longitude: number },
-  path: LngLat[],
-): number {
-  return pathProjection(point, path).distance;
-}
 export function corridorStops(
   venues: Venue[],
   walk: WalkingRoute,
@@ -724,28 +718,6 @@ function photonPlaces(result: PhotonResult, query: string, cityId?: CityId): Rou
       ];
     })
     .slice(0, 6);
-}
-export async function searchCityPlaces(
-  query: string,
-  cityId: CityId,
-  signal?: AbortSignal,
-): Promise<RoutePlace[]> {
-  const q = query.trim();
-  if (q.length < 2) return [];
-  const city = CITIES[cityId];
-  const params = new URLSearchParams({
-    q,
-    limit: '6',
-    lat: String(city.center.latitude),
-    lon: String(city.center.longitude),
-    bbox: city.bounds.join(','),
-    lang: 'en',
-  });
-  return photonPlaces(
-    await requestJson<PhotonResult>(SEARCH_ORIGIN + '/api/?' + params, signal),
-    query,
-    cityId,
-  );
 }
 // Bias ambiguous addresses toward the current walk, while allowing another city
 // to be selected by name. Only published cities can become walking endpoints.

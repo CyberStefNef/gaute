@@ -5,9 +5,11 @@ import type { QueueSnapshot } from './shared-protocol';
 
 export type GroupMethod =
   | 'create'
+  | 'prepareCreate'
   | 'snapshot'
   | 'apply'
   | 'member'
+  | 'prepareJoin'
   | 'viewShare'
   | 'presence'
   | 'comeHere'
@@ -29,6 +31,16 @@ export type GroupBackend = {
   close: () => void;
 };
 const url = process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer';
+export class GroupRequestError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+    readonly status?: number,
+    readonly rejectedOperationIds: string[] = [],
+  ) {
+    super(message);
+  }
+}
 function publicError(error: unknown): Error {
   if (
     error instanceof ConvexError &&
@@ -36,8 +48,21 @@ function publicError(error: unknown): Error {
     typeof error.data === 'object' &&
     'message' in error.data
   )
-    return new Error(String(error.data.message));
-  return new Error('Connection unavailable · saved changes will retry');
+    return new GroupRequestError(
+      String(error.data.message),
+      'status' in error.data &&
+        typeof error.data.status === 'number' &&
+        (error.data.status === 429 || error.data.status >= 500),
+      'status' in error.data && typeof error.data.status === 'number'
+        ? error.data.status
+        : undefined,
+      'rejectedOperationIds' in error.data && Array.isArray(error.data.rejectedOperationIds)
+        ? error.data.rejectedOperationIds.filter(
+            (id: unknown): id is string => typeof id === 'string',
+          )
+        : [],
+    );
+  return new GroupRequestError('Connection unavailable · saved changes will retry', true);
 }
 export function createGroupBackend(
   address = url,
@@ -65,16 +90,32 @@ export function createGroupBackend(
           method === 'snapshot'
             ? current.query(api.groups.snapshot, args)
             : method === 'create'
-              ? current.mutation(api.groups.create, { name: (input as { name: string }).name })
-              : method === 'viewShare' || method === 'comeHere' || method === 'deleteMembership'
-                ? current.mutation(api.groups[method], args)
-                : current.mutation(api.groups[method], {
-                    ...args,
-                    input: JSON.parse(JSON.stringify(input)),
-                  });
+              ? current.mutation(api.groups.create, {
+                  name: (input as { name: string }).name,
+                  ...((input as { preparation?: Credentials }).preparation
+                    ? { preparation: (input as { preparation: Required<Credentials> }).preparation }
+                    : {}),
+                })
+              : method === 'prepareCreate'
+                ? current.mutation(api.groups.prepareCreate, {})
+                : method === 'comeHere'
+                  ? current.mutation(api.groups.comeHere, {
+                      ...args,
+                      ...(input === undefined ? {} : { input }),
+                    })
+                  : method === 'viewShare' ||
+                      method === 'deleteMembership' ||
+                      method === 'prepareJoin'
+                    ? current.mutation(api.groups[method], args)
+                    : current.mutation(api.groups[method], {
+                        ...args,
+                        input: JSON.parse(JSON.stringify(input)),
+                      });
         const result = await task;
         if (
           method === 'deleteMembership' ||
+          method === 'prepareJoin' ||
+          method === 'prepareCreate' ||
           (method === 'safety' && (input as { action?: string })?.action === 'report')
         )
           return result;

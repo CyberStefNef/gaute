@@ -4,13 +4,11 @@ Cloud PostHog analytics defaults off. Enabling the deployment flag requires a pu
 
 ## Web
 
-Expo's `.web.ts` resolution selects `analytics-client.web.ts`, which uses `posthog-js` with `cookieless_mode: 'always'`, `person_profiles: 'never'`, disabled persistence, and no automatic capture, replay, flags, surveys, tours, errors or performance capture. Configure the project's **Cookieless tracking** and **Discard client IP data** settings to match this behavior.
+Expo's `.web.ts` resolution selects `analytics-client.web.ts`, which sends explicit, allowlisted screen and feature events directly to PostHog's [public EU batch API](https://posthog.com/docs/api/capture). No browser analytics SDK is loaded. There is no automatic capture, recording, persistence, configuration fetch, flags, surveys, tours, errors or performance capture.
 
-The SDK is imported and initialized only after a valid, saved consent grant. Explicit `$screen` and feature events pass through the documented `before_send` hook. The hook reconstructs an allowlist and sends once through the public EU `/batch/` API using an abortable fetch; returning null prevents a second SDK-owned send. This transport allows withdrawal to abort in-flight work and prevents queued retries without relying on private SDK methods.
+A valid, saved consent grant must exist before any event is sent. Every event passes through the shared privacy allowlist. Requests omit browser credentials and referrers. Withdrawal invalidates the grant and aborts in-flight fetches; nothing is queued or retried. Already delivered events cannot be recalled.
 
-Web properties carry PostHog's `$cookieless_mode: true` marker, the `$posthog_cookieless` distinct-ID sentinel and the fixed hostname `gaute.beer`. There is no random browser/device/session identifier or `$ip` override. A fake IP would collapse cookieless visitor measurements. PostHog transiently uses the network IP and user agent for its daily-salted server hash, then strips the IP before transformations. Browser credentials and referrers are omitted by the event transport. The app itself stores only its versioned consent choice, not a PostHog cookie or persisted analytics identity.
-
-The app owns consent even in cookieless mode: PostHog's `opt_out_capturing()` is a no-op with `cookieless_mode: 'always'`. Withdrawal invalidates the grant, aborts the transport and calls SDK `shutdown()` instead. No events are sent after declining or withdrawing.
+Web properties retain PostHog's `$cookieless_mode: true` marker, the `$posthog_cookieless` distinct-ID sentinel and the fixed hostname `gaute.beer`. Configure the project's **Cookieless tracking** and **Discard client IP data** settings to match this behavior. There is no random browser/device/session identifier or `$ip` override. PostHog transiently uses the network IP and user agent for its daily-salted server hash, then strips the IP before transformations. The app stores only its versioned consent choice.
 
 ## Native
 
@@ -26,7 +24,7 @@ Consent notice version 2 describes the web/native distinction and feature events
 
 ## Optional device statistics
 
-The separate on-device mode remains off initially and sends nothing externally itself. Enable, inspect, download/share or delete its 30-day daily counter report in Sources & updates. It does not provide a fleet-wide dashboard. Cloud consent and local counting are independent controls. Local records contain only allowlisted daily integers, never raw event history or identity. Counts can be approximate across simultaneous browser tabs. Old days are pruned on loading and recording. Stop keeps the report; Delete counts & stop clears it and disables local counting.
+The separate on-device mode remains off initially and sends nothing externally itself. Enable, inspect or delete its 30-day daily counter report in Settings. Show report exposes selectable text you can copy and share yourself. It does not provide a fleet-wide dashboard. Cloud consent and local counting are independent controls. Local records contain only allowlisted daily integers, never raw event history or identity. Counts can be approximate across simultaneous browser tabs. Old days are pruned on loading and recording. Stop keeps the report; Delete counts & stop clears it and disables local counting.
 
 ## Validation
 

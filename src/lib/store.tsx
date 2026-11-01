@@ -40,7 +40,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
       },
       planReadable: () => planReadable.current,
-      flushPlan: () => writes.current,
+      flushPlan: (plan) => {
+        if (plan === undefined) return writes.current;
+        const task = writes.current.catch(() => {}).then(() => writeState('plan', plan));
+        writes.current = task;
+        return task.then(() => {
+          planReadable.current = true;
+        });
+      },
       flushVisibility: visibility.flushVenueVisibility,
       setShowRestrictedVenues: visibility.setShowRestrictedVenues,
     }),
@@ -135,7 +142,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [shared, store, setStorageMessage]);
   useEffect(() => {
-    if (ready && planReadable.current)
+    if (ready && planReadable.current && plan === store.getState().plan)
       writes.current = writes.current
         .catch(() => {})
         .then(() => writeState('plan', plan))
@@ -144,7 +151,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             'Could not save Tonight on this device. Keep the app open and check available storage.',
           ),
         );
-  }, [plan, ready, setStorageMessage]);
+  }, [plan, ready, setStorageMessage, store]);
   useEffect(() => {
     if (!ready) return;
     const browser =

@@ -231,6 +231,7 @@ function RoutePlanner({
   const planIsCurrent =
     !!plan &&
     !accessReview?.restrictedStops &&
+    !accessReview?.unavailableStops &&
     (plan.excludedVenueIds || []).length === excludedVenueIds.length &&
     excludedVenueIds.every((id) => plan.excludedVenueIds?.includes(id));
   const [activeField, setActiveField] = useState<'start' | 'end'>();
@@ -540,7 +541,9 @@ function RoutePlanner({
             {t(
               accessReview?.restrictedStops
                 ? 'Venue access has changed. Replan to update this route.'
-                : 'Pub removed. Replan to update the walking route.',
+                : accessReview?.unavailableStops
+                  ? 'A stop has closed. Replan to update this route.'
+                  : 'Pub removed. Replan to update the walking route.',
             )}
           </Text>
         )}

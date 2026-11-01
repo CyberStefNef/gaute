@@ -11,7 +11,6 @@ import { approximatePosition } from '@/lib/location-accuracy';
 import { useCurrency } from '@/lib/currency-context';
 import {
   mapMarkerLayout,
-  mapMarkerBounds,
   mapClusterSize,
   MAP_MARKER_HEIGHT,
   MAP_MARKER_TOP,
@@ -25,7 +24,6 @@ import { reconcileWebMarkers, type WebMapMarkers } from '@/lib/web-map-markers';
 import { Text, View } from 'react-native';
 import { useWebMapZoomControls } from './web-map-zoom-controls.web';
 import { GauteMapCompanion } from './gaute-map-companion.web';
-import type { CompanionVenue } from '@/lib/map-companion';
 import type { MapProps } from './beer-map';
 import { perHalf } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
@@ -34,6 +32,7 @@ import { CITIES, cityForVenue } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
 import {
   groupMapPoints,
+  mapCompanionVenues,
   mapClusterExpansion,
   visibleMapPoints,
   MAP_PLACE_MARKER_WIDTH,
@@ -134,57 +133,18 @@ export default function BeerMap({
     ),
   ];
   const companionVenues = useMemo(() => {
-    // Currency defaults are read from the external city registry.
     void citiesRevision;
-    const placeBounds = {
-      left: -MAP_PLACE_MARKER_WIDTH / 2,
-      right: MAP_PLACE_MARKER_WIDTH / 2,
-      top: -MAP_PLACE_MARKER_HEIGHT / 2,
-      bottom: MAP_PLACE_MARKER_HEIGHT / 2,
-    };
-    const grouped = groups.map(({ point, count }) => {
-      const value = point.offer
-        ? price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-        : undefined;
-      return {
-        venue: point.venue,
-        marker:
-          value && point.offer
-            ? mapMarkerBounds(
-                comparisonPriceLabel(
-                  point.offer,
-                  mapPrice(value.amount, value.currency),
-                  point.comparisonEligible !== false,
-                ),
-                count,
-              )
-            : placeBounds,
-      };
-    });
-    const venues =
-      target && !grouped.some(({ venue }) => venue.id === target.id)
-        ? [...grouped, { venue: target, marker: placeBounds }]
-        : grouped;
-    const seen = new Set<string>();
-    return venues.flatMap(({ venue, marker }): CompanionVenue[] => {
-      if (
-        seen.has(venue.id) ||
-        venue.latitude == null ||
-        venue.longitude == null ||
-        !Number.isFinite(venue.latitude) ||
-        !Number.isFinite(venue.longitude)
-      )
-        return [];
-      seen.add(venue.id);
-      return [
-        {
-          id: venue.id,
-          name: venue.name,
-          latitude: venue.latitude,
-          longitude: venue.longitude,
-          marker,
-        },
-      ];
+    return mapCompanionVenues(groups, target, (point) => {
+      if (!point.offer) return point.venue.name;
+      const value = price(
+        perHalf(point.offer),
+        point.offer.currency || cityForVenue(point.venue).currency,
+      );
+      return comparisonPriceLabel(
+        point.offer,
+        mapPrice(value.amount, value.currency),
+        point.comparisonEligible !== false,
+      );
     });
   }, [groups, target, price, mapPrice, citiesRevision]);
   useEffect(() => {

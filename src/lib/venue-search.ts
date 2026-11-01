@@ -82,6 +82,7 @@ export type VenueSearchOptions = {
   showRestrictedVenues?: boolean;
 };
 
+/** @internal Synchronous adapter for deterministic projection tests. */
 export function searchVenues(venues: Venue[], options: VenueSearchOptions): VenueResult[] {
   return finishSteps(searchSteps(venues, options));
 }

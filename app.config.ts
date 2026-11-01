@@ -96,6 +96,7 @@ const config: ExpoConfig = {
     ['expo-notifications', { defaultChannel: 'group-activity', color: '#6A0DAD' }],
     'expo-router',
     'expo-sqlite',
+    'expo-status-bar',
     ['expo-secure-store', { configureAndroidBackup: true, faceIDPermission: false }],
     [
       'expo-camera',

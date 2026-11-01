@@ -20,6 +20,7 @@ import {
 import { searchVenues } from '../src/lib/venue-search';
 import { corridorStops } from '../src/lib/routes';
 import { restoreState } from '../src/lib/restore-state';
+import { routeFixture } from './route-fixture';
 
 const estimated: Offer = {
   id: 'estimated',
@@ -88,7 +89,7 @@ test('estimates remain explicit through catalogue, offline, saved-route and pers
   assert.deepEqual(projected.priceEstimate, estimated.priceEstimate);
   assert.equal(projected.source, undefined);
   assert.equal(projected.sourceKind, 'imported');
-  const saved = publicSavedPlan({ stops: [{ venue, offer: misleading }] });
+  const saved = publicSavedPlan(routeFixture([{ venue, offer: misleading }]));
   assert.deepEqual(saved.stops[0].offer.priceEstimate, estimated.priceEstimate);
   const restored = await restoreState(
     async <T>(key: string) => (key === 'plan' ? [projected] : null) as T,

@@ -66,7 +66,6 @@ function launch(
   const module = {
     exports: {} as {
       useMapStartup: (props: object) => {
-        loaded: boolean;
         interact: () => void;
         rememberView: (view: startup.MapView) => void;
       };
@@ -171,7 +170,6 @@ test('pending disk restoration never delays the map or permitted location, and c
   const saved = deferred<startup.MapView>();
   const app = launch({ savedPending: saved.promise });
   t.after(() => app.close?.());
-  assert.equal(app.hook.loaded, true);
   assert.equal(app.locationChecks, 1);
   app.location.resolve(cities.CITIES.copenhagen.center);
   await flush();

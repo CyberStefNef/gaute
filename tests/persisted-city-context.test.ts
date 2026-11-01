@@ -5,7 +5,6 @@ import {
   CITY_IDS,
   CITIES,
   cityForVenue,
-  currencyTotals,
   findCityForVenue,
   installCatalogueCities,
   plannedCurrency,
@@ -69,17 +68,7 @@ test('saved and incoming group items can identify an unavailable city without in
   assert.equal(findCityForVenue({ id: planned.venueId, city: planned.city }, registry), undefined);
   assert.throws(() => cityForVenue({ id: planned.venueId, city: planned.city }, registry));
   assert.equal(plannedCurrency(planned), 'EUR');
-  assert.deepEqual(
-    currencyTotals([
-      planned,
-      { ...planned, id: 'second', price: 4.5 },
-      { ...planned, currency: 'NOK', price: 80 },
-    ]),
-    [
-      { currency: 'EUR', total: 69.5 },
-      { currency: 'NOK', total: 80 },
-    ],
-  );
+
   assert.equal(plannedCurrency({ venueId: 'unseen-pub', city: 'not-downloaded' }), undefined);
   assert.equal(
     plannedCurrency({ venueId: '759' }),

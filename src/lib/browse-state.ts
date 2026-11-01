@@ -110,7 +110,7 @@ export function createBrowseStore({
       setSelected: setter('selected'),
       setPosition: setter('position'),
       setLocationMessage: setter('locationMessage'),
-      startup: { loaded: true, initialView: null, interact() {}, rememberView() {} },
+      startup: { initialView: null, interact() {}, rememberView() {} },
       date: null,
       results: [],
       resultsUpdating: true,

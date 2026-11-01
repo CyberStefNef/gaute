@@ -10,6 +10,7 @@ import {
 import { validOperation } from '../convex/model';
 import { database } from './convex-fixture';
 import type { Offer, PlannedBeer } from '../src/lib/domain';
+import { routeFixture } from './route-fixture';
 
 test('evidence timestamps retain their source calendar day without accepting malformed dates', () => {
   assert.equal(publicationDate('2026-05-19T19:02:47.331Z'), '2026-05-19');
@@ -173,6 +174,7 @@ test('dated local-guide reports retain their classification and date through pla
 });
 test('saved route projection removes inherited source metadata without changing stored observations', () => {
   const plan = {
+    ...routeFixture(),
     stops: [
       {
         venue: {

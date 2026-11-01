@@ -1,4 +1,5 @@
 export type RoundPayments = {
+  generation?: string;
   order: string[];
   nextIndex: number;
   version: number;

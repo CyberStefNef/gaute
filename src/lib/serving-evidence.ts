@@ -1,5 +1,12 @@
 import type { UnsizedPrice, Venue, VolumeEstimate } from './domain';
 
+export const EVIDENCE_LIMITS = {
+  basis: 2000,
+  sources: 10,
+  source: 2000,
+  alternatives: 20,
+} as const;
+
 /** Preserve a literal undated report without turning its retrieval into a visit date. */
 export function validUndatedPrice(offer: {
   sourceDateUnknown?: unknown;
@@ -23,11 +30,12 @@ export function validUndatedPrice(offer: {
 }
 
 function publicSource(value: unknown): boolean {
-  if (typeof value !== 'string') return false;
+  if (typeof value !== 'string' || value.length > EVIDENCE_LIMITS.source) return false;
   try {
     const url = new URL(value);
     return (
       /^https?:$/.test(url.protocol) &&
+      url.href.length <= EVIDENCE_LIMITS.source &&
       !url.username &&
       !url.password &&
       url.hostname !== 'gaute.beer' &&
@@ -44,12 +52,15 @@ export function validVolumeEstimate(value: unknown): value is VolumeEstimate | u
   const estimate = value as VolumeEstimate;
   return (
     typeof estimate.basis === 'string' &&
+    estimate.basis.length <= EVIDENCE_LIMITS.basis &&
     !!estimate.basis.trim() &&
     ['low', 'medium'].includes(estimate.confidence) &&
     Array.isArray(estimate.sources) &&
     estimate.sources.length > 0 &&
+    estimate.sources.length <= EVIDENCE_LIMITS.sources &&
     estimate.sources.every(publicSource) &&
     Array.isArray(estimate.alternativesMl) &&
+    estimate.alternativesMl.length <= EVIDENCE_LIMITS.alternatives &&
     estimate.alternativesMl.every((ml) => Number.isFinite(ml) && ml > 0 && ml <= 10000)
   );
 }

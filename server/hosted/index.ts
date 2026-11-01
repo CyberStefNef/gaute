@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { getRequestListener } from '@hono/node-server';
 import { cors } from 'hono/cors';
+import { bodyLimit } from 'hono/body-limit';
+import { PriceProposals } from './price-proposals';
+import type { Position } from '../../src/lib/location-accuracy';
+import type { PriceProposalInput } from '../../src/lib/price-proposals';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,6 +80,8 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     return catalogue!;
   }
   loadCatalogue();
+  let proposals: PriceProposals | undefined;
+  const proposalStore = () => (proposals ??= new PriceProposals(config.dataDir));
   let template: string | undefined;
   function appTemplate() {
     if (template === undefined) {
@@ -102,7 +108,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   });
   const corsOptions = {
     origin: '*',
-    allowMethods: ['GET', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'If-None-Match'],
     exposeHeaders: ['ETag'],
   };
@@ -191,6 +197,53 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
       }),
     });
   });
+  api.use(
+    '/price-proposals/*',
+    bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: 'Request too large' }, 413) }),
+  );
+  api.post('/price-proposals/:venueId/:action', async (c) => {
+    const action = c.req.param('action');
+    if (action !== 'check-in' && action !== 'submit') return c.json({ error: 'Not found' }, 404);
+    let body;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: 'Invalid request' }, 400);
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body))
+      return c.json({ error: 'Invalid request' }, 400);
+    const catalogue = loadCatalogue().data;
+    const store = proposalStore();
+    try {
+      return c.json(
+        action === 'check-in'
+          ? store.checkIn(catalogue, c.req.param('venueId'), body.position as Position)
+          : store.propose(
+              catalogue,
+              c.req.param('venueId'),
+              body.token,
+              body.proposal as PriceProposalInput,
+            ),
+      );
+    } catch (error) {
+      // Only authored validation errors are safe to show to contributors.
+      const message = error instanceof Error ? error.message : '';
+      const allowed = [
+        'This place is currently unavailable.',
+        'This bar has no verified map location yet.',
+        'Use a fresh, precise location to check in. Try again outdoors.',
+        'Move closer to the bar to propose a price.',
+        'Too many check-ins for this bar. Try again later.',
+        'Enter a serving size (100–3000 ml) and a valid price.',
+        'Choose a listed beer or skip the beer name.',
+        'Choose a price condition from the available options.',
+        'This beer is no longer available. Choose another beer or skip it.',
+        'Check in at the bar again to propose a price.',
+      ];
+      if (!allowed.includes(message)) throw error;
+      return c.json({ error: message }, message.startsWith('Too many') ? 429 : 400);
+    }
+  });
   api.all('/catalogue', (c) => c.json({ error: 'GET required' }, 405));
   api.all('*', (c) => c.json({ error: 'Not found' }, 404));
   app.route('/api', api);
@@ -273,7 +326,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     }
     return c.text('Not found', 404);
   });
-  return { config, fetch: app.fetch, close: () => {} };
+  return { config, fetch: app.fetch, close: () => proposals?.close() };
 }
 export async function startServer(config: HostedConfig = hostedConfig()) {
   const app = createHostedApp(config),

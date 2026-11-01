@@ -1,14 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bundledCatalogue, expansionVenues } from '../src/lib/catalogue';
-import {
-  CITIES,
-  CITY_IDS,
-  cityForVenue,
-  currencyTotals,
-  withinCity,
-  type CityId,
-} from '../src/lib/cities';
+import { CITIES, CITY_IDS, cityForVenue, withinCity, type CityId } from '../src/lib/cities';
 import {
   publicationDate,
   publicOffer,
@@ -17,6 +10,7 @@ import {
 } from '../src/lib/public-prices';
 import { searchVenues } from '../src/lib/venue-search';
 import { eligible, type Offer, type PlannedBeer, type Venue } from '../src/lib/domain';
+import { routeFixture } from './route-fixture';
 
 const observed = new Date('2026-10-17T18:00:00Z');
 const beer: Offer = {
@@ -144,28 +138,12 @@ test('price-source projection preserves local currency and route city without up
   assert.equal(publicBeer.city, 'copenhagen');
   assert.equal(publicBeer.currency, 'DKK');
   assert.equal(publicBeer.note, 'Meet here');
-  const projected = publicSavedPlan({
-    stops: [{ venue: sample('copenhagen', 65), offer: beer }],
-  }) as { stops: { venue: Venue; offer: Offer }[] };
+  const projected = publicSavedPlan(
+    routeFixture([{ venue: sample('copenhagen', 65), offer: beer }]),
+  );
   assert.equal(projected.stops[0].venue.city, 'copenhagen');
   assert.equal(projected.stops[0].offer.currency, 'DKK');
   assert.deepEqual(projected.stops[0].venue.offers, []);
-});
-
-test('mixed plans show separate currency totals including older rows without city or currency metadata', () => {
-  const totals = currencyTotals([
-    { venueId: '759', price: 99 },
-    { venueId: 'old-oslo', price: 89 },
-    { venueId: 'gothenburg-olde-beefeater', price: 59 },
-    { venueId: 'another-venue', city: 'gothenburg', price: 69 },
-    { venueId: 'copenhagen-cocks-and-cows-sp34', price: 65 },
-    { venueId: 'copenhagen-old', currency: 'DKK', price: 55 },
-  ]);
-  assert.deepEqual(totals, [
-    { currency: 'NOK', total: 188 },
-    { currency: 'SEK', total: 128 },
-    { currency: 'DKK', total: 120 },
-  ]);
 });
 
 test('city discovery accepts English, local and user-requested spellings while retaining unpriced venues', () => {

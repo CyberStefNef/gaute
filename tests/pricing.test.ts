@@ -40,6 +40,71 @@ test('overnight time windows and winter timezone are respected', () => {
   assert.equal(eligible(x, new Date('2026-12-17T00:59Z')), true);
   assert.equal(eligible(x, new Date('2026-12-17T01:00Z')), false);
 });
+test('compound schedules preserve separate day groups, clock windows and explicit all-day exceptions', () => {
+  for (const condition of [
+    'Evening menu weekdays from 14:00 and weekends from 11:00',
+    'Evening menu weekdays from 14:00; weekends from 11:00',
+  ]) {
+    const x = o({ condition });
+    for (const [local, available] of [
+      ['2026-10-30T13:59:00+01:00', false],
+      ['2026-10-30T14:00:00+01:00', true],
+      ['2026-10-31T10:59:00+01:00', false],
+      ['2026-10-31T11:00:00+01:00', true],
+      ['2026-11-01T10:59:00+01:00', false],
+      ['2026-11-01T11:00:00+01:00', true],
+    ] as const)
+      assert.equal(eligible(x, new Date(local)), available, condition + local);
+  }
+  const split = o({ condition: 'Monday–Friday 12–14 and 17–19; Saturday all day' });
+  assert.equal(eligible(split, new Date('2026-10-30T13:00:00+01:00')), true);
+  assert.equal(eligible(split, new Date('2026-10-30T15:00:00+01:00')), false);
+  assert.equal(eligible(split, new Date('2026-10-30T18:00:00+01:00')), true);
+  assert.equal(eligible(split, new Date('2026-10-31T22:00:00+01:00')), true);
+  assert.equal(eligible(split, new Date('2026-11-01T18:00:00+01:00')), false);
+});
+test('overnight weekday schedules belong to the day their service starts', () => {
+  const x = o({ condition: 'Friday 22:00–02:00' });
+  for (const [local, available] of [
+    ['2026-10-30T01:00:00+01:00', false],
+    ['2026-10-30T21:59:00+01:00', false],
+    ['2026-10-30T22:00:00+01:00', true],
+    ['2026-10-31T01:59:00+01:00', true],
+    ['2026-10-31T02:00:00+01:00', false],
+    ['2026-10-31T22:00:00+01:00', false],
+  ] as const)
+    assert.equal(eligible(x, new Date(local)), available, local);
+});
+test('unresolved exceptions and invalid clock values cannot become regular prices', () => {
+  for (const condition of [
+    'Regular price; except on match days',
+    'Regular price; excludes major events',
+    'Regular price; gäller ej helgdagar',
+    'Regular price; Friday 16:99–18:00',
+    'Regular price; Friday 24:00–26:00',
+  ])
+    assert.equal(
+      eligible(o({ condition }), new Date('2026-10-30T17:00:00+01:00')),
+      false,
+      condition,
+    );
+});
+test('weekday names immediately followed by a clock still constrain the service day', () => {
+  const x = o({ condition: 'Happy hour Friday16:00–18:00' });
+  assert.equal(eligible(x, new Date('2026-10-30T17:00:00+01:00')), true);
+  assert.equal(eligible(x, new Date('2026-10-31T17:00:00+01:00')), false);
+});
+test('research notes excluding other products or explaining glass-size exceptions do not restrict this price', () => {
+  for (const condition of [
+    'Regular operator menu price; alcohol-free section and cider excluded.',
+    'Regular operator menu price; Burst IPA has its own explicit 40cl exception.',
+  ])
+    assert.equal(
+      eligible(o({ condition }), new Date('2026-10-30T17:00:00+01:00')),
+      true,
+      condition,
+    );
+});
 test('Norwegian between-times and weekday ranges include intermediate days', () => {
   const x = o({ condition: 'Gyldig mellom 20:00 og 23:00, torsdag - lørdag' });
   assert.equal(eligible(x, new Date('2026-10-16T19:00Z')), true);

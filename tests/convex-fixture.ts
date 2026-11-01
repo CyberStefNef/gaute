@@ -4,21 +4,30 @@ import { SharedQueue } from '../convex/model';
 import { internalAction } from '../convex/_generated/server';
 import { v } from 'convex/values';
 
-export function database() {
-  const t = convexTest(schema, {
-    '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
-    '../convex/groups.ts': () => import('../convex/groups'),
-    '../convex/moderation.ts': () => import('../convex/moderation'),
-    '../convex/push.ts': () => import('../convex/push'),
-    '../convex/pushDelivery.ts': async () => ({
-      deliver: internalAction({ args: { id: v.id('pushDeliveries') }, handler: async () => null }),
-    }),
+export function database(transactionLimits = false) {
+  const t = convexTest({
+    schema,
+    transactionLimits,
+    modules: {
+      '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
+      '../convex/groups.ts': () => import('../convex/groups'),
+      '../convex/moderation.ts': () => import('../convex/moderation'),
+      '../convex/push.ts': () => import('../convex/push'),
+      '../convex/pushDelivery.ts': async () => ({
+        deliver: internalAction({
+          args: { id: v.id('pushDeliveries') },
+          handler: async () => null,
+        }),
+      }),
+    },
   });
   const methods = [
     'create',
+    'prepareCreate',
     'get',
     'apply',
     'member',
+    'prepareJoin',
     'paymentRounds',
     'ratings',
     'routes',
@@ -43,22 +52,27 @@ export function database() {
   const queue = Object.fromEntries(
     methods.map((name) => [
       name,
-      (...args: unknown[]) =>
-        t.run(async (ctx) => {
-          const service = new SharedQueue(ctx);
-          const result = await (service[name] as (...values: unknown[]) => Promise<unknown>).apply(
-            service,
-            args,
-          );
-          if ((snapshotMethods as readonly string[]).includes(name))
-            return service.get(
-              args[0] as string,
-              (name === 'comeHere' ? args[1] : args[2]) as
-                | { memberToken?: string; adminToken?: string }
-                | undefined,
-            );
-          return result;
-        }),
+      async (...args: unknown[]) => {
+        const run = () =>
+          t.run(async (ctx) => {
+            const service = new SharedQueue(ctx);
+            const result = await (
+              service[name] as (...values: unknown[]) => Promise<unknown>
+            ).apply(service, args);
+            if ((snapshotMethods as readonly string[]).includes(name))
+              return service.get(
+                args[0] as string,
+                (name === 'comeHere' ? args[1] : args[2]) as
+                  | { memberToken?: string; adminToken?: string }
+                  | undefined,
+              );
+            return result;
+          });
+        let result = await run();
+        while (name === 'deleteMembership' && (result as { pending?: boolean }).pending === true)
+          result = await run();
+        return result;
+      },
     ]),
   ) as Omit<Pick<SharedQueue, (typeof methods)[number]>, SnapshotMethod> & {
     [K in SnapshotMethod]: (

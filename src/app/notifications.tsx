@@ -32,6 +32,7 @@ export default function NotificationsScreen() {
         notificationGroupId: state.notificationGroupId,
         notificationsReadRevision: state.notificationsReadRevision,
         pushEnabled: state.pushEnabled,
+        pendingPushRegistration: state.pendingPushRegistration,
         readNotifications: state.readNotifications,
         readonly: state.readonly,
         ready: state.ready,
@@ -150,13 +151,25 @@ export default function NotificationsScreen() {
               <Text className="text-sm text-muted-foreground">
                 {t('Get updates when friends check in and invite you to join them.')}
               </Text>
-              {supportsPush ? (
+              <Text className="text-xs text-muted-foreground">
+                {t(
+                  'Push alert choices apply to this saved membership, including restored copies on other devices.',
+                )}
+              </Text>
+              {s.pendingPushRegistration && (
+                <Text accessibilityRole="alert" className="text-sm text-muted-foreground">
+                  {t(
+                    'Push alert registration is unconfirmed. Turn it off to revoke any registration.',
+                  )}
+                </Text>
+              )}
+              {supportsPush || s.pendingPushRegistration ? (
                 <Button
-                  variant={s.pushEnabled ? 'outline' : 'default'}
+                  variant={s.pushEnabled || s.pendingPushRegistration ? 'outline' : 'default'}
                   disabled={busy}
                   onPress={() =>
                     void act(async () => {
-                      if (s.pushEnabled) await s.disablePush();
+                      if (s.pushEnabled || s.pendingPushRegistration) await s.disablePush();
                       else if (settingsRequired) await Linking.openSettings();
                       else {
                         const token = await pushToken(true);
@@ -167,7 +180,7 @@ export default function NotificationsScreen() {
                 >
                   <Text>
                     {t(
-                      s.pushEnabled
+                      s.pushEnabled || s.pendingPushRegistration
                         ? 'Turn off push alerts'
                         : settingsRequired
                           ? 'Open settings'

@@ -14,6 +14,7 @@ export type SavedMaps = {
   manifest?: MapManifest;
   shared?: MapManifest;
   cities: Partial<Record<CityId, MapAsset>>;
+  cleanup?: Partial<Record<CityId, { file: MapAsset; shared?: MapManifest }>>;
 };
 export type MapFiles = {
   manifestHeaders?: Record<string, string>;
@@ -39,7 +40,8 @@ export type MapDownloadState = SavedMaps & {
 };
 
 export function selectedMapAsset(data: SavedMaps, id: MapId, online = true) {
-  const installed = id === 'overview' ? data.shared?.overview : data.cities[id];
+  const installed =
+    id === 'overview' ? data.shared?.overview : data.cleanup?.[id] ? undefined : data.cities[id];
   const offered = data.manifest && mapAsset(data.manifest, id);
   if (installed && (!online || !offered || installed.path === offered.path))
     return { asset: installed, installed: true };
@@ -75,6 +77,7 @@ export function createMapDownloads(
     manifest: value.manifest,
     shared: value.shared,
     cities: value.cities,
+    cleanup: value.cleanup,
   });
   let saves = Promise.resolve();
   function commit(change: () => Partial<SavedMaps>) {
@@ -138,7 +141,20 @@ export function createMapDownloads(
                 // One obsolete/corrupt record must not hide other saved maps.
               }
             }
+            const cleanup: NonNullable<SavedMaps['cleanup']> = {};
+            for (const [id, value] of Object.entries(stored.cleanup ?? {})) {
+              try {
+                if (!value) continue;
+                const file = parseMapCityAsset(id, value.file);
+                cleanup[id] = { file, shared: value.shared && parseMapManifest(value.shared) };
+                // Keep failed removals selectable for retry even when files are partly gone.
+                cities[id] = file;
+              } catch {
+                /* Invalid records cannot authorize file deletion. */
+              }
+            }
             update({
+              cleanup,
               manifest,
               shared:
                 shared &&
@@ -170,6 +186,7 @@ export function createMapDownloads(
     let candidate: MapManifest | undefined;
     try {
       await initialize();
+      for (const pending of Object.keys(state.cleanup ?? {})) await finishRemoval(pending);
       operation.signal.throwIfAborted();
       if (!state.manifest)
         throw new Error('Map downloads are unavailable. Check your connection and try again.');
@@ -228,22 +245,47 @@ export function createMapDownloads(
       update({ active: undefined });
     }
   }
+  async function finishRemoval(city: CityId) {
+    const job = state.cleanup?.[city];
+    if (!job) return;
+    // Adapters treat already-missing files as success, so retries are idempotent.
+    await files.remove(job.file);
+    if (job.shared) await files.removeResources(job.shared);
+    await commit(() => {
+      const cities = { ...state.cities },
+        cleanup = { ...state.cleanup };
+      delete cities[city];
+      delete cleanup[city];
+      return {
+        cities,
+        cleanup,
+        shared: Object.keys(cities).length ? state.shared : undefined,
+      };
+    });
+  }
   async function remove(city: CityId) {
     if (controller) return;
-    const previous = state.cities[city];
-    if (!previous) return;
     controller = new AbortController();
     update({ removing: city });
     try {
-      const oldShared = state.shared;
-      await commit(() => {
-        const cities = { ...state.cities };
-        delete cities[city];
-        return { cities, shared: Object.keys(cities).length ? state.shared : undefined };
-      });
+      await restore();
+      for (const pending of Object.keys(state.cleanup ?? {}))
+        if (pending !== city) await finishRemoval(pending);
+      const previous = state.cities[city];
+      if (!previous) return;
+      if (!state.cleanup?.[city])
+        await commit(() => ({
+          shared: Object.keys(state.cities).length === 1 ? undefined : state.shared,
+          cleanup: {
+            ...state.cleanup,
+            [city]: {
+              file: previous,
+              shared: Object.keys(state.cities).length === 1 ? state.shared : undefined,
+            },
+          },
+        }));
+      await finishRemoval(city);
       update({ error: undefined });
-      await files.remove(previous);
-      if (!state.shared && oldShared) await files.removeResources(oldShared);
     } catch {
       update({ error: 'The map could not be removed. Try again.' });
     } finally {

@@ -76,6 +76,7 @@ export class LocalUsage {
   private writes = Promise.resolve();
   private epoch = 0;
   private loading?: Promise<void>;
+  private hasCounterBase = false;
   constructor(
     private storage: { read(): Promise<unknown>; write(value: LocalUsageData): Promise<void> },
     private now = Date.now,
@@ -95,15 +96,18 @@ export class LocalUsage {
     return (this.loading ??= this.loadStored());
   }
   private async loadStored() {
+    let data = blank();
     try {
       const value = await this.storage.read();
-      const data = sanitizeLocalUsage(value, this.now());
+      data = sanitizeLocalUsage(value, this.now());
+      this.hasCounterBase = true;
       // Persist pruning so old buckets are removed when this feature next runs.
       await this.storage.write(data);
       this.update({ ...data, ready: true, busy: false, error: '' });
     } catch {
       this.update({
-        ...blank(),
+        ...data,
+        enabled: false,
         ready: true,
         busy: false,
         error: 'Device statistics are unavailable. Nothing is being counted.',
@@ -132,13 +136,33 @@ export class LocalUsage {
   async setEnabled(enabled: boolean) {
     if (!this.state.ready || this.state.busy) return;
     const epoch = ++this.epoch;
-    const data = { ...sanitizeLocalUsage(this.state, this.now()), enabled };
     this.update({ ...this.state, enabled: false, busy: true, error: '' });
+    // A preference change must not replace unread counters with the empty
+    // fail-closed display. Only explicit deletion may discard unknown data.
+    if (!this.hasCounterBase) {
+      try {
+        const data = sanitizeLocalUsage(await this.storage.read(), this.now());
+        if (epoch !== this.epoch) return;
+        this.hasCounterBase = true;
+        this.update({ ...data, enabled: false, ready: true, busy: true, error: '' });
+      } catch {
+        if (epoch === this.epoch)
+          this.update({
+            ...this.state,
+            enabled: false,
+            busy: false,
+            error: 'Device statistics are unavailable. Nothing is being counted.',
+          });
+        return;
+      }
+    }
+    const data = { ...sanitizeLocalUsage(this.state, this.now()), enabled };
     await this.save(data, epoch);
     if (epoch === this.epoch) this.update({ ...data, ready: true, busy: false, error: '' });
   }
   clear() {
     const data = { ...blank(), enabled: false };
+    this.hasCounterBase = true;
     this.epoch++;
     this.update({ ...data, ready: true, busy: false, error: '' });
     return this.save(data);
