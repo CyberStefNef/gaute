@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/clipboard';
 import { BACKEND_URL } from '@/lib/backend-url';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -5,7 +6,6 @@ import { View } from 'react-native';
 import { ConvexHttpClient } from 'convex/browser';
 import { makeFunctionReference } from 'convex/server';
 import QRCode from 'react-native-qrcode-svg';
-import * as Clipboard from 'expo-clipboard';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { Card } from '@/components/ui/card';
 import { MenuListItem } from '@/components/ui/menu-list';
@@ -330,7 +330,7 @@ export default function IdentitySettings() {
                     variant="outline"
                     onPress={() =>
                       void run(async () => {
-                        await Clipboard.setStringAsync(pairLink);
+                        await copyText(pairLink);
                         setMessage('Pairing link copied. It expires after three minutes.');
                       })
                     }

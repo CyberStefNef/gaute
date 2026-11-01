@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useSocial } from '@/lib/social-context';
@@ -68,7 +69,7 @@ export function EventPlaceSuggestions({
     void run(() =>
       backend!.mutation(api.events.suggestPlace, {
         id,
-        operationId: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`,
+        operationId: uniqueId(),
         expectedSuggestionRevision: suggestionRevision,
         expectedScheduleRevision: scheduleRevision,
         expectedAudienceRevision: audienceRevision,

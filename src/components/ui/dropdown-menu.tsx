@@ -61,6 +61,3 @@ export function DropdownMenuItem({
     </TextClassContext.Provider>
   );
 }
-export function DropdownMenuSeparator() {
-  return <MenuPrimitive.Separator className="my-1 h-px bg-border" />;
-}

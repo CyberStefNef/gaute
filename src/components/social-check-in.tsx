@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
 import { router } from 'expo-router';
@@ -86,7 +87,7 @@ function CheckIn({ venueId }: { venueId: string }) {
           return;
         }
         const input = pending || {
-          operationId: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
+          operationId: uniqueId(),
           venueId,
           occurredAt: Date.now(),
           timeZone,

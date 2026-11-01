@@ -1,3 +1,5 @@
+import { reducesDisclosure } from './group-privacy-actions';
+import { uniqueId } from './unique-id';
 import { ConvexClient, ConvexHttpClient } from 'convex/browser';
 import {
   makeFunctionReference,
@@ -512,7 +514,7 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
         await ensureGroups();
         saved = {
           version: 1,
-          operationId: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
+          operationId: uniqueId(),
           createdAt: Date.now(),
         };
         await writeState(deletionKey, saved);
@@ -713,13 +715,7 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
             'calendarAuth:disconnect',
             'calendarAuth:cancel',
           ].includes(name) ||
-          (name === 'groupPrivacy:perform' &&
-            (fields.method === 'deleteMembership' ||
-              (fields.method === 'notifications' &&
-                ['read', 'unsubscribe'].includes((fields.input as any)?.action)) ||
-              (fields.method === 'safety' &&
-                ['block', 'report'].includes((fields.input as any)?.action)) ||
-              (fields.method === 'presence' && (fields.input as any)?.venueId === null))) ||
+          (name === 'groupPrivacy:perform' && reducesDisclosure(fields.method, fields.input)) ||
           (name === 'social:setBlock' && fields.blocked === true) ||
           (name === 'events:respond' && fields.response === 'none') ||
           (name === 'events:edit' && fields.state === 'cancelled') ||

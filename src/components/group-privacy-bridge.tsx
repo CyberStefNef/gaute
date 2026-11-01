@@ -1,3 +1,4 @@
+import { reducesDisclosure } from '@/lib/group-privacy-actions';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { makeFunctionReference } from 'convex/server';
@@ -184,13 +185,7 @@ export function GroupPrivacyBridge() {
               !op.occurredAt ||
               op.occurredAt < Date.now() - 300000,
           );
-        const restrictive =
-          (method === 'lifecycle' && ['end', 'leave'].includes((input as any)?.action)) ||
-          method === 'deleteMembership' ||
-          (method === 'presence' && (input as any)?.venueId === null) ||
-          (method === 'notifications' &&
-            ['read', 'unsubscribe'].includes((input as any)?.action)) ||
-          (method === 'safety' && ['block', 'report'].includes((input as any)?.action));
+        const restrictive = reducesDisclosure(method, input);
         // Passive bookkeeping remains private under Ghost; queued structural changes
         // stay saved until the user explicitly opens the review action.
         const passive =

@@ -1,3 +1,4 @@
+import { uniqueId } from './unique-id';
 import * as SQLite from 'expo-sqlite';
 import { SQLiteStorage } from 'expo-sqlite/kv-store';
 import * as SecureStore from 'expo-secure-store';
@@ -47,11 +48,7 @@ const credentials = createCredentialStorage({
       keychainAccessible: SecureStore.WHEN_UNLOCKED,
     }),
   deleteSecret: (key) => SecureStore.deleteItemAsync(key),
-  unique: () =>
-    Date.now().toString(36) +
-    '.' +
-    Math.random().toString(36).slice(2) +
-    Math.random().toString(36).slice(2),
+  unique: () => uniqueId(),
 });
 export async function readState<T>(key: string): Promise<T | null> {
   return isCredentialState(key) ? credentials.read<T>(key) : ((await readRaw(key)) as T | null);

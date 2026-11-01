@@ -214,6 +214,7 @@ async function bridgeCase(
     },
   };
   const mocks: Record<string, unknown> = {
+    '@/lib/unique-id': { uniqueId: () => 'test-unique-id' },
     '@/lib/backend-url': { BACKEND_URL: 'https://gaute.beer' },
     react,
     'react/jsx-runtime': {

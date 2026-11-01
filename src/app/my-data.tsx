@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { BACKEND_URL } from '@/lib/backend-url';
 import { localIdentityExport } from '@/lib/local-identity-export';
 import { useEffect, useState } from 'react';
@@ -308,10 +309,7 @@ function DataRequests() {
     [error, setError] = useState('');
   // Retain the same request identifier on failure; an uncertain response cannot
   // generate duplicate support tickets when the user retries.
-  const [operation, setOperation] = useState(
-    () =>
-      `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
-  );
+  const [operation, setOperation] = useState(() => uniqueId());
   return (
     <SettingsSection title={t('Data requests')}>
       <MenuListItem
@@ -333,9 +331,7 @@ function DataRequests() {
                 onPress={() => {
                   if (kind !== value) {
                     setKind(value);
-                    setOperation(
-                      `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
-                    );
+                    setOperation(uniqueId());
                   }
                 }}
               >
@@ -349,9 +345,7 @@ function DataRequests() {
             editable={!busy}
             onChangeText={(value) => {
               setDraft(value);
-              setOperation(
-                `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
-              );
+              setOperation(uniqueId());
             }}
             maxLength={1000}
             multiline
@@ -371,9 +365,7 @@ function DataRequests() {
                 .then(() => {
                   setDraft('');
                   setComposing(false);
-                  setOperation(
-                    `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`,
-                  );
+                  setOperation(uniqueId());
                 })
                 .catch((value) =>
                   setError(value instanceof Error ? value.message : 'Request unavailable.'),

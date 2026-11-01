@@ -1,3 +1,4 @@
+import { uniqueId } from './unique-id';
 import type { PrivateSyncState } from './private-sync-state';
 import { favoritePlaces } from './favorite-places';
 import { privateRecoveryVersions } from './private-recovery-versions';
@@ -18,7 +19,7 @@ type Storage = {
 let storage: Storage | undefined;
 let boundOwner: string | null | undefined;
 let pending = Promise.resolve();
-const writer = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
+const writer = uniqueId();
 type Revision = {
   owner: string | null;
   writer: string;

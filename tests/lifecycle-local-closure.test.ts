@@ -132,6 +132,9 @@ function mount(
         return null;
       },
     },
+    './web-preference': {
+      webPreference: (_key: string, _parse: unknown, fallback: unknown) => fallback,
+    },
     'react-native': {
       Platform: { OS: 'android' },
       View: 'View',

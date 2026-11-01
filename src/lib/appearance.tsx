@@ -1,3 +1,4 @@
+import { webPreference } from './web-preference';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Uniwind, useUniwind } from 'uniwind';
@@ -10,14 +11,8 @@ export type AppearancePreference = 'system' | 'light' | 'dark';
 export function appearancePreference(value: unknown): AppearancePreference {
   return value === 'light' || value === 'dark' ? value : 'system';
 }
-function initialPreference(): AppearancePreference {
-  if (Platform.OS !== 'web' || typeof localStorage === 'undefined') return 'system';
-  try {
-    return appearancePreference(JSON.parse(localStorage.getItem('pils:appearance') || 'null'));
-  } catch {
-    return 'system';
-  }
-}
+const initialPreference = () =>
+  webPreference<AppearancePreference>('appearance', appearancePreference, 'system');
 const AppearanceContext = createContext<{
   preference: AppearancePreference;
   setPreference: (value: AppearancePreference, synchronized?: boolean) => void;

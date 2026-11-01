@@ -1,3 +1,4 @@
+import { webPreference } from './web-preference';
 import React, {
   createContext,
   useCallback,
@@ -7,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
 import { useLocales } from 'expo-localization';
 import { readState, writeState } from './storage';
 import { useTranslation } from './language';
@@ -25,15 +26,8 @@ import {
 
 const STORAGE_KEY = 'currency';
 const RATES_KEY = 'exchange-rates';
-function initialPreference() {
-  if (Platform.OS !== 'web' || typeof localStorage === 'undefined')
-    return DEFAULT_CURRENCY_PREFERENCE;
-  try {
-    return currencyPreference(JSON.parse(localStorage.getItem('pils:' + STORAGE_KEY) || 'null'));
-  } catch {
-    return DEFAULT_CURRENCY_PREFERENCE;
-  }
-}
+const initialPreference = () =>
+  webPreference(STORAGE_KEY, currencyPreference, DEFAULT_CURRENCY_PREFERENCE);
 
 function useCurrencyValue() {
   const locales = useLocales();

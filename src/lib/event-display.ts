@@ -1,15 +1,3 @@
-/** Always pair an event's wall-clock display with its own timezone. */
-export function eventWhenLabel(
-  when:
-    | { kind: 'date'; date: string; timeZone: string }
-    | { kind: 'time'; start: number; timeZone: string },
-  locales?: Intl.LocalesArgument,
-) {
-  return when.kind === 'date'
-    ? when.date
-    : new Date(when.start).toLocaleString(locales, { timeZone: when.timeZone });
-}
-
 /** Human-facing plan summary; keep the persisted timezone for all conversion. */
 export function planWhenLabel(
   when:
