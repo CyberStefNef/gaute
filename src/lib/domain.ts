@@ -52,6 +52,8 @@ export type Venue = {
   latitude: number | null;
   longitude: number | null;
   aliases?: string[];
+  googleMapsUrl?: string;
+  googlePlaceId?: string;
   access?: {
     type:
       | 'public'
