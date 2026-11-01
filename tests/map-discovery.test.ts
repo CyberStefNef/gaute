@@ -20,11 +20,6 @@ import type { Catalogue, Offer, Venue } from '../src/lib/domain';
 
 const bounds: Bounds = [11.96, 57.68, 11.99, 57.72];
 const date = new Date('2026-10-18T18:00:00Z');
-const service: NonNullable<Venue['beerService']> = {
-  status: 'confirmed',
-  checkedAt: '2026-10-18T10:00:00Z',
-  source: 'https://pub.example/drinks',
-};
 const pub = (id: string, extra: Partial<Venue> = {}): Venue => ({
   id,
   name: id,
@@ -33,7 +28,6 @@ const pub = (id: string, extra: Partial<Venue> = {}): Venue => ({
   latitude: 57.7,
   longitude: 11.975,
   offers: [],
-  beerService: service,
   ...extra,
 });
 const beer = (extra: Partial<Offer> = {}): Offer => ({
@@ -56,7 +50,7 @@ const catalogue = (venues: Venue[]): Catalogue => ({
 
 test('catalogued places without prices appear nearby with usable coordinates, including restaurants and licence records', () => {
   const confirmed = pub('confirmed'),
-    licenceOnly = pub('licence-only', { beerService: undefined });
+    licenceOnly = pub('licence-only');
   const distant = pub('distant', { longitude: 12.1 });
   assert.deepEqual(visibleMapPoints([], [confirmed, licenceOnly, distant], 16, bounds), []);
   assert.deepEqual(visibleMapPoints([], [confirmed], 18), []);
@@ -70,15 +64,15 @@ test('catalogued places without prices appear nearby with usable coordinates, in
     pub('closed', {
       availability: {
         status: 'temporarily-closed',
-        checkedAt: service.checkedAt,
-        source: service.source,
+        checkedAt: '2026-10-18T10:00:00Z',
+        source: 'https://pub.example/drinks',
       },
     }),
     pub('permanently-closed', {
       availability: {
         status: 'permanently-closed',
-        checkedAt: service.checkedAt,
-        source: service.source,
+        checkedAt: '2026-10-18T10:00:00Z',
+        source: 'https://pub.example/drinks',
       },
     }),
     pub('no-point', { latitude: null }),
@@ -233,10 +227,9 @@ test('a compact unpriced pill does not change numeric marker collisions', () => 
   );
 });
 
-test('downloaded and offline-restored catalogues retain the independently dated service fact', () => {
+test('downloaded and offline-restored catalogues keep unpriced venues on the map', () => {
   const received = clientCatalogue(catalogue([pub('downloaded')]));
   const offline = clientCatalogue(JSON.parse(JSON.stringify(received)));
-  assert.deepEqual(offline.venues[0].beerService, service);
   assert.deepEqual(offline.venues[0].offers, []);
   assert.equal(visibleMapPoints([], offline.venues, 18, bounds)[0].venue.id, 'downloaded');
 });
@@ -259,7 +252,6 @@ test('both hosted catalogue projections expose a confirmed venue without inventi
       const response = await app.fetch(new Request('http://localhost/api/catalogue' + query));
       assert.equal(response.status, 200);
       const received = clientCatalogue(await response.json());
-      assert.deepEqual(received.venues[0].beerService, service);
       assert.deepEqual(received.venues[0].offers, []);
       assert.equal(visibleMapPoints([], received.venues, 18, bounds)[0].venue.id, 'public-api');
     }

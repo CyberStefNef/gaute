@@ -469,6 +469,7 @@
       "title": "Catalogue lifecycle",
       "limits": "Validation/cache tests do not independently verify every research fact or production publication.",
       "files": [
+        "src/lib/catalogue-fields.ts",
         "src/lib/catalogue-provider.tsx",
         "src/lib/catalogue-query.ts",
         "src/lib/catalogue.ts",
@@ -505,10 +506,8 @@
         "src/data/lund.json",
         "src/data/malmo.json",
         "src/data/oslo.json",
-        "src/lib/alcohol-licences.ts",
         "src/lib/beers.ts",
         "src/lib/domain.ts",
-        "src/lib/municipal-alcohol-evidence.ts",
         "src/lib/offer-schedule.ts",
         "src/lib/price-display.ts",
         "src/lib/price-estimates.ts",
@@ -516,9 +515,7 @@
         "src/lib/proposal-beers.ts",
         "src/lib/public-prices.ts",
         "src/lib/serving-evidence.ts",
-        "src/lib/swedish-alcohol-licences.ts",
-        "src/lib/venue-access.ts",
-        "src/lib/venue-classification.ts"
+        "src/lib/venue-access.ts"
       ],
       "invariants": [
         {

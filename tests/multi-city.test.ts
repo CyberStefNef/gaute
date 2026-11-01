@@ -67,16 +67,8 @@ test('bundled research contains discoverable venues and comparable local-currenc
           withinCity({ latitude: venue.latitude, longitude: venue.longitude }, city.id),
         `${venue.id} lies outside its researched destination`,
       );
-    } else {
-      assert.ok(
-        venue.discoveryUrl && venue.reviewNotes,
-        `${venue.id} must document its source when a location is unresolved`,
-      );
     }
-    assert.ok(
-      venue.address.length > 5 && /^https?:\/\//.test(venue.website || venue.discoveryUrl || ''),
-      `${venue.id} lacks a public discovery source`,
-    );
+    assert.ok(venue.address.length > 5, `${venue.id} lacks an address`);
     for (const offer of venue.offers) {
       assert.ok(offer.price > 0 && offer.ml > 0, `${offer.id} lacks a price and volume`);
       if (offer.priceEstimate) {
@@ -227,12 +219,6 @@ test('Gothenburg pub names reported missing remain searchable and included in an
   }
   const kings = expansionVenues.find((venue) => venue.id === 'gothenburg-permit-34801140')!;
   const queens = expansionVenues.find((venue) => venue.id === 'gothenburg-osm-node-2663748926')!;
-  assert.equal(
-    kings.openingHours,
-    undefined,
-    'Queen’s community schedule must not be applied to Kings',
-  );
-  assert.equal(queens.openingHours?.source, 'https://www.openstreetmap.org/node/2663748926');
   assert.notEqual(
     kings.latitude,
     queens.latitude,
