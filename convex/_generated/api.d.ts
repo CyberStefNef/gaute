@@ -50,6 +50,8 @@ import type * as privateEnvelope from "../privateEnvelope.js";
 import type * as privateSync from "../privateSync.js";
 import type * as push from "../push.js";
 import type * as pushDelivery from "../pushDelivery.js";
+import type * as queueProjection from "../queueProjection.js";
+import type * as queueState from "../queueState.js";
 import type * as retention from "../retention.js";
 import type * as retentionSchema from "../retentionSchema.js";
 import type * as sharingPolicy from "../sharingPolicy.js";
@@ -117,6 +119,8 @@ declare const fullApi: ApiFromModules<{
   privateSync: typeof privateSync;
   push: typeof push;
   pushDelivery: typeof pushDelivery;
+  queueProjection: typeof queueProjection;
+  queueState: typeof queueState;
   retention: typeof retention;
   retentionSchema: typeof retentionSchema;
   sharingPolicy: typeof sharingPolicy;
