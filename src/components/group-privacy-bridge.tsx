@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { reducesDisclosure } from '@/lib/group-privacy-actions';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
@@ -46,7 +47,13 @@ function actions(method: GroupMethod, input: any): string[] {
   ];
 }
 export function GroupPrivacyBridge() {
-  const store = useStore();
+  const store = useStore(
+    useShallow((state) => ({
+      groupPrivacyProofs: state.groupPrivacyProofs,
+      importGroupAccess: state.importGroupAccess,
+      ready: state.ready,
+    })),
+  );
   const state = useRef(store);
   useEffect(() => {
     state.current = store;
