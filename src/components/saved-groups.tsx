@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/lib/language';
 import React, { useState } from 'react';
 import { View } from 'react-native';
@@ -7,7 +8,14 @@ import { Text } from './ui/text';
 
 export default function SavedGroups({ onOpened }: { onOpened: () => void }) {
   const { t } = useTranslation();
-  const { savedGroups, shared, pendingChanges, joinShared } = useStore();
+  const { savedGroups, shared, pendingChanges, joinShared } = useStore(
+    useShallow((state) => ({
+      savedGroups: state.savedGroups,
+      shared: state.shared,
+      pendingChanges: state.pendingChanges,
+      joinShared: state.joinShared,
+    })),
+  );
   const [busy, setBusy] = useState(''),
     [error, setError] = useState('');
   async function open(invite: string) {
