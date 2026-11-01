@@ -11,19 +11,29 @@ import * as publicPrices from '../../src/lib/public-prices';
 import * as tonight from '../../src/lib/tonight';
 import * as venueAccess from '../../src/lib/venue-access';
 import { restoreState } from '../../src/lib/restore-state';
-import { clientCatalogue, emptyCatalogue } from '../../src/lib/client-catalogue';
-import { catalogueOptions, catalogueQueryKey } from '../../src/lib/catalogue-query';
+import { createAppStore, sharedState } from '../../src/lib/app-state';
+import {
+  clientCatalogue,
+  clientCatalogueInBackground,
+  emptyCatalogue,
+} from '../../src/lib/client-catalogue';
+import {
+  CatalogueWriter,
+  catalogueOptions,
+  catalogueQueryKey,
+} from '../../src/lib/catalogue-query';
 import type { Catalogue, PlannedBeer } from '../../src/lib/domain';
 import type { SharedSession } from '../../src/lib/shared-protocol';
 import { canonicalVenueId } from '../../src/lib/venue-id';
 import * as privateLocalCoordination from '../../src/lib/private-local-coordination';
 import type { favoritePlacesStore } from '../../src/lib/favorite-places';
 
-const code = transformSync(readFileSync('src/lib/store.tsx', 'utf8'), {
-  loader: 'tsx',
-  jsx: 'automatic',
-  format: 'cjs',
-}).code;
+const NO_PLACES: string[] = [];
+const transform = (file: string) =>
+  transformSync(readFileSync(file, 'utf8'), { loader: 'tsx', jsx: 'automatic', format: 'cjs' })
+    .code;
+const code = transform('src/lib/store.tsx');
+const catalogueCode = transform('src/lib/catalogue-provider.tsx');
 
 // Execute the actual Provider with a small hook runner. This exercises async
 // effect ordering and successive renders without installing a native renderer.
@@ -34,6 +44,8 @@ export function mountStore(
     identityRuntime?: any;
     finishIdentityTransition?: (owner: string, apply: () => Promise<void>) => Promise<void>;
     queryData?: Catalogue;
+    autoFetch?: boolean;
+    sharedHydration?: Promise<unknown>;
     sharedPlan?: PlannedBeer[];
     shared?: boolean;
     onCache?: (value: Catalogue) => void;
@@ -60,7 +72,10 @@ export function mountStore(
   let mounted = true;
   let scheduled = false;
   let queryData = options.queryData;
-  let current: any;
+  let appStore: ReturnType<typeof createAppStore>;
+  let catalogueStatus: any;
+  let fetching = false;
+  let observedQuery: ReturnType<typeof catalogueOptions> | undefined;
   let effects: (() => void)[] = [];
   const equal = (a: unknown[] | undefined, b: unknown[] | undefined) =>
     !!a && !!b && a.length === b.length && a.every((item, i) => Object.is(item, b[i]));
@@ -141,6 +156,7 @@ export function mountStore(
     }
     setActive() {}
     async hydrate() {
+      await options.sharedHydration;
       if (options.sharedPlan) this.changed?.(options.sharedPlan);
     }
     async clearAfterPersonDeletion() {
@@ -152,6 +168,11 @@ export function mountStore(
       this.changed?.(null);
     }
     async flushForRestart() {}
+    async deleteAllMemberships(afterErase?: () => Promise<void>) {
+      this.session = null;
+      this.changed?.(null);
+      await afterErase?.();
+    }
     async restoreIdentitySession(session: SharedSession | null) {
       this.session = session;
       this.changed?.(session ? (options.sharedPlan ?? []) : null);
@@ -176,6 +197,7 @@ export function mountStore(
     flushVenueVisibility: async () => {},
   };
   const client = {
+    getQueryData: () => queryData,
     setQueryData: (_key: unknown, value: Catalogue) => {
       options.onCache?.(value);
       queryData = value;
@@ -184,11 +206,19 @@ export function mountStore(
   };
   const mocks: Record<string, unknown> = {
     react,
+    zustand: {
+      useStore: (store: ReturnType<typeof createAppStore>, select: (state: unknown) => unknown) => {
+        react.useEffect(() => store.subscribe(schedule), [store]);
+        return select(store.getState());
+      },
+    },
+    './app-state': { createAppStore, sharedState },
+    './backend-url': { BACKEND_URL: 'https://gaute.beer' },
     'react/jsx-runtime': {
       jsx: (type: unknown, props: any) => {
         if (typeof type === 'symbol') {
           contexts.set(type, props.value);
-          if (props.value?.setCity) current = props.value;
+          if (props.value?.getState) appStore = props.value;
         }
         return null;
       },
@@ -204,25 +234,33 @@ export function mountStore(
     'expo-haptics': { selectionAsync: async () => {} },
     '@tanstack/react-query': {
       useQueryClient: () => client,
-      useQuery: (config: ReturnType<typeof catalogueOptions>) => ({
-        data: queryData,
-        isError: false,
-        dataUpdatedAt: 0,
-        refetch: async () => {
-          if (options.refreshed || options.refreshError)
-            return { isSuccess: !options.refreshError, data: options.refreshed };
-          try {
-            const result = await (
-              config.queryFn as (context: { signal: AbortSignal }) => Promise<Catalogue>
-            )({ signal: new AbortController().signal });
-            queryData = result;
-            schedule();
-            return { isSuccess: true, data: result };
-          } catch {
-            return { isSuccess: false, data: queryData };
-          }
-        },
-      }),
+      useQuery: (config: ReturnType<typeof catalogueOptions>) => {
+        observedQuery = config;
+        const result = {
+          data: queryData,
+          isError: false,
+          dataUpdatedAt: 0,
+          refetch: async () => {
+            if (options.refreshed || options.refreshError)
+              return { isSuccess: !options.refreshError, data: options.refreshed };
+            try {
+              const result = await (
+                config.queryFn as (context: { signal: AbortSignal }) => Promise<Catalogue>
+              )({ signal: new AbortController().signal, client } as any);
+              queryData = result;
+              schedule();
+              return { isSuccess: true, data: result };
+            } catch {
+              return { isSuccess: false, data: queryData };
+            }
+          },
+        };
+        if (options.autoFetch && !fetching && (config as { enabled?: boolean }).enabled !== false) {
+          fetching = true;
+          void result.refetch();
+        }
+        return result;
+      },
     },
     './use-favorite-places': {
       useFavoritePlaces: () =>
@@ -232,7 +270,7 @@ export function mountStore(
               ...options.favoriteStore,
             }
           : {
-              places: [],
+              places: NO_PLACES,
               ready: true,
               error: '',
               flush: async () => {},
@@ -267,11 +305,21 @@ export function mountStore(
     './appearance': { useAppTheme: () => ({ flushPreference: async () => {} }) },
     './language': { useTranslation: () => ({ flushPreference: async () => {} }) },
     './local-usage': { useLocalUsage: () => usage },
-    './catalogue-query': { catalogueOptions, catalogueQueryKey },
+    './catalogue-query': {
+      CatalogueWriter: class extends CatalogueWriter {
+        constructor(write: (catalogue: Catalogue) => Promise<void>) {
+          // Idle/timer scheduling has separate coverage. Store assertions wait
+          // for promise work, without depending on when Node runs its timers.
+          super(write, async () => {});
+        }
+      },
+      catalogueOptions,
+      catalogueQueryKey,
+    },
     './restore-state': { restoreState },
     './storage': storage,
     './credential-storage': { GROUP_ACCESS_RECOVERY: 'group-access-recovery' },
-    './client-catalogue': { clientCatalogue, emptyCatalogue },
+    './client-catalogue': { clientCatalogue, clientCatalogueInBackground, emptyCatalogue },
     './copy': { PRICE_REFRESH_FAILED: 'Price refresh failed' },
     './cities': cities,
     './use-cities-revision': { useCitiesRevision: () => cities.getCitiesRevision() },
@@ -313,6 +361,12 @@ export function mountStore(
   };
   if (options.runtime) options.runtime.evaluate(code, require, module);
   else new Function('require', 'module', 'exports', code)(require, module, module.exports);
+  const catalogueModule = { exports: {} as any };
+  new Function('require', 'module', 'exports', catalogueCode)(
+    require,
+    catalogueModule,
+    catalogueModule.exports,
+  );
   if (options.identityRuntime) {
     mocks['./store'] = module.exports;
     mocks['./social-context'] = {
@@ -335,7 +389,9 @@ export function mountStore(
     effects = [];
     language?.LanguageProvider({ children: null });
     appearance?.AppearanceProvider({ children: null });
+    catalogueModule.exports.CatalogueProvider({ children: null });
     module.exports.StoreProvider({ children: null });
+    catalogueStatus = catalogueModule.exports.useCatalogueStatus();
     if (restoration) restore = restoration.useIdentityRestoration();
     for (const effect of effects) effect();
     options.onRender?.();
@@ -343,8 +399,17 @@ export function mountStore(
   render();
   return {
     get value() {
-      return current;
+      const state = appStore.getState();
+      const catalogue = queryData ?? emptyCatalogue;
+      return {
+        ...state,
+        ...catalogueStatus,
+        catalogue,
+        message: state.message || catalogueStatus.message,
+        cityVenues: catalogue.venues.filter((row) => cities.cityForVenue(row).id === state.city),
+      };
     },
+    query: () => observedQuery,
     get shared() {
       return sharedInstance;
     },

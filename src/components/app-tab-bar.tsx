@@ -1,15 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { useGlobalSearchParams, usePathname, useRootNavigationState } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  primaryNavigationEntry,
-  primaryNavigationSelection,
-  sheetForPath,
-  TAB_ORDER,
-  TAB_PATHS,
-} from '@/lib/navigation';
-import { useSocial } from '@/lib/social-context';
-import { Pressable, View, type PressableProps } from 'react-native';
+import { Platform, Pressable, View, type PressableProps } from 'react-native';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import List from 'lucide-react-native/icons/list';
 import CheckCheck from 'lucide-react-native/icons/check-check';
@@ -19,7 +11,16 @@ import { useGaute } from '@/lib/gaute-context';
 import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
-import type { AppTab } from '@/lib/navigation';
+import {
+  plainClick,
+  primaryNavigationEntry,
+  primaryNavigationSelection,
+  sheetForPath,
+  TAB_ORDER,
+  TAB_PATHS,
+  type AppTab,
+} from '@/lib/navigation';
+import { useSocial } from '@/lib/social-context';
 import { useStore } from '@/lib/store';
 import { plannedBars } from '@/lib/tonight';
 
@@ -29,16 +30,14 @@ export function AppTabButton({
   onPress,
   onPressIn,
   ...props
-}: PressableProps & { tab: AppTab; isFocused?: boolean }) {
+}: PressableProps & { tab: AppTab; isFocused?: boolean; href?: string }) {
   const gaute = useGaute(),
-    navigation = useAppNavigation(),
     { colors } = useAppTheme(),
     { t } = useTranslation(),
-    { plan } = useStore();
+    count = useStore((state) => (tab === 'tonight' ? plannedBars(state.plan).length : 0));
   const button = useRef<ComponentRef<typeof View>>(null);
   const Icon = { map: MapPin, list: List, tonight: CheckCheck, friends: Users }[tab];
   const label = t({ map: 'Explore', list: 'Prices', tonight: 'Tonight', friends: 'Friends' }[tab]);
-  const count = plannedBars(plan).length;
   return (
     <Pressable
       {...props}
@@ -48,18 +47,15 @@ export function AppTabButton({
       aria-selected={isFocused}
       accessibilityState={{ selected: isFocused }}
       onPressIn={(event) => {
-        navigation.prepare();
         onPressIn?.(event);
+        gaute.requestPrepare();
       }}
       onLayout={() =>
         button.current?.measureInWindow((x, y, width, height) =>
-          gaute.tabs.set(tab, { left: x, right: x + width, top: y, bottom: y + height }),
+          gaute.setTabRect(tab, { left: x, right: x + width, top: y, bottom: y + height }),
         )
       }
-      onPress={(event) => {
-        if (!isFocused) navigation.beforeTab(tab);
-        onPress?.(event);
-      }}
+      onPress={onPress}
       className={
         'min-h-14 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl py-1 md:flex-row md:gap-2 ' +
         (isFocused ? 'bg-secondary' : '')
@@ -117,8 +113,15 @@ export function AppPrimaryNavigation() {
         <AppTabButton
           key={tab}
           tab={tab}
+          href={TAB_PATHS[tab]}
           isFocused={selected === tab}
-          onPress={() => navigation.open(TAB_PATHS[tab], 'navigate')}
+          onPress={(press) => {
+            if (Platform.OS === 'web') {
+              if (!plainClick(press as object)) return;
+              press.preventDefault();
+            }
+            navigation.open(TAB_PATHS[tab], 'navigate');
+          }}
         />
       ))}
     </View>

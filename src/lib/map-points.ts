@@ -1,6 +1,7 @@
 import { authoritativeOffers, eligible, perHalf, type Venue, type Offer } from './domain';
 import { cityForVenue } from './cities';
-import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP } from './map-markers';
+import type { CompanionVenue } from './map-companion';
+import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP, mapMarkerBounds } from './map-markers';
 import { restrictedVenue } from './venue-access';
 import { compareText } from './sort-text';
 export type MapPoint = { venue: Venue; offer: Offer; comparisonEligible?: boolean };
@@ -89,8 +90,6 @@ export function groupMapPoints<Point extends MapVenuePoint>(
   size = { width: 54, height: MAP_MARKER_HEIGHT + MAP_MARKER_GAP },
 ): MapGroup<Point>[] {
   type Group = MapGroup<Point> & { x: number; y: number };
-  const currency = (point: Point) => point.offer?.currency || cityForVenue(point.venue).currency;
-  const comparison = (point: Point) => (point.offer ? perHalf(point.offer) : Infinity);
   const cells = new Map<string, Group[]>();
   const groups: Group[] = [];
   const unpricedGroups: MapGroup<Point>[] = [];
@@ -98,17 +97,12 @@ export function groupMapPoints<Point extends MapVenuePoint>(
   const { width, height } = size;
   const marginX = bounds ? (bounds[2] - bounds[0]) * 0.2 : 0;
   const marginY = bounds ? (bounds[3] - bounds[1]) * 0.2 : 0;
-  const sorted = [...points].sort(
-    (a, b) =>
-      compareText(currency(a), currency(b)) ||
-      comparison(a) - comparison(b) ||
-      (!a.offer && !b.offer ? compareText(a.venue.name, b.venue.name) : 0) ||
-      compareText(a.venue.id, b.venue.id),
-  );
-  for (const point of sorted) {
+  // Camera changes can arrive throughout a gesture. Cull before sorting so a
+  // local viewport does not repeatedly compare the entire multi-city catalogue.
+  const visible = points.flatMap((point) => {
     const lat = point.venue.latitude,
       lon = point.venue.longitude;
-    if (lat === null || lon === null || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    if (lat === null || lon === null || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
     if (
       bounds &&
       (lon < bounds[0] - marginX ||
@@ -116,7 +110,27 @@ export function groupMapPoints<Point extends MapVenuePoint>(
         lat < bounds[1] - marginY ||
         lat > bounds[3] + marginY)
     )
-      continue;
+      return [];
+    return [
+      {
+        point,
+        lat,
+        lon,
+        currency: point.offer?.currency || cityForVenue(point.venue).currency,
+        comparison: point.offer ? perHalf(point.offer) : Infinity,
+      },
+    ];
+  });
+  const sorted = visible.sort(
+    (a, b) =>
+      compareText(a.currency, b.currency) ||
+      a.comparison - b.comparison ||
+      (!a.point.offer && !b.point.offer
+        ? compareText(a.point.venue.name, b.point.venue.name)
+        : 0) ||
+      compareText(a.point.venue.id, b.point.venue.id),
+  );
+  for (const { point, lat, lon, currency } of sorted) {
     if (!point.offer || point.comparisonEligible === false) {
       // Even identical coordinates represent distinct selectable catalogue
       // places. They do not inflate or participate in price bubble counts.
@@ -132,7 +146,7 @@ export function groupMapPoints<Point extends MapVenuePoint>(
     let nearest = Infinity;
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        for (const group of cells.get(`${currency(point)}:${column + dx}:${row + dy}`) ?? []) {
+        for (const group of cells.get(`${currency}:${column + dx}:${row + dy}`) ?? []) {
           const distanceX = Math.abs(group.x - x);
           const distanceY = Math.abs(group.y - y);
           const distance = (distanceX / width) ** 2 + (distanceY / height) ** 2;
@@ -149,7 +163,7 @@ export function groupMapPoints<Point extends MapVenuePoint>(
     } else {
       const group = { point, count: 1, members: [point], x, y };
       groups.push(group);
-      const key = `${currency(point)}:${column}:${row}`;
+      const key = `${currency}:${column}:${row}`;
       cells.set(key, [...(cells.get(key) ?? []), group]);
     }
   }
@@ -157,4 +171,78 @@ export function groupMapPoints<Point extends MapVenuePoint>(
     ...groups.map(({ point, count, members }) => ({ point, count, members })),
     ...unpricedGroups,
   ].sort((a, b) => Number(a.point.venue.id === selected) - Number(b.point.venue.id === selected));
+}
+
+/** Find the first useful zoom that actually opens a price bubble. */
+export function mapClusterExpansion(
+  members: MapVenuePoint[],
+  zoom: number,
+  size = { width: 54, height: MAP_MARKER_HEIGHT + MAP_MARKER_GAP },
+): { center: [number, number]; zoom: number } | undefined {
+  if (members.length < 2 || !Number.isFinite(zoom) || zoom >= 20) return undefined;
+  const coordinates = members.flatMap(({ venue }) =>
+    venue.longitude != null &&
+    venue.latitude != null &&
+    Number.isFinite(venue.longitude) &&
+    Number.isFinite(venue.latitude)
+      ? [[venue.longitude, venue.latitude]]
+      : [],
+  );
+  if (coordinates.length !== members.length) return undefined;
+  const west = Math.min(...coordinates.map(([longitude]) => longitude)),
+    east = Math.max(...coordinates.map(([longitude]) => longitude)),
+    south = Math.min(...coordinates.map(([, latitude]) => latitude)),
+    north = Math.max(...coordinates.map(([, latitude]) => latitude));
+  if (west === east && south === north) return undefined;
+  // Source-based clustering APIs use integer expansion levels too. Testing our
+  // own footprint preserves cheapest-price and separate-currency semantics.
+  for (let next = Math.floor(zoom) + 1; next <= 20; next++) {
+    if (groupMapPoints(members, next, undefined, undefined, size).length > 1)
+      return { center: [(west + east) / 2, (south + north) / 2], zoom: next };
+  }
+  return undefined;
+}
+
+/** Collision footprints shared by native and web companion maps. */
+export function mapCompanionVenues(
+  groups: MapGroup<MapVenuePoint>[],
+  target: Pick<Venue, 'id' | 'name' | 'latitude' | 'longitude'> | undefined,
+  label: (point: MapVenuePoint) => string,
+): CompanionVenue[] {
+  const placeBounds = {
+    left: -MAP_PLACE_MARKER_WIDTH / 2,
+    right: MAP_PLACE_MARKER_WIDTH / 2,
+    top: -MAP_PLACE_MARKER_HEIGHT / 2,
+    bottom: MAP_PLACE_MARKER_HEIGHT / 2,
+  };
+  const points: {
+    venue: NonNullable<typeof target>;
+    marker: NonNullable<CompanionVenue['marker']>;
+  }[] = groups.map(({ point, count }) => ({
+    venue: point.venue,
+    marker: point.offer ? mapMarkerBounds(label(point), count) : placeBounds,
+  }));
+  if (target && !points.some(({ venue }) => venue.id === target.id))
+    points.push({ venue: target, marker: placeBounds });
+  const seen = new Set<string>();
+  return points.flatMap(({ venue, marker }): CompanionVenue[] => {
+    if (
+      seen.has(venue.id) ||
+      venue.latitude == null ||
+      venue.longitude == null ||
+      !Number.isFinite(venue.latitude) ||
+      !Number.isFinite(venue.longitude)
+    )
+      return [];
+    seen.add(venue.id);
+    return [
+      {
+        id: venue.id,
+        name: venue.name,
+        latitude: venue.latitude,
+        longitude: venue.longitude,
+        marker,
+      },
+    ];
+  });
 }

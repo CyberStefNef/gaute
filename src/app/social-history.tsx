@@ -1,4 +1,4 @@
-import { useStore } from '@/lib/store';
+import { useVisibleVenues } from '@/lib/use-venue-catalogue';
 import { eventCivilInput, eventWhen } from '@/lib/event-time';
 import { Input } from '@/components/ui/input';
 import type { CachedVisit } from '@/lib/social-visit-journal';
@@ -187,7 +187,6 @@ function History() {
 
 function VisitCorrection({ visit, done }: { visit: CachedVisit; done: () => void }) {
   const { backend } = useSocial(),
-    store = useStore(),
     { t } = useTranslation();
   const initial = eventCivilInput({
     kind: 'time',
@@ -213,8 +212,9 @@ function VisitCorrection({ visit, done }: { visit: CachedVisit; done: () => void
     venueId: string;
     occurredAt: number;
   } | null>(null);
+  const visibleVenues = useVisibleVenues();
   const matches = search.trim()
-    ? store.visibleVenues
+    ? visibleVenues
         .filter((venue) =>
           venue.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
         )
@@ -225,7 +225,7 @@ function VisitCorrection({ visit, done }: { visit: CachedVisit; done: () => void
       <Text>{t('Changes make this visit private.')}</Text>
       <Text>
         {t('Selected place')}:{' '}
-        {store.visibleVenues.find((venue) => venue.id === venueId)?.name ?? visit.venueName}
+        {visibleVenues.find((venue) => venue.id === venueId)?.name ?? visit.venueName}
       </Text>
       <Input
         accessibilityLabel={t('Find a place')}

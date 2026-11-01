@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchesSearch, searchVenues } from '../src/lib/venue-search';
+import { matchesSearch, searchClusterVenues, searchVenues } from '../src/lib/venue-search';
 import type { Offer, Venue } from '../src/lib/domain';
 const date = new Date('2026-10-16T18:00:00Z');
 const offer = (id: string, beer: string, price: number, overrides: Partial<Offer> = {}): Offer => ({
@@ -22,6 +22,73 @@ const venue = (id: string, offers: Offer[], overrides: Partial<Venue> = {}): Ven
   offers,
   ...overrides,
 });
+
+test('cluster browsing retains matching venues, searches their names, and orders matching prices', () => {
+  const a = venue('Alpha', []);
+  const b = venue('Beta', []);
+  const c = venue('Gamma', []);
+  const hidden = venue('Excluded', []);
+  const results = [a, b, c].map((venue) => ({ venue }));
+  const offers = new Map([
+    [a.id, offer('expensive', 'Lager', 100)],
+    [b.id, offer('cheap', 'Lager', 70, { ml: 700 })],
+  ]);
+  const cluster = [c, hidden, a, b];
+  assert.deepEqual(
+    searchClusterVenues(cluster, results, '', offers).map((venue) => venue.id),
+    ['Beta', 'Alpha', 'Gamma'],
+  );
+  assert.deepEqual(
+    searchClusterVenues(cluster, results, 'gámma', offers).map((venue) => venue.id),
+    ['Gamma'],
+  );
+  assert.deepEqual(cluster, [c, hidden, a, b], 'Opening a cluster does not reorder map data');
+});
+
+test('opening a large cluster reads the result index once instead of scanning it per venue', () => {
+  let membershipReads = 0;
+  const venues = Array.from({ length: 5000 }, (_, i) => venue(`pub-${i}`, []));
+  const results = venues.map((venue) => ({
+    get venue() {
+      membershipReads++;
+      return venue;
+    },
+  }));
+  assert.equal(searchClusterVenues(venues, results, '', new Map()).length, venues.length);
+  assert.equal(membershipReads, results.length);
+});
+
+test('blank browse searches keep priced and unpriced venues without reading searchable address text', () => {
+  let addressReads = 0;
+  const priced = venue('Priced', [offer('lager', 'Lager', 50)]);
+  const unpriced = venue('Unpriced', []);
+  const hidden = venue('Restricted', [], {
+    access: {
+      type: 'students',
+      source: 'https://example.com/access',
+      checkedAt: '2026-10-16',
+      notes: 'Student entry',
+    },
+  });
+  for (const row of [priced, unpriced, hidden])
+    Object.defineProperty(row, 'address', {
+      get() {
+        addressReads++;
+        return 'Oslo';
+      },
+    });
+  for (const query of ['', '  \t ']) {
+    const found = searchVenues([unpriced, hidden, priced], { query, date });
+    assert.deepEqual(
+      found.map((result) => result.venue.id),
+      ['Priced', 'Unpriced'],
+    );
+    assert.equal(found[0].offer?.id, 'lager');
+    assert.equal(found[1].offer, undefined);
+  }
+  assert.equal(addressReads, 0);
+});
+
 test('search finds non-cheapest beers and chooses the cheapest eligible matching offer', () => {
   const v = venue('Bar', [
     offer('lager', 'Lager', 50),

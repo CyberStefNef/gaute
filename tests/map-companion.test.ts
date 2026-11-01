@@ -192,6 +192,35 @@ test('map readiness retries an initial projection failure without a camera gestu
   f.actor.dispose();
 });
 
+test('layout changes refresh once while equivalent native props preserve pending projection work', async () => {
+  const f = fixture();
+  await f.actor.refresh();
+  f.actor.configure({ venues: [], size: { ...f.size } });
+  await flush();
+  let projections = 0;
+  let finish!: (point: { x: number; y: number }) => void;
+  f.adapter.project = () => {
+    projections++;
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  };
+  f.size.width = 500;
+  f.actor.configure({ venues: [], size: { ...f.size } });
+  assert.equal(projections, 1);
+  for (let i = 0; i < 10; i++) f.actor.configure({ venues: [], size: { ...f.size } });
+  assert.equal(projections, 1);
+  finish(f.project(f.last().coordinate));
+  await flush();
+  f.actor.configure({ venues: [], size: { ...f.size } });
+  assert.equal(projections, 1);
+  f.size.height = 600;
+  f.actor.configure({ venues: [], size: { ...f.size } });
+  assert.equal(projections, 2);
+  finish(f.project(f.last().coordinate));
+  await flush();
+});
+
 test('panning a long distance produces a bounded return from the nearest edge without moving the camera', async () => {
   const f = fixture();
   await f.actor.refresh();
@@ -465,6 +494,84 @@ test('holding Gaute pauses roaming, and backgrounding stops all actor updates', 
   f.actor.interact();
   assert.equal(f.last().paused, false);
   f.actor.dispose();
+});
+
+test('a paused map avatar stops its polling timer until explicitly resumed', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const f = fixture();
+  let polls = 0;
+  const advance = f.actor.advance.bind(f.actor);
+  f.actor.advance = (now?: number) => {
+    polls++;
+    advance(now);
+  };
+  f.actor.start();
+  await flush();
+  t.mock.timers.tick(50);
+  assert.equal(polls, 1);
+  f.actor.setPaused(true);
+  polls = 0;
+  t.mock.timers.tick(60_000);
+  assert.equal(polls, 0, 'resting must stop the 20 Hz actor timer');
+  f.actor.setActive(false);
+  f.actor.setActive(true);
+  await flush();
+  t.mock.timers.tick(60_000);
+  assert.equal(polls, 0, 'foregrounding cannot restart a paused actor timer');
+  f.actor.setPaused(false);
+  t.mock.timers.tick(50);
+  assert.equal(polls, 1);
+});
+
+test('reduced motion stops map-avatar polling, and restoring motion starts exactly one timer', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const f = fixture();
+  let polls = 0;
+  const advance = f.actor.advance.bind(f.actor);
+  f.actor.advance = (now?: number) => {
+    polls++;
+    advance(now);
+  };
+  f.actor.start();
+  await flush();
+  f.actor.setReducedMotion(true);
+  t.mock.timers.tick(60_000);
+  assert.equal(polls, 0);
+  f.actor.setPaused(true);
+  f.actor.setReducedMotion(false);
+  t.mock.timers.tick(60_000);
+  assert.equal(polls, 0, 'the pause still applies when system reduced motion turns off');
+  f.actor.setPaused(false);
+  f.actor.start();
+  f.actor.setPaused(false);
+  t.mock.timers.tick(100);
+  assert.equal(polls, 2);
+  f.actor.dispose();
+  t.mock.timers.tick(60_000);
+  assert.equal(polls, 2);
+});
+
+test('pausing prevents terrain work and ignores terrain results that arrive after the pause', async () => {
+  const f = fixture();
+  let samples = 0;
+  let resolve!: (sample: { kind: 'water'; clearance: number }) => void;
+  f.adapter.terrain = () => {
+    samples++;
+    return new Promise((done) => {
+      resolve = done;
+    });
+  };
+  await f.actor.refresh();
+  assert.equal(samples, 1);
+  f.actor.setPaused(true);
+  const paused = f.last();
+  const draws = f.frames.length;
+  resolve({ kind: 'water', clearance: 1000 });
+  await flush();
+  for (let i = 0; i < 100; i++) f.advance(150);
+  assert.equal(samples, 1);
+  assert.equal(f.frames.length, draws);
+  assert.equal(f.last(), paused);
 });
 
 test('filter changes during an asynchronous native projection cannot send Gaute to a removed bar', async () => {

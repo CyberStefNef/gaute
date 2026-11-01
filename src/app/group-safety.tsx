@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
@@ -20,7 +21,21 @@ const reasons: { value: ReportReason; label: string }[] = [
 ];
 export default function GroupSafety() {
   const { t } = useTranslation();
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      blockedMemberIds: state.blockedMemberIds,
+      currentMemberId: state.currentMemberId,
+      groupMembers: state.groupMembers,
+      isGroupAdmin: state.isGroupAdmin,
+      memberSafety: state.memberSafety,
+      plan: state.plan,
+      readonly: state.readonly,
+      reportContent: state.reportContent,
+      shareUrl: state.shareUrl,
+      shared: state.shared,
+      sharedRoutes: state.sharedRoutes,
+    })),
+  );
   const navigation = useAppNavigation();
   const [target, setTarget] = useState<{ target: ReportTarget; targetId: string; label: string }>();
   const [reason, setReason] = useState<ReportReason>('abuse');

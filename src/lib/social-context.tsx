@@ -1,3 +1,4 @@
+import { BACKEND_URL } from './backend-url';
 import {
   createContext,
   useCallback,
@@ -41,7 +42,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
   const [transition, setTransition] = useState<IdentityTransition | null>(null);
   const refreshTransition = useCallback(async () => {
     const pending = await readState<IdentityTransition>(
-      `identityTransition:${new URL(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer').origin}`,
+      `identityTransition:${new URL(BACKEND_URL).origin}`,
     );
     setTransition(pending);
     if (pending) {
@@ -55,9 +56,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     if (!enabled) return null;
     setBusy(true);
     try {
-      runtime.current ||= createSocialAuth(
-        process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer',
-      );
+      runtime.current ||= createSocialAuth(BACKEND_URL);
       await runtime.current.preparePrivacy();
       setPrivacyBackend(runtime.current);
       const next = await runtime.current.connect();
@@ -79,9 +78,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     }
   }, [enabled]);
   const identityRuntime = useCallback(() => {
-    runtime.current ||= createSocialAuth(
-      process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer',
-    );
+    runtime.current ||= createSocialAuth(BACKEND_URL);
     return runtime.current;
   }, []);
   const finishIdentityTransition = useCallback(
@@ -98,14 +95,12 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     [connect, identityRuntime, refreshTransition],
   );
   const requestDeletion = useCallback(async () => {
-    runtime.current ||= createSocialAuth(
-      process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer',
-    );
+    runtime.current ||= createSocialAuth(BACKEND_URL);
     try {
       await runtime.current.preparePrivacy();
       await runtime.current.deleteData();
     } finally {
-      const key = `socialDeletion:${new URL(process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer').origin}`;
+      const key = `socialDeletion:${new URL(BACKEND_URL).origin}`;
       if (await readState(key)) {
         runtime.current.close();
         setBackend(null);

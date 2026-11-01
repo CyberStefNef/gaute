@@ -127,3 +127,20 @@ test('maximum price uses the selected currency and leaves saved bar offers untou
   assert.equal(venue.offers[0].currency, 'NOK');
   assert.equal(venue.offers[0].price, 75);
 });
+
+test('EUR source amounts convert for comparison without losing their local decimal price', () => {
+  assert.deepEqual(displayPrice(4.5, 'EUR', null), {
+    amount: 4.5,
+    currency: 'EUR',
+    converted: false,
+  });
+  assert.deepEqual(displayPrice(4.5, 'EUR', 'EUR'), {
+    amount: 4.5,
+    currency: 'EUR',
+    converted: false,
+  });
+  const converted = displayPrice(4.5, 'EUR', 'NOK');
+  assert.equal(converted.amount, 4.5 * BUNDLED_RATES.rates.NOK);
+  assert.equal(converted.currency, 'NOK');
+  assert.equal(converted.converted, true);
+});

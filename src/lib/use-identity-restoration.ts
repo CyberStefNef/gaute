@@ -1,3 +1,4 @@
+import { BACKEND_URL } from './backend-url';
 import { favoritePlaces } from './favorite-places';
 import { reconcileMergedLocalState } from './reconcile-merged-local-state';
 import { useStore } from './store';
@@ -9,7 +10,7 @@ import { useSocial } from './social-context';
 import { readState, writeState } from './storage';
 import { readIdentityArchive } from './identity-local-state';
 import { encodePrivateSync, validatePrivateSync } from './private-sync-state';
-const origin = process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer';
+const origin = BACKEND_URL;
 export function useIdentityRestoration() {
   const store = useStore(),
     profile = useProfile(),

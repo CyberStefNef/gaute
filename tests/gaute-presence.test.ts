@@ -13,6 +13,7 @@ import {
   gauteFlightPose,
   gauteTabPoint,
   type GauteMapPose,
+  type GautePageCapture,
 } from '../src/lib/gaute-presence';
 
 const pose: GauteMapPose = {
@@ -164,7 +165,7 @@ test('closing and immediately reopening filters rejects the old launch completio
   gaute.interactWith('filters');
   gaute.setRoute('/filters');
   const first = gaute.getSnapshot().interaction!;
-  assert.deepEqual(first.origin, { x: 180, y: 450 });
+  assert.deepEqual(first.readOrigin?.(first.id), { x: 180, y: 450 });
   clock.increment(300);
   gaute.setRoute('/prices');
   gaute.interactWith('filters');
@@ -503,7 +504,7 @@ test('slow map mounting keeps the flight at the dock until its landing is ready'
   gaute.attachPage(() => ({ x: 230, y: 480 }));
   gaute.switchTab('map');
   const id = gaute.getSnapshot().flight!.id;
-  assert.deepEqual(gaute.getSnapshot().flight?.origin?.point, { x: 230, y: 480 });
+  assert.deepEqual(gaute.getSnapshot().flight?.readOrigin?.(id), { x: 230, y: 480 });
   gaute.setRoute('/explore');
   clock.increment(3000);
   gaute.finishFlight(id);
@@ -568,4 +569,39 @@ test('pausing while a sheet loads preserves the source until a static destinatio
   assert.equal(gaute.mapVisible(), false);
   assert.equal(gaute.companionLayer(), 'filters');
   assert.equal(gaute.behavior.getSnapshot().phase, 'paused');
+});
+
+test('tab and sheet presses transfer a UI origin reader without executing it on JavaScript', () => {
+  const gaute = new GautePresence(
+    new CompanionBehavior({ owner: 'list', clock: new SimulatedClock() }),
+  );
+  gaute.setRoute('/prices');
+  let ui = false;
+  let reads = 0;
+  const capture: GautePageCapture = () => {
+    assert.equal(ui, true, 'A congested UI thread must not block the router press handler');
+    reads++;
+    return { x: 180, y: 450 };
+  };
+  const detach = gaute.attachPage(capture);
+  gaute.prepare();
+  gaute.switchTab('tonight');
+  const flight = gaute.getSnapshot().flight!;
+  assert.equal(reads, 0);
+  assert.equal(flight.readOrigin, capture);
+  // The renderer may sample after the old page has detached during navigation.
+  detach();
+  ui = true;
+  assert.deepEqual(flight.readOrigin?.(flight.id), { x: 180, y: 450 });
+  ui = false;
+  gaute.finishFlight(flight.id);
+  gaute.setRoute('/tonight');
+  gaute.attachPage(capture);
+  for (const kind of ['account', 'filters', 'route', 'invite'] as const) {
+    gaute.interactWith(kind);
+    const interaction = gaute.getSnapshot().interaction!;
+    assert.equal(reads, 1, 'Each navigation remains independent of UI sampling');
+    assert.equal(interaction.readOrigin, capture);
+    gaute.finishInteraction(interaction.id);
+  }
 });

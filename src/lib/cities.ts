@@ -1,6 +1,7 @@
 // Server metadata defines the supported destinations; IDs are stable URL slugs.
 export type CityId = string;
-export type Currency = 'NOK' | 'SEK' | 'DKK';
+export const CATALOGUE_CURRENCIES = ['NOK', 'SEK', 'DKK', 'EUR'] as const;
+export type Currency = (typeof CATALOGUE_CURRENCIES)[number];
 export type City = {
   id: CityId;
   name: string;
@@ -215,7 +216,7 @@ export function isCityId(value: unknown): value is CityId {
   return typeof value === 'string' && activeCityIds.has(value);
 }
 export function isCurrency(value: unknown): value is Currency {
-  return value === 'NOK' || value === 'SEK' || value === 'DKK';
+  return CATALOGUE_CURRENCIES.some((currency) => currency === value);
 }
 /** Saved/shared records may arrive before their catalogue city metadata. */
 export function findCityForVenue(
@@ -272,23 +273,4 @@ export function cityAtPosition(point: { latitude: number; longitude: number }): 
   return CITY_IDS.map((id) => CITIES[id])
     .filter((city) => withinCity(point, city.id))
     .sort((a, b) => distance(a) - distance(b))[0];
-}
-export function beerCurrency(beer: {
-  currency?: Currency;
-  venueId: string;
-  city?: CityId;
-}): Currency {
-  return isCurrency(beer.currency)
-    ? beer.currency
-    : cityForVenue({ id: beer.venueId, city: beer.city }).currency;
-}
-export function currencyTotals(
-  beers: { price: number; venueId: string; currency?: Currency; city?: CityId }[],
-): { currency: Currency; total: number }[] {
-  const totals = new Map<Currency, number>();
-  for (const beer of beers) {
-    const currency = beerCurrency(beer);
-    totals.set(currency, (totals.get(currency) || 0) + beer.price);
-  }
-  return [...totals].map(([currency, total]) => ({ currency, total }));
 }

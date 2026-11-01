@@ -1,5 +1,6 @@
 import { useAccountName } from '@/lib/use-account-name';
 import { isViewToken, parseInvite } from '@/lib/shared-protocol';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import React, { useState } from 'react';
@@ -22,7 +23,27 @@ export function SharedQueueControls({
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const s = useStore();
+  const s = useStore(
+    useShallow((state) => ({
+      createShared: state.createShared,
+      currentMemberId: state.currentMemberId,
+      joinShared: state.joinShared,
+      leaveShared: state.leaveShared,
+      memberName: state.memberName,
+      pendingChanges: state.pendingChanges,
+      pendingOnlineActions: state.pendingOnlineActions,
+      retryOnlineActions: state.retryOnlineActions,
+      rejectedChanges: state.rejectedChanges,
+      discardRejectedChanges: state.discardRejectedChanges,
+      readonly: state.readonly,
+      ready: state.ready,
+      renameMember: state.renameMember,
+      shareUrl: state.shareUrl,
+      shared: state.shared,
+      sharedStatus: state.sharedStatus,
+      syncShared: state.syncShared,
+    })),
+  );
   const { displayName: name, ready: nameReady } = useAccountName();
   const manualInvite = Platform.OS === 'web';
   const [invite, setInvite] = useState(''),
@@ -80,6 +101,42 @@ export function SharedQueueControls({
                 <Button variant="outline" onPress={() => appNavigation.open('/account')}>
                   <Text>{t('Add your name in Account')}</Text>
                 </Button>
+              )}
+              {s.shared && (
+                <>
+                  {!!s.pendingOnlineActions && (
+                    <View className="gap-2">
+                      <Text className="text-xs text-muted-foreground">
+                        {t(
+                          'Some online actions need confirmation. Retry to check their saved results.',
+                        )}
+                      </Text>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onPress={() => void run(s.retryOnlineActions)}
+                      >
+                        <Text>{t('Retry unfinished actions')}</Text>
+                      </Button>
+                    </View>
+                  )}
+                  {!!s.rejectedChanges && (
+                    <View className="gap-2">
+                      <Text className="text-xs text-muted-foreground">
+                        {t('Some edits were rejected. Discard them to sync your other changes.')}
+                      </Text>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onPress={() => void run(s.discardRejectedChanges)}
+                      >
+                        <Text>{t('Discard rejected edits')}</Text>
+                      </Button>
+                    </View>
+                  )}
+                </>
               )}
               {!s.shared && !s.readonly && (
                 <Button

@@ -94,7 +94,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
     <AppearanceContext.Provider
       value={{ preference, setPreference, flushPreference: () => writes.current, isDark, colors }}
     >
-      <View className="flex-1 bg-background">{ready ? children : null}</View>
+      <View className="flex-1 bg-background">{children}</View>
     </AppearanceContext.Provider>
   );
 }

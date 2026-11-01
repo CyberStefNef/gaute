@@ -275,3 +275,120 @@ test('membership deletion removes linked data, preserves peers and transfers man
   ] as const)
     assert.equal((await t.run((ctx) => ctx.db.query(table).collect())).length, 0, table);
 });
+
+test('removed members cannot stall ratings or re-enter payment turns when a friend joins', async () => {
+  const { queue } = database();
+  const host = await queue.create('Host');
+  const removed = await queue.member(host.token, { name: 'Removed' });
+  const friend = await queue.member(host.token, { name: 'Friend' });
+  await queue.ratings(
+    host.token,
+    { action: 'start', venueId: 'bar', venueName: 'Bar' },
+    auth(host),
+  );
+  const roundId = (await queue.get(host.token, auth(host))).metadata.currentRoundId!;
+  await queue.ratings(host.token, { action: 'vote', roundId, score: 4 }, auth(host));
+  await queue.ratings(host.token, { action: 'vote', roundId, score: 1 }, auth(removed));
+  await queue.safety(
+    host.token,
+    { action: 'remove-member', memberId: removed.memberId },
+    auth(host),
+  );
+  await queue.ratings(host.token, { action: 'vote', roundId, score: 5 }, auth(friend));
+  let snapshot = await queue.get(host.token, auth(host));
+  assert.equal(snapshot.metadata.rounds[0].status, 'revealed');
+  assert.deepEqual(
+    snapshot.metadata.rounds[0].ratings!.map((rating) => rating.score).sort(),
+    [4, 5],
+  );
+  assert.deepEqual(
+    snapshot.metadata.rounds[0].eligibleMemberIds.sort(),
+    [host.memberId, friend.memberId].sort(),
+  );
+  await queue.ratings(
+    host.token,
+    { action: 'start', venueId: 'bar', venueName: 'Bar' },
+    auth(host),
+  );
+  snapshot = await queue.get(host.token, auth(host));
+  assert.equal(snapshot.metadata.rounds[1].eligibleMemberIds.includes(removed.memberId), false);
+  await queue.paymentRounds(host.token, { action: 'start' }, auth(host));
+  const newcomer = await queue.member(host.token, { name: 'Newcomer' });
+  snapshot = await queue.get(host.token, auth(host));
+  assert.deepEqual(
+    snapshot.metadata.paymentRounds!.order.slice().sort(),
+    [host.memberId, friend.memberId, newcomer.memberId].sort(),
+  );
+});
+
+test('suspending the last missing voter reveals an existing rating round immediately', async () => {
+  const { queue } = database();
+  const host = await queue.create('Host');
+  const friend = await queue.member(host.token, { name: 'Friend' });
+  await queue.ratings(
+    host.token,
+    { action: 'start', venueId: 'bar', venueName: 'Bar' },
+    auth(host),
+  );
+  const roundId = (await queue.get(host.token, auth(host))).metadata.currentRoundId!;
+  await queue.ratings(host.token, { action: 'vote', roundId, score: 4 }, auth(host));
+  await queue.safety(
+    host.token,
+    { action: 'remove-member', memberId: friend.memberId },
+    auth(host),
+  );
+  assert.equal((await queue.get(host.token, auth(host))).metadata.rounds[0].status, 'revealed');
+  await assert.rejects(
+    () => queue.paymentRounds(host.token, { action: 'start' }, auth(host)),
+    /At least two/,
+  );
+});
+
+test('blocking the next payer cannot substitute a visible member or record an unseen payment', async () => {
+  const { queue } = database();
+  const host = await queue.create('Host');
+  await queue.member(host.token, { name: 'Friend' });
+  await queue.paymentRounds(host.token, { action: 'start' }, auth(host));
+  const state = (await queue.get(host.token, auth(host))).metadata.paymentRounds!;
+  const nextId = state.order[state.nextIndex];
+  // Choose the other member as the observer regardless of shuffled order.
+  const observer =
+    nextId === host.memberId ? await queue.member(host.token, { name: 'Observer' }) : host;
+  await queue.safety(host.token, { action: 'block', memberId: nextId }, auth(observer));
+  const hidden = (await queue.get(host.token, auth(observer))).metadata.paymentRounds!;
+  assert.equal(hidden.nextIndex, -1);
+  assert.equal(hidden.order.includes(nextId), false);
+  await assert.rejects(
+    () =>
+      queue.paymentRounds(
+        host.token,
+        { action: 'paid', id: 'payment', expectedVersion: hidden.version },
+        auth(observer),
+      ),
+    { status: 403 },
+  );
+  assert.equal(
+    (await queue.get(host.token, auth(host))).metadata.paymentRounds!.version,
+    state.version,
+  );
+  await queue.safety(host.token, { action: 'unblock', memberId: nextId }, auth(observer));
+  const visible = (await queue.get(host.token, auth(observer))).metadata.paymentRounds!;
+  assert.equal(visible.order[visible.nextIndex], nextId);
+  await queue.paymentRounds(
+    host.token,
+    { action: 'paid', id: 'payment', expectedVersion: visible.version },
+    auth(observer),
+  );
+  await queue.safety(host.token, { action: 'block', memberId: nextId }, auth(observer));
+  const paid = (await queue.get(host.token, auth(observer))).metadata.paymentRounds!;
+  assert.equal(paid.lastPayment, undefined);
+  await assert.rejects(
+    () =>
+      queue.paymentRounds(
+        host.token,
+        { action: 'undo', id: 'payment', expectedVersion: paid.version },
+        auth(observer),
+      ),
+    { status: 403 },
+  );
+});

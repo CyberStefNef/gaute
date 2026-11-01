@@ -24,15 +24,20 @@ function validBeer(value: unknown): value is PlannedBeer {
     validBeerCounts(beer.beerCounts)
   );
 }
+export function validSavedPlan(value: unknown): value is PlannedBeer[] {
+  return Array.isArray(value) && value.every(validBeer);
+}
 
-export async function restoreState(read: <T>(key: string) => Promise<T | null>) {
+export async function restoreState(
+  read: <T>(key: string) => Promise<T | null>,
+  includeCatalogue = true,
+) {
   const [catalogue, plan] = await Promise.allSettled([
-    read<Catalogue>('catalogue'),
+    includeCatalogue ? read<Catalogue>('catalogue') : Promise.resolve(null),
     read<PlannedBeer[]>('plan'),
   ]);
   const planReadable =
-    plan.status === 'fulfilled' &&
-    (plan.value === null || (Array.isArray(plan.value) && plan.value.every(validBeer)));
+    plan.status === 'fulfilled' && (plan.value === null || validSavedPlan(plan.value));
   return {
     catalogue: catalogue.status === 'fulfilled' ? catalogue.value : null,
     plan: planReadable && plan.status === 'fulfilled' ? plan.value : null,

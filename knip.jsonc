@@ -6,11 +6,16 @@
   "workspaces": {
     ".": {
       "entry": [
+        "src/app/**/*.{ts,tsx}!",
         "fingerprint.config.js",
-        "public/*.js",
-        "scripts/prepare-web.ts",
+        "public/*.js!",
+        "scripts/prepare-web.ts!",
+        "src/lib/catalogue.ts!",
+        "scripts/review-price-proposals.ts!",
+        "scripts/deploy/backup-price-proposals.mjs!",
+        "scripts/readiness-events.mjs!",
         "scripts/with-*.cjs",
-        "convex/**/*.{ts,js}",
+        "convex/**/*.{ts,js}!",
         // Separate phase 0 Convex project, loaded by test:social-auth.
         "validation/social-auth/convex/**/*.ts",
         "validation/native-auth/app/**/*.tsx",
@@ -21,18 +26,18 @@
       ],
       "project": [
         "*.{js,ts,css}",
-        "src/**/*.{ts,tsx}",
-        "modules/**/*.{ts,tsx}",
-        "server/**/*.ts",
-        "convex/**/*.{ts,js}",
-        "scripts/**/*.{ts,mjs,cjs}",
+        "src/**/*.{ts,tsx}!",
+        "modules/**/*.{ts,tsx}!",
+        "server/**/*.ts!",
+        "convex/**/*.{ts,js}!",
+        "scripts/**/*.{ts,mjs,cjs}!",
         "tests/*.{ts,mjs}",
         "validation/social-auth/convex/**/*.ts",
         "validation/native-auth/**/*.{ts,tsx,cjs}",
       ],
     },
     "packages/*": {
-      "project": ["src/**/*.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}!"],
       // Renderer entry points use these peers; the independent core does not.
       "ignoreIssues": { "package.json": ["optionalPeerDependencies"] },
     },

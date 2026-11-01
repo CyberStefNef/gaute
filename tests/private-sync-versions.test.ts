@@ -42,6 +42,7 @@ function mount(io: ReturnType<typeof fixture>['io']) {
     format: 'cjs',
   }).code;
   const mocks: Record<string, unknown> = {
+    '@/lib/backend-url': { BACKEND_URL: 'https://gaute.beer' },
     react: {
       createContext: () => ({}),
       useState: () => [

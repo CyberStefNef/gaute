@@ -46,6 +46,7 @@ async function renderInvite(shareUrl: string) {
   };
   const jsx = (type: unknown, props: any) => ({ type, props });
   const mocks: Record<string, unknown> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: hooks,
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '@/components/invite-dialog': { InviteDialog: 'Dialog' },

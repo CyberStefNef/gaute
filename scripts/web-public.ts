@@ -290,8 +290,8 @@ self.addEventListener('fetch', event => {
         return cached || new Response('Connect once to download Gaute for offline use.', {status:503,headers:{'Content-Type':'text/plain'}});
       }
     })());
-  } else if (!url.search && ASSETS.has(url.pathname)) {
-    event.respondWith((async () => (await (await caches.open(CACHE)).match(url.pathname)) || fetch(request))());
+  } else if (ASSETS.has(url.pathname + url.search)) {
+    event.respondWith((async () => (await (await caches.open(CACHE)).match(url.pathname + url.search)) || fetch(request))());
   }
 });
 `;

@@ -48,6 +48,16 @@ export default function Account() {
   const saved = savedScope === scope;
   const name = draft?.scope === scope ? draft.value : (pendingName ?? displayName);
   const changed = name.trim() !== displayName || pendingName !== undefined || needsGroupUpdate;
+  const [lastDisplayName, setLastDisplayName] = useState(displayName);
+  // Settings can delete the profile while Account remains in the stack.
+  if (lastDisplayName !== displayName) {
+    setLastDisplayName(displayName);
+    if (!displayName) {
+      setDraft(undefined);
+      setSavedScope(undefined);
+      setFailure(undefined);
+    }
+  }
   useEffect(() => {
     let alive = true;
     // The stack transition can still be moving during its first layout.

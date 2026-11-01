@@ -7,21 +7,26 @@ import type {
 } from './map-companion';
 import { SurfaceRegistry, CompanionBehavior, livelyBehavior } from '@gaute/companion-engine';
 import { GAUTE_ACCOUNT_DURATION } from './gaute-interactions';
+import { DeferredAction } from './deferred-action';
 
 export type GauteTab = AppTab;
 export type GauteMapPose = { point: CompanionPixel; frame: CompanionFrame };
 type Capture = () => GauteMapPose | undefined | Promise<GauteMapPose | undefined>;
+/** Native presenters invoke this on UI, once per handoff, never in a JS press handler. */
+export type GautePageCapture = (handoff: number) => CompanionPixel;
 export type GauteFlight = {
   id: number;
   from: GauteTab;
   to: GauteTab;
   origin?: { point: CompanionPixel; frame?: CompanionFrame };
+  readOrigin?: GautePageCapture;
 };
 export type GauteReaction = 'wave' | 'flip' | 'balance' | 'slide';
 export type GauteInteraction = {
   id: number;
   kind: 'account' | 'filters' | 'route' | 'invite';
   origin?: CompanionPixel;
+  readOrigin?: GautePageCapture;
   anchor?: CompanionPixel;
 };
 export type GautePresenceState = {
@@ -41,6 +46,9 @@ export type GautePresenceState = {
 
 /** Small external store: animation frames never update the app or its screens. */
 export class GautePresence {
+  private follow = new DeferredAction();
+  private prefetch = new DeferredAction();
+  private pendingRoute?: string;
   private state: GautePresenceState = {
     tab: 'map',
     route: '/explore',
@@ -55,9 +63,22 @@ export class GautePresence {
   private prepared?: GauteMapPose;
   private mapCoordinate?: CompanionCoordinate;
   private prepareId = 0;
-  private page?: () => CompanionPixel;
+  private page?: GautePageCapture;
   accountIcon?: CompanionPixel;
   readonly tabs = new Map<GauteTab, CompanionRect>();
+  setTabRect(tab: GauteTab, rect: CompanionRect) {
+    const previous = this.tabs.get(tab);
+    if (
+      previous &&
+      previous.left === rect.left &&
+      previous.right === rect.right &&
+      previous.top === rect.top &&
+      previous.bottom === rect.bottom
+    )
+      return;
+    this.tabs.set(tab, rect);
+    this.pageChanged();
+  }
   readonly world = new SurfaceRegistry();
   readonly behavior: CompanionBehavior;
   constructor(
@@ -114,6 +135,7 @@ export class GautePresence {
     for (const listener of this.listeners) listener();
   }
   setRoute(route: string) {
+    if (this.pendingRoute && route !== this.pendingRoute) this.cancelDeferred();
     if (route === this.state.route) return;
     const tab = tabForPath(route),
       sheet = sheetForPath(route);
@@ -134,7 +156,7 @@ export class GautePresence {
     });
     if (!enteringInteraction && !flight) this.behavior.enter(tab ?? route);
   }
-  attachPage(capture: () => CompanionPixel) {
+  attachPage(capture: GautePageCapture) {
     this.page = capture;
     return () => {
       if (this.page === capture) this.page = undefined;
@@ -152,13 +174,56 @@ export class GautePresence {
       return;
     this.update({ profileIcon });
   }
-  interactWith(kind: GauteInteraction['kind']) {
-    this.prepare();
-    const origin = this.mapVisible() ? this.prepared?.point : this.page?.();
+  private navigationOrigin() {
+    return {
+      tab: this.state.tab,
+      route: this.state.route,
+      onMap: this.mapVisible(),
+      prepared: this.prepared,
+      page: this.page,
+      flying: !!this.state.flight,
+      map: this.map,
+    };
+  }
+  /** Capture references only. No subscriptions, measurements or UI reads on input. */
+  stageNavigation(route: string) {
+    const origin = this.navigationOrigin();
+    const tab = tabForPath(route),
+      sheet = sheetForPath(route);
+    if (!tab && !sheet && route !== '/account') return () => {};
+    return () => {
+      if (this.pendingRoute === route) return;
+      this.pendingRoute = route;
+      this.follow.schedule(() => {
+        this.pendingRoute = undefined;
+        if (this.state.route !== origin.route && this.state.route !== route) return;
+        if (!tab && this.state.interaction?.kind === (sheet ?? 'account')) return;
+        if (!origin.prepared && origin.map === this.map) origin.prepared = this.prepared;
+        if (tab) this.switchTab(tab, origin);
+        else this.interactWith(sheet ?? 'account', origin);
+      });
+    };
+  }
+  requestPrepare() {
+    this.prefetch.schedule(() => this.prepare());
+  }
+  cancelDeferred() {
+    this.follow.clear();
+    this.prefetch.clear();
+    this.pendingRoute = undefined;
+  }
+  interactWith(
+    kind: GauteInteraction['kind'],
+    source?: ReturnType<GautePresence['navigationOrigin']>,
+  ) {
+    if (!source) this.prepare();
+    const origin = source ?? this.navigationOrigin();
+    const onMap = origin.onMap;
     const interaction: GauteInteraction = {
       id: ++this.sequence,
       kind,
-      origin,
+      origin: onMap ? origin.prepared?.point : undefined,
+      readOrigin: onMap ? undefined : origin.page,
       anchor: kind === 'account' ? this.accountIcon : undefined,
     };
     this.prepared = undefined;
@@ -206,7 +271,7 @@ export class GautePresence {
     const owner = this.map,
       id = ++this.prepareId;
     if (!owner || !this.mapVisible()) return;
-    // Native measurement happens on press-in; navigation never awaits it.
+    // The deferred press-in prefetch may complete before the handoff consumes it.
     try {
       const value = owner.capture();
       if (value instanceof Promise) {
@@ -220,18 +285,16 @@ export class GautePresence {
       /* A map still mounting simply uses the dock as its starting point. */
     }
   }
-  switchTab(to: GauteTab) {
-    if (to === this.state.tab) return;
-    this.prepare();
+  switchTab(to: GauteTab, source?: ReturnType<GautePresence['navigationOrigin']>) {
+    if (to === (source?.tab ?? this.state.tab)) return;
+    if (!source) this.prepare();
+    const origin = source ?? this.navigationOrigin();
     const flight: GauteFlight = {
       id: ++this.sequence,
-      from: this.state.tab,
+      from: origin.tab,
       to,
-      origin: this.mapVisible()
-        ? this.prepared
-        : !this.state.flight && this.page
-          ? { point: this.page() }
-          : undefined,
+      origin: origin.onMap ? origin.prepared : undefined,
+      readOrigin: !origin.onMap && !origin.flying ? origin.page : undefined,
     };
     this.prepared = undefined;
     this.prepareId++;

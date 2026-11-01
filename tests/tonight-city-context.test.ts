@@ -49,6 +49,7 @@ function component() {
   let index = 0;
   const jsx = (type: any, props: Record<string, any>): Element => ({ type, props });
   const mocks: Record<string, unknown> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: {
       useState: (initial: unknown) => {
         const key = index++;

@@ -106,6 +106,7 @@ function mount(
   const module = { exports: {} as { SocialProvider: (props: any) => unknown } };
   const require = (name: string) => {
     if (name === 'react') return react;
+    if (name === './backend-url') return { BACKEND_URL: 'https://gaute.beer' };
     if (name === 'react/jsx-runtime')
       return {
         jsx: (_type: any, props: any) => {

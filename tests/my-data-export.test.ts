@@ -64,7 +64,7 @@ function exportHandler(store: ReturnType<typeof mountStore>['value']) {
     errors,
     run: new Function(
       'deps',
-      `const {${Object.keys(deps).join(',')}}=deps;\n${handler}\nreturn exportData;`,
+      `const BACKEND_URL='https://gaute.beer';const {${Object.keys(deps).join(',')}}=deps;\n${handler}\nreturn exportData;`,
     )(deps) as () => Promise<void>,
   };
 }

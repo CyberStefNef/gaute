@@ -12,7 +12,13 @@ import { CompanionWorldProvider } from '@gaute/companion-engine/react-native';
 const Context = createContext<GautePresence | null>(null);
 export function GauteProvider({ children }: { children: ReactNode }) {
   const [presence] = useState(() => new GautePresence());
-  useEffect(() => presence.behavior.retain(), [presence]);
+  useEffect(() => {
+    const release = presence.behavior.retain();
+    return () => {
+      presence.cancelDeferred();
+      release();
+    };
+  }, [presence]);
   return (
     <Context.Provider value={presence}>
       <CompanionWorldProvider registry={presence.world}>{children}</CompanionWorldProvider>

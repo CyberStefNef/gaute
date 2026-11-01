@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import React from 'react';
 import { View } from 'react-native';
@@ -9,13 +10,19 @@ import { Button } from './ui/button';
 import { Text } from './ui/text';
 export function NotificationButton() {
   const appNavigation = useAppNavigation();
-  const s = useStore(),
+  const s = useStore(
+      useShallow((state) => ({
+        unread: state.groupNotifications.filter(
+          (item) => item.revision > state.notificationsReadRevision,
+        ).length,
+        readonly: state.readonly,
+        shared: state.shared,
+      })),
+    ),
     { t } = useTranslation(),
     { colors } = useAppTheme();
   if (!s.shared || s.readonly) return null;
-  const unread = s.groupNotifications.filter(
-    (n) => n.revision > s.notificationsReadRevision,
-  ).length;
+  const unread = s.unread;
   return (
     <Button
       variant="ghost"

@@ -9,6 +9,8 @@ import {
 } from '../src/lib/cities';
 import {
   cityAggregates,
+  cityNavigationMarkers,
+  cityFromMapFeatures,
   cityMapView,
   MapStartupPriority,
   locationMapFocus,
@@ -93,6 +95,44 @@ test('city aggregates count distinct mapped places and preserve active result fi
     assert.ok(city.center.longitude > west && city.center.longitude < east);
     assert.ok(city.center.latitude > south && city.center.latitude < north);
   }
+});
+
+test('every supported city remains navigable while prices load or filters match no venues', () => {
+  assert.deepEqual(
+    cityNavigationMarkers([]),
+    CITY_IDS.map((city) => ({ city, count: 0 })),
+  );
+});
+
+test('city label taps require a supported locality name at its actual destination', () => {
+  const feature = (name: string, city = 'gothenburg'): GeoJSON.Feature => ({
+    type: 'Feature',
+    properties: { kind: 'locality', name },
+    geometry: {
+      type: 'Point',
+      coordinates: [CITIES[city].center.longitude, CITIES[city].center.latitude],
+    },
+  });
+  for (const name of ['Göteborg', 'Gothenburg', ' GÖTEBORG '])
+    assert.equal(cityFromMapFeatures([feature(name)]), 'gothenburg');
+  assert.equal(cityFromMapFeatures([feature('Kopenhagen', 'copenhagen')]), 'copenhagen');
+  const translated = feature('Gøteborg');
+  translated.properties!['name:en'] = 'Gothenburg';
+  assert.equal(cityFromMapFeatures([translated]), 'gothenburg');
+  assert.equal(cityFromMapFeatures([feature('Göteborg', 'oslo')]), undefined);
+  assert.equal(cityFromMapFeatures([feature('Unknown')]), undefined);
+  assert.equal(
+    cityFromMapFeatures([
+      { ...feature('Göteborg'), properties: { kind: 'neighbourhood', name: 'Göteborg' } },
+    ]),
+    undefined,
+  );
+  assert.equal(
+    cityFromMapFeatures([
+      { ...feature('Göteborg'), geometry: { type: 'LineString', coordinates: [] } },
+    ]),
+    undefined,
+  );
 });
 
 test('server-published cities expand coverage, aggregates and remembered map views without a code update', () => {

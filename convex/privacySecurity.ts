@@ -19,6 +19,7 @@ export const securityTables = [
   'personCloudState',
   'personCloudOperations',
   'groups',
+  'groupCreations',
   'members',
   'operations',
   'friendships',

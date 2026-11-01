@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
@@ -18,7 +19,14 @@ export default function SavedRoutes() {
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const { sharedRoutes, shareUrl, removeRoute, readonly } = useStore();
+  const { sharedRoutes, shareUrl, removeRoute, readonly } = useStore(
+    useShallow((state) => ({
+      sharedRoutes: state.sharedRoutes,
+      shareUrl: state.shareUrl,
+      removeRoute: state.removeRoute,
+      readonly: state.readonly,
+    })),
+  );
   const [expanded, setExpanded] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState('');
   const [busy, setBusy] = useState(''),

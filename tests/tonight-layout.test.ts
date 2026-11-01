@@ -43,6 +43,7 @@ function harness(file: string, overrides = {}) {
   const result: { data: any; error: string } = { data: [], error: '' };
   const jsx = (type: any, props: any) => ({ type, props });
   const mocks: Record<string, any> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: {
       useState: (initial: any) => {
         const key = index++;

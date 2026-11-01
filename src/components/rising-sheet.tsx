@@ -1,12 +1,19 @@
-import { useLayoutEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import X from 'lucide-react-native/icons/x';
 import { useGaute } from '@/lib/gaute-context';
 import { useAppTheme } from '@/lib/appearance';
-import { gauteSheetTop } from '@/lib/gaute-interactions';
+import { GAUTE_SHEET_DURATION, gauteSheetTop } from '@/lib/gaute-interactions';
 import type { SheetRoute } from '@/lib/navigation';
 import { GauteCompanion } from './gaute-companion';
 import { Button } from './ui/button';
@@ -18,12 +25,38 @@ export function RisingSheet({ layer, children }: { layer: SheetRoute; children: 
   const { colors } = useAppTheme();
   const { height } = useWindowDimensions();
   const progress = useSharedValue(0);
+  const mounted = useRef(false);
+  const finish = useCallback(() => {
+    if (!mounted.current) return;
+    const interaction = gaute.getSnapshot().interaction;
+    if (interaction?.kind === layer) gaute.finishInteraction(interaction.id);
+  }, [gaute, layer]);
   const sheet = useAnimatedStyle(() => ({
     transform: [{ translateY: Math.round(gauteSheetTop(progress.value, height)) }],
   }));
   useLayoutEffect(() => {
-    // Deep links and saved routes can mount without a button preparing Gaute.
-    if (gaute.getSnapshot().interaction?.kind !== layer) gaute.interactWith(layer);
+    mounted.current = true;
+    // The screen owns its clock. Avatar decoding, measurements and data cannot
+    // keep an already-navigated sheet below the display.
+    scheduleOnUI(() => {
+      'worklet';
+      progress.set(
+        withTiming(1, { duration: GAUTE_SHEET_DURATION, easing: Easing.linear }, (finished) => {
+          if (finished) scheduleOnRN(finish);
+        }),
+      );
+    });
+    return () => {
+      mounted.current = false;
+      scheduleOnUI(() => {
+        'worklet';
+        cancelAnimation(progress);
+      });
+    };
+  }, [gaute, layer, progress, finish]);
+  useEffect(() => {
+    // A direct link can arrive without an input handler staging the passenger.
+    if (gaute.getSnapshot().interaction?.kind !== layer) gaute.stageNavigation('/' + layer)();
   }, [gaute, layer]);
   return (
     <GestureHandlerRootView style={{ flex: 1, overflow: 'hidden' }}>

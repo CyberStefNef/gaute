@@ -131,18 +131,28 @@ test('a restored database with missing Keychain items can hydrate and join again
       if (isCredentialState(key)) await h.storage.write(key, value);
       else h.raw.set(key, value);
     },
-    request: async () => ({
-      memberToken: 'new-member',
-      memberId: 'new-member-id',
-      snapshot: { revision: 1, items: [] },
-    }),
+    request: async (method) => {
+      if (method === 'prepareJoin') return { joinToken: 'join.prepared-secret' };
+      const identities =
+        await h.storage.read<Record<string, { memberToken: string; pendingJoin: boolean }>>(
+          'convexGroupIdentities',
+        );
+      assert.equal(identities!['https://gaute.beer#' + token].memberToken, 'join.prepared-secret');
+      assert.equal(identities!['https://gaute.beer#' + token].pendingJoin, true);
+      assert.equal(JSON.stringify([...h.raw.values()]).includes('join.prepared-secret'), false);
+      return {
+        memberToken: 'join.prepared-secret',
+        memberId: 'new-member-id',
+        snapshot: { revision: 1, items: [] },
+      };
+    },
     subscribe: () => () => {},
     close() {},
   });
   await sync.hydrate();
   assert.equal(Boolean(sync.session), false);
   await sync.join(invite, 'Stef');
-  assert.equal(sync.session?.memberToken, 'new-member');
+  assert.equal(sync.session?.memberToken, 'join.prepared-secret');
   assert.deepEqual(sync.session?.outbox, []);
   assert.deepEqual(h.raw.get('plan'), [{ id: 'personal-edit' }]);
   assert.ok((h.raw.get(GROUP_ACCESS_RECOVERY) as unknown[]).length >= 1);

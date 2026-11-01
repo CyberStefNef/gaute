@@ -44,7 +44,7 @@ const packet: Catalogue = {
   venues: [venue],
 };
 const flush = async () => {
-  for (let i = 0; i < 6; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 6; i++) await new Promise<void>((resolve) => setTimeout(resolve, 1));
 };
 
 function setup(t: { after: (fn: () => void) => void }) {
@@ -160,10 +160,55 @@ test('Provider cold boot installs future metadata before publishing cached venue
   assert.equal(app.value.cityVenues.length, 1);
   assert.equal(app.value.plan[0].city, city.id);
   assert.equal(app.value.plan[0].currency, 'SEK');
+});
+
+test('prices prefetch while catalogue storage, city and group restoration are still pending', async (t) => {
+  setup(t);
+  const pending = new Promise<never>(() => {});
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    return Response.json(packet);
+  });
+  const app = mount({
+    autoFetch: true,
+    sharedHydration: pending,
+    read: async (key) => (key === 'plan' ? null : pending),
+  });
+  t.after(app.close);
+  assert.notEqual((app.query() as { enabled?: boolean }).enabled, false);
+  for (let i = 0; i < 30 && !app.value.catalogue.fetchedAt; i++) await flush();
+  assert.equal(requests, 1);
+  assert.equal(app.value.catalogue.venues[0].id, venue.id);
+  assert.equal(app.value.ready, false, 'Only personal/group editing still depends on saved state');
+  assert.throws(() => app.value.add(venue), /still loading/);
   assert.equal(
     app.writes.some(([key]) => key === 'plan'),
     false,
-    'Hydration must not rewrite a stale render snapshot',
+  );
+});
+
+test('a late offline catalogue cannot replace a completed network prefetch', async (t) => {
+  setup(t);
+  let release!: (value: unknown) => void;
+  const offline = new Promise((resolve) => {
+    release = resolve;
+  });
+  const fresh = { ...packet, source: 'Fresh network', venues: [] };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(fresh));
+  const app = mount({
+    autoFetch: true,
+    read: async (key) => (key === 'catalogue' ? offline : null),
+  });
+  t.after(app.close);
+  for (let i = 0; i < 30 && app.value.catalogue.source !== fresh.source; i++) await flush();
+  release(packet);
+  await flush();
+  assert.equal(app.value.catalogue.source, fresh.source);
+  assert.equal(
+    app.value.catalogue.venues.length,
+    0,
+    'Removed venues cannot come back from an older cache',
   );
 });
 
@@ -254,7 +299,11 @@ test('Provider refresh exposes successful fresh data and withholds stale data on
   setup(t);
   for (const refreshError of [false, true]) {
     const app = mount({ state: {}, refreshed: packet, refreshError });
-    assert.equal(await app.value.refresh(), undefined, 'No refresh before hydration');
+    assert.equal(
+      await app.value.refresh(),
+      refreshError ? undefined : packet,
+      'Data refresh is independent of plan hydration',
+    );
     await flush();
     assert.equal(await app.value.refresh(), refreshError ? undefined : packet);
     app.close();
@@ -309,4 +358,187 @@ test('Provider refresh keeps its usable catalogue, selected city and Tonight whe
   assert.equal(app.value.city, city.id);
   assert.equal(app.value.plan[0].venueId, beer.venueId);
   assert.equal(cities.getCitiesRevision(), revision);
+});
+
+test('explicit deletion clears an unreadable personal plan before an immediate restart', async () => {
+  const state: Record<string, unknown> = {
+    plan: { note: 'Private unreadable note' },
+    personalPlan: [beer],
+  };
+  const app = mount({ state });
+  await flush();
+  assert.match(app.value.message, /could not be read/);
+  await app.value.deleteAllGroupData();
+  app.close();
+  assert.deepEqual(state.plan, []);
+  assert.deepEqual(state.personalPlan, []);
+  const restarted = mount({ state });
+  await flush();
+  assert.deepEqual(restarted.value.plan, []);
+  restarted.close();
+});
+
+test('deletion drains an older in-flight plan write before confirming the empty saved plan', async () => {
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let first = true;
+  const state: Record<string, unknown> = { plan: [{ ...beer, note: 'Private saved note' }] };
+  const app = mount({
+    state,
+    write: async (key) => {
+      if (key === 'plan' && first) {
+        first = false;
+        await blocked;
+      }
+    },
+  });
+  await flush();
+  let finished = false;
+  const deletion = app.value.deleteAllGroupData().then(() => {
+    finished = true;
+  });
+  await flush();
+  assert.equal(finished, false);
+  assert.notDeepEqual(state.plan, []);
+  release();
+  await deletion;
+  app.close();
+  assert.deepEqual(state.plan, []);
+});
+
+test('a failed explicit plan clear rejects deletion and can be retried without restoring old edits', async () => {
+  let failing = true;
+  const original = { note: 'Private unreadable note' };
+  const state: Record<string, unknown> = { plan: original };
+  const app = mount({
+    state,
+    write: async (key) => {
+      if (key === 'plan' && failing) throw Error('Disk unavailable');
+    },
+  });
+  await flush();
+  await assert.rejects(app.value.deleteAllGroupData(), /Disk unavailable/);
+  assert.equal(state.plan, original);
+  failing = false;
+  await app.value.deleteAllGroupData();
+  app.close();
+  assert.deepEqual(state.plan, []);
+});
+
+test('city persistence failure preserves the previous selection and explicit retry restores it on cold boot', async (t) => {
+  setup(t);
+  const state: Record<string, unknown> = { city: 'oslo' };
+  let failing = false;
+  const write = async (key: string) => {
+    if (failing && key === 'city') throw Error('Disk full');
+  };
+  const app = mount({ state, write });
+  t.after(app.close);
+  await flush();
+  failing = true;
+  app.value.setCity('gothenburg');
+  await flush();
+  assert.equal(app.value.city, 'gothenburg');
+  assert.equal(state.city, 'oslo');
+  failing = false;
+  app.value.setCity('gothenburg');
+  await flush();
+  assert.equal(state.city, 'gothenburg');
+  app.close();
+  const restarted = mount({ state });
+  t.after(restarted.close);
+  await flush();
+  assert.equal(restarted.value.city, 'gothenburg');
+});
+
+test('personal plan persistence failure preserves disk and explicit restart preparation retries the current edits', async (t) => {
+  setup(t);
+  const state: Record<string, unknown> = { catalogue: packet, plan: [beer] };
+  let failing = false;
+  const app = mount({
+    state,
+    write: async (key) => {
+      if (failing && key === 'plan') throw Error('Disk full');
+    },
+  });
+  t.after(app.close);
+  await flush();
+  failing = true;
+  app.value.toggle(beer.id);
+  await flush();
+  assert.equal(app.value.plan[0].done, true);
+  assert.equal((state.plan as PlannedBeer[])[0].done, false);
+  assert.match(app.value.message, /Could not save Tonight/);
+  await assert.rejects(app.value.prepareForRestart(), /Disk full/);
+  failing = false;
+  await app.value.prepareForRestart();
+  assert.equal((state.plan as PlannedBeer[])[0].done, true);
+  app.close();
+  const restarted = mount({ state });
+  t.after(restarted.close);
+  await flush();
+  assert.equal(restarted.value.plan[0].done, true);
+});
+
+test('catalogue refresh persists a validated packet that a cold offline boot restores', async (t) => {
+  setup(t);
+  const state: Record<string, unknown> = {};
+  const app = mount({ state });
+  t.after(app.close);
+  t.mock.method(globalThis, 'fetch', async () => Response.json(packet));
+  await flush();
+  await app.value.refresh();
+  await flush();
+  const savedPacket = { ...packet, beerTypes: [] };
+  assert.deepEqual(state.catalogue, savedPacket);
+  app.close();
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('Offline');
+  });
+  const restarted = mount({ state });
+  t.after(restarted.close);
+  await flush();
+  assert.deepEqual(restarted.value.catalogue, savedPacket);
+  assert.equal(restarted.value.cityVenues.length, 0);
+  restarted.value.setCity(city.id);
+  await flush();
+  assert.equal(restarted.value.cityVenues[0].id, venue.id);
+});
+
+test('personal plan removal wins over an older queued save and stays removed after restart', async (t) => {
+  setup(t);
+  const state: Record<string, unknown> = { catalogue: packet, plan: [beer] };
+  let hold = false;
+  let release!: () => void;
+  let pending = false;
+  const app = mount({
+    state,
+    write: async (key, value) => {
+      if (hold && key === 'plan' && (value as PlannedBeer[])[0]?.done) {
+        pending = true;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+    },
+  });
+  t.after(app.close);
+  await flush();
+  hold = true;
+  app.value.toggle(beer.id);
+  await flush();
+  assert.equal(pending, true);
+  app.value.remove(beer.id);
+  await flush();
+  assert.deepEqual(app.value.plan, []);
+  release();
+  await flush();
+  assert.deepEqual(state.plan, []);
+  app.close();
+  const restarted = mount({ state });
+  t.after(restarted.close);
+  await flush();
+  assert.deepEqual(restarted.value.plan, []);
 });

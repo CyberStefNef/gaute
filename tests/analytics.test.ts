@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   AnalyticsSession,
@@ -12,6 +12,7 @@ import {
   type Consent,
 } from '../src/lib/analytics-policy';
 import { recordFeature, subscribeFeatures } from '../src/lib/analytics-events';
+import { createAnalyticsClient as createWebAnalyticsClient } from '../src/lib/analytics-client.web';
 
 const grant = (): Consent => ({
   version: NOTICE_VERSION,
@@ -192,4 +193,95 @@ test('withdrawal during SDK loading invalidates the old grant even after reaccep
   assert.deepEqual(captured, ['venue']);
   assert.equal(pending[1].allowed(), false);
   assert.equal(stopped, 2);
+});
+
+function webAnalyticsFlag(t: TestContext, value: string) {
+  const previous = process.env.EXPO_PUBLIC_POSTHOG_ENABLED;
+  process.env.EXPO_PUBLIC_POSTHOG_ENABLED = value;
+  t.after(() => {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_POSTHOG_ENABLED;
+    else process.env.EXPO_PUBLIC_POSTHOG_ENABLED = previous;
+  });
+}
+
+test('web analytics sends only explicit cookieless events during a live consent grant', async (t) => {
+  webAnalyticsFlag(t, 'true');
+  const requests: { url: unknown; options: RequestInit }[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: unknown, options: RequestInit) => {
+    requests.push({ url, options });
+    return Response.json({ status: 1 });
+  });
+  let allowed = false;
+  const client = await createWebAnalyticsClient('phc_test', () => allowed);
+  assert.equal(requests.length, 0);
+  client.screen('home');
+  client.feature!('beer_added');
+  assert.equal(requests.length, 0);
+  allowed = true;
+  client.screen('/join#private');
+  assert.equal(requests.length, 0);
+  client.screen('join');
+  client.feature!('beer_added');
+  assert.equal(requests.length, 2);
+  for (const [index, request] of requests.entries()) {
+    assert.equal(request.url, 'https://eu.i.posthog.com/batch/');
+    assert.equal(request.options.method, 'POST');
+    assert.equal(request.options.credentials, 'omit');
+    assert.equal(request.options.referrerPolicy, 'no-referrer');
+    const payload = JSON.parse(String(request.options.body));
+    assert.equal(payload.api_key, 'phc_test');
+    assert.equal(payload.batch.length, 1);
+    assert.deepEqual(payload.batch[0].properties, {
+      $process_person_profile: false,
+      $geoip_disable: true,
+      consent_version: NOTICE_VERSION,
+      ...(index === 0 ? { $screen_name: 'join' } : {}),
+      distinct_id: '$posthog_cookieless',
+      $cookieless_mode: true,
+      $host: 'gaute.beer',
+    });
+    assert.equal(payload.batch[0].event, index === 0 ? '$screen' : 'beer_added');
+    assert.ok(Number.isFinite(Date.parse(payload.batch[0].timestamp)));
+  }
+  allowed = false;
+  client.screen('home');
+  assert.equal(requests.length, 2);
+  client.stop();
+});
+
+test('web analytics withdrawal aborts pending requests permanently and never retries failures', async (t) => {
+  webAnalyticsFlag(t, 'true');
+  let requests = 0;
+  let signal: AbortSignal | undefined;
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, options: RequestInit) => {
+    requests++;
+    signal = options.signal!;
+    return new Promise<Response>((_resolve, reject) => {
+      signal!.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+    });
+  });
+  const client = await createWebAnalyticsClient('phc_test', () => true);
+  client.screen('home');
+  assert.equal(requests, 1);
+  assert.equal(signal?.aborted, false);
+  client.stop();
+  assert.equal(signal?.aborted, true);
+  client.screen('home');
+  client.feature!('beer_added');
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(requests, 1);
+});
+
+test('disabled web analytics cannot send even with an accepted consent grant', async (t) => {
+  webAnalyticsFlag(t, 'false');
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    return Response.json({ status: 1 });
+  });
+  const client = await createWebAnalyticsClient('phc_test', () => true);
+  client.screen('home');
+  client.feature!('beer_added');
+  assert.equal(requests, 0);
+  client.stop();
 });
