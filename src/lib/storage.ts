@@ -58,6 +58,10 @@ export async function writeState(key: string, value: unknown) {
   else await writeRaw(key, value);
 }
 
+export async function replaceRememberedGroups(value: unknown) {
+  await writeState('convexGroupIdentities', value);
+}
+
 export async function persistSharedSession(
   session: import('./shared-protocol').SharedSession | null,
   _changes: import('./shared-session-state').SessionChanges,
