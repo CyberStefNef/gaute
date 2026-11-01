@@ -38,6 +38,7 @@
     "maps:bubbles": "node --import tsx scripts/generate-map-bubble-images.ts",
     "postinstall": "node scripts/prepare-map-worker.mjs",
     "maps:prepare": "node --import tsx scripts/prepare-maps.ts",
+    "places:lookup": "node --import tsx scripts/lookup-google-places.ts",
     "appstore:build": "npx eas-cli@latest build --platform ios --profile production",
     "appstore:submit": "npx eas-cli@latest submit --platform ios --profile production",
     "privacy:checkpoint": "node --import tsx scripts/privacy-checkpoint.mjs",

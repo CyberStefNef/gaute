@@ -118,6 +118,12 @@ test('only identity-free records use finite valid coordinate fallbacks', () => {
   assert.match(named.searchParams.get('query')!, /Amundsen.*Stortingsgata/);
 });
 
+test('Apple Maps steers its venue search to known coordinates', () => {
+  const apple = new URL(venueAppleMapsUrl(venue({})));
+  assert.equal(apple.searchParams.get('sll'), `${venue({}).latitude},${venue({}).longitude}`);
+  assert.equal(apple.searchParams.has('ll'), false);
+});
+
 test('Apple Maps searches for the venue even without coordinates or an address', () => {
   const v = venue({
     address: '',
