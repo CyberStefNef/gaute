@@ -1286,7 +1286,9 @@
     "aliases": [
       "Haket pub",
       "Restaurant Haket"
-    ]
+    ],
+    "googlePlaceId": "ChIJ4Q31l0bzT0YRzC4fiPfIrgI",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Haket%2C+Masthuggstorget+5%2C+413+27+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ4Q31l0bzT0YRzC4fiPfIrgI"
   },
   {
     "id": "gothenburg-bistro-1",
@@ -6107,7 +6109,9 @@
         "source": "https://untappd.com/v/brewers-beer-bar-tredje-langgatan/1650340?menu_id=86148",
         "checkedAt": "2026-10-18T12:56:26.720677+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJFVpqi0HzT0YRnPm738h3v6k",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Brewers+Beer+Bar%2C+Tredje+L%C3%A5nggatan+8%2C+413+03+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJFVpqi0HzT0YRnPm738h3v6k"
   },
   {
     "id": "gothenburg-brewers-magasinsgatan",
@@ -7239,7 +7243,9 @@
         "source": "https://untappd.com/v/station-linne/8758336?menu_id=73485",
         "checkedAt": "2026-10-18T12:56:27.500464+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJZ2FNqw7zT0YRCDdDkeT-nxg",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Station+Linn%C3%A9+-+Gastropub%2C+Linn%C3%A9platsen+9%2C+413+10+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJZ2FNqw7zT0YRCDdDkeT-nxg"
   },
   {
     "id": "gothenburg-olhallen-7an",
@@ -7598,7 +7604,9 @@
     "aliases": [
       "9:ans",
       "9ans Ölhall"
-    ]
+    ],
+    "googlePlaceId": "ChIJU5N4JkLzT0YRhH0dx4yuYzY",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=9%3Aans%2C+Andra+L%C3%A5nggatan+9%2C+413+03+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJU5N4JkLzT0YRhH0dx4yuYzY"
   },
   {
     "id": "gothenburg-permit-34800347",
@@ -7706,7 +7714,9 @@
         "source": "http://kommusikbar.se/meny/",
         "checkedAt": "2026-10-18T13:08:33.017735+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJrRFhg82MT0YRgX-W4E3lGkE",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=KoM+Music+%26+Bar%2C+Karl+Johansgatan+152%2C+414+50+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJrRFhg82MT0YRgX-W4E3lGkE"
   },
   {
     "id": "gothenburg-permit-34807110",
@@ -8256,7 +8266,9 @@
     ],
     "aliases": [
       "Ego Distillers"
-    ]
+    ],
+    "googlePlaceId": "ChIJTbXmQQD1T0YRhCPLM1Mt_Hw",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Ego+Distillers%2C+V%C3%A4verigatan+7%2C+415+11+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJTbXmQQD1T0YRhCPLM1Mt_Hw"
   },
   {
     "id": "gothenburg-permit-34804630",
@@ -8912,7 +8924,9 @@
     "address": "MORÄNGATAN 7, Göteborg",
     "latitude": 57.72080074255362,
     "longitude": 12.017629911093932,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJCwHVBXD0T0YRnPGJULlc4aE",
+    "googleMapsUrl": "https://www.google.com/maps?cid=11664706460856218012"
   },
   {
     "id": "gothenburg-permit-34800574",
@@ -8988,7 +9002,9 @@
         "source": "https://images.squarespace-cdn.com/content/v1/624c64078893a31235e08722/cc998562-b473-4201-9e94-a1651d8bca2b/Dryckesmeny+20263.jpg?format=2500w",
         "checkedAt": "2026-10-18T13:05:59.000624+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJG0xFRAKTT0YRBJK0-hXK-bE",
+    "googleMapsUrl": "https://www.google.com/maps?cid=12824503609663459844"
   },
   {
     "id": "gothenburg-permit-34800042",
@@ -9842,7 +9858,9 @@
         "source": "https://barabicu.se/wp-content/uploads/2026/10/BRBC-cocktail-26-10-web.pdf",
         "checkedAt": "2026-10-18T12:54:39.200378+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJcbbzNGjzT0YRNeuH_mfcB6Q",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Barabicu%2C+Rosenlundsgatan+4%2C+411+20+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJcbbzNGjzT0YRNeuH_mfcB6Q"
   },
   {
     "id": "gothenburg-permit-34805890",
@@ -10045,7 +10063,9 @@
         "source": "https://geishasushi.se/drinkmeny/",
         "checkedAt": "2026-10-18T12:54:41.370558+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJWVfr1BTzT0YRK5RS7WdlaMM",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Geisha+Sushi+%26+Wok%2C+Nordenski%C3%B6ldsgatan+1%2C+413+09+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJWVfr1BTzT0YRK5RS7WdlaMM"
   },
   {
     "id": "gothenburg-permit-34805720",
@@ -10110,7 +10130,9 @@
         "sourcePublishedAt": "2026-05-16",
         "checkedAt": "2026-10-18T14:55:03.092470+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJE_EpzX_0T0YRXwC63yj8yX8",
+    "googleMapsUrl": "https://www.google.com/maps?cid=9208168165618090079"
   },
   {
     "id": "gothenburg-permit-34801710",
@@ -11747,7 +11769,9 @@
     "address": "BRAHEGATAN 6A, Göteborg",
     "latitude": 57.729734552070354,
     "longitude": 12.012737762119855,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJ69anWYL1T0YRsOe0cb4GOI8",
+    "googleMapsUrl": "https://www.google.com/maps?cid=10320005961140725680"
   },
   {
     "id": "gothenburg-permit-34800522",
@@ -12199,7 +12223,9 @@
         "condition": "Undated customer menu-board photo; source date unknown; current price unconfirmed",
         "sourceDateUnknown": true
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ_e4iabL1T0YRLaVxxntcqwk",
+    "googleMapsUrl": "https://www.google.com/maps?cid=696752254038943021"
   },
   {
     "id": "gothenburg-permit-34800154",
@@ -12667,7 +12693,9 @@
         "source": "https://www.restaurangmarsala.se/wp-content/uploads/2026/03/Marsala-1.0.pdf",
         "checkedAt": "2026-10-18T12:54:55.786838+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ4fYOqTXzT0YRhKUhJeJPM6I",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Marsala%2C+Chapmansgatan+2%2C+414+54+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ4fYOqTXzT0YRhKUhJeJPM6I"
   },
   {
     "id": "gothenburg-permit-34801140",
@@ -12693,7 +12721,9 @@
     "aliases": [
       "King’s Head",
       "King's Head"
-    ]
+    ],
+    "googlePlaceId": "ChIJ6QK_TUHzT0YRJ1tzCAdMFWY",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=King%27s+Head%2C+Andra+L%C3%A5nggatan+32%2C+413+27+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ6QK_TUHzT0YRJ1tzCAdMFWY"
   },
   {
     "id": "gothenburg-permit-34800751",
@@ -13597,7 +13627,9 @@
     "aliases": [
       "Nonna",
       "Dalla Nonna"
-    ]
+    ],
+    "googlePlaceId": "ChIJi9_ffGjzT0YR9WzaujNT7xs",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Nonna%2C+Kungsgatan+12%2C+411+19+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJi9_ffGjzT0YR9WzaujNT7xs"
   },
   {
     "id": "gothenburg-permit-34804950",
@@ -13809,7 +13841,9 @@
     "address": "KOBBARNAS VÄG 1C, Göteborg",
     "latitude": 57.713696484851816,
     "longitude": 11.99673797560785,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJC4Jzs7H1T0YRiJSUPOeRoTY",
+    "googleMapsUrl": "https://www.google.com/maps?cid=3936587971638367368"
   },
   {
     "id": "gothenburg-permit-34801487",
@@ -14216,7 +14250,9 @@
         "source": "https://www.cevichetasteofperu.se/?page_id=640",
         "checkedAt": "2026-10-18T12:55:12.622161+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJT4Cyl6j0T0YR6H3FsA11pJE",
+    "googleMapsUrl": "https://www.google.com/maps?cid=10494641733340855784"
   },
   {
     "id": "gothenburg-permit-34800149",
@@ -14369,7 +14405,9 @@
         "source": "https://thegrill.se/menu/",
         "checkedAt": "2026-10-18T13:05:53.159366+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJhTL2l6j0T0YRQzVfx5HaBXE",
+    "googleMapsUrl": "https://www.google.com/maps?cid=8144155820819428675"
   },
   {
     "id": "gothenburg-permit-34800499",
@@ -14387,7 +14425,9 @@
     "address": "IMPORTGATAN 10, Göteborg",
     "latitude": 57.748375245552964,
     "longitude": 11.995826513331506,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJR35GxPr0T0YRsjG541pnXCw",
+    "googleMapsUrl": "https://www.google.com/maps?cid=3196543475591492018"
   },
   {
     "id": "gothenburg-permit-34805740",
@@ -14549,7 +14589,9 @@
     "address": "HÄLLEFLUNDREGATAN 117, Göteborg",
     "latitude": 57.64641201748426,
     "longitude": 11.849115595817178,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJCZmis2iNT0YRJyK-wu8WfKA",
+    "googleMapsUrl": "https://www.google.com/maps?cid=11564143162200826407"
   },
   {
     "id": "gothenburg-permit-34807310",
@@ -14567,7 +14609,8 @@
     "address": "Stora Saluhallen, Kungstorget13–15, Göteborg",
     "latitude": 57.703702231481515,
     "longitude": 11.96774101868215,
-    "offers": []
+    "offers": [],
+    "googleMapsUrl": "https://www.google.com/maps/place/Bee+K%C3%B6k+%26+Bar/@57.6905454,11.8478462,12z/data=!4m6!3m5!1s0x464ff365852ad47d:0x1b11c3baf489dc1f!8m2!3d57.7037417!4d11.968146!16s%2Fg%2F1td6qv8q?entry=ttu"
   },
   {
     "id": "gothenburg-permit-34802998",
@@ -14594,7 +14637,9 @@
     "address": "WIESELGRENSPLATSEN 10, Göteborg",
     "latitude": 57.721417426453506,
     "longitude": 11.934977343186496,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJHfN2ZNKEWkYRUfMFNY3eT1w",
+    "googleMapsUrl": "https://www.google.com/maps?cid=6651779872710849361"
   },
   {
     "id": "gothenburg-permit-34800039",
@@ -16752,7 +16797,9 @@
         "source": "https://www.boulebar.se/files/acpB75GXnQHGZFgc_BoulebarAlaCarteSE2026-190x297mm.pdf",
         "checkedAt": "2026-10-18T12:55:22.781355+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ28M6VWjzT0YRWE3D96ia3zU",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Boulebar+Rosenlund%2C+Rosenlundsgatan+8%2C+411+20+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ28M6VWjzT0YRWE3D96ia3zU"
   },
   {
     "id": "gothenburg-permit-34805970",
@@ -16858,7 +16905,9 @@
     "address": "SYNHÅLLSGATAN 16, Göteborg",
     "latitude": 57.66381942414849,
     "longitude": 11.931118816660065,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJfTtLWtzyT0YReg9EPh6QFaY",
+    "googleMapsUrl": "https://www.google.com/maps?cid=11967630044375027578"
   },
   {
     "id": "gothenburg-permit-34800611",
@@ -18825,7 +18874,9 @@
         "source": "https://untappd.com/v/steampunk-bar/2067777?menu_id=239433",
         "checkedAt": "2026-10-18T12:56:32.430680+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJYzH-amjzT0YRke5b8cNBVrA",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Steampunk+Bar%2C+Kungsgatan+7A%2C+411+19+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJYzH-amjzT0YRke5b8cNBVrA"
   },
   {
     "id": "gothenburg-permit-34802295",
@@ -21234,7 +21285,9 @@
     "address": "MARKLANDSGATAN 1, Göteborg",
     "latitude": 57.67411842958001,
     "longitude": 11.934369307010897,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJjT2g2yDzT0YRgIQxNnUW84I",
+    "googleMapsUrl": "https://www.google.com/maps?cid=9435910336947520640"
   },
   {
     "id": "gothenburg-permit-34807290",
@@ -21652,7 +21705,9 @@
     "address": "REDBERGSVÄGEN 17, Göteborg",
     "latitude": 57.714679619245985,
     "longitude": 12.001008565485979,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJSyHP-H70T0YRRi50hgvLjEQ",
+    "googleMapsUrl": "https://www.google.com/maps?cid=4939546141679431238"
   },
   {
     "id": "gothenburg-permit-34800682",
@@ -21661,7 +21716,9 @@
     "address": "ARTILLERIGATAN 18, Göteborg",
     "latitude": 57.72923737094806,
     "longitude": 12.012781210496277,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJ2fVfHLzzT0YRDTuI9TVsal0",
+    "googleMapsUrl": "https://www.google.com/maps?cid=6731311572067040013"
   },
   {
     "id": "gothenburg-permit-34804846",
@@ -21923,7 +21980,9 @@
         "sourcePublishedAt": "2026-10-12T09:20:49+00:00",
         "condition": "Friday16:00–18:00 aperitivo; brand and serving volume not published"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJj2rvbeH1T0YRg0zsaQ3p_yw",
+    "googleMapsUrl": "https://www.google.com/maps?cid=3242566500550986883"
   },
   {
     "id": "gothenburg-permit-34803889",
@@ -22063,7 +22122,9 @@
         "source": "https://www.bombaybistro.se/wp-content/uploads/2025/01/Bombay_Bistro_Meny_Feb-2024_Page_2-1536x1111.png",
         "checkedAt": "2026-10-18T12:55:59.710694+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ0w1_Z1DzT0YRvM8VrYxvR1k",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Bombay+Bistro%2C+Lindholmsall%C3%A9n+35%2C+417+53+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ0w1_Z1DzT0YRvM8VrYxvR1k"
   },
   {
     "id": "gothenburg-permit-34800204",
@@ -22357,7 +22418,9 @@
         "sourceObservedAt": "2026-07-27",
         "sourcePublishedAt": "2026-07-28"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJZdozXTLzT0YRtgCpLufvv3U",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Silverk%C3%A4llan%2C+%C3%84lvsborgsgatan+31%2C+414+72+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJZdozXTLzT0YRtgCpLufvv3U"
   },
   {
     "id": "gothenburg-permit-34800211",
@@ -22400,7 +22463,9 @@
         "source": "https://buenosairesgbg.se/meny/",
         "checkedAt": "2026-10-18T12:55:57.262710+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJTfah6JDzT0YRS4kLI7WUjT4",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Buenos+Aires+Argentine+Steakhouse+Linn%C3%A9%2C+Nordenski%C3%B6ldsgatan+21%2C+413+09+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJTfah6JDzT0YRS4kLI7WUjT4"
   },
   {
     "id": "gothenburg-permit-34804580",
@@ -22847,7 +22912,9 @@
         "price": 49,
         "ml": 330
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJe8bZqaf0T0YRue9FnxV1qUU",
+    "googleMapsUrl": "https://www.google.com/maps?cid=5019671995408052153"
   },
   {
     "id": "gothenburg-permit-34800293",
@@ -23157,7 +23224,9 @@
     "address": "BRAHEGATAN 10B, Göteborg",
     "latitude": 57.730179523032454,
     "longitude": 12.012403359856942,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJa2afS631T0YRLkHhsvDtWYs",
+    "googleMapsUrl": "https://www.google.com/maps?cid=10041318462248272174"
   },
   {
     "id": "gothenburg-permit-34806710",
@@ -23322,7 +23391,9 @@
     "address": "IMPORTGATAN 2, Göteborg",
     "latitude": 57.747295899812286,
     "longitude": 11.994189595640751,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJkXP6KQn1T0YRHxSN1YHIpik",
+    "googleMapsUrl": "https://www.google.com/maps?cid=3001306661648143391"
   },
   {
     "id": "gothenburg-permit-34807380",
@@ -23331,7 +23402,9 @@
     "address": "IMPORTGATAN 2, Göteborg",
     "latitude": 57.74729589515192,
     "longitude": 11.994088838057884,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJCdF5rfr0T0YRtfvmilRlfKc",
+    "googleMapsUrl": "https://www.google.com/maps?cid=12068632515228138421"
   },
   {
     "id": "gothenburg-permit-34807700",
@@ -23411,7 +23484,9 @@
     "address": "RINGÖGATAN 13, Göteborg",
     "latitude": 57.72202244703735,
     "longitude": 11.971341595678984,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJtwCVNzL1T0YRSNVwMaovJB8",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2243970922357773640"
   },
   {
     "id": "gothenburg-permit-34800557",
@@ -23682,7 +23757,9 @@
     "address": "J A GAHMS GATA 4, Göteborg",
     "latitude": 57.65195155555075,
     "longitude": 11.93733416492737,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJVXORpOvyT0YRCqMG1SpyeEU",
+    "googleMapsUrl": "https://www.google.com/maps?cid=5005876514110481162"
   },
   {
     "id": "gothenburg-permit-34804030",
@@ -24016,7 +24093,9 @@
     "address": "LONA KNAPES GATA 1, Göteborg",
     "latitude": 57.650491338853776,
     "longitude": 11.945696177657156,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJ1XPh-YPzT0YRsPuhbJAC6_s",
+    "googleMapsUrl": "https://www.google.com/maps?cid=18152605542368017328"
   },
   {
     "id": "gothenburg-permit-34805670",
@@ -24237,7 +24316,9 @@
     "address": "MÖLNDALSVÄGEN 26, Göteborg",
     "latitude": 57.689151648525886,
     "longitude": 11.995397121807416,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJn50LVgDzT0YR0W3qPjpAW70",
+    "googleMapsUrl": "https://www.google.com/maps?cid=13644570114956881361"
   },
   {
     "id": "gothenburg-permit-34800062",
@@ -24259,7 +24340,9 @@
         "sourcePublishedAt": "2026-05-07",
         "checkedAt": "2026-10-18T14:55:03.092470+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJmdchG2bzT0YRfprf5pcuxcQ",
+    "googleMapsUrl": "https://www.google.com/maps?cid=14178790231794227838"
   },
   {
     "id": "gothenburg-permit-34800245",
@@ -24289,7 +24372,9 @@
         "source": "https://www.foodbooking.com/ordering/restaurant/menu?restaurant_uid=d6c55f24-f6cd-4ea3-8573-0df8b037050d&client_is_mobile=true",
         "condition": "Takeaway ordering menu; serving volume not stated; dine-in price unconfirmed"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ8UXyCLT1T0YRh_Hdh1uuIjo",
+    "googleMapsUrl": "https://www.google.com/maps?cid=4189102311552708999"
   },
   {
     "id": "gothenburg-permit-34800349",
@@ -24298,7 +24383,9 @@
     "address": "LILLA WATERLOOGATAN 15, Göteborg",
     "latitude": 57.728826189147334,
     "longitude": 12.000837154199376,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJmT8VJ4r0T0YRQex6n_4rlb8",
+    "googleMapsUrl": "https://www.google.com/maps?cid=13804988605371444289"
   },
   {
     "id": "gothenburg-permit-34801891",
@@ -24429,7 +24516,9 @@
         "source": "https://menu.scandichotels.com/RestaurantMenuService/GetMenufile?hotelId=867&restId=rest0&fileId=94545",
         "checkedAt": "2026-10-18T13:05:57.592106+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJje7eiOP0T0YRAe1Y5FeI1-c",
+    "googleMapsUrl": "https://www.google.com/maps?cid=16705971253828709633"
   },
   {
     "id": "gothenburg-permit-34800050",
@@ -24530,7 +24619,9 @@
         "source": "https://venuspizzeria.se/drickor",
         "condition": "Regular price; serving volume not published"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJr7AI8n_zT0YRr6gWVx_h2I0",
+    "googleMapsUrl": "https://www.google.com/maps?cid=10221166879038679215"
   },
   {
     "id": "gothenburg-permit-34801870",
@@ -24750,7 +24841,9 @@
         "sourceKind": "menu",
         "checkedAt": "2026-10-18T13:24:03.767384+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJjzZEHGbzT0YR6SLJ-gcU32U",
+    "googleMapsUrl": "https://www.google.com/maps?cid=7340607942142010089"
   },
   {
     "id": "gothenburg-permit-34800391",
@@ -25327,7 +25420,9 @@
         "source": "https://pya3f.cdn.0k.se/wp-content/uploads/2026/05/Sportsbarmeny-2026-A3-1.pdf",
         "checkedAt": "2026-10-18T13:06:02.583458+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ8VipKPPtT0YRGsOvCxcMczE",
+    "googleMapsUrl": "https://www.google.com/maps?cid=3563205023300043546"
   },
   {
     "id": "gothenburg-permit-34804380",
@@ -25372,7 +25467,9 @@
     "address": "GRIMMEREDSVÄGEN 99, Göteborg",
     "latitude": 57.66986730639536,
     "longitude": 11.897172843685384,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJi22g9iuNT0YRnehE23Eybyc",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2841545354485491869"
   },
   {
     "id": "gothenburg-permit-34802860",
@@ -26320,7 +26417,9 @@
         "source": "https://www.pastahaus.se/vin-ol-cider-drinkar-kaffe-lask/",
         "checkedAt": "2026-10-18T12:56:19.687029+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJGeUk8D_zT0YRj6GBdP7ldt4",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Pasta+Haus%2C+Nordenski%C3%B6ldsgatan+25%2C+413+09+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJGeUk8D_zT0YRj6GBdP7ldt4"
   },
   {
     "id": "gothenburg-permit-34800394",
@@ -26356,7 +26455,9 @@
     "address": "ÖNNEREDS BRYGGA 3, Göteborg",
     "latitude": 57.637633518316534,
     "longitude": 11.871579488555334,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJPbuSqlCNT0YRRQcn0A3VBdY",
+    "googleMapsUrl": "https://www.google.com/maps?cid=15421966754303641413"
   },
   {
     "id": "gothenburg-permit-34800773",
@@ -26417,7 +26518,9 @@
         "currency": "SEK",
         "checkedAt": "2026-10-20T16:57:06.597335+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJcyimkGz0T0YR-Vc-uCQjFFU",
+    "googleMapsUrl": "https://www.google.com/maps?cid=6130563633374975993"
   },
   {
     "id": "gothenburg-permit-34800218",
@@ -26884,7 +26987,9 @@
         "source": "http://www.mykonos.se/meny_dryck.aspx",
         "checkedAt": "2026-10-18T12:56:21.082559+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJAwRgtWrzT0YRUeFXnGyJ7Po",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Taverna+Mykonos%2C+Linn%C3%A9gatan+58%2C+413+08+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJAwRgtWrzT0YRUeFXnGyJ7Po"
   },
   {
     "id": "gothenburg-permit-34801826",
@@ -27144,7 +27249,9 @@
         "source": "http://eastkitchen.se/wp-content/uploads/2025/07/Meny.-5.pdf",
         "checkedAt": "2026-10-18T12:56:22.901376+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJnZ6i1iT1T0YRNFIiPzhLscY",
+    "googleMapsUrl": "https://www.google.com/maps?cid=14317307395336983092"
   },
   {
     "id": "gothenburg-permit-34800224",
@@ -27906,7 +28013,9 @@
         "source": "https://www.boulebar.se/files/af2hEqYofJOwG-Un_BoulebarMenySERosenlundskajen2026-130x310mm.pdf",
         "checkedAt": "2026-10-18T12:55:26.092263+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ28M6VWjzT0YRWE3D96ia3zU",
+    "googleMapsUrl": "https://www.google.com/maps?cid=3881991454318611800"
   },
   {
     "id": "gothenburg-permit-34800265",
@@ -28263,7 +28372,9 @@
     "address": "GAMLESTADS TORG 7, Göteborg",
     "latitude": 57.727930869826075,
     "longitude": 12.005130570945283,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJv2rJCsf1T0YRMs-t9RjF9dA",
+    "googleMapsUrl": "https://www.google.com/maps?cid=15057157640174817074"
   },
   {
     "id": "gothenburg-permit-34800497",
@@ -28370,7 +28481,9 @@
         "source": "https://impro.usercontent.one/appid/oneComWsb/domain/johanssonskrog.se/media/johanssonskrog.se/onewebmedia/Alacarte%2012%20-%20Drinks,%20Bear,%20Coffee.jpg?etag=%2295f99-5f0b059a%22&sourceContentType=image%2Fjpeg&ignoreAspectRatio&resize=2000,2829&quality=85",
         "checkedAt": "2026-10-18T13:06:09.300500+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJseHuxZP0T0YRP326ML1jvBM",
+    "googleMapsUrl": "https://www.google.com/maps?cid=1422121246559731007"
   },
   {
     "id": "gothenburg-permit-34801640",
@@ -28677,7 +28790,9 @@
         "source": "https://bistrobangatan.se/wp-content/uploads/2026/07/Meny-Bistro-Bangatan-2026-07-03.pdf",
         "checkedAt": "2026-10-18T13:08:55.502974+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJM6wEQHrzT0YRKHPIqHHHcv4",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Bistro+Bangatan+Stigberget%2C+Bangatan+21%2C+414+63+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJM6wEQHrzT0YRKHPIqHHHcv4"
   },
   {
     "id": "gothenburg-permit-34800670",
@@ -28717,7 +28832,9 @@
     "address": "GAMLESTADSVÄGEN 2, Göteborg",
     "latitude": 57.7251149,
     "longitude": 12.0059042,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJM7ckoWP0T0YR9nIxjfJSwP8",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Strike+%26+Co%2C+Gamlestadsv%C3%A4gen+2%2C+415+11+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJM7ckoWP0T0YR9nIxjfJSwP8"
   },
   {
     "id": "gothenburg-permit-34804130",
@@ -29021,7 +29138,9 @@
         "source": "https://hamus-website.webflow.io/",
         "checkedAt": "2026-10-18T12:56:27.632669+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJmd_MeazzT0YR0MeJQUUXVAU",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=HAMU%2C+Nordhemsgatan+28%2C+413+06+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJmd_MeazzT0YR0MeJQUUXVAU"
   },
   {
     "id": "gothenburg-permit-34800274",
@@ -29195,7 +29314,9 @@
         "source": "https://haga.sjobaren.se/menyer/drycker/",
         "checkedAt": "2026-10-18T12:56:29.246404+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJVyMUYmnzT0YRL9vbKNRcwMA",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Sj%C3%B6baren+Fisk+%26+Skaldjur+i+Haga+%28Sj%C3%B6baren+Fish+Seafood%29%2C+Haga+Nygata+25%2C+413+01+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJVyMUYmnzT0YRL9vbKNRcwMA"
   },
   {
     "id": "gothenburg-permit-34804754",
@@ -31499,7 +31620,9 @@
         "source": "https://untappd.com/v/tva-feta-grisar/11254396?menu_id=131411",
         "checkedAt": "2026-10-18T12:54:52.680534+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJBes4-cj0T0YRVXOiF6eHjQI",
+    "googleMapsUrl": "https://www.google.com/maps?cid=183952311517868885"
   },
   {
     "id": "gothenburg-permit-34800131",
@@ -31773,7 +31896,9 @@
         "source": "https://www.salt-peppar.se/",
         "condition": "Regular price; bottle"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJY64WrOz1T0YRo5poclOc1Bs",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2005399616302389923"
   },
   {
     "id": "gothenburg-permit-34800057",
@@ -32321,7 +32446,9 @@
     "address": "FABRIKSGATAN 46, Göteborg",
     "latitude": 57.700401334797014,
     "longitude": 11.994082508130871,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJXz5IsEPzT0YRBBBCPiBAhVo",
+    "googleMapsUrl": "https://www.google.com/maps?cid=6522690142543679492"
   },
   {
     "id": "gothenburg-permit-34806930",
@@ -33844,7 +33971,9 @@
     "address": "HISINGSGATAN 19, Göteborg",
     "latitude": 57.71793376231008,
     "longitude": 11.945605294967592,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJa0T8lsr1T0YRdNqCaMkAozo",
+    "googleMapsUrl": "https://www.google.com/maps?cid=4225221740445489780"
   },
   {
     "id": "gothenburg-permit-34800646",
@@ -34392,7 +34521,9 @@
     "aliases": [
       "Karlssons Garage",
       "Karlson’s Garage"
-    ]
+    ],
+    "googlePlaceId": "ChIJh8bytmrzT0YRpDBiOe5c6ek",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Karlson%27s+Garage+%26+Bar%2C+Linn%C3%A9gatan+54%2C+413+08+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJh8bytmrzT0YRpDBiOe5c6ek"
   },
   {
     "id": "gothenburg-permit-34804291",
@@ -34486,7 +34617,9 @@
     "address": "NÄVERLURSGATAN 42, Göteborg",
     "latitude": 57.65076875117026,
     "longitude": 11.910776079883114,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJY0Aj3rfyT0YR5ERnwA7ds_g",
+    "googleMapsUrl": "https://www.google.com/maps?cid=17920910397664609508"
   },
   {
     "id": "gothenburg-permit-34800112",
@@ -34903,7 +35036,9 @@
     "address": "HERKULESGATAN 24, Göteborg",
     "latitude": 57.71694048175205,
     "longitude": 11.948631428740642,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJB1AMgqf0T0YRehgernARUBU",
+    "googleMapsUrl": "https://www.google.com/maps?cid=1535746648588556410"
   },
   {
     "id": "gothenburg-permit-34800006",
@@ -35344,7 +35479,9 @@
         "source": "https://www.timthaikok.se/meny/",
         "checkedAt": "2026-10-18T12:56:58.972624+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJP0cn0EzzT0YRw78IIuvkph0",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2136646771773325251"
   },
   {
     "id": "gothenburg-permit-34800325",
@@ -35788,7 +35925,9 @@
         "source": "https://www.canva.com/design/DAFOwqon5K8/view?embed",
         "checkedAt": "2026-10-18T13:51:31.008Z"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJzdgDzT7zT0YRQXJMWHKNgjg",
+    "googleMapsUrl": "https://www.google.com/maps?cid=4071972535343542849"
   },
   {
     "id": "gothenburg-permit-34803707",
@@ -38368,7 +38507,9 @@
         "condition": "Undated customer review-photo tap board; source date unknown; current price unconfirmed; second of two printed price variants; serving size unspecified",
         "sourceDateUnknown": true
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJYRgJvJ70T0YRgmsqfgSHuWQ",
+    "googleMapsUrl": "https://www.google.com/maps?cid=7257980727850593154"
   },
   {
     "id": "gothenburg-permit-34800710",
@@ -38525,7 +38666,9 @@
         "condition": "Historical customer menu-board photograph dated2019-12-27; advertised stor draught price; current price unconfirmed; quantity unspecified",
         "sourcePublishedAt": "2019-12-27"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJN9UWCn_0T0YRD7-U6t6ZxSA",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2361462762323099407"
   },
   {
     "id": "gothenburg-permit-34800785",
@@ -38631,7 +38774,9 @@
         "source": "https://mezetavern.se/?utm_source=google#hem",
         "checkedAt": "2026-10-18T13:09:01.886286+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJgQI5auHzT0YR7iklhsqA6CA",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Meze+Tavern%2C+Lasarettsgatan+6%2C+411+19+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJgQI5auHzT0YR7iklhsqA6CA"
   },
   {
     "id": "gothenburg-permit-34803410",
@@ -38640,7 +38785,9 @@
     "address": "ARTILLERIGATAN 14, Göteborg",
     "latitude": 57.72912249494941,
     "longitude": 12.012242034717234,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJdWpNNWH0T0YRzrATS2xgfrg",
+    "googleMapsUrl": "https://www.google.com/maps?cid=13294169168276598990"
   },
   {
     "id": "gothenburg-permit-34800700",
@@ -38707,7 +38854,9 @@
     "address": "VASAPLATSENS PARK, Göteborg",
     "latitude": null,
     "longitude": null,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJ5RQ-IADzT0YRKyc9dEIxXC4",
+    "googleMapsUrl": "https://www.google.com/maps?cid=3340599185089832747"
   },
   {
     "id": "gothenburg-permit-34800709",
@@ -38921,7 +39070,9 @@
         "source": "https://www.blackstonesteakhouse.se/wp-content/uploads/2026/10/BS_SV_Meny_Host-Vinter_2026-2027.pdf",
         "checkedAt": "2026-10-18T12:57:10.848444+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJuaJHgzjzT0YRCmh6leR4TjE",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Blackstone+Steakhouse+Linn%C3%A9gatan%2C+Linn%C3%A9gatan+25%2C+413+04+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJuaJHgzjzT0YRCmh6leR4TjE"
   },
   {
     "id": "gothenburg-permit-34800562",
@@ -39594,7 +39745,9 @@
     "address": "SOPRANGATAN 2, Göteborg",
     "latitude": 57.66511008455855,
     "longitude": 11.920606130309862,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJP2_aYtryT0YRdaQrPfH0bJY",
+    "googleMapsUrl": "https://www.google.com/maps?cid=10839307720124507253"
   },
   {
     "id": "gothenburg-permit-34801220",
@@ -39721,7 +39874,9 @@
     "address": "LILLA WATERLOOGATAN 8, Göteborg",
     "latitude": 57.72862001891716,
     "longitude": 12.000414001003286,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJv0M-NST1T0YROvxyIZy7NPE",
+    "googleMapsUrl": "https://www.google.com/maps?cid=17380723141180062778"
   },
   {
     "id": "gothenburg-permit-34800431",
@@ -40662,7 +40817,9 @@
         "source": "https://untappd.com/v/kran-bar/14202940",
         "checkedAt": "2026-10-18T12:56:19.556247+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJye8yfwDzT0YRzYiqM_9wqdg",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=KRAN%2C+Kungsgatan+10B%2C+411+19+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJye8yfwDzT0YRzYiqM_9wqdg"
   },
   {
     "id": "gothenburg-permit-34800179",
@@ -40977,7 +41134,9 @@
         "condition": "Undated customer drinks-board photo; source date unknown; current price unconfirmed",
         "sourceDateUnknown": true
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ7f5d3KHzT0YRTyj2RsJ8ydo",
+    "googleMapsUrl": "https://www.google.com/maps?cid=15765269144443168847"
   },
   {
     "id": "gothenburg-permit-34800568",
@@ -41426,7 +41585,9 @@
         "source": "https://jarntorget.restaurangbombay.se/files/Bombay-Meny-Svensk-2025-07-02.pdf",
         "checkedAt": "2026-10-18T12:57:30.388338+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJeWKgGULzT0YR5yRDg1KhRGs",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Bombay+Restaurant%2C+Andra+L%C3%A5nggatan+2%2C+413+03+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJeWKgGULzT0YR5yRDg1KhRGs"
   },
   {
     "id": "gothenburg-permit-34800360",
@@ -41551,7 +41712,9 @@
         "source": "https://sjomagasinet.se/wp-content/uploads/2024/03/a-la-carte-feb-2024-1.pdf",
         "checkedAt": "2026-10-18T12:57:43.636341+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJp0Mnh8uMT0YRwN4WBLlNfeQ",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Sj%C3%B6magasinet+Sverige%2C+Adolf+Edelsv%C3%A4rds+G+5%2C+414+51+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJp0Mnh8uMT0YRwN4WBLlNfeQ"
   },
   {
     "id": "gothenburg-permit-34800721",
@@ -42146,7 +42309,9 @@
     "address": "HERKULESGATAN 7, Göteborg",
     "latitude": 57.71818494259783,
     "longitude": 11.949702711896734,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJbcm8Dqf0T0YRb1RSDcEDLMc",
+    "googleMapsUrl": "https://www.google.com/maps?cid=14351850240209998959"
   },
   {
     "id": "gothenburg-permit-34803450",
@@ -43296,7 +43461,9 @@
     "offers": [],
     "aliases": [
       "Mugg & Tilltugg"
-    ]
+    ],
+    "googlePlaceId": "ChIJgy2uG8f1T0YRXIX_YL97fnw",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Le+20%C3%A8me%2C+Lars+Kaggsgatan+2A%2C+415+13+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJgy2uG8f1T0YRXIX_YL97fnw"
   },
   {
     "id": "gothenburg-permit-34803905",
@@ -44031,7 +44198,9 @@
         "sourceDateUnknown": true,
         "condition": "Undated historical customer-menu image; source date unknown; current price unconfirmed; After work 16:00–18:00; weekdays not confidently readable; serving quantity not stated"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ5fAmYfj1T0YRg_F4H34N6rQ",
+    "googleMapsUrl": "https://www.google.com/maps?cid=13036246906722382211"
   },
   {
     "id": "gothenburg-permit-34806990",
@@ -45197,7 +45366,9 @@
     "address": "KYRKÅSGATAN 13, Göteborg",
     "latitude": 57.71128333009216,
     "longitude": 12.023113335491383,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJW70OwSH1T0YRynVJvPE3b0w",
+    "googleMapsUrl": "https://www.google.com/maps?cid=5507682380682982858"
   },
   {
     "id": "gothenburg-permit-34803320",
@@ -46684,7 +46855,9 @@
         "sourcePublishedAt": "2026-08-17",
         "id": "gothenburg-permit-34801030-guide-028c82074275"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJQ_stRUHzT0YRFFuhNN_NXfw",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Kellys+Bar+%26+Matsal%2C+Andra+L%C3%A5nggatan+28%2C+413+27+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJQ_stRUHzT0YRFFuhNN_NXfw"
   },
   {
     "id": "gothenburg-permit-34804176",
@@ -46706,7 +46879,9 @@
         "sourcePublishedAt": "2026-08-17",
         "id": "gothenburg-permit-34804176-guide-6ec6b53d098e"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJQ_stRUHzT0YRiqnRLzpcHXo",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Sejdeln+Pub+HB%2C+Andra+L%C3%A5nggatan+28%2C+413+27+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJQ_stRUHzT0YRiqnRLzpcHXo"
   },
   {
     "id": "gothenburg-permit-34807190",
@@ -47234,7 +47409,9 @@
         "sourceKind": "menu",
         "condition": "Regular published dine-in menu tariff; explicitly light beer (Lättöl)"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ79vqByjzT0YRTAeDtXN45ng",
+    "googleMapsUrl": "https://www.google.com/maps?cid=8711782967556638540"
   },
   {
     "id": "gothenburg-permit-34800550",
@@ -49036,7 +49213,9 @@
       "Ostindiska Ölkompaniet",
       "Ostindiska Ölkompaniet Redbergsplatsen",
       "Ölkompaniet"
-    ]
+    ],
+    "googlePlaceId": "ChIJ44emz370T0YRxwCHOmzjbDU",
+    "googleMapsUrl": "https://www.google.com/maps?cid=3849701835472830663"
   },
   {
     "id": "gothenburg-permit-34800530",
@@ -49210,7 +49389,9 @@
     "address": "TORSLANDA TORG 3, Göteborg",
     "latitude": 57.723354100808585,
     "longitude": 11.767025557480308,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJNX_FFLCOT0YR-DuXyNta65Q",
+    "googleMapsUrl": "https://www.google.com/maps?cid=10730770437150030840"
   },
   {
     "id": "gothenburg-permit-34800003",
@@ -49253,7 +49434,8 @@
         "sourceKind": "menu",
         "source": "https://seasidethaifood.se/wp-content/uploads/2026/02/SeaSide-Svensk-a-la-cart-26.pdf"
       }
-    ]
+    ],
+    "googleMapsUrl": "https://www.google.com/maps?cid=2222247833422044461"
   },
   {
     "id": "gothenburg-permit-34800018",
@@ -49438,7 +49620,9 @@
         "checkedAt": "2026-10-18T14:43:03.134557+00:00",
         "condition": "Saturday–Sunday from 12:00 · Draught · On-premise menu"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJJ3j_9gyLT0YRHRMp3ruibyA",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2337265659398394653"
   },
   {
     "id": "gothenburg-permit-34802709",
@@ -49503,7 +49687,9 @@
     "address": "E A ROSENGRENS GATA 17A, Göteborg",
     "latitude": 57.6548721724187,
     "longitude": 11.935749199569303,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJ2xjzZTHzT0YR2hQ6CdYoI7Q",
+    "googleMapsUrl": "https://www.google.com/maps?cid=12980263450754815194"
   },
   {
     "id": "gothenburg-permit-34802090",
@@ -49576,7 +49762,9 @@
       "Paddington Pub",
       "Paddingtons",
       "Paddingtons Pub"
-    ]
+    ],
+    "googlePlaceId": "ChIJqwh9KX_0T0YRXQJI39O4TrU",
+    "googleMapsUrl": "https://www.google.com/maps?cid=13064582789172036189"
   },
   {
     "id": "gothenburg-permit-34802873",
@@ -50737,7 +50925,9 @@
         "condition": "Historical customer chalkboard photo capturedAugust2026; exact source date unknown; current price unconfirmed",
         "sourceDateUnknown": true
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ76s8B7vzT0YRSEIRzx8_cds",
+    "googleMapsUrl": "https://www.google.com/maps?cid=15812489172525072968"
   },
   {
     "id": "gothenburg-permit-34804689",
@@ -51062,7 +51252,9 @@
     ],
     "aliases": [
       "Restaurang Wei Wei"
-    ]
+    ],
+    "googlePlaceId": "ChIJy7gndGTzT0YRGqrkY9VzPq0",
+    "googleMapsUrl": "https://www.google.com/maps?cid=12483542577458752026"
   },
   {
     "id": "gothenburg-permit-34800208",
@@ -51676,7 +51868,9 @@
         "sourceKind": "menu",
         "checkedAt": "2026-10-18T13:20:51.519554+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ3Zg3an7zT0YRlbd7r-fiMho",
+    "googleMapsUrl": "https://www.google.com/maps?cid=1887820678531102613"
   },
   {
     "id": "gothenburg-permit-34800351",
@@ -53064,7 +53258,9 @@
         "source": "https://daawat.se/wp-content/uploads/2026/07/WEB_Masthugget_Daawat_Meny.pdf",
         "checkedAt": "2026-10-18T13:09:22.001404+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJTabjq0bzT0YRcLl2FWrZROg",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Daawat+Masthugget+-+Indian+Restaurant%2C+F%C3%B6rsta+L%C3%A5nggatan+30%2C+413+27+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJTabjq0bzT0YRcLl2FWrZROg"
   },
   {
     "id": "gothenburg-permit-34807100",
@@ -53988,7 +54184,9 @@
         "source": "https://silvis.nu/wp-content/uploads/sites/9/2026/02/Silvis-menyer-SE-nya-priser-26-260106-1-page-006.jpg",
         "checkedAt": "2026-10-18T12:58:41.417079+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJqZGhLELzT0YRpz4vZrzYrrE",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Silvis+Restaurang%2C+Nordhemsgatan+18%2C+413+06+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJqZGhLELzT0YRpz4vZrzYrrE"
   },
   {
     "id": "gothenburg-permit-34801537",
@@ -55060,7 +55258,9 @@
         "source": "https://enstorstarkreview.se/glenn-gamlestan",
         "sourcePublishedAt": "2026-08-14"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJmY71Nuf1T0YRO4uZfX1bgeo",
+    "googleMapsUrl": "https://www.google.com/maps?cid=16897887871407065915"
   },
   {
     "id": "gothenburg-permit-34804810",
@@ -55979,7 +56179,9 @@
     "address": "AXEL DAHLSTRÖMS TORG 3, Göteborg",
     "latitude": 57.67083355799845,
     "longitude": 11.926959442638754,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJN7oGdQDzT0YR6OQhcHTC-tc",
+    "googleMapsUrl": "https://www.google.com/maps?cid=15562965267685434600"
   },
   {
     "id": "gothenburg-permit-34800828",
@@ -55997,7 +56199,9 @@
     "address": "ANGEREDS TORG 4, Göteborg",
     "latitude": 57.797269460890014,
     "longitude": 12.051443943078992,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJaRkI6of1T0YRoJ_W8xiwJDw",
+    "googleMapsUrl": "https://www.google.com/maps?cid=4333782362653892512"
   },
   {
     "id": "gothenburg-permit-34800570",
@@ -56205,7 +56409,9 @@
         "checkedAt": "2026-10-18T14:46:30.661833+00:00",
         "condition": "Regular menu price · Draught · Served on premises"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJlUAP2nT1T0YRbQ6EXjHh60A",
+    "googleMapsUrl": "https://www.google.com/maps?cid=4678080240109751917"
   },
   {
     "id": "gothenburg-permit-34802618",
@@ -56413,7 +56619,9 @@
         "source": "https://manfreds.com/var-meny/",
         "checkedAt": "2026-10-18T12:58:58.757729+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ63M-7j_zT0YROovo3bmTCoU",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Manfred%27s+Brasserie%2C+Nordenski%C3%B6ldsgatan+28%2C+413+09+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJ63M-7j_zT0YROovo3bmTCoU"
   },
   {
     "id": "gothenburg-permit-34800380",
@@ -56449,7 +56657,9 @@
     "address": "GULLBERGS STRANDGATA 15, Göteborg",
     "latitude": 57.71574614786533,
     "longitude": 11.973780284202753,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJaVhx5Zz0T0YRXk3DvdGbeSI",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2484187994605702494"
   },
   {
     "id": "gothenburg-permit-34803178",
@@ -56697,7 +56907,9 @@
         "source": "https://www.hermanostacokiosk.se/meny/",
         "checkedAt": "2026-10-18T13:09:33.737914+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJRwL1bmrzT0YR2AnaCC_lJGw",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Hermanos+TacoKiosk%2C+Mariagatan+29%2C+414+71+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJRwL1bmrzT0YR2AnaCC_lJGw"
   },
   {
     "id": "gothenburg-permit-34806190",
@@ -56831,7 +57043,9 @@
     "address": "WELANDERGATAN 58, Göteborg",
     "latitude": 57.70586494123571,
     "longitude": 12.022539777409996,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJjyr5rovzT0YRn6cYyqMaktc",
+    "googleMapsUrl": "https://www.google.com/maps?cid=15533507355526866847"
   },
   {
     "id": "gothenburg-permit-34806150",
@@ -58278,7 +58492,9 @@
         "source": "https://www.bivac.se",
         "checkedAt": "2026-10-18T12:59:07.258033+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJBwZr_THzT0YRfA-APRf__X4",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=BIVAC%2C+Andra+L%C3%A5nggatan+27%2C+413+28+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJBwZr_THzT0YRfA-APRf__X4"
   },
   {
     "id": "gothenburg-osm-node-13699849952",
@@ -59458,7 +59674,9 @@
     ],
     "aliases": [
       "Le Pub öl och vinbar"
-    ]
+    ],
+    "googlePlaceId": "ChIJj0lLh0HzT0YRQVLrsKxbYpc",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Le+Pub%2C+Nordhemsgatan+22-24%2C+413+06+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJj0lLh0HzT0YRQVLrsKxbYpc"
   },
   {
     "id": "gothenburg-osm-node-3833233669",
@@ -59644,7 +59862,9 @@
         "condition": "Undated listing; source date unknown; Julbord booking drink ticket; valid 2026-11-16 to 2026-12-19; 89 SEK incl. VAT redeemable for one 40 cl draught beer; ordinary walk-in tariff unconfirmed",
         "sourceDateUnknown": true
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ9Z2GAIr0T0YREhmHvUyPZVo",
+    "googleMapsUrl": "https://www.google.com/maps?cid=6513769995821324562"
   },
   {
     "id": "gothenburg-osm-node-8663351182",
@@ -60546,7 +60766,9 @@
         "source": "https://static.thatsup.website/676/98283/PRE-Öl_Meny_Heurlins.pdf.pdf?v=1787921823",
         "checkedAt": "2026-10-18T12:59:21.522530+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJyae0jc_zT0YRnNO66dcuwiw",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Heurlins%2C+J%C3%A4rnb%C3%A4raregatan+6a%2C+413+30+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJyae0jc_zT0YRnNO66dcuwiw"
   },
   {
     "id": "gothenburg-tourism-203524",
@@ -61145,7 +61367,9 @@
         "source": "https://assets.ctfassets.net/nwbqij9m1jag/2E5yJhLKXhjdGmQY96waDJ/19aefc3e8263d98cfe52ca21fe451a6a/c970bc35-6146-433b-8162-56da5aa44550.pdf",
         "checkedAt": "2026-10-18T12:59:25.653787+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJdZ8c9FuNT0YRMegMHnUSt-Q",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=The+Social+Bar+%26+Bistro%2C+Maskingatan+11%2C+417+64+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJdZ8c9FuNT0YRMegMHnUSt-Q"
   },
   {
     "id": "gothenburg-tourism-292359",
@@ -62181,7 +62405,9 @@
         "source": "https://static.thatsup.website/170/82559/Drinks.pdf?v=1774348568",
         "checkedAt": "2026-10-18T12:59:29.909731+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJv-1DVoXzT0YRArt_DsC92DM",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Restaurant+Fei%2C+Pumpgatan+5%2C+417+55+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJv-1DVoXzT0YRArt_DsC92DM"
   },
   {
     "id": "gothenburg-osm-node-2654584770",
@@ -62246,7 +62472,9 @@
         "sourcePublishedAt": "2026-07-30",
         "condition": "Regular price; customer guide report; beer brand and serving format not stated; current operator price unconfirmed"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJn21BikHzT0YR8DuifExWtek",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Kaf%C3%A9+Magasinet%2C+Tredje+L%C3%A5nggatan+9%2C+413+03+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJn21BikHzT0YR8DuifExWtek"
   },
   {
     "id": "gothenburg-osm-node-3590440977",
@@ -62412,7 +62640,9 @@
         "source": "https://tavernaaverna.se/s/tavernaaverna-sallskapsmeny-web.pdf",
         "condition": "Operator-linked group menu drinks list; serving volume not published"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJSyxe9UHzT0YRzEj1bkHMKVA",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Taverna+Averna%2C+Tredje+L%C3%A5nggatan+9%2C+413+03+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJSyxe9UHzT0YRzEj1bkHMKVA"
   },
   {
     "id": "gothenburg-osm-node-3590462334",
@@ -62846,7 +63076,9 @@
     "aliases": [
       "Queens Head",
       "Queen's Head"
-    ]
+    ],
+    "googlePlaceId": "ChIJc4ynk9_zT0YR4UGttUpNTrU",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Queen%27s+head%2C+Andra+L%C3%A5nggatan+32%2C+413+27+G%C3%B6teborg%2C+Sweden&query_place_id=ChIJc4ynk9_zT0YR4UGttUpNTrU"
   },
   {
     "id": "gothenburg-tourism-301399",
@@ -63335,7 +63567,9 @@
         "sourceKind": "menu",
         "checkedAt": "2026-10-18T13:09:03.947989+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ6d93eWXzT0YRefgObLy8-es",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Hakata&query_place_id=ChIJ6d93eWXzT0YRefgObLy8-es"
   },
   {
     "id": "gothenburg-osm-node-12864883486",
@@ -63388,7 +63622,9 @@
         "source": "https://www.dubbelhakangbg.se/_files/ugd/e883cf_a0007ec55a164982a10af5b0333e68f9.pdf",
         "sourceDateUnknown": true
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ311YcM71T0YR62y0G7GGyhk",
+    "googleMapsUrl": "https://www.google.com/maps?cid=1858445891475893483"
   },
   {
     "id": "gothenburg-osm-node-2073316031",
@@ -63988,7 +64224,9 @@
         "abv": 5.4,
         "condition": "Regular menu price; serving volume not published; Bottle/can"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJo6Knj53zT0YRviQ2VUrXTCk",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2975990168042218686"
   },
   {
     "id": "gothenburg-permit-object-99663",
@@ -63997,7 +64235,9 @@
     "address": "Sylvestergatan 4 / Pontus Wiknersgatan 1, Göteborg",
     "latitude": 57.69338082105094,
     "longitude": 11.97835379385545,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJH-LK5h_zT0YRICEe4cSOf98",
+    "googleMapsUrl": "https://www.google.com/maps?cid=16104747768741765408"
   },
   {
     "id": "gothenburg-permit-object-99676",
@@ -64006,7 +64246,9 @@
     "address": "Solhöjdsgatan 2A, 426 76 Västra Frölunda",
     "latitude": 57.66905410105914,
     "longitude": 11.853318069837705,
-    "offers": []
+    "offers": [],
+    "googlePlaceId": "ChIJ060ilBqNT0YRoajxFwRAcfk",
+    "googleMapsUrl": "https://www.google.com/maps?cid=17974217974138120353"
   },
   {
     "id": "gothenburg-permit-34800777",
@@ -64084,7 +64326,9 @@
         "condition": "Undated customer menu photo; source date unknown; current price unconfirmed",
         "sourceDateUnknown": true
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJI32msmjzT0YRmOV09gtZuMU",
+    "googleMapsUrl": "https://www.google.com/maps?cid=14247235329100932504"
   },
   {
     "id": "gothenburg-permit-34800413",
@@ -64096,7 +64340,9 @@
     "offers": [],
     "aliases": [
       "Pocket in the House"
-    ]
+    ],
+    "googlePlaceId": "ChIJ8dPLoaTzT0YRf_G-qZULMhw",
+    "googleMapsUrl": "https://www.google.com/maps?cid=2031699119323410815"
   },
   {
     "id": "gothenburg-cafe-agnes",
@@ -64161,6 +64407,8 @@
         "source": "https://www.liseberg.se/06ad4d7a/globalassets/boende/grand-curiosa-hotel/cafeagnes_meny_a4_s2026_tr.pdf",
         "checkedAt": "2026-10-18T12:59:27.849765+00:00"
       }
-    ]
+    ],
+    "googlePlaceId": "ChIJ76fIxo7zT0YRHwa0o8OuS0M",
+    "googleMapsUrl": "https://www.google.com/maps?cid=4849161579082810911"
   }
 ]

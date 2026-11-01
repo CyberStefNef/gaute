@@ -8,13 +8,15 @@ const VENUE_FIELDS = [
   'latitude',
   'longitude',
   'aliases',
+  'googleMapsUrl',
+  'googlePlaceId',
   'offers',
   'unsizedPrices',
   'access',
   'availability',
 ] as const satisfies readonly (keyof Venue)[];
 
-/** The catalogue is beers, prices and specials. Anything else never reaches a client. */
+/** Beers, prices, specials and what opens the venue. Anything else never reaches a client. */
 export function catalogueVenue(venue: Venue): Venue {
   return Object.fromEntries(
     VENUE_FIELDS.filter((field) => venue[field] !== undefined).map((field) => [
