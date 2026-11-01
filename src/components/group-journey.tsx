@@ -60,6 +60,20 @@ export function GroupJourney() {
         first={bars[0] === entry}
         last={bars[bars.length - 1] === entry}
         stage={stage}
+        compact={stage === t('Later') || stage === t('Visited')}
+        action={
+          !s.readonly && action && editing !== id ? (
+            <Button
+              className="flex-1"
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onPress={() => (action === 'travel' ? edit(id) : void move('arrive', id))}
+            >
+              <Text>{action === 'travel' ? t('Head here') : t('We’re here')}</Text>
+            </Button>
+          ) : undefined
+        }
       >
         {isTravel && travel && (
           <ArrivalEstimate key={travel.arrivesAt} arrivesAt={travel.arrivesAt} />
@@ -69,21 +83,17 @@ export function GroupJourney() {
             {people.map((m) => m.name).join(' · ')}
           </Text>
         )}
-        {!s.readonly && action && editing !== id && (
-          <View className="mt-3 gap-1">
-            <Button
-              disabled={busy}
-              onPress={() => (action === 'travel' ? edit(id) : void move('arrive', id))}
-            >
-              <Text>{action === 'travel' ? t('Head here') : t('We’re here')}</Text>
-            </Button>
-            {isTravel && (
-              <Button size="sm" variant="ghost" disabled={busy} onPress={() => edit(id)}>
-                <Text>{t('Change arrival')}</Text>
-              </Button>
-            )}
-          </View>
-        )}
+        {!s.readonly && action && isTravel && editing !== id ? (
+          <Button
+            className="self-start"
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onPress={() => edit(id)}
+          >
+            <Text>{t('Change arrival')}</Text>
+          </Button>
+        ) : null}
         {!s.readonly && !action && stage === t('Here now') && me?.checkedInVenueId !== id && (
           <Button
             className="mt-2"

@@ -54,20 +54,19 @@ export default function GroupSafety() {
     <Screen>
       <ScreenHeader title={t('Group safety')} />
       <ScreenScroll>
-        <Card className="gap-3 p-4">
-          <Text className="text-lg font-semibold">{t('Keep groups respectful')}</Text>
-          <Text className="text-sm leading-6 text-muted-foreground">
-            {t(
-              'No harassment, hate, threats, sexual content or spam. Shared text is filtered. Report anything the filter misses. Gaute support reviews reports and can remove content or suspend a membership.',
-            )}
+        <View className="gap-2">
+          <Text className="text-sm leading-5 text-muted-foreground">
+            {t('Report harassment, threats or spam. Gaute support reviews reports.')}
           </Text>
           <Button
-            variant="outline"
+            variant="ghost"
+            size="sm"
+            className="self-start"
             onPress={() => void Linking.openURL('mailto:stef.mue02@gmail.com')}
           >
             <Text>{t('Contact support')}</Text>
           </Button>
-        </Card>
+        </View>
         {!!error && (
           <Text accessibilityRole="alert" className="my-3 text-sm text-destructive">
             {t(error)}
@@ -125,17 +124,20 @@ export default function GroupSafety() {
                 <Text className="font-semibold">
                   {t('Reporting')}: {target.label}
                 </Text>
-                {reasons.map((option) => (
-                  <Button
-                    key={option.value}
-                    variant={reason === option.value ? 'secondary' : 'outline'}
-                    accessibilityState={{ selected: reason === option.value }}
-                    disabled={busy}
-                    onPress={() => setReason(option.value)}
-                  >
-                    <Text>{t(option.label)}</Text>
-                  </Button>
-                ))}
+                <View className="flex-row flex-wrap gap-2">
+                  {reasons.map((option) => (
+                    <Button
+                      key={option.value}
+                      size="sm"
+                      variant={reason === option.value ? 'secondary' : 'outline'}
+                      accessibilityState={{ selected: reason === option.value }}
+                      disabled={busy}
+                      onPress={() => setReason(option.value)}
+                    >
+                      <Text>{t(option.label)}</Text>
+                    </Button>
+                  ))}
+                </View>
                 <Input
                   accessibilityLabel={t('Additional details (optional)')}
                   placeholder={t('Additional details (optional)')}
@@ -177,69 +179,69 @@ export default function GroupSafety() {
               <Card className="mt-4 gap-3 p-4">
                 <Text className="font-semibold">{t('Members')}</Text>
                 <Text className="text-sm leading-6 text-muted-foreground">
-                  {t(
-                    'Blocking hides this member and their shared content from you and stops invitations and push alerts between you. It does not remove them for everyone. Group managers can remove a membership.',
-                  )}
+                  {t('Block their content, invitations and alerts. They remain in the group.')}
                 </Text>
                 {s.groupMembers
                   .filter((member) => member.id !== s.currentMemberId)
                   .map((member) => (
                     <View key={member.id} className="gap-2 border-t border-border pt-3">
                       <Text className="font-semibold">{member.name}</Text>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                        onPress={() => selectReport('member', member.id, member.name)}
-                      >
-                        <Text>{t('Report member')}</Text>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                        onPress={() =>
-                          void run(() => s.memberSafety('block', member.id), 'Member blocked.')
-                        }
-                      >
-                        <Text>{t('Block member')}</Text>
-                      </Button>
-                      {s.isGroupAdmin &&
-                        (removeMember === member.id ? (
-                          <View className="gap-2">
-                            <Text>{t('Remove this membership from the group?')}</Text>
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              disabled={busy}
-                              onPress={() =>
-                                void run(async () => {
-                                  await s.memberSafety('remove-member', member.id);
-                                  setRemoveMember(undefined);
-                                }, 'Membership removed.')
-                              }
-                            >
-                              <Text>{t('Confirm removal')}</Text>
-                            </Button>
+                      <View className="flex-row flex-wrap items-start gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onPress={() => selectReport('member', member.id, member.name)}
+                        >
+                          <Text>{t('Report member')}</Text>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onPress={() =>
+                            void run(() => s.memberSafety('block', member.id), 'Member blocked.')
+                          }
+                        >
+                          <Text>{t('Block member')}</Text>
+                        </Button>
+                        {s.isGroupAdmin &&
+                          (removeMember === member.id ? (
+                            <View className="w-full gap-2">
+                              <Text>{t('Remove this membership from the group?')}</Text>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                disabled={busy}
+                                onPress={() =>
+                                  void run(async () => {
+                                    await s.memberSafety('remove-member', member.id);
+                                    setRemoveMember(undefined);
+                                  }, 'Membership removed.')
+                                }
+                              >
+                                <Text>{t('Confirm removal')}</Text>
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onPress={() => setRemoveMember(undefined)}
+                              >
+                                <Text>{t('Cancel')}</Text>
+                              </Button>
+                            </View>
+                          ) : (
                             <Button
                               size="sm"
                               variant="outline"
                               disabled={busy}
-                              onPress={() => setRemoveMember(undefined)}
+                              onPress={() => setRemoveMember(member.id)}
                             >
-                              <Text>{t('Cancel')}</Text>
+                              <Text>{t('Remove member')}</Text>
                             </Button>
-                          </View>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={busy}
-                            onPress={() => setRemoveMember(member.id)}
-                          >
-                            <Text>{t('Remove member')}</Text>
-                          </Button>
-                        ))}
+                          ))}
+                      </View>
                     </View>
                   ))}
                 {s.blockedMemberIds.map((id, index) => (

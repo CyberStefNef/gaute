@@ -20,7 +20,9 @@ export function ExpandableMap({
   children,
   expanded: controlledExpanded,
   onExpandedChange,
+  height = 224,
 }: {
+  height?: number;
   title: string;
   description?: string;
   actions?: ReactNode;
@@ -50,7 +52,7 @@ export function ExpandableMap({
           <Button
             variant="outline"
             size="icon"
-            className="h-10 w-10 bg-card dark:bg-card"
+            className="bg-card dark:bg-card"
             accessibilityLabel={t('Expand map')}
             onPress={() => setExpanded(true)}
           >
@@ -63,7 +65,7 @@ export function ExpandableMap({
 
   return (
     <>
-      <View className="h-56 overflow-hidden rounded-xl border border-border bg-card">
+      <View style={{ height }} className="overflow-hidden rounded-xl border border-border bg-card">
         {!expanded && map(false)}
       </View>
       <Modal
@@ -89,7 +91,7 @@ export function ExpandableMap({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-10 w-10"
+
                 accessibilityLabel={t('Close map')}
                 onPress={close}
               >

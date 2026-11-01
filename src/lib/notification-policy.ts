@@ -38,12 +38,18 @@ export function foregroundNotificationBehavior(
   };
 }
 
-export function createNotificationConsumer(open: (groupId: string) => void, clear: () => void) {
+export function createNotificationConsumer(
+  open: (groupId: string) => void,
+  clear: () => void,
+  openSocial?: () => void,
+) {
   const handled = new Set<string>();
   return (id: string, data: Record<string, unknown> | undefined) => {
     const group = notificationGroupId(data);
-    if (!group || handled.has(id)) return;
-    open(group); // If navigation fails, leave the response available for another attempt.
+    if (handled.has(id)) return;
+    if (data?.socialInbox === true && openSocial) openSocial();
+    else if (group) open(group);
+    else return; // If navigation fails, leave the response available for another attempt.
     handled.add(id);
     if (handled.size > 100) handled.delete(handled.values().next().value!);
     clear();

@@ -12,7 +12,8 @@ export function scannedInviteTarget(data: string) {
   }
   const web = url.origin === SHARED_BASE_URL && url.pathname === '/join';
   const native =
-    url.protocol === 'gaute:' &&
+    (url.protocol === 'gaute:' ||
+      (process.env.EXPO_PUBLIC_PREVIEW === '1' && url.protocol === 'gaute-dev:')) &&
     ((!url.hostname && url.pathname === '/join') ||
       (url.hostname === 'join' && ['', '/'].includes(url.pathname)));
   if ((!web && !native) || url.username || url.password)

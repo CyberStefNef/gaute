@@ -71,7 +71,7 @@ export function MapFilters({
       <Screen scope="/filters">
         <RisingSheetHeader title={t('Filters')} closeLabel={t('Close filters')} onClose={close} />
         <ScreenScroll companionScope="/filters" contentContainerStyle={{ maxWidth: 576 }}>
-          <View className="gap-6">
+          <View className="gap-4">
             <View className="gap-3">
               <Text className="text-base font-semibold">{t('Beer')}</Text>
               <Button
@@ -94,10 +94,7 @@ export function MapFilters({
             <View className="gap-3">
               <View className="gap-1">
                 <Text className="text-base font-semibold">
-                  {t('Budget')} · {budgetCurrency}
-                </Text>
-                <Text className="text-sm leading-5 text-muted-foreground">
-                  {t('Maximum price per 0.5 L, so different glass sizes compare fairly.')}
+                  {t('Budget per 0.5 L')} · {budgetCurrency}
                 </Text>
               </View>
               <ToggleGroup
@@ -138,9 +135,6 @@ export function MapFilters({
             <View className="gap-3">
               <View className="gap-1">
                 <Text className="text-base font-semibold">{t('When')}</Text>
-                <Text className="text-sm leading-5 text-muted-foreground">
-                  {t('Check prices for today, in the bar’s local time.')}
-                </Text>
               </View>
               <ToggleGroup
                 type="single"
@@ -182,9 +176,7 @@ export function MapFilters({
                     }}
                     onSubmitEditing={apply}
                   />
-                  <Text className="text-xs text-muted-foreground">
-                    {t('24-hour time, e.g. 18:30.')}
-                  </Text>
+
                   {timeError && (
                     <Text accessibilityRole="alert" className="text-sm text-destructive">
                       {t('Enter a valid time for today, e.g. 18:30.')}
@@ -213,13 +205,6 @@ export function MapFilters({
                   <Text>{t('Standard prices')}</Text>
                 </ToggleGroupItem>
               </ToggleGroup>
-              <Text className="text-sm leading-5 text-muted-foreground">
-                {t(
-                  draft.regular
-                    ? 'Skip happy hour and other time-limited prices.'
-                    : 'Include happy hour offers valid at your selected time.',
-                )}
-              </Text>
             </View>
           </View>
         </ScreenScroll>

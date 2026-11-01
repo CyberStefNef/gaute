@@ -1,5 +1,5 @@
 import { useLayoutEffect, type ReactNode } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -41,15 +41,20 @@ export function RisingSheetHeader({
   title,
   closeLabel,
   onClose,
+  contentContainerStyle,
 }: {
   title: string;
   closeLabel: string;
   onClose: () => void;
+  contentContainerStyle?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useAppTheme();
   return (
     <View className="border-b border-border bg-card">
-      <View className="w-full max-w-xl flex-row items-center justify-between self-center px-5 py-3">
+      <View
+        className="w-full max-w-xl flex-row items-center justify-between self-center px-5 py-3"
+        style={contentContainerStyle}
+      >
         <Text accessibilityRole="header" className="text-xl font-semibold">
           {title}
         </Text>

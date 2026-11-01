@@ -1,3 +1,4 @@
+import * as venueIdentity from '../src/lib/venue-id';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -120,6 +121,7 @@ function mount(options: {
   };
   const module = { exports: {} as { useLinkedVenue: (id: string | undefined) => any } };
   const mocks: Record<string, unknown> = {
+    './venue-id': venueIdentity,
     react,
     './store': { useStore: () => ({ catalogue, ready, refresh: options.refresh }) },
   };

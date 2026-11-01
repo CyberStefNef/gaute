@@ -40,6 +40,7 @@ const react = {
 function load(
   name: string,
   mapStyle: { sources: Record<string, unknown> } = { sources: { overview: {} } },
+  runtime: any = react,
 ) {
   const source = readFileSync(
     new URL('../src/components/' + name + '.tsx', import.meta.url),
@@ -48,7 +49,7 @@ function load(
   const code = transformSync(source, { loader: 'tsx', format: 'cjs', jsx: 'transform' }).code;
   const module = { exports: {} as any };
   const mocks: Record<string, unknown> = {
-    react,
+    react: runtime,
     'react-native': { View: 'View', Text: 'Text', StyleSheet: { absoluteFill: {} } },
     '@maplibre/maplibre-react-native': {
       Map: 'Map',
@@ -79,6 +80,7 @@ function load(
     '@/lib/queue-route': { queueMarkers },
     '@/lib/routes': { cityForRoutePlace, venuePlace: (v: any) => ({ ...v, name: v.name }) },
     '@/components/map-zoom-controls': { MapZoomControls: 'Zoom' },
+    './map-attribution': { MapAttribution: 'MapAttribution' },
     './map-load-status': { MapLoadStatus: 'MapLoadStatus' },
   };
   const fallback = createRequire(import.meta.url);
@@ -123,8 +125,37 @@ test('native map waits for tile sources before mounting its initial camera', () 
     zoom: 12,
   });
 });
-test('native overview renders a city received from the server after the component module was loaded', () => {
-  const render = load('beer-map');
+test('native overview renders a city received from the server after the component module was loaded', async () => {
+  let hook = 0;
+  const state: any[] = [],
+    effects: (() => void)[] = [];
+  const runtime = {
+    ...react,
+    useState: (initial: any) => {
+      const key = hook++;
+      if (!(key in state)) state[key] = typeof initial === 'function' ? initial() : initial;
+      return [
+        state[key],
+        (value: any) => {
+          state[key] = typeof value === 'function' ? value(state[key]) : value;
+        },
+      ];
+    },
+    useRef: () => ({
+      current: new Proxy(
+        { project: async () => [100, 100] },
+        { get: (target, key) => (key in target ? (target as any)[key] : () => {}) },
+      ),
+    }),
+    useEffect: (effect: () => void) => {
+      effects.push(effect);
+    },
+  };
+  const renderComponent = load('beer-map', undefined, runtime);
+  const render = (props: any) => {
+    hook = 0;
+    return renderComponent(props);
+  };
   const previous = cities.CITY_IDS.map((id) => cities.CITIES[id]);
   const city: cities.City = {
     ...cities.BOOTSTRAP_CITIES.oslo,
@@ -136,7 +167,7 @@ test('native overview renders a city received from the server after the componen
   };
   try {
     cities.installCatalogueCities({ cities: [...previous, city] });
-    const rendered = render({
+    const props = {
       points: [],
       unpricedVenues: [
         {
@@ -149,10 +180,28 @@ test('native overview renders a city received from the server after the componen
         },
       ],
       onSelect: () => {},
-    });
+    };
+    const initial = render(props);
+    function findMap(n: any): any {
+      return !n
+        ? undefined
+        : Array.isArray(n)
+          ? n.map(findMap).find(Boolean)
+          : n.type === 'Map'
+            ? n
+            : (n.children || []).map(findMap).find(Boolean);
+    }
+    initial.props.onLayout({ nativeEvent: { layout: { width: 390, height: 844 } } });
+    findMap(initial).props.onDidFinishLoadingMap();
+    render(props);
+    for (const effect of effects.splice(0)) effect();
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    const rendered = render(props);
     const aggregate = markers(rendered).find((marker) => marker.key === 'city-server-city-7');
     assert.ok(aggregate);
     assert.deepEqual(aggregate.props.lngLat, [20.2, 63.4]);
+    cities.installCatalogueCities({ cities: previous });
+    assert.ok(!markers(render(props)).some((marker) => marker.key === 'city-server-city-7'));
   } finally {
     cities.installCatalogueCities({ cities: previous });
   }

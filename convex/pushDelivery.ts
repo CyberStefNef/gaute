@@ -8,6 +8,7 @@ const args = { id: v.id('pushDeliveries') };
 export const deliver = internalAction({
   args,
   handler: async (ctx, input) => {
+    if (process.env.GAUTE_RESTORE_MODE === '1') return;
     const job = await ctx.runQuery(internal.push.pending, input);
     if (!job) {
       await ctx.runMutation(internal.push.finish, input);
@@ -20,15 +21,12 @@ export const deliver = internalAction({
       maxConcurrentRequests: 1,
     });
     try {
-      const nb = job.language === 'nb',
-        invite = job.event.kind === 'come-here';
+      const nb = job.language === 'nb';
       const notification = {
         to: job.token,
-        title: invite ? (nb ? 'Kom hit!' : 'Come here!') : nb ? 'Ny innsjekking' : 'Group check-in',
-        body: nb
-          ? `${job.event.memberName} ${invite ? 'vil møte deg på' : 'har sjekket inn på'} ${job.event.venueName}.`
-          : `${job.event.memberName} ${invite ? 'wants you to join them at' : 'checked in at'} ${job.event.venueName}.`,
-        data: { groupId: job.groupKey, notificationId: job.event.id, venueId: job.event.venueId },
+        title: nb ? 'Oppdatering fra gruppen' : 'Gaute group update',
+        body: nb ? 'Åpne Gaute for å se oppdateringen.' : 'Open Gaute to view the update.',
+        data: { groupId: job.groupKey, notificationId: job.event.id },
         sound: 'default' as const,
         channelId: 'group-activity',
         ttl: 3600,

@@ -6,24 +6,29 @@ import { useAppNavigation } from '@/lib/use-app-navigation';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 
-export function InviteButton() {
+export function InviteButton({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation(),
     { colors } = useAppTheme(),
-    { ready } = useStore(),
+    { ready, shared, shareUrl } = useStore(),
     navigation = useAppNavigation();
   return (
     <Button
-      variant="secondary"
-      size="sm"
-      className="shrink-0 gap-2 rounded-full border border-primary/20 px-4"
+      variant={compact ? 'ghost' : 'secondary'}
+      size={compact ? 'icon' : 'sm'}
+      className={compact ? 'shrink-0' : 'shrink-0 gap-2 rounded-full border border-primary/20 px-4'}
       accessibilityLabel={t('Invite')}
-      disabled={!ready}
+      disabled={!ready || (shared && !shareUrl)}
       onPress={() => navigation.open('/invite')}
     >
-      <UserPlus size={18} color={colors.secondaryForeground} />
-      <Text numberOfLines={1} className="font-semibold">
-        {t('Invite')}
-      </Text>
+      <UserPlus
+        size={compact ? 22 : 18}
+        color={compact ? colors.primary : colors.secondaryForeground}
+      />
+      {!compact && (
+        <Text numberOfLines={1} className="font-semibold">
+          {t('Invite')}
+        </Text>
+      )}
     </Button>
   );
 }

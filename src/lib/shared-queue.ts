@@ -1,11 +1,20 @@
+import { relocatePreviewGroups } from './saved-group-origin';
+import { chooseDeviceGroupAccess, type IdentityGroupAccess } from './identity-group-access';
 import { reorderPlannedBar } from './tonight';
-import { groupBackend, type GroupBackend, type GroupMethod } from './group-client';
+import {
+  groupBackend,
+  groupOperationPrivacy,
+  shareGroupPaymentDetails,
+  type GroupBackend,
+  type GroupMethod,
+} from './group-client';
 import {
   SHARED_BASE_URL,
   applyOperations,
   parseInvite,
   visibleItems,
   isViewToken,
+  isInviteToken,
   inviteUrl,
   type QueueOperation,
   type QueueSnapshot,
@@ -22,8 +31,14 @@ type GroupIdentity = Pick<
   SharedSession,
   'memberToken' | 'adminToken' | 'memberId' | 'memberName' | 'viewToken' | 'pushToken'
 > & { notificationGroupId?: string };
-type RememberedGroup = GroupIdentity & { label?: string };
-export type SavedGroup = { invite: string; label: string; memberName: string; current: boolean };
+type RememberedGroup = GroupIdentity & { label?: string; saved?: boolean };
+export type SavedGroup = {
+  invite: string;
+  label: string;
+  memberName: string;
+  current: boolean;
+  saved?: boolean;
+};
 type MemberResponse = { memberToken: string; memberId: string; snapshot: QueueSnapshot };
 const unique = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
 export type SharedQueueDependencies = Pick<GroupBackend, 'request' | 'subscribe' | 'close'> & {
@@ -70,10 +85,14 @@ export class SharedQueueSync {
   private viewSession(s: SharedSession) {
     return s.token.startsWith('view.') || s.snapshot.access === 'view';
   }
+  get unavailable() {
+    return !!this.session && this.session.baseUrl !== SHARED_BASE_URL;
+  }
   get readonly() {
-    return !!this.session && this.viewSession(this.session);
+    return !!this.session && (this.unavailable || this.viewSession(this.session));
   }
   private assertEditable() {
+    if (this.unavailable) throw new Error('Open a new invite to reconnect to this group.');
     if (this.readonly) throw new Error('This group is view-only.');
   }
   private editableSession() {
@@ -145,7 +164,8 @@ export class SharedQueueSync {
       pushToken: s.pushToken,
       notificationGroupId: s.snapshot.metadata?.notificationGroupId,
       ...(isViewToken(s.viewToken) ? { viewToken: s.viewToken } : {}),
-      label: members.map((m) => m.name).join(' · ') || memberName,
+      label: s.snapshot.metadata?.name || members.map((m) => m.name).join(' · ') || memberName,
+      saved: s.snapshot.metadata?.saved,
     };
   }
   get savedGroups(): SavedGroup[] {
@@ -159,6 +179,7 @@ export class SharedQueueSync {
         parseInvite(invite);
         groups.push({
           invite,
+          saved: identity.saved,
           label: identity.label || identity.memberName || 'Shared queue',
           memberName: identity.memberName || 'Friend',
           current: !!this.session && this.identityKey(this.session) === key,
@@ -168,6 +189,184 @@ export class SharedQueueSync {
       }
     }
     return groups;
+  }
+  async clearAfterPersonDeletion() {
+    this.setActive(false);
+    await this.writes.catch(() => {});
+    this.session = null;
+    this.identities = {};
+    this.forgottenIdentities.clear();
+    this.status = 'personal';
+    this.error = '';
+    await this.deps.writeState('convexSession', null);
+    await this.deps.writeState('convexGroupIdentities', {});
+    this.emit();
+  }
+  async shareOwnPaymentDetails() {
+    const s = this.editableSession();
+    if (!s.memberToken) throw Error('Prove group membership first.');
+    await shareGroupPaymentDetails({ token: s.token, memberToken: s.memberToken });
+    await this.sync();
+  }
+  async groupPrivacyProofs() {
+    const stored = this.currentIdentities(
+      await this.deps.readState<Record<string, RememberedGroup>>('convexGroupIdentities'),
+    );
+    const records = { ...stored, ...this.identities };
+    if (this.session) records[this.identityKey(this.session)] = this.session;
+    return Object.entries(records).flatMap(([key, identity]) => {
+      if (this.forgottenIdentities.has(key) || !identity.memberToken) return [];
+      const token = key.slice((SHARED_BASE_URL + '#').length);
+      if (!key.startsWith(SHARED_BASE_URL + '#') || isViewToken(token)) return [];
+      return [{ token, memberToken: identity.memberToken }];
+    });
+  }
+  async groupVaultProofs() {
+    const proofs = await this.groupPrivacyProofs();
+    const records = {
+      ...this.currentIdentities(
+        await this.deps.readState<Record<string, RememberedGroup>>('convexGroupIdentities'),
+      ),
+      ...this.identities,
+    };
+    if (this.session) records[this.identityKey(this.session)] = this.session;
+    return proofs.map((proof) => ({
+      ...proof,
+      ...(records[SHARED_BASE_URL + '#' + proof.token]?.adminToken
+        ? { adminToken: records[SHARED_BASE_URL + '#' + proof.token].adminToken }
+        : {}),
+    }));
+  }
+  async importGroupAccess(
+    rows: {
+      token: string;
+      memberToken: string;
+      adminToken?: string;
+      memberId: string;
+      memberName: string;
+      groupKey: string;
+    }[],
+  ) {
+    rows = chooseDeviceGroupAccess(rows, (token) =>
+      this.session?.token === token
+        ? this.session.memberId
+        : this.identities[SHARED_BASE_URL + '#' + token]?.memberId,
+    );
+    // Validate the complete import before mutating any live credential.
+    for (const row of rows) {
+      const key = SHARED_BASE_URL + '#' + row.token;
+      if (this.forgottenIdentities.has(key)) continue;
+      if (
+        (this.identities[key]?.memberId && this.identities[key].memberId !== row.memberId) ||
+        (this.session &&
+          this.identityKey(this.session) === key &&
+          this.session.memberId &&
+          this.session.memberId !== row.memberId)
+      )
+        throw Error(
+          'This evening has two memberships. Review the profile merge before replacing access.',
+        );
+    }
+    let changed = false;
+    for (const row of rows) {
+      const key = SHARED_BASE_URL + '#' + row.token,
+        old = this.identities[key];
+      if (this.forgottenIdentities.has(key)) continue;
+      if (old?.memberId && old.memberId !== row.memberId)
+        throw Error(
+          'This evening has two memberships. Review the profile merge before replacing access.',
+        );
+      if (old?.memberToken === row.memberToken && old.adminToken === row.adminToken) continue;
+      this.identities[key] = {
+        ...old,
+        memberToken: row.memberToken,
+        adminToken: row.adminToken,
+        memberId: row.memberId,
+        memberName: row.memberName,
+        label: old?.label || row.memberName,
+        notificationGroupId: row.groupKey,
+      };
+      if (this.session && this.identityKey(this.session) === key) {
+        if (this.session.memberId && this.session.memberId !== row.memberId)
+          throw Error('Preserve this device’s pending group changes before switching membership.');
+        this.session.memberToken = row.memberToken;
+        this.session.adminToken = row.adminToken;
+        this.session.memberId = row.memberId;
+        this.session.memberName = row.memberName;
+      }
+      changed = true;
+    }
+    if (changed) {
+      await this.save();
+      this.connect();
+      this.emit();
+    }
+  }
+  async selectIdentityGroupAccess(row: IdentityGroupAccess) {
+    if (this.pending)
+      throw Error('Sync or review pending group changes before choosing another membership.');
+    this.setActive(false);
+    await this.waitForSync;
+    await this.network.catch(() => {});
+    await this.save();
+    if (this.pending)
+      throw Error('Pending group changes appeared. Review them before switching membership.');
+    this.session = null;
+    delete this.identities[SHARED_BASE_URL + '#' + row.token];
+    await this.importGroupAccess([row]);
+    await this.join(inviteUrl(SHARED_BASE_URL, row.token));
+    this.setActive(true);
+  }
+  async resumeMergedGroupDraft(saved: SharedSession, row: IdentityGroupAccess) {
+    if (
+      saved.token !== row.token ||
+      saved.memberId !== row.memberId ||
+      saved.baseUrl !== SHARED_BASE_URL ||
+      saved.outbox.some((op) => op.memberId && op.memberId !== row.memberId)
+    )
+      throw Error('Pending changes belong to another group membership.');
+    if (this.pending) throw Error('Sync or review this device’s current group changes first.');
+    this.setActive(false);
+    await this.waitForSync;
+    await this.network.catch(() => {});
+    if (this.pending) throw Error('Pending group changes appeared. Review them first.');
+    // Fetch with the retained membership's current capability. Its old snapshot,
+    // removed role or expired admin secret never authorizes replay.
+    const snapshot = (await this.request(
+      SHARED_BASE_URL,
+      'snapshot',
+      row.token,
+      undefined,
+      row,
+    )) as QueueSnapshot;
+    if (snapshot.memberId !== row.memberId || snapshot.access === 'view')
+      throw Error('This group membership no longer permits pending changes.');
+    this.session = {
+      ...saved,
+      memberToken: row.memberToken,
+      adminToken: row.adminToken,
+      memberName: row.memberName,
+      snapshot,
+      pushToken: undefined,
+    };
+    await this.save();
+    this.emit();
+    this.setActive(true);
+  }
+  async restoreIdentitySession(session: SharedSession | null, groups: Record<string, unknown>) {
+    this.setActive(false);
+    await this.waitForSync;
+    await this.network.catch(() => {});
+    await this.writes;
+    this.session = session;
+    this.identities = groups as Record<string, RememberedGroup>;
+    this.forgottenIdentities.clear();
+    this.status = session ? 'offline' : 'personal';
+    await this.deps.writeState('convexSession', null);
+    await this.deps.writeState('convexGroupIdentities', groups);
+    await this.save();
+    this.emit();
+    this.setActive(true);
   }
   private save() {
     if (this.session) this.remember(this.session);
@@ -201,6 +400,8 @@ export class SharedQueueSync {
     token?: string,
     body?: unknown,
     identity?: GroupIdentity,
+    options?: { review?: boolean },
+    evening?: { eveningRevision: number; participationRevision: number },
   ) {
     if (base !== SHARED_BASE_URL) throw new Error('Use a gaute.beer group.');
     if (token?.startsWith('view.') && body !== undefined)
@@ -208,6 +409,7 @@ export class SharedQueueSync {
     const credentials = token
       ? {
           token,
+          ...(evening ?? {}),
           ...(!isViewToken(token) && identity?.memberToken
             ? { memberToken: identity.memberToken }
             : {}),
@@ -216,14 +418,18 @@ export class SharedQueueSync {
             : {}),
         }
       : undefined;
-    return this.deps.request(method, credentials, body);
+    return this.deps.request(method, credentials, body, options);
   }
-  private api(s: SharedSession, path: GroupMethod, body?: unknown) {
+  private api(s: SharedSession, path: GroupMethod, body?: unknown, options?: { review?: boolean }) {
     const version = this.activityVersion;
+    const evening = {
+      eveningRevision: s.snapshot.metadata?.eveningRevision ?? 1,
+      participationRevision: s.snapshot.metadata?.participationRevision ?? 1,
+    };
     const task = this.network.then(async () => {
       if (version !== this.activityVersion) throw new Error('Connection paused');
       const stamp = this.snapshotStamp,
-        result = await this.request(s.baseUrl, path, s.token, body, s);
+        result = await this.request(s.baseUrl, path, s.token, body, s, options, evening);
       const snapshot = result.snapshot || result;
       if (snapshot && typeof snapshot === 'object') this.replyStamp.set(snapshot, stamp);
       return result;
@@ -261,10 +467,17 @@ export class SharedQueueSync {
     this.emit();
   }
   async hydrate(): Promise<void> {
-    const [session, identities] = await Promise.all([
+    const [savedSession, savedIdentities] = await Promise.all([
       this.deps.readState<SharedSession>('convexSession'),
       this.deps.readState<Record<string, RememberedGroup>>('convexGroupIdentities'),
     ]);
+    const relocated = relocatePreviewGroups(savedSession, savedIdentities, {
+      preview: process.env.EXPO_PUBLIC_PREVIEW === '1',
+      current: SHARED_BASE_URL,
+      previous: process.env.EXPO_PUBLIC_PREVIEW_PREVIOUS_ORIGINS,
+    });
+    const session = relocated.session,
+      identities = relocated.records;
     this.identities = this.currentIdentities(identities);
     this.session = session;
     if (session) {
@@ -279,6 +492,7 @@ export class SharedQueueSync {
       this.sanitizeSession(session);
       await this.save();
       this.status = 'offline';
+      if (this.unavailable) this.error = 'Open a new invite to reconnect to this group.';
       this.emit();
       this.connect();
     } else if (identities) await this.save();
@@ -390,6 +604,7 @@ export class SharedQueueSync {
     for (const [rank, item] of plan.entries())
       s.outbox.push({
         id: s.installationId + '-' + unique(),
+        ...groupOperationPrivacy(),
         type: 'add',
         itemId: item.id,
         item: {
@@ -452,7 +667,7 @@ export class SharedQueueSync {
   }
   async leave() {
     if (this.pending) throw new Error('Sync your pending changes before leaving this queue.');
-    if (this.session?.pushToken) await this.disablePush();
+    if (this.session?.pushToken && !this.unavailable) await this.disablePush();
     if (this.session) this.remember(this.session);
     this.stopLive();
     this.abortRequests();
@@ -513,11 +728,16 @@ export class SharedQueueSync {
   }
   get shareUrl() {
     const s = this.session;
-    return s && (!this.readonly || isViewToken(s.token)) ? inviteUrl(s.baseUrl, s.token) : '';
+    return s &&
+      !this.unavailable &&
+      isInviteToken(s.token) &&
+      (!this.readonly || isViewToken(s.token))
+      ? inviteUrl(s.baseUrl, s.token)
+      : '';
   }
   get viewShareUrl() {
     const s = this.session;
-    if (!s) return '';
+    if (!s || this.unavailable) return '';
     const token = this.readonly ? s.token : s.viewToken;
     return isViewToken(token) ? inviteUrl(s.baseUrl, token) : '';
   }
@@ -624,6 +844,63 @@ export class SharedQueueSync {
     await this.save();
     return snapshot;
   }
+  async groupLifecycle(
+    action: 'save' | 'end' | 'start' | 'leave' | 'join',
+    name?: string,
+    operationId = 'evening-' + unique(),
+    nextAdminMemberId?: string,
+  ) {
+    const s = this.editableSession();
+    if (this.pending) {
+      await this.sync();
+      if (this.pending) throw Error('Sync or review pending edits before managing this evening.');
+    }
+    if (this.session !== s) throw Error('The active group changed. Open it again.');
+    await this.groupAction('lifecycle', {
+      action,
+      name,
+      operationId,
+      nextAdminMemberId,
+      eveningRevision: s.snapshot.metadata?.eveningRevision ?? 1,
+    });
+    if (action === 'leave') {
+      delete s.pushToken;
+      await this.save();
+    }
+  }
+  async discardEndedEveningEdits() {
+    const s = this.editableSession();
+    if (
+      !s.snapshot.metadata?.eveningClosedAt &&
+      !s.snapshot.metadata?.leftTonight &&
+      !s.outbox.some(
+        (op) =>
+          (op.eveningRevision ?? 1) !== (s.snapshot.metadata?.eveningRevision ?? 1) ||
+          (op.participationRevision ?? 1) !== (s.snapshot.metadata?.participationRevision ?? 1),
+      )
+    )
+      throw Error('These edits still belong to the active evening.');
+    const pending = s.outbox;
+    s.outbox = [];
+    try {
+      await this.save();
+      const stored = await this.deps.readState<SharedSession>('convexSession');
+      if (
+        !stored ||
+        stored.token !== s.token ||
+        stored.outbox.some((op) => pending.some((old) => old.id === op.id))
+      )
+        throw Error('Could not verify removal of pending edits. Try again.');
+    } catch (error) {
+      if (this.session === s)
+        s.outbox = [
+          ...pending,
+          ...s.outbox.filter((op) => !pending.some((old) => old.id === op.id)),
+        ];
+      throw error;
+    }
+    this.emit();
+  }
   async paymentRound(action: 'start' | 'paid' | 'undo') {
     const state = this.session?.snapshot.metadata?.paymentRounds;
     await this.groupAction('paymentRounds', {
@@ -658,7 +935,18 @@ export class SharedQueueSync {
   operation(op: Omit<QueueOperation, 'id'>) {
     this.assertEditable();
     if (!this.session) return;
-    this.session.outbox.push({ ...op, id: this.session.installationId + '-' + unique() });
+    if (
+      this.session.snapshot.metadata?.eveningClosedAt ||
+      this.session.snapshot.metadata?.leftTonight
+    )
+      throw Error('Open Group to join an active evening before changing stops.');
+    this.session.outbox.push({
+      ...op,
+      ...groupOperationPrivacy(),
+      eveningRevision: this.session.snapshot.metadata?.eveningRevision ?? 1,
+      participationRevision: this.session.snapshot.metadata?.participationRevision ?? 1,
+      id: this.session.installationId + '-' + unique(),
+    });
     this.status = this.active ? 'syncing' : 'offline';
     this.emit();
     void this.save()
@@ -746,11 +1034,12 @@ export class SharedQueueSync {
       if (items.find((x) => x.id === item.id)?.rank !== rank) this.patch(item.id, { rank });
     });
   }
-  async sync(): Promise<void> {
+  async sync(review = false): Promise<void> {
     if (this.deleting || !this.active || !this.session || this.session.baseUrl !== SHARED_BASE_URL)
       return;
     if (this.running) {
       await this.waitForSync;
+      if (review) return this.sync(true);
       return;
     }
     this.running = true;
@@ -771,6 +1060,7 @@ export class SharedQueueSync {
             s,
             batch.length ? 'apply' : 'snapshot',
             batch.length ? batch : undefined,
+            { review },
           )) as QueueSnapshot;
         if (this.session !== s) return;
         const accepted = new Set(batch.map((x) => x.id));

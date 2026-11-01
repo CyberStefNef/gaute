@@ -36,9 +36,18 @@ test('offline settings retain deletion controls for retired or previously unknow
     },
     '../../THIRD_PARTY_NOTICES.json': {},
     'react-native': { View: 'View' },
+    './ui/menu-list': { MenuList: 'MenuList', MenuListItem: 'MenuListItem' },
+    './plan-options': { PlanOptions: 'PlanOptions' },
     './ui/card': { Card: 'Card' },
     './ui/button': { Button: 'Button' },
     './ui/text': { Text: 'Text' },
+    './ui/icon': { Icon: 'Icon' },
+    'lucide-react-native': {
+      Download: 'Download',
+      RefreshCw: 'Refresh',
+      Trash2: 'Delete',
+      X: 'Cancel',
+    },
     '@/lib/cities': cities,
     '@/lib/offline-maps': {
       useOfflineMaps: () => state,
@@ -86,7 +95,10 @@ test('offline settings retain deletion controls for retired or previously unknow
     }
     assert.deepEqual(removed, ['malmo', 'archived-city-9']);
     assert.equal(
-      nodes.filter((node) => node === 'Download map').length,
+      nodes.filter(
+        (node) =>
+          node.type === 'Button' && node.props?.accessibilityLabel?.startsWith('Download map:'),
+      ).length,
       1,
       'only the active city can be downloaded again',
     );

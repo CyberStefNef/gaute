@@ -1,4 +1,4 @@
-import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
+import { cityMarkerClusters, cityMarkerWidth } from '@/lib/city-marker-layout';
 import { CITY_AGGREGATE_ZOOM, supportedMapBounds, cityAggregates } from '@/lib/map-startup';
 import { createMapPriceFormatter } from '@/lib/currency';
 import { approximatePosition } from '@/lib/location-accuracy';
@@ -257,75 +257,97 @@ export default function BeerMap({
   useEffect(() => {
     if (!map.current) return;
     if (viewport.zoom < CITY_AGGREGATE_ZOOM) {
-      const specs = cityGroups.map(({ city: cityId, count }) => ({
-        id: 'city-' + cityId,
-        revision: JSON.stringify([
-          count,
-          CITIES[cityId],
-          colors,
-          money(count),
-          t('barCount', { count }),
-        ]),
-        create: () => {
-          const city = CITIES[cityId],
-            button = document.createElement('button');
-          button.type = 'button';
-          const pill = document.createElement('span');
-          pill.textContent = city.localName + ' · ' + money(count);
-          button.appendChild(pill);
-          button.setAttribute('aria-label', city.localName + ', ' + t('barCount', { count }));
-          Object.assign(button.style, {
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '100%',
-            height: '44px',
-            padding: '0',
-            border: 'none',
-            background: 'transparent',
-            cursor: 'pointer',
-          });
-          Object.assign(pill.style, {
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxSizing: 'border-box',
-            height: '30px',
-            padding: '0 10px',
-            whiteSpace: 'nowrap',
-            borderRadius: '15px',
-            border: '2px solid ' + colors.card,
-            background: colors.primary,
-            color: colors.primaryForeground,
-            fontSize: '13px',
-            lineHeight: '19px',
-            fontWeight: '700',
-            boxShadow: '0 1px 4px #0002',
-          });
-
-          button.onclick = () => {
-            interaction.current?.();
-            selectCity.current?.(cityId);
-          };
-          const width = cityMarkerWidth(city.localName + ' · ' + money(count));
-          button.style.width = width + 'px';
-          return addWebMarker(map.current!, button, city.center.latitude, city.center.longitude);
-        },
-      }));
-      markers.current = reconcileWebMarkers(markers.current, specs);
-      const offsets = cityMarkerOffsets(
-        cityGroups.map(({ city, count }) => ({
-          id: 'city-' + city,
-          ...map.current!.project([CITIES[city].center.longitude, CITIES[city].center.latitude]),
-          width: cityMarkerWidth(CITIES[city].localName + ' · ' + money(count)),
-        })),
+      const cityMarkers = cityMarkerClusters(
+        [...cityGroups]
+          .sort((a, b) => b.count - a.count)
+          .map(({ city, count }) => ({
+            id: city,
+            count,
+            ...map.current!.project([CITIES[city].center.longitude, CITIES[city].center.latitude]),
+            width: cityMarkerWidth(CITIES[city].localName),
+          })),
         {
           width: map.current.getContainer().clientWidth,
           height: map.current.getContainer().clientHeight,
         },
+        (n) => cityMarkerWidth(t('%{count} cities', { count: n })),
       );
-      for (const [id, offset] of Object.entries(offsets))
-        markers.current.get(id)?.marker.setOffset(offset);
+      const specs = cityMarkers.map(({ members, width }) => {
+        const cityId = members[0].id,
+          count = members.reduce((sum, m) => sum + m.count, 0);
+        const label =
+          members.length === 1
+            ? CITIES[cityId].localName
+            : t('%{count} cities', { count: members.length });
+        return {
+          id: 'city-' + members.map((m) => m.id).join('-'),
+          revision: JSON.stringify([
+            members,
+            label,
+            CITIES[cityId],
+            colors,
+            money(count),
+            t('barCount', { count }),
+          ]),
+          create: () => {
+            const city = CITIES[cityId],
+              button = document.createElement('button');
+            button.type = 'button';
+            const pill = document.createElement('span');
+            pill.textContent = label;
+            button.appendChild(pill);
+            button.setAttribute(
+              'aria-label',
+              members.length === 1
+                ? city.localName + ', ' + t('barCount', { count })
+                : members.map((m) => CITIES[m.id].localName).join(', '),
+            );
+            Object.assign(button.style, {
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '100%',
+              height: '44px',
+              padding: '0',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+            });
+            Object.assign(pill.style, {
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxSizing: 'border-box',
+              height: '30px',
+              padding: '0 10px',
+              whiteSpace: 'nowrap',
+              borderRadius: '15px',
+              border: '2px solid ' + colors.card,
+              background: colors.primary,
+              color: colors.primaryForeground,
+              fontSize: '13px',
+              lineHeight: '19px',
+              fontWeight: '700',
+              boxShadow: '0 1px 4px #0002',
+            });
+
+            button.onclick = () => {
+              interaction.current?.();
+              if (members.length === 1) selectCity.current?.(cityId);
+              else
+                fitWebBounds(
+                  map.current!,
+                  members.map((m) => [CITIES[m.id].center.longitude, CITIES[m.id].center.latitude]),
+                  13,
+                  true,
+                );
+            };
+            button.style.width = width + 'px';
+            return addWebMarker(map.current!, button, city.center.latitude, city.center.longitude);
+          },
+        };
+      });
+      markers.current = reconcileWebMarkers(markers.current, specs);
       return;
     }
     const specs = groups.map(({ point: { venue, offer, comparisonEligible }, count, members }) => {

@@ -40,6 +40,11 @@ export async function pushToken(
   devicePushToken?: Notifications.DevicePushToken,
 ): Promise<string | null> {
   if (Platform.OS === 'android')
+    await Notifications.setNotificationChannelAsync('social-activity', {
+      name: 'Friends and private plans',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  if (Platform.OS === 'android')
     await Notifications.setNotificationChannelAsync('group-activity', {
       name: 'Group activity',
       importance: Notifications.AndroidImportance.HIGH,
@@ -60,9 +65,11 @@ export async function pushToken(
   if (!projectId) throw new Error('Notifications are not configured in this build.');
   return (await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken })).data;
 }
-export function observeNotifications(open: (groupId: string) => void) {
-  const consume = createNotificationConsumer(open, () =>
-    Notifications.clearLastNotificationResponse(),
+export function observeNotifications(open: (groupId: string) => void, openSocial?: () => void) {
+  const consume = createNotificationConsumer(
+    open,
+    () => Notifications.clearLastNotificationResponse(),
+    openSocial,
   );
   const handle = (response: Notifications.NotificationResponse) => {
     if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;

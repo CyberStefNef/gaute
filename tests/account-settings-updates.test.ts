@@ -87,6 +87,7 @@ function settings(platform = 'android') {
     '@/components/ui/text': { Text: 'Text' },
     '@/components/ui/button': { Button: 'Button' },
     '@/components/ui/card': { Card: 'Card' },
+    './settings-section': { SettingsSection: 'Section' },
     '@/components/ui/toggle-group': {
       ToggleGroup: 'ToggleGroup',
       ToggleGroupItem: 'ToggleGroupItem',
@@ -178,17 +179,18 @@ test('Settings reports failed launch and failed downloads without claiming the a
   }
 });
 
-test('Settings support details identify the actual native build and running update', () => {
+test('Settings shows the app version and actionable recovery without internal update diagnostics', () => {
   const view = settings();
   const output = text(view.render());
-  assert.match(output, /Build: 1072/);
-  assert.match(output, /Runtime: actual-native-runtime/);
-  assert.match(output, /Running update: running-update-id/);
-  assert.match(output, /Downloaded version/);
+  assert.doesNotMatch(
+    output,
+    /Build:|Runtime:|Running update:|actual-native-runtime|running-update-id/,
+  );
   assert.match(output, /Gaute · v1.2.3/);
   assert.doesNotMatch(output, /old-ota-config-version/);
   view.appUpdateInfo.emergencyReason = 'Previous update failed to launch';
-  assert.match(text(view.render()), /Update recovery: Previous update failed to launch/);
+  assert.match(text(view.render()), /An update could not start/);
+  assert.doesNotMatch(text(view.render()), /Previous update failed to launch/);
 });
 
 test('a background update error cannot leave a previous up-to-date message visible', async () => {

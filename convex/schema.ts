@@ -1,5 +1,14 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
+import { calendarTables } from './calendarSchema';
+import { personTables } from './personSchema';
+import { socialTables } from './socialSchema';
+import { eventTables } from './eventSchema';
+import { retentionTables } from './retentionSchema';
+import { privacyLedgerTables } from './privacyLedger';
+import { socialNotificationTables } from './socialNotificationSchema';
+import { communityTables } from './communitySchema';
+import { identityTables } from './identitySchema';
 
 // Payloads are validated by the shared Valibot domain schemas before insertion.
 // Separate records bound document sizes and keep private fields server-side.
@@ -9,6 +18,15 @@ const record = () =>
     'key',
   ]);
 export default defineSchema({
+  ...calendarTables,
+  ...personTables,
+  ...socialTables,
+  ...eventTables,
+  ...identityTables,
+  ...communityTables,
+  ...socialNotificationTables,
+  ...privacyLedgerTables,
+  ...retentionTables,
   groups: defineTable({
     key: v.string(),
     revision: v.number(),
@@ -31,6 +49,7 @@ export default defineSchema({
     reason: v.string(),
     details: v.string(),
     evidence: v.string(),
+    evidenceErasedAt: v.optional(v.number()),
     status: v.union(v.literal('open'), v.literal('resolved')),
     resolution: v.optional(v.string()),
     createdAt: v.number(),
@@ -38,11 +57,16 @@ export default defineSchema({
   })
     .index('status', ['status', 'createdAt'])
     .index('resolved', ['status', 'resolvedAt'])
+    .index('evidenceRetention', ['status', 'evidenceErasedAt', 'createdAt'])
     .index('group', ['groupId', 'createdAt']),
   operations: defineTable({ groupId: v.id('groups'), key: v.string(), memberId: v.string() })
     .index('groupKey', ['groupId', 'key'])
     .index('member', ['groupId', 'memberId']),
-  venues: defineTable({ key: v.string(), name: v.string() }).index('key', ['key']),
+  venues: defineTable({
+    key: v.string(),
+    name: v.string(),
+    canonicalKey: v.optional(v.string()),
+  }).index('key', ['key']),
   pushSubscriptions: defineTable({
     groupId: v.id('groups'),
     memberId: v.string(),
@@ -51,6 +75,9 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index('member', ['groupId', 'memberId']),
   pushDeliveries: defineTable({
+    eveningRevision: v.optional(v.number()),
+    participationRevision: v.optional(v.number()),
+    actorParticipationRevision: v.optional(v.number()),
     groupId: v.id('groups'),
     groupKey: v.string(),
     memberId: v.string(),

@@ -1,8 +1,19 @@
-import { useRef, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
+import { useGlobalSearchParams, usePathname, useRootNavigationState } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  primaryNavigationEntry,
+  primaryNavigationSelection,
+  sheetForPath,
+  TAB_ORDER,
+  TAB_PATHS,
+} from '@/lib/navigation';
+import { useSocial } from '@/lib/social-context';
 import { Pressable, View, type PressableProps } from 'react-native';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import List from 'lucide-react-native/icons/list';
 import CheckCheck from 'lucide-react-native/icons/check-check';
+import Users from 'lucide-react-native/icons/users';
 import { Text } from './ui/text';
 import { useGaute } from '@/lib/gaute-context';
 import { useAppTheme } from '@/lib/appearance';
@@ -25,8 +36,8 @@ export function AppTabButton({
     { t } = useTranslation(),
     { plan } = useStore();
   const button = useRef<ComponentRef<typeof View>>(null);
-  const Icon = tab === 'map' ? MapPin : tab === 'list' ? List : CheckCheck;
-  const label = t(tab === 'map' ? 'Explore' : tab === 'list' ? 'Prices' : 'Tonight');
+  const Icon = { map: MapPin, list: List, tonight: CheckCheck, friends: Users }[tab];
+  const label = t({ map: 'Explore', list: 'Prices', tonight: 'Tonight', friends: 'Friends' }[tab]);
   const count = plannedBars(plan).length;
   return (
     <Pressable
@@ -50,13 +61,14 @@ export function AppTabButton({
         onPress?.(event);
       }}
       className={
-        'min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl ' +
+        'min-h-14 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl py-1 md:flex-row md:gap-2 ' +
         (isFocused ? 'bg-secondary' : '')
       }
       style={{ maxWidth: 187 }}
     >
       <Icon size={20} color={isFocused ? colors.primary : colors.mutedForeground} />
       <Text
+        numberOfLines={1}
         className={
           'text-xs ' + (isFocused ? 'font-semibold text-primary' : 'text-muted-foreground')
         }
@@ -65,5 +77,50 @@ export function AppTabButton({
         {tab === 'tonight' && count ? ' · ' + count : ''}
       </Text>
     </Pressable>
+  );
+}
+
+/** Shared primary navigation stays present on normal detail/settings pages. */
+export function AppPrimaryNavigation() {
+  const path = usePathname(),
+    params = useGlobalSearchParams<{ mode?: string }>();
+  const insets = useSafeAreaInsets(),
+    navigation = useAppNavigation(),
+    { enabled } = useSocial();
+  const { t } = useTranslation();
+  const root = useRootNavigationState();
+  const entry = primaryNavigationEntry(path, root?.routes[root.index ?? 0], params.mode);
+  const [selection, setSelection] = useState(() =>
+    primaryNavigationSelection(undefined, entry ?? { key: path, path, mode: params.mode }),
+  );
+  if (
+    entry &&
+    (selection.key !== entry.key || selection.path !== entry.path || selection.mode !== entry.mode)
+  ) {
+    setSelection(primaryNavigationSelection(selection, entry));
+  }
+  const selected = selection.selected;
+  if (sheetForPath(path)) return null;
+  return (
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel={t('Main navigation')}
+      className="w-full shrink-0 flex-row justify-center border-t border-border bg-card"
+      style={{
+        paddingLeft: insets.left + 8,
+        paddingRight: insets.right + 8,
+        paddingTop: 4,
+        paddingBottom: insets.bottom + 4,
+      }}
+    >
+      {TAB_ORDER.filter((tab) => tab !== 'friends' || enabled).map((tab) => (
+        <AppTabButton
+          key={tab}
+          tab={tab}
+          isFocused={selected === tab}
+          onPress={() => navigation.open(TAB_PATHS[tab], 'navigate')}
+        />
+      ))}
+    </View>
   );
 }

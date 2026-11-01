@@ -1,3 +1,4 @@
+import { venueIndexWithRedirects } from '../src/lib/venue-id';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -32,6 +33,7 @@ export async function publishCatalogue(options: {
   inputFile: string;
   storeDir: string;
   activeLink?: string;
+  venueIdRedirects?: Readonly<Record<string, string>>;
   importVenues?: (venues: VenueIndex, file: string) => Promise<void>;
   loadMapManifest?: () => Promise<unknown>;
 }) {
@@ -39,7 +41,12 @@ export async function publishCatalogue(options: {
   const text = JSON.stringify(data);
   const sha256 = createHash('sha256').update(text).digest('hex');
   const directory = path.resolve(options.storeDir, 'catalogue-' + sha256);
-  const venues = data.venues.map((venue) => ({ key: venue.id, name: venue.name }));
+  const venues = venueIndexWithRedirects(data.venues, options.venueIdRedirects);
+  const indexText = JSON.stringify(venues);
+  const indexFile = path.join(
+    directory,
+    `venues-${createHash('sha256').update(indexText).digest('hex')}.json`,
+  );
   if (options.activeLink && !options.importVenues)
     throw Error('Activating a catalogue requires refreshing the Convex venue index');
   if (options.activeLink) {
@@ -64,6 +71,12 @@ export async function publishCatalogue(options: {
   } else if (readFileSync(path.join(directory, 'catalogue.json'), 'utf8') !== text) {
     throw Error('Existing immutable catalogue does not match its content hash');
   }
+  // Reviewed ID corrections can change while the public catalogue bytes remain
+  // identical. Never import an earlier staged index merely because its catalogue
+  // hash matches. Each derived index is immutable and independently addressed.
+  if (!existsSync(indexFile)) writeFileSync(indexFile, indexText, { flag: 'wx' });
+  else if (readFileSync(indexFile, 'utf8') !== indexText)
+    throw Error('Existing immutable venue index does not match its content hash');
   if (options.activeLink) {
     const manifest = parseMapManifest(await (options.loadMapManifest || loadMapManifest)());
     const missing = data.cities!.filter((city) => !Object.hasOwn(manifest.cities, city.id));
@@ -96,7 +109,7 @@ export async function publishCatalogue(options: {
           uncovered.map((city) => city.id).join(', ') +
           '. Publish maps with explicit bounds from the staged catalogue before activation.',
       );
-    await options.importVenues!(venues, path.join(directory, 'venues.json'));
+    await options.importVenues!(venues, indexFile);
     const pending = options.activeLink + '.pending-' + randomUUID();
     try {
       symlinkSync(directory, pending);
@@ -113,7 +126,7 @@ export async function publishCatalogue(options: {
       id: city.id,
       venues: data.venues.filter((venue) => venue.city === city.id).length,
     })),
-    venues: venues.length,
+    venues: data.venues.length,
   };
 }
 

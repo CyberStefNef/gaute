@@ -8,6 +8,10 @@ export type SharedItem = PlannedBeer & {
   noteByMemberId?: string;
 };
 export type QueueOperation = {
+  eveningRevision?: number;
+  participationRevision?: number;
+  occurredAt?: number;
+  privacyRevision?: number;
   id: string;
   itemId: string;
   type: 'add' | 'patch' | 'remove' | 'drink';
@@ -23,6 +27,7 @@ export type TravelStatus = {
   arrivesAt: string;
 };
 export type GroupMember = {
+  leftTonight?: boolean;
   id: string;
   name: string;
   checkedInVenueId?: string;
@@ -34,7 +39,7 @@ export type GroupRatingRound = {
   id: string;
   venueId: string;
   venueName: string;
-  status: 'voting' | 'revealed';
+  status: 'voting' | 'revealed' | 'closed';
   eligibleMemberIds: string[];
   submittedMemberIds: string[];
   myScore?: number;
@@ -66,6 +71,14 @@ export type GroupNotification = {
   createdAt: string;
 };
 export type GroupMetadata = {
+  name?: string;
+  saved?: boolean;
+  eveningRevision?: number;
+  eveningClosedAt?: number;
+  participationRevision?: number;
+  leftTonight?: boolean;
+  privacyLimited?: boolean;
+  paymentsHidden?: boolean;
   travel?: TravelStatus;
   notificationGroupId?: string;
   notifications?: GroupNotification[];
@@ -103,9 +116,16 @@ export type SharedSession = {
   viewToken?: string;
 };
 // Local review builds use their own queue service and never create live groups.
+if (
+  process.env.EXPO_PUBLIC_PREVIEW === '1' &&
+  typeof window === 'undefined' &&
+  !process.env.EXPO_PUBLIC_CONVEX_URL
+)
+  throw Error('A native preview requires its isolated backend URL.');
 export const SHARED_BASE_URL =
-  process.env.EXPO_PUBLIC_PREVIEW === '1' && typeof window !== 'undefined'
-    ? window.location.origin
+  process.env.EXPO_PUBLIC_PREVIEW === '1'
+    ? process.env.EXPO_PUBLIC_CONVEX_URL ||
+      (typeof window !== 'undefined' ? window.location.origin : 'https://gaute.beer')
     : 'https://gaute.beer';
 export function applyOperations(
   snapshot: QueueSnapshot,
@@ -162,7 +182,10 @@ export function parseInvite(value: string): { token: string; baseUrl: string } {
         (process.env.EXPO_PUBLIC_PREVIEW === '1' &&
           url.protocol === 'http:' &&
           url.origin === SHARED_BASE_URL);
-    if (!web && url.protocol !== 'gaute:') throw new Error('Use an HTTPS invite link.');
+    const native =
+      url.protocol === 'gaute:' ||
+      (process.env.EXPO_PUBLIC_PREVIEW === '1' && url.protocol === 'gaute-dev:');
+    if (!web && !native) throw new Error('Use an HTTPS invite link.');
     if (web) {
       if (url.origin !== SHARED_BASE_URL)
         throw new Error('This invite uses an unsupported queue server.');

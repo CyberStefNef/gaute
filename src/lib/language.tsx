@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { Platform } from 'react-native';
 import { useLocales } from 'expo-localization';
 import { readState, writeState } from './storage';
+import { regionalLocale } from './regional-format';
+import { privateLocalEdit } from './private-local-edits';
 import {
   createTranslator,
   languagePreference,
@@ -21,8 +23,9 @@ function initialPreference(): LanguagePreference {
 
 type LanguageContextValue = ReturnType<typeof createTranslator> & {
   preference: LanguagePreference;
-  setPreference: (preference: LanguagePreference) => void;
+  setPreference: (preference: LanguagePreference, synchronized?: boolean) => void;
   error: string;
+  flushPreference: () => Promise<void>;
 };
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
@@ -56,23 +59,57 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const language = resolveLanguage(preference, country);
   const translator = useMemo(() => createTranslator(language), [language]);
+  const formatLocale = regionalLocale(locales[0]?.languageTag, country, translator.locale);
+  const regionalNumber = useMemo(
+    () => new Intl.NumberFormat(formatLocale, { maximumFractionDigits: 1 }),
+    [formatLocale],
+  );
   useEffect(() => {
     if (Platform.OS === 'web') document.documentElement.lang = translator.locale;
   }, [translator.locale]);
 
-  function setPreference(value: LanguagePreference) {
-    const request = ++revision.current;
-    updatePreference(value);
-    setError('');
-    writes.current = writes.current.catch(() => {}).then(() => writeState(STORAGE_KEY, value));
-    void writes.current.catch(() => {
-      if (request === revision.current)
-        setError('Language preference could not be saved. Try again.');
-    });
+  function setPreference(value: LanguagePreference, synchronized = false) {
+    const apply = () => {
+      const request = ++revision.current;
+      updatePreference(value);
+      setError('');
+      writes.current = writes.current
+        .catch(() => {})
+        .then(async () => {
+          await writeState(STORAGE_KEY, value);
+          if ((await readState(STORAGE_KEY)) !== value)
+            throw Error('Your language preference could not be saved.');
+        });
+      void writes.current.catch(() => {
+        if (request === revision.current)
+          setError('Language preference could not be saved. Try again.');
+      });
+      return writes.current;
+    };
+    if (synchronized) apply();
+    else
+      privateLocalEdit(
+        apply,
+        (data) => ({
+          ...data,
+          settings: { ...data.settings, language: value },
+        }),
+        { settings: { language: preference } },
+      );
   }
 
   return (
-    <LanguageContext.Provider value={{ ...translator, preference, setPreference, error }}>
+    <LanguageContext.Provider
+      value={{
+        ...translator,
+        locale: formatLocale,
+        number: (value) => regionalNumber.format(value),
+        preference,
+        setPreference,
+        flushPreference: () => writes.current,
+        error,
+      }}
+    >
       {ready ? children : null}
     </LanguageContext.Provider>
   );

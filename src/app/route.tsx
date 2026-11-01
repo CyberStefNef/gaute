@@ -72,6 +72,7 @@ function RoutePlannerContent() {
     return (
       <Screen>
         <RisingSheetHeader
+          contentContainerStyle={{ maxWidth: 760 }}
           title={t('Saved route')}
           closeLabel={t('Close')}
           onClose={() => appNavigation.back()}
@@ -106,6 +107,7 @@ function SavedRouteSnapshot({ route }: { route: SavedGroupRoute }) {
   return (
     <Screen>
       <RisingSheetHeader
+        contentContainerStyle={{ maxWidth: 760 }}
         title={route.name}
         closeLabel={t('Close')}
         onClose={() => appNavigation.back()}
@@ -362,6 +364,7 @@ function RoutePlanner({
   return (
     <Screen>
       <RisingSheetHeader
+        contentContainerStyle={{ maxWidth: 760, paddingHorizontal: 16 }}
         title={t('Route planner')}
         closeLabel={t('Close')}
         onClose={() => appNavigation.back()}

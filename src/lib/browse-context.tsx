@@ -48,7 +48,6 @@ function useBrowseModel() {
   const navigation = useAppNavigation();
   const params = useGlobalSearchParams<{
     venue?: string;
-    section?: string;
   }>();
   const linkedVenue = useLinkedVenue(path === '/explore' ? params.venue : undefined);
   const [initialMapView] = useState(() => !params.venue && (path === '/explore' || path === '/'));
@@ -60,8 +59,6 @@ function useBrowseModel() {
   const [overview, setOverview] = useState(0);
   const [clusterVenues, setClusterVenues] = useState<Venue[]>([]);
   const [clusterQuery, setClusterQuery] = useState('');
-  const tonightPanel: 'plan' | 'people' | 'ratings' =
-    params.section === 'people' || params.section === 'ratings' ? params.section : 'plan';
   const [query, setQuery] = useState(''),
     [sort, setSort] = useState<'price' | 'nearby'>('price'),
     [selected, setSelected] = useState<string>(),
@@ -283,7 +280,6 @@ function useBrowseModel() {
     setClusterVenues,
     clusterQuery,
     setClusterQuery,
-    tonightPanel,
     query,
     setQuery,
     sort,

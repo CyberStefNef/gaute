@@ -8,7 +8,7 @@ const buttonVariants = cva(
   cn(
     'group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none',
     Platform.select({
-      web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive outline-hidden transition-all focus-visible:ring-[3px] disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
+      web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive outline-hidden transition-colors focus-visible:ring-[3px] disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
     }),
   ),
   {
@@ -97,7 +97,16 @@ const buttonTextVariants = cva(
 
 type ButtonProps = React.ComponentProps<typeof Pressable> & VariantProps<typeof buttonVariants>;
 
-function Button({ className, variant, size, onPressIn, onPressOut, ...props }: ButtonProps) {
+function Button({
+  className,
+  variant,
+  size,
+  onPressIn,
+  onPressOut,
+  role,
+  accessibilityRole,
+  ...props
+}: ButtonProps) {
   const [pressed, setPressed] = useState(false);
   return (
     <TextClassContext.Provider
@@ -114,8 +123,13 @@ function Button({ className, variant, size, onPressIn, onPressOut, ...props }: B
     >
       <Pressable
         className={cn(props.disabled && 'opacity-50', buttonVariants({ variant, size }), className)}
-        role="button"
+        role={role ?? (accessibilityRole ? undefined : 'button')}
+        accessibilityRole={accessibilityRole}
         {...props}
+        aria-checked={props['aria-checked'] ?? props.accessibilityState?.checked}
+        aria-selected={props['aria-selected'] ?? props.accessibilityState?.selected}
+        aria-expanded={props['aria-expanded'] ?? props.accessibilityState?.expanded}
+        aria-busy={props['aria-busy'] ?? props.accessibilityState?.busy}
         onPressIn={(event) => {
           setPressed(true);
           onPressIn?.(event);

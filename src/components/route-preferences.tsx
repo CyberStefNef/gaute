@@ -49,7 +49,7 @@ export function RoutePreferences({
           <Button
             variant="ghost"
             size="icon"
-            className="h-10 w-10 rounded-r-none"
+            className="h-11 w-11 rounded-r-none"
             disabled={stops <= 1}
             accessibilityLabel={t('Fewer beer stops')}
             onPress={() => onStopsChange(stops - 1)}
@@ -62,7 +62,7 @@ export function RoutePreferences({
           <Button
             variant="ghost"
             size="icon"
-            className="h-10 w-10 rounded-l-none"
+            className="h-11 w-11 rounded-l-none"
             disabled={stops >= 5}
             accessibilityLabel={t('More beer stops')}
             onPress={() => onStopsChange(stops + 1)}
@@ -89,7 +89,7 @@ export function RoutePreferences({
               value={String(minutes)}
               isFirst={i === 0}
               isLast={i === 3}
-              className="min-h-10 flex-1 px-1"
+              className="min-h-11 flex-1 px-1"
               accessibilityLabel={minutes + t(' minutes extra walking')}
             >
               <Text>
@@ -108,7 +108,7 @@ export function RoutePreferences({
         <Separator />
         <AccordionItem value="preferences" className="border-0">
           <AccordionTrigger
-            className="min-h-11 items-center gap-2 py-1"
+            className="min-h-14 items-center gap-2 py-3"
             accessibilityLabel={t('More options')}
           >
             <View className="min-w-0 flex-1">
@@ -140,7 +140,7 @@ export function RoutePreferences({
                     value={String(option.value)}
                     isFirst={i === 0}
                     isLast={i === 1}
-                    className="min-h-10 flex-1"
+                    className="min-h-11 flex-1"
                   >
                     <Text>{t(option.label)}</Text>
                   </ToggleGroupItem>

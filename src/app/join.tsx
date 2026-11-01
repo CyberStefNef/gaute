@@ -1,16 +1,14 @@
 import { useAppNavigation } from '@/lib/use-app-navigation';
-import { useProfile } from '@/lib/profile';
+import { useAccountName } from '@/lib/use-account-name';
+import { useSocial } from '@/lib/social-context';
+import { retainJoinHash } from '@/lib/join-account-name';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Platform, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/ui/text';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
-import { Card } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import Users from 'lucide-react-native/icons/users';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/lib/store';
 import * as Linking from 'expo-linking';
@@ -21,7 +19,11 @@ export default function JoinQueue() {
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const { profile } = useProfile();
+  const { displayName: name, ready: nameReady } = useAccountName();
+  const social = useSocial();
+  const connectionReady =
+    !social.enabled ||
+    (!!social.backend && social.state?.status === 'active' && !social.busy && !social.transition);
   const params = useLocalSearchParams<{
       invite?: string;
       session?: string;
@@ -30,8 +32,7 @@ export default function JoinQueue() {
       '#'?: string;
     }>(),
     s = useStore(),
-    [name, setName] = useState(profile.displayName),
-    [error, setError] = useState(''),
+    [failure, setFailure] = useState<{ key: string; message: string }>(),
     [busy, setBusy] = useState(false);
   const nativeURL = Linking.useLinkingURL();
   const [hash, setHash] = useState(() =>
@@ -39,7 +40,10 @@ export default function JoinQueue() {
   );
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const update = () => setHash(window.location.hash);
+    const update = () =>
+      setHash((previous) =>
+        retainJoinHash(previous, window.location.pathname, window.location.hash),
+      );
     update();
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
@@ -55,6 +59,68 @@ export default function JoinQueue() {
   const invite = target?.invite || '',
     route = target?.route || '',
     viewer = target?.viewer || false;
+  const targetKey = JSON.stringify([invite, route, viewer]);
+  const error = failure?.key === targetKey ? failure.message : '';
+  const setError = useCallback(
+    (message: string) => setFailure({ key: targetKey, message }),
+    [targetKey],
+  );
+  const { ready, pendingChanges, joinShared } = s;
+  const attempted = useRef('');
+  const activeTarget = useRef(targetKey);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    activeTarget.current = targetKey;
+  }, [targetKey]);
+  const openInvite = useCallback(() => {
+    if (
+      !invite ||
+      !connectionReady ||
+      busy ||
+      !ready ||
+      pendingChanges ||
+      (!viewer && (!nameReady || !name.trim()))
+    )
+      return;
+    attempted.current = targetKey;
+    setBusy(true);
+    setError('');
+    void joinShared(invite, viewer ? undefined : name.trim())
+      .then(() => {
+        if (!mounted.current || activeTarget.current !== targetKey) return;
+        appNavigation.open(
+          route ? { pathname: '/route', params: { saved: route } } : '/tonight',
+          'replace',
+        );
+      })
+      .catch((e) => {
+        if (mounted.current && activeTarget.current === targetKey)
+          setError(e instanceof Error ? e.message : 'Could not join this group.');
+      })
+      .finally(() => {
+        if (mounted.current) setBusy(false);
+      });
+  }, [
+    invite,
+    connectionReady,
+    route,
+    viewer,
+    targetKey,
+    busy,
+    ready,
+    pendingChanges,
+    joinShared,
+    nameReady,
+    name,
+    appNavigation,
+    setError,
+  ]);
   let restored = false;
   try {
     if (s.ready && s.shared && target) {
@@ -68,6 +134,9 @@ export default function JoinQueue() {
     if (route) appNavigation.open({ pathname: '/route', params: { saved: route } }, 'replace');
     else appNavigation.open('/tonight', 'replace');
   }, [restored, busy, route, appNavigation]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' && !restored && attempted.current !== targetKey) openInvite();
+  }, [restored, targetKey, openInvite]);
   if (restored && !busy)
     return (
       <Screen>
@@ -79,43 +148,50 @@ export default function JoinQueue() {
     );
   return (
     <Screen>
-      <ScreenHeader title={viewer ? t('View queue') : t('Join friends')} />
-      <ScreenScroll
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: 'center',
-          maxWidth: 520,
-        }}
-      >
-        <Card className="gap-5 p-6">
-          <View className="h-14 w-14 items-center justify-center rounded-full bg-secondary">
-            <Users size={26} color={colors.primary} />
-          </View>
-          <Text className="text-3xl font-bold">{viewer ? t('View only') : t('Join group')}</Text>
-          {!!target && (
-            <Text className="text-sm leading-6 text-muted-foreground">
-              {viewer ? t('View only') : t('Plan together. Your personal plan stays saved.')}
-            </Text>
+      <ScreenHeader title={viewer ? t('Group') : t('Join group')} fallback="/tonight" />
+      <ScreenScroll>
+        <View className="gap-4">
+          {(busy ||
+            (!!target &&
+              (!s.ready ||
+                !nameReady ||
+                (social.enabled && (social.busy || social.state === null))))) && (
+            <View className="flex-row items-center gap-3 py-4">
+              <ActivityIndicator color={colors.primary} />
+              <Text>{t(busy ? (viewer ? 'Opening…' : 'Joining…') : 'Loading…')}</Text>
+            </View>
           )}
+          {!!target &&
+            social.enabled &&
+            !connectionReady &&
+            !social.busy &&
+            social.state !== null && (
+              <Button
+                variant="outline"
+                onPress={() => {
+                  if (social.state?.status === 'recovery-required' || social.transition)
+                    appNavigation.open('/identity-settings');
+                  else void social.connect();
+                }}
+              >
+                <Text>
+                  {t(
+                    social.state?.status === 'recovery-required' || social.transition
+                      ? 'Restore access'
+                      : 'Retry connection',
+                  )}
+                </Text>
+              </Button>
+            )}
           {!target && !linkError && (
-            <View className="rounded-xl bg-secondary p-4">
-              <Text className="text-sm leading-6">{t('Open a friend’s invite to join.')}</Text>
-            </View>
+            <Button onPress={() => appNavigation.open('/scan', 'replace')}>
+              <Text>{t('Scan to join')}</Text>
+            </Button>
           )}
-          {!viewer && !!target && (
-            <View className="gap-2">
-              <Label htmlFor="join-name">{t('Your name')}</Label>
-              <Input
-                nativeID="join-name"
-                accessibilityLabel={t('Your name')}
-                placeholder={t('How friends know you')}
-                value={name}
-                onChangeText={setName}
-                maxLength={40}
-                autoCorrect={false}
-                autoComplete="name"
-              />
-            </View>
+          {!viewer && !!target && nameReady && !name && (
+            <Button variant="outline" onPress={() => appNavigation.open('/account')}>
+              <Text>{t('Add your name in Account')}</Text>
+            </Button>
           )}
           {!!(error || linkError) && (
             <Text
@@ -125,46 +201,21 @@ export default function JoinQueue() {
               {t(error || linkError)}
             </Text>
           )}
-          {!!target && (
+          {!!target && (Platform.OS === 'web' || !!error) && !busy && (
             <>
               <Button
-                disabled={!s.ready || busy || !!s.pendingChanges || (!viewer && !name.trim())}
-                onPress={() => {
-                  setBusy(true);
-                  setError('');
-                  void s
-                    .joinShared(invite, viewer ? undefined : name.trim() || undefined)
-                    .then(() =>
-                      route
-                        ? appNavigation.open(
-                            {
-                              pathname: '/route',
-                              params: { saved: route },
-                            },
-                            'replace',
-                          )
-                        : appNavigation.open(
-                            {
-                              pathname: '/tonight',
-                            },
-                            'replace',
-                          ),
-                    )
-                    .catch((e) =>
-                      setError(e instanceof Error ? e.message : 'Could not join this group.'),
-                    )
-                    .finally(() => setBusy(false));
-                }}
+                disabled={
+                  !s.ready ||
+                  !connectionReady ||
+                  busy ||
+                  !!s.pendingChanges ||
+                  (!viewer && (!nameReady || !name.trim()))
+                }
+                onPress={openInvite}
               >
                 {busy && <ActivityIndicator size="small" color={colors.primaryForeground} />}
                 <Text>
-                  {busy
-                    ? viewer
-                      ? t('Opening…')
-                      : t('Joining…')
-                    : viewer
-                      ? t('View queue')
-                      : t('Join queue')}
+                  {error ? t('Try again') : viewer ? t('Open shared plan') : t('Join group')}
                 </Text>
               </Button>
               {Platform.OS === 'web' && (
@@ -188,10 +239,7 @@ export default function JoinQueue() {
               {t('Sync pending changes before joining another group.')}
             </Text>
           )}
-          <Button variant="ghost" onPress={() => appNavigation.open('/tonight', 'replace')}>
-            <Text>{t('Go to my Tonight')}</Text>
-          </Button>
-        </Card>
+        </View>
       </ScreenScroll>
     </Screen>
   );

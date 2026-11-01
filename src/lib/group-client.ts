@@ -4,6 +4,7 @@ import { api } from '../../convex/_generated/api';
 import type { QueueSnapshot } from './shared-protocol';
 
 export type GroupMethod =
+  | 'lifecycle'
   | 'create'
   | 'snapshot'
   | 'apply'
@@ -17,9 +18,20 @@ export type GroupMethod =
   | 'routes'
   | 'safety'
   | 'deleteMembership';
-export type Credentials = { token: string; memberToken?: string; adminToken?: string };
+export type Credentials = {
+  token: string;
+  memberToken?: string;
+  adminToken?: string;
+  eveningRevision?: number;
+  participationRevision?: number;
+};
 export type GroupBackend = {
-  request: (method: GroupMethod, credentials?: Credentials, input?: unknown) => Promise<any>;
+  request: (
+    method: GroupMethod,
+    credentials?: Credentials,
+    input?: unknown,
+    options?: { review?: boolean },
+  ) => Promise<any>;
   subscribe: (
     credentials: Credentials,
     changed: (snapshot: QueueSnapshot) => void,
@@ -30,6 +42,7 @@ export type GroupBackend = {
 };
 const url = process.env.EXPO_PUBLIC_CONVEX_URL || 'https://gaute.beer';
 function publicError(error: unknown): Error {
+  if (error instanceof ConvexError && typeof error.data === 'string') return new Error(error.data);
   if (
     error instanceof ConvexError &&
     error.data &&
@@ -107,4 +120,52 @@ export function createGroupBackend(
     },
   };
 }
-export const groupBackend = createGroupBackend();
+export type GroupSocialAdapter = {
+  request: (
+    method: GroupMethod,
+    credentials: Credentials | undefined,
+    input: unknown,
+    options: { review?: boolean } | undefined,
+    legacy: GroupBackend,
+  ) => Promise<any>;
+  subscribe: GroupBackend['subscribe'];
+  privacyRevision: () => number | undefined;
+  sharePaymentDetails: (credentials: Credentials) => Promise<void>;
+};
+let socialAdapter: GroupSocialAdapter | undefined;
+const adapterListeners = new Set<() => void>();
+export function configureGroupSocial(adapter?: GroupSocialAdapter) {
+  socialAdapter = adapter;
+  for (const changed of adapterListeners) changed();
+}
+export async function shareGroupPaymentDetails(credentials: Credentials) {
+  if (!socialAdapter) throw Error('Connect your Gaute identity before sharing.');
+  await socialAdapter.sharePaymentDetails(credentials);
+}
+export function groupOperationPrivacy() {
+  return { occurredAt: Date.now(), privacyRevision: socialAdapter?.privacyRevision() };
+}
+const legacyBackend = createGroupBackend();
+export const groupBackend: GroupBackend = {
+  request(method, credentials, input, options) {
+    if (socialAdapter)
+      return socialAdapter.request(method, credentials, input, options, legacyBackend);
+    if (process.env.EXPO_PUBLIC_SOCIAL_ENABLED === '1' && method !== 'snapshot')
+      return Promise.reject(new Error('Connect your Gaute identity before changing a group.'));
+    return legacyBackend.request(method, credentials, input, options);
+  },
+  subscribe(credentials, changed, connection, error) {
+    let stop: (() => void) | undefined;
+    const start = () => {
+      stop?.();
+      stop = (socialAdapter ?? legacyBackend).subscribe(credentials, changed, connection, error);
+    };
+    adapterListeners.add(start);
+    start();
+    return () => {
+      adapterListeners.delete(start);
+      stop?.();
+    };
+  },
+  close: () => legacyBackend.close(),
+};

@@ -2,6 +2,14 @@ import type { ExpoConfig } from 'expo/config';
 import { appleTeamId } from './scripts/apple-app-links.cjs';
 import { version } from './package.json';
 const isDevelopment = process.env.APP_VARIANT === 'development';
+const googleServicesFile =
+  (isDevelopment && process.env.GAUTE_DEV_GOOGLE_SERVICES_JSON) || process.env.GOOGLE_SERVICES_JSON;
+const previewApiUrl =
+  isDevelopment && process.env.EXPO_PUBLIC_PREVIEW === '1'
+    ? process.env.EXPO_PUBLIC_CONVEX_URL
+    : undefined;
+if (isDevelopment && process.env.EXPO_PUBLIC_PREVIEW === '1' && !previewApiUrl)
+  throw Error('A development preview requires its isolated backend URL.');
 const applicationId = isDevelopment ? 'dev.stef.gaute.dev' : 'dev.stef.gaute';
 const androidVersionCode = Number(process.env.GAUTE_ANDROID_VERSION_CODE || 16);
 if (
@@ -25,9 +33,7 @@ const config: ExpoConfig = {
   backgroundColor: '#FFF5D6',
   primaryColor: '#6A0DAD',
   android: {
-    ...(process.env.GOOGLE_SERVICES_JSON
-      ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
-      : {}),
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundColor: '#FFD700',
@@ -35,14 +41,16 @@ const config: ExpoConfig = {
     },
     package: applicationId,
     versionCode: androidVersionCode,
-    intentFilters: [
-      {
-        action: 'VIEW',
-        autoVerify: true,
-        data: [{ scheme: 'https', host: 'gaute.beer', pathPrefix: '/join' }],
-        category: ['BROWSABLE', 'DEFAULT'],
-      },
-    ],
+    intentFilters: isDevelopment
+      ? []
+      : [
+          {
+            action: 'VIEW',
+            autoVerify: true,
+            data: [{ scheme: 'https', host: 'gaute.beer', pathPrefix: '/join' }],
+            category: ['BROWSABLE', 'DEFAULT'],
+          },
+        ],
     permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
     blockedPermissions: [
       'android.permission.RECORD_AUDIO',
@@ -95,6 +103,7 @@ const config: ExpoConfig = {
   plugins: [
     ['expo-notifications', { defaultChannel: 'group-activity', color: '#6A0DAD' }],
     'expo-router',
+    'expo-web-browser',
     'expo-sqlite',
     ['expo-secure-store', { configureAndroidBackup: true, faceIDPermission: false }],
     [
@@ -128,7 +137,7 @@ const config: ExpoConfig = {
     './scripts/with-ios-permissions.cjs',
   ],
   extra: {
-    apiUrl: 'https://gaute.beer',
+    apiUrl: previewApiUrl || 'https://gaute.beer',
     eas: { projectId: 'fd0ca7e0-d2ce-4ee8-9078-1304ea21e712' },
   },
 };

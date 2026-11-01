@@ -1,0 +1,212 @@
+import { defineTable } from 'convex/server';
+import { v } from 'convex/values';
+
+export const socialNight = v.object({
+  date: v.string(),
+  timeZone: v.string(),
+  startsAt: v.number(),
+  expiresAt: v.number(),
+});
+export const socialTables = {
+  personGroupLinks: defineTable({
+    groupId: v.id('groups'),
+    memberId: v.string(),
+    personId: v.id('people'),
+    createdAt: v.number(),
+    publication: v.any(),
+    nextExpiryAt: v.optional(v.number()),
+  })
+    .index('expiry', ['nextExpiryAt'])
+    .index('groupMember', ['groupId', 'memberId'])
+    .index('group', ['groupId'])
+    .index('person', ['personId']),
+  personDisclosureCutoffs: defineTable({
+    ownerId: v.id('people'),
+    viewerId: v.id('people'),
+    shareRevision: v.number(),
+  })
+    .index('pair', ['ownerId', 'viewerId'])
+    .index('owner', ['ownerId'])
+    .index('viewer', ['viewerId']),
+  personReports: defineTable({
+    reporterId: v.id('people'),
+    targetId: v.id('people'),
+    operationId: v.string(),
+    inputHash: v.string(),
+    reason: v.union(
+      v.literal('abuse'),
+      v.literal('hate'),
+      v.literal('impersonation'),
+      v.literal('spam'),
+      v.literal('other'),
+    ),
+    details: v.string(),
+    eventId: v.optional(v.id('privateEvents')),
+    eventEvidence: v.optional(v.object({ title: v.string(), note: v.string() })),
+    nameEvidence: v.optional(v.string()),
+    evidenceErasedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    status: v.union(v.literal('open'), v.literal('resolved')),
+    resolvedAt: v.optional(v.number()),
+    resolution: v.optional(v.union(v.literal('dismiss'), v.literal('suspend-sharing'))),
+  })
+    .index('operation', ['reporterId', 'operationId'])
+    .index('evidenceRetention', ['status', 'evidenceErasedAt', 'createdAt'])
+    .index('target', ['targetId'])
+    .index('reporter', ['reporterId', 'createdAt'])
+    .index('status', ['status', 'createdAt'])
+    .index('resolved', ['status', 'resolvedAt']),
+  socialIntents: defineTable({
+    ownerId: v.id('people'),
+    operationId: v.string(),
+    kind: v.union(v.literal('available'), v.literal('heading')),
+    occurredAt: v.number(),
+    expiresAt: v.number(),
+    night: socialNight,
+    shareRevision: v.number(),
+    privacyRevision: v.number(),
+    exception: v.boolean(),
+    venueId: v.optional(v.string()),
+    venueName: v.optional(v.string()),
+    eta: v.optional(v.number()),
+  })
+    .index('owner', ['ownerId'])
+    .index('expiry', ['expiresAt']),
+  intentOperations: defineTable({
+    ownerId: v.id('people'),
+    operationId: v.string(),
+    inputHash: v.optional(v.string()),
+    stoppedAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index('operation', ['ownerId', 'operationId'])
+    .index('ownerCreated', ['ownerId', 'createdAt']),
+  privacyOperations: defineTable({
+    ownerId: v.id('people'),
+    operationId: v.string(),
+    inputHash: v.string(),
+    createdAt: v.number(),
+  })
+    .index('operation', ['ownerId', 'operationId'])
+    .index('owner', ['ownerId']),
+  friendInvites: defineTable({
+    ownerId: v.id('people'),
+    tokenHash: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+    claimedBy: v.optional(v.id('people')),
+    revokedAt: v.optional(v.number()),
+  }).index('owner', ['ownerId', 'createdAt']),
+  friendships: defineTable({
+    pair: v.string(),
+    left: v.id('people'),
+    right: v.id('people'),
+    leftCutoff: v.number(),
+    rightCutoff: v.number(),
+    state: v.union(v.literal('accepted'), v.literal('removed')),
+    acceptedAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('pair', ['pair'])
+    .index('left', ['left', 'state'])
+    .index('right', ['right', 'state']),
+  personBlocks: defineTable({
+    label: v.optional(v.string()),
+    ownerId: v.id('people'),
+    otherId: v.id('people'),
+    createdAt: v.number(),
+  })
+    .index('pair', ['ownerId', 'otherId'])
+    .index('owner', ['ownerId'])
+    .index('other', ['otherId']),
+  personMutes: defineTable({ ownerId: v.id('people'), otherId: v.id('people') })
+    .index('pair', ['ownerId', 'otherId'])
+    .index('other', ['otherId']),
+  socialPolicies: defineTable({
+    ownerId: v.id('people'),
+    ghost: v.union(v.literal('off'), v.literal('tonight'), v.literal('indefinite')),
+    ghostUntil: v.optional(v.number()),
+    activePeriodId: v.optional(v.id('hiddenPeriods')),
+    groupHiddenPeriods: v.optional(v.array(v.object({ startsAt: v.number(), endsAt: v.number() }))),
+    lastRestrictionRevision: v.optional(v.number()),
+    night: v.optional(socialNight),
+  })
+    .index('owner', ['ownerId'])
+    .index('expiry', ['ghostUntil']),
+  hiddenPeriods: defineTable({ ownerId: v.id('people'), startsAt: v.number(), endsAt: v.number() })
+    .index('ownerStart', ['ownerId', 'startsAt'])
+    .index('ownerEnd', ['ownerId', 'endsAt']),
+  visits: defineTable({
+    ownerId: v.id('people'),
+    operationId: v.string(),
+    inputHash: v.string(),
+    venueId: v.string(),
+    venueName: v.string(),
+    occurredAt: v.number(),
+    receivedAt: v.number(),
+    endedAt: v.optional(v.number()),
+    night: socialNight,
+    audience: v.union(v.literal('private'), v.literal('friends'), v.literal('group')),
+    groupLinkId: v.optional(v.id('personGroupLinks')),
+    sharedAt: v.optional(v.number()),
+    shareRevision: v.number(),
+    withdrawnAt: v.optional(v.number()),
+  })
+    .index('ownerAudienceRevision', ['ownerId', 'audience', 'shareRevision'])
+    .index('ownerTime', ['ownerId', 'occurredAt'])
+    .index('operation', ['ownerId', 'operationId'])
+    .index('ownerVenueTime', ['ownerId', 'venueId', 'occurredAt']),
+  socialOperations: defineTable({
+    ownerId: v.id('people'),
+    operationId: v.string(),
+    inputHash: v.optional(v.string()),
+    state: v.union(v.literal('applied'), v.literal('withdrawn'), v.literal('deleted')),
+    visitId: v.optional(v.id('visits')),
+    eventRevision: v.optional(v.number()),
+    scheduleRevision: v.optional(v.number()),
+    createdAt: v.number(),
+    endedAt: v.optional(v.number()),
+  })
+    .index('operation', ['ownerId', 'operationId'])
+    .index('owner', ['ownerId']),
+  personalPlaces: defineTable({
+    ownerId: v.id('people'),
+    venueId: v.string(),
+    venueName: v.string(),
+    firstVisitAt: v.number(),
+    lastVisitAt: v.number(),
+    visits: v.number(),
+  })
+    .index('ownerVenue', ['ownerId', 'venueId'])
+    .index('ownerLast', ['ownerId', 'lastVisitAt']),
+  socialPresence: defineTable({
+    ownerId: v.id('people'),
+    visitId: v.id('visits'),
+    occurredAt: v.number(),
+    expiresAt: v.number(),
+  })
+    .index('owner', ['ownerId'])
+    .index('expiry', ['expiresAt']),
+  socialInbox: defineTable({
+    recipientId: v.id('people'),
+    actorId: v.id('people'),
+    kind: v.union(
+      v.literal('check-in'),
+      v.literal('event-reminder'),
+      v.literal('event-response'),
+      v.literal('friend-accepted'),
+      v.literal('event-invite'),
+      v.literal('event-update'),
+    ),
+    sourceKey: v.string(),
+    visitId: v.optional(v.id('visits')),
+    eventRevision: v.optional(v.number()),
+    scheduleRevision: v.optional(v.number()),
+    eventId: v.optional(v.id('privateEvents')),
+    createdAt: v.number(),
+    readAt: v.optional(v.number()),
+  })
+    .index('actor', ['actorId'])
+    .index('recipient', ['recipientId', 'createdAt'])
+    .index('source', ['recipientId', 'sourceKey']),
+};

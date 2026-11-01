@@ -310,3 +310,29 @@ test('archive coordinate quantization does not block equivalent city coverage', 
     f.cleanup();
   }
 });
+
+test('a reviewed retired-ID correction never reuses an earlier index for identical catalogue bytes', async () => {
+  const f = fixture();
+  try {
+    const old = await publishCatalogue({ inputFile: f.inputFile, storeDir: f.storeDir });
+    const result = await publishCatalogue({
+      ...f,
+      activeLink: f.activeLink,
+      venueIdRedirects: { 'retired-pub-id': 'helsingborg-new-pub' },
+      loadMapManifest: async () => mapManifest(),
+      importVenues: async (venues, file) => {
+        assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), venues);
+        assert.ok(venues.some((row) => row.key === 'retired-pub-id'));
+        assert.equal(
+          (JSON.parse(readFileSync(file, 'utf8')) as { canonicalKey?: string }[])[1].canonicalKey,
+          'helsingborg-new-pub',
+        );
+      },
+    });
+    assert.equal(result.sha256, old.sha256);
+    assert.equal(result.directory, old.directory);
+    assert.equal(result.venues, 1, 'A redirect is not another physical venue');
+  } finally {
+    f.cleanup();
+  }
+});

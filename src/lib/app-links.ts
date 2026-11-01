@@ -1,4 +1,6 @@
 import { SHARED_BASE_URL, parseInvite, isViewToken, inviteUrl } from './shared-protocol';
+import { nativeIdentityPath } from './identity-links';
+import { nativeSocialInvitePath } from './social-links';
 export type QueueJoinParams = {
   invite?: string;
   session?: string;
@@ -75,15 +77,21 @@ export function nativeQueueLink(invite: string) {
   const target = queueJoinTarget({ invite }),
     params = new URLSearchParams({ [target.viewer ? 'view' : 'session']: target.token });
   if (target.route) params.set('route', target.route);
-  return 'gaute:///join?' + params;
+  return (process.env.EXPO_PUBLIC_PREVIEW === '1' ? 'gaute-dev' : 'gaute') + ':///join?' + params;
 }
 
 /** Normalize full OS URLs before Router drops fragments or mounts the join screen. */
 export function nativeSystemPath(path: string) {
   try {
     const url = new URL(path, 'gaute:///');
+    const identityPath = nativeIdentityPath(url);
+    if (identityPath) return identityPath;
+    const socialPath = nativeSocialInvitePath(url);
+    if (socialPath) return socialPath;
     const nativeJoin =
-      url.protocol === 'gaute:' && (url.pathname === '/join' || url.hostname === 'join');
+      (url.protocol === 'gaute:' ||
+        (process.env.EXPO_PUBLIC_PREVIEW === '1' && url.protocol === 'gaute-dev:')) &&
+      (url.pathname === '/join' || url.hostname === 'join');
     if ((url.origin === SHARED_BASE_URL && url.pathname === '/join') || nativeJoin) {
       const target = queueJoinTarget(Object.fromEntries(url.searchParams), url.hash);
       return (
