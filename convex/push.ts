@@ -1,18 +1,67 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery } from './_generated/server';
 import { internal } from './_generated/api';
+import type { QueryCtx } from './_generated/server';
+import type { Doc } from './_generated/dataModel';
+
+async function available(ctx: QueryCtx, job: Doc<'pushDeliveries'>) {
+  if (job.expiresAt <= Date.now() || job.token.length > 512) return false;
+  const group = await ctx.db.get(job.groupId);
+  if (!group || group.metadata.deletion) return false;
+  const recipient = await ctx.db
+    .query('members')
+    .withIndex('groupKey', (q) => q.eq('groupId', job.groupId).eq('key', job.memberId))
+    .unique();
+  const sender = await ctx.db
+    .query('members')
+    .withIndex('groupKey', (q) => q.eq('groupId', job.groupId).eq('key', job.event.memberId))
+    .unique();
+  return !!(
+    recipient &&
+    sender &&
+    !recipient.value.suspended &&
+    recipient.value.pushConsent?.enabled !== false &&
+    !sender.value.suspended &&
+    !recipient.value.blockedMemberIds?.includes(sender.key) &&
+    !sender.value.blockedMemberIds?.includes(recipient.key)
+  );
+}
 
 const args = { id: v.id('pushDeliveries') };
+async function subscribed(ctx: QueryCtx, job: Doc<'pushDeliveries'>) {
+  const subscriptions = await ctx.db
+    .query('pushSubscriptions')
+    .withIndex('member', (q) => q.eq('groupId', job.groupId).eq('memberId', job.memberId))
+    .collect();
+  return subscriptions.some((subscription) => subscription.token === job.token);
+}
 export const pending = internalQuery({
   args,
   handler: async (ctx, { id }) => {
     const job = await ctx.db.get(id);
-    if (!job || job.expiresAt <= Date.now()) return null;
-    const subscription = await ctx.db
-      .query('pushSubscriptions')
-      .withIndex('member', (q) => q.eq('groupId', job.groupId).eq('memberId', job.memberId))
-      .collect();
-    return subscription.some((s) => s.token === job.token) ? job : null;
+    if (!job || !(await available(ctx, job))) return null;
+    return (await subscribed(ctx, job)) ? job : null;
+  },
+});
+
+// A scheduled action can be retried or recovered while its previous invocation
+// is still alive. Claim transactionally before external I/O and fence callbacks
+// so an older invocation cannot overwrite the newer receipt or retry schedule.
+export const claim = internalMutation({
+  args,
+  handler: async (ctx, { id }) => {
+    const job = await ctx.db.get(id);
+    if (!job) return null;
+    if (!(await available(ctx, job)) || !(await subscribed(ctx, job))) {
+      await ctx.db.delete(id);
+      return null;
+    }
+    const now = Date.now();
+    if (job.nextAttemptAt > now || (job.leaseUntil ?? 0) > now) return null;
+    const deliveryAttempt = crypto.randomUUID(),
+      leaseUntil = now + 60000;
+    await ctx.db.patch(id, { deliveryAttempt, leaseUntil });
+    return { ...job, deliveryAttempt, leaseUntil };
   },
 });
 export const finish = internalMutation({
@@ -21,16 +70,25 @@ export const finish = internalMutation({
     ticketId: v.optional(v.string()),
     retry: v.optional(v.boolean()),
     unregister: v.optional(v.boolean()),
+    attempt: v.optional(v.string()),
   },
   handler: async (ctx, input) => {
     const job = await ctx.db.get(input.id);
     if (!job) return;
+    if (input.attempt !== job.deliveryAttempt) return;
+    // Older deployments can finish an unclaimed job. Replaying an accepted
+    // ticket must still preserve its original receipt delay and schedule.
+    if (input.ticketId && input.ticketId === job.ticketId) return;
     if (input.unregister) {
       const subscriptions = await ctx.db
         .query('pushSubscriptions')
         .withIndex('member', (q) => q.eq('groupId', job.groupId).eq('memberId', job.memberId))
         .collect();
       for (const s of subscriptions) if (s.token === job.token) await ctx.db.delete(s._id);
+    }
+    if (!(await available(ctx, job)) || !(await subscribed(ctx, job))) {
+      await ctx.db.delete(job._id);
+      return;
     }
     if (input.ticketId) {
       const scheduledJob = await ctx.scheduler.runAfter(900000, internal.pushDelivery.deliver, {
@@ -41,6 +99,8 @@ export const finish = internalMutation({
         expiresAt: Date.now() + 86400000,
         nextAttemptAt: Date.now() + 900000,
         scheduledJob,
+        deliveryAttempt: undefined,
+        leaseUntil: undefined,
       });
     } else if (input.retry && job.attempts < 8 && job.expiresAt > Date.now()) {
       const delay = Math.min(300000, 1000 * 2 ** job.attempts);
@@ -51,6 +111,8 @@ export const finish = internalMutation({
         attempts: job.attempts + 1,
         nextAttemptAt: Date.now() + delay,
         scheduledJob,
+        deliveryAttempt: undefined,
+        leaseUntil: undefined,
       });
     } else await ctx.db.delete(job._id);
   },
@@ -62,11 +124,14 @@ export const finish = internalMutation({
 export const recover = internalMutation({
   args: { cursor: v.optional(v.string()) },
   handler: async (ctx, { cursor }) => {
-    const page = await ctx.db
-      .query('pushDeliveries')
-      .paginate({ cursor: cursor ?? null, numItems: 100 });
+    const page = await ctx.db.query('pushDeliveries').paginate({
+      cursor: cursor ?? null,
+      numItems: 100,
+      maximumRowsRead: 100,
+      maximumBytesRead: 1024 * 1024,
+    });
     for (const job of page.page) {
-      if (job.expiresAt <= Date.now()) {
+      if (!(await available(ctx, job)) || !(await subscribed(ctx, job))) {
         await ctx.db.delete(job._id);
         continue;
       }
@@ -77,7 +142,7 @@ export const recover = internalMutation({
       )
         continue;
       const scheduledJob = await ctx.scheduler.runAfter(
-        Math.max(0, job.nextAttemptAt - Date.now()),
+        Math.max(0, Math.max(job.nextAttemptAt, job.leaseUntil ?? 0) - Date.now()),
         internal.pushDelivery.deliver,
         { id: job._id },
       );

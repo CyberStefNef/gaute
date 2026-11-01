@@ -1,4 +1,11 @@
 import type { City, CityId, Currency } from './cities';
+import {
+  offerConditionText,
+  offerSchedule,
+  scheduleApplies,
+  hasOfferExceptions,
+  unresolvedOfferApplicability,
+} from './offer-schedule';
 import type { AlcoholLicenceReference } from './alcohol-licences';
 import type { MunicipalAlcoholEvidence } from './municipal-alcohol-evidence';
 import type {
@@ -181,43 +188,26 @@ export function osloClock(date: Date, timeZone = 'Europe/Oslo') {
   };
   return clock.value;
 }
-const days = ['sondag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lordag'];
-function conditionText(value: string): string {
-  let text = value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ø/g, 'o');
-  const aliases = [
-    ['sunday', 'sun', 'son'],
-    ['monday', 'mon', 'man'],
-    ['tuesday', 'tue', 'tisdag', 'tis', 'tir'],
-    ['wednesday', 'wed', 'ons'],
-    ['thursday', 'thu', 'tor'],
-    ['friday', 'fri', 'fre'],
-    ['saturday', 'sat', 'lor'],
-  ];
-  aliases.forEach((words, day) => {
-    text = text.replace(new RegExp('\\b(?:' + words.join('|') + ')(?=\\W|\\d|$)', 'g'), days[day]);
-  });
-  return text;
-}
 // Unknown conditions are deliberately not treated as valid deals.
 export function eligible(offer: Offer, date: Date, regularOnly = false): boolean {
   if (!(offer.price > 0 && offer.ml > 0)) return false;
   if (!validPriceEstimate(offer.priceEstimate, offer.price)) return false;
   if (!validVolumeEstimate(offer.volumeEstimate)) return false;
   if (!validUndatedPrice(offer) || offer.sourceDateUnknown) return false;
-  const c = conditionText(offer.condition);
+  const c = offerConditionText(offer.condition);
+  if (unresolvedOfferApplicability(c)) return false;
   if (/sold out|out of stock|slutsald|utsald|utsolgt|udsolgt/.test(c)) return false;
   if (/historical|historic price|current price unconfirmed|historisk|tidigare pris/.test(c))
     return false;
+  if (/take.?away|delivery|pick.?up|not ordinary dine.in/.test(c)) return false;
   if (
     /restaurant[- ]only|meal required|food purchase required|student|studerend|studiepris|medlem|vennepris|\b(?:members?|memberships?)\b|nightpay|loyalty|ticket|entry|admission|billet|entr[eé]|inngang|intrade|indgang|aldersgr|\bage\s*\d|\b\d{2}\+|years? old|private|privat|selskab|reserv|booking|gruppe|group|minimum|\bmin\.?\s*\d|season|sasong|sæson|saeson|selected dates?/.test(
       c,
     )
   )
     return false;
+  // Exceptions need applicability evidence beyond a weekly clock match.
+  if (hasOfferExceptions(c)) return false;
   // A weekday/time match alone cannot resolve a seasonal or dated offer.
   if (
     /januar|februar|march|mars|marts|april|\bmay\b|\bmaj\b|\bmai\b|juni?|july|juli|august|september|october|oktober|november|december|desember|\b\d{4}[-/]\d{1,2}\b|\b\d{1,2}\/\d{1,2}\b/.test(
@@ -234,8 +224,7 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
   )
     return false;
   const regular = /alltid|ingen annen|utenom happy|ordinær|regular/.test(c);
-  if (regular && !estimated) return true;
-  if (regularOnly && !estimated) return false;
+  if (regularOnly && !estimated && !regular) return false;
   // Standalone offers have no city context. The fallback is CET/CEST, which
   // also matches Hamburg/Berlin; EUR itself does not identify a time zone.
   const clock = osloClock(
@@ -246,50 +235,11 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
         ? 'Europe/Copenhagen'
         : 'Europe/Oslo',
   );
-  const named = days.map((d, i) => (c.includes(d) ? i : -1)).filter((i) => i >= 0);
-  if (/vardagar|hverdager|hverdage|weekdays/.test(c))
-    for (let day = 1; day <= 5; day++) if (!named.includes(day)) named.push(day);
-  if (/\bhelger?\b|\bweekends?\b/.test(c))
-    for (const day of [0, 6]) if (!named.includes(day)) named.push(day);
-  const dayRange = c.match(
-    new RegExp('(' + days.join('|') + ')\\s*[-–]\\s*(' + days.join('|') + ')'),
-  );
-  if (dayRange) {
-    const start = days.indexOf(dayRange[1]),
-      end = days.indexOf(dayRange[2]);
-    for (let d = start; d !== end; d = (d + 1) % 7) if (!named.includes(d)) named.push(d);
-  }
-  if (named.length && !named.includes(clock.day)) return false;
-  const until = c.match(
-    /(?:frem til|fram till?|for|till?|innan|before|until)\s*(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?/,
-  );
-  const from = c.match(
-    /(?:fran|fra|etter|efter|from|after)\s*(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?/,
-  );
-  const range = c.match(
-    /(?:kl\.?\s*|mellom\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:[-–]|og)\s*(\d{1,2})(?:[:.](\d{2}))?/,
-  );
-  if (
-    estimated &&
-    regularOnly &&
-    (named.length || until || from || range || /happy.?hour|lunch|frokost/.test(c))
-  )
-    return false;
-  if (range) {
-    const a = +range[1] * 60 + +(range[2] || 0),
-      b = +range[3] * 60 + +(range[4] || 0);
-    return b > a ? clock.minute >= a && clock.minute < b : clock.minute >= a || clock.minute < b;
-  }
-  if (/happy.?hour|lunch|frokost/.test(c) && !until && !from) return false;
-  if (until && clock.minute >= +until[1] * 60 + +(until[2] || 0)) return false;
-  if (from && clock.minute < +from[1] * 60 + +(from[2] || 0)) return false;
-  return !!(
-    estimated ||
-    named.length ||
-    until ||
-    from ||
-    /hele åpningstiden|til stengetid/.test(c)
-  );
+  const schedule = offerSchedule(c);
+  if (schedule.unresolved) return false;
+  if (estimated && regularOnly && schedule.windows.length) return false;
+  if (schedule.windows.length) return scheduleApplies(schedule, clock.day, clock.minute);
+  return regular || estimated || /hele apningstiden|til stengetid/.test(c);
 }
 // Menus suppress older observations. Explicit estimates stay visible as a
 // qualified fallback, without reviving the imported/guide records they replaced.

@@ -23,6 +23,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState('');
   const writes = useRef(Promise.resolve());
   const revision = useRef(0);
+  const clearing = useRef(false);
   useEffect(() => {
     let active = true;
     const request = revision.current;
@@ -47,6 +48,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
   const saveName = useCallback(async (value: string) => {
+    if (clearing.current) throw new Error('Profile deletion is in progress. Try again.');
     const displayName = value.normalize('NFC').trim().replace(/\s+/g, ' ');
     if (!displayName || displayName.length > 40) throw new Error('Use a name of 1–40 characters.');
     const next: LocalProfile = { version: 1, displayName };
@@ -62,12 +64,18 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     setError('');
   }, []);
   const clearProfile = useCallback(async () => {
+    if (clearing.current) throw new Error('Profile deletion is in progress. Try again.');
+    clearing.current = true;
     revision.current++;
-    const write = writes.current.catch(() => {}).then(() => writeState('profile', EMPTY_PROFILE));
-    writes.current = write;
-    await write;
-    setProfile(EMPTY_PROFILE);
-    setError('');
+    try {
+      const write = writes.current.catch(() => {}).then(() => writeState('profile', EMPTY_PROFILE));
+      writes.current = write;
+      await write;
+      setProfile(EMPTY_PROFILE);
+      setError('');
+    } finally {
+      clearing.current = false;
+    }
   }, []);
   const value = useMemo(
     () => ({ profile, error, saveName, clearProfile }),

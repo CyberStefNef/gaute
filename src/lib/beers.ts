@@ -153,6 +153,7 @@ export function* canonicalBeerSteps(catalogue: Catalogue): Generator<void, Catal
 }
 
 export type BeerOption = { id: string; name: string; aliases: string[]; venues: number };
+/** @internal Synchronous adapter for deterministic projection tests. */
 export function beerOptions(venues: Venue[], types: BeerType[] = []): BeerOption[] {
   return finishSteps(beerOptionSteps(venues, types));
 }

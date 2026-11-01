@@ -10,6 +10,8 @@ import { PRICE_REFRESH_FAILED } from './copy';
 import type { Catalogue } from './domain';
 
 const OptionsContext = createContext<ReturnType<typeof catalogueOptions> | null>(null);
+const ApiBaseContext = createContext<string>('');
+export const useCatalogueApiBase = () => useContext(ApiBaseContext);
 const StorageErrorContext = createContext('');
 
 export function CatalogueProvider({ children }: { children: React.ReactNode }) {
@@ -20,6 +22,7 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
       new CatalogueWriter(async (catalogue) => {
         try {
           await writeState('catalogue', catalogue);
+          setStorageError('');
         } catch (error) {
           setStorageError(
             'Latest prices loaded, but could not be saved for offline use. Check available storage.',
@@ -52,9 +55,11 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
     return () => controller.abort();
   }, [client]);
   return (
-    <OptionsContext.Provider value={options}>
-      <StorageErrorContext.Provider value={storageError}>{children}</StorageErrorContext.Provider>
-    </OptionsContext.Provider>
+    <ApiBaseContext.Provider value={base}>
+      <OptionsContext.Provider value={options}>
+        <StorageErrorContext.Provider value={storageError}>{children}</StorageErrorContext.Provider>
+      </OptionsContext.Provider>
+    </ApiBaseContext.Provider>
   );
 }
 

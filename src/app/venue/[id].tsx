@@ -21,6 +21,7 @@ import { offerForDisplay, priceAvailabilityLabel } from '@/lib/price-display';
 import { conditionLabel } from '@/lib/copy';
 import { cityForVenue } from '@/lib/cities';
 import { VenueOffers } from '@/components/venue-offers';
+import { PriceProposal } from '@/components/price-proposal';
 import { VenueDirections } from '@/components/venue-directions';
 import { priceLabel, comparisonPriceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from '@/components/price-estimate-note';
@@ -173,6 +174,9 @@ export default function VenueDetail() {
                 </Text>
               </Button>
             )}
+            {!closed && hasLocation && (
+              <PriceProposal key={`${venue.id}:${offer.id}`} venue={venue} offer={offer} />
+            )}
           </Card>
         ) : closed ? (
           <EmptyState
@@ -189,31 +193,33 @@ export default function VenueDetail() {
             )}
           />
         ) : (
-          <EmptyState
-            className="mb-5"
-            title={t(
-              unsizedPricesForDisplay(venue).length
-                ? 'Price comparison unavailable'
-                : 'No price yet',
-            )}
-            description={t(
-              unsizedPricesForDisplay(venue).length
-                ? 'Published prices are listed below. A serving size is needed for comparisons.'
-                : 'No beer prices available yet.',
-            )}
-          />
-        )}
-        {!offer && !closed && !readonly && (
-          <Button
-            className="mb-5"
-            disabled={!ready || plan.some((p) => p.venueId === venue.id)}
-            onPress={() => setAdded(add(venue))}
-          >
-            <Plus size={16} color={colors.primaryForeground} />
-            <Text>
-              {plan.some((p) => p.venueId === venue.id) ? t('Bar added') : t('Add a bar')}
+          <Card className="mb-5 gap-0 p-5">
+            <Text className="text-lg font-bold">
+              {t(
+                unsizedPricesForDisplay(venue).length
+                  ? 'Price comparison unavailable'
+                  : 'No price yet',
+              )}
             </Text>
-          </Button>
+            {!!unsizedPricesForDisplay(venue).length && (
+              <Text className="mt-2 text-sm text-muted-foreground">
+                {t('Published prices are listed below. A serving size is needed for comparisons.')}
+              </Text>
+            )}
+            {!readonly && (
+              <Button
+                className="mt-4"
+                disabled={!ready || plan.some((p) => p.venueId === venue.id)}
+                onPress={() => setAdded(add(venue))}
+              >
+                <Plus size={16} color={colors.primaryForeground} />
+                <Text>
+                  {plan.some((p) => p.venueId === venue.id) ? t('Bar added') : t('Add a bar')}
+                </Text>
+              </Button>
+            )}
+            {hasLocation && <PriceProposal key={venue.id} venue={venue} />}
+          </Card>
         )}
         <VenueOffers
           key={venue.id}

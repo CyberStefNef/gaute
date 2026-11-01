@@ -3,6 +3,7 @@ import type { Venue, Offer, PlannedBeer } from './domain';
 import { cityForVenue, isCityId, type CityId } from './cities';
 import { PERSONAL_COUNTER, movePlannedBar, reorderPlannedBar } from './tonight';
 import { publicPlannedBeer } from './public-prices';
+import { validSavedPlan } from './restore-state';
 import { GROUP_ACCESS_RECOVERY } from './credential-storage';
 import type { SharedQueueSync, SharedStatus, SavedGroup } from './shared-queue';
 import type {
@@ -11,6 +12,7 @@ import type {
   GroupRatingRound,
   SavedGroupRoute,
 } from './shared-protocol';
+import { parseInvite } from './shared-protocol';
 import type { RoundPayments } from './round-payments';
 import type { RoutePlan } from './routes';
 import { assertShareableRoute } from './route-privacy';
@@ -54,7 +56,9 @@ export type AppState = {
   notificationGroupId?: string;
   notificationsReadRevision: number;
   pushEnabled: boolean;
-  enablePush: (token: string, language: string) => Promise<void>;
+  pendingPushRegistration: boolean;
+  pushConsentId?: string;
+  enablePush: (token: string, language: string, expectedConsentId?: string | null) => Promise<void>;
   disablePush: () => Promise<void>;
   comeHere: () => Promise<void>;
   readNotifications: (revision: number) => Promise<void>;
@@ -63,12 +67,16 @@ export type AppState = {
   sharedStatus: SharedStatus;
   shareUrl: string;
   pendingChanges: number;
+  pendingOnlineActions: number;
+  retryOnlineActions: () => Promise<void>;
+  rejectedChanges: number;
+  discardRejectedChanges: () => Promise<void>;
   sharedError: string;
   createShared: (name?: string) => Promise<string>;
   joinShared: (invite: string, name?: string) => Promise<void>;
   leaveShared: () => Promise<void>;
   deleteGroupIdentity: (invite: string) => Promise<void>;
-  deleteAllGroupData: () => Promise<void>;
+  deleteAllGroupData: (afterErase?: () => Promise<void>) => Promise<void>;
   prepareForRestart: () => Promise<void>;
   reportContent: (report: import('./shared-protocol').ContentReport) => Promise<string>;
   memberSafety: (action: 'block' | 'unblock' | 'remove-member', memberId: string) => Promise<void>;
@@ -100,7 +108,7 @@ type Options = {
   profileName: () => string;
   onAdd: () => void;
   planReadable: () => boolean;
-  flushPlan: () => Promise<unknown>;
+  flushPlan: (plan?: PlannedBeer[]) => Promise<unknown>;
   flushVisibility: () => Promise<unknown>;
   setShowRestrictedVenues: (value: boolean) => void;
 };
@@ -117,11 +125,15 @@ export function sharedState(shared: SharedQueueSync) {
     notificationGroupId: shared.session?.snapshot.metadata?.notificationGroupId,
     notificationsReadRevision: shared.session?.snapshot.metadata?.notificationsReadRevision || 0,
     pushEnabled: !!shared.session?.pushToken,
+    pushConsentId: shared.session?.pushConsent?.id,
+    pendingPushRegistration: shared.pendingPushRegistration,
     sharedRoutes: shared.session?.snapshot.metadata?.routes ?? EMPTY_ROWS,
     savedGroups: shared.savedGroups,
     sharedStatus: shared.status,
     shareUrl: shared.shareUrl,
     pendingChanges: shared.pending,
+    pendingOnlineActions: shared.pendingOnlineActions,
+    rejectedChanges: shared.rejectedChanges,
     sharedError: shared.error,
     blockedMemberIds: shared.session?.snapshot.metadata?.blockedMemberIds ?? EMPTY_ROWS,
     groupMembers: shared.session?.snapshot.metadata?.members ?? EMPTY_ROWS,
@@ -142,8 +154,40 @@ export function createAppStore(options: Options) {
   const { shared, readState, writeState } = options;
   let cityWrites = Promise.resolve();
   return createStore<AppState>()((set, get) => {
-    const setPlan = (next: PlannedBeer[] | ((plan: PlannedBeer[]) => PlannedBeer[])) =>
+    let deletingAll = false;
+    let deletionEpoch = 0;
+    let planWrites = Promise.resolve();
+    const assertDataMutable = (epoch = deletionEpoch) => {
+      if (deletingAll) throw new Error('Group data deletion is in progress. Try again.');
+      if (epoch !== deletionEpoch) throw new Error('Group data was deleted. Try the action again.');
+    };
+    const savePlanRecord = async (
+      key: 'plan' | 'personalPlan',
+      plan: PlannedBeer[],
+      epoch: number,
+    ) => {
+      const write = planWrites.then(() => {
+        assertDataMutable(epoch);
+        return writeState(key, plan);
+      });
+      planWrites = write.then(
+        () => {},
+        () => {},
+      );
+      await write;
+      assertDataMutable(epoch);
+    };
+    const setPlan = (next: PlannedBeer[] | ((plan: PlannedBeer[]) => PlannedBeer[])) => {
+      assertDataMutable();
       set({ plan: typeof next === 'function' ? next(get().plan) : next });
+    };
+    const personalPlan = async () => {
+      const saved = await readState<unknown>('personalPlan');
+      if (saved === null) return [];
+      if (!validSavedPlan(saved))
+        throw new Error('Your personal plan could not be read. Your stored data is preserved.');
+      return saved.map(publicPlannedBeer);
+    };
     const add = (v: Venue, o?: Offer) => {
       if (!get().ready) throw new Error('Your saved plan is still loading.');
       if (shared.readonly) throw new Error('This group is view-only.');
@@ -268,47 +312,90 @@ export function createAppStore(options: Options) {
       journey: (action, venueId, etaMinutes) => shared.journey(action, venueId, etaMinutes),
       onMyWay: (venueId, etaMinutes) => shared.onMyWay(venueId, etaMinutes),
       checkIn: (venueId) => shared.checkIn(venueId),
-      enablePush: (token, language) => shared.enablePush(token, language),
+      enablePush: (token, language, expectedConsentId) =>
+        shared.enablePush(token, language, expectedConsentId),
       disablePush: () => shared.disablePush(),
       comeHere: () => shared.comeHere(),
       readNotifications: (revision) => shared.readNotifications(revision),
-      openNotificationGroup: (groupId) => shared.openNotificationGroup(groupId),
+      openNotificationGroup: async (groupId) => {
+        assertDataMutable();
+        const epoch = deletionEpoch;
+        const plan = get().plan,
+          personal = !shared.session;
+        if (personal) await savePlanRecord('personalPlan', plan, epoch);
+        assertDataMutable(epoch);
+        await shared.openNotificationGroup(
+          groupId,
+          personal ? () => get().plan === plan : undefined,
+        );
+      },
       createShared: async (name) => {
-        if (!shared.session) await writeState('personalPlan', get().plan);
-        await shared.create(get().plan, name || options.profileName());
+        assertDataMutable();
+        const epoch = deletionEpoch;
+        const plan = get().plan;
+        if (!shared.session) await savePlanRecord('personalPlan', plan, epoch);
+        assertDataMutable(epoch);
+        await shared.create(plan, name || options.profileName(), () => get().plan === plan);
         options.record('group_created');
         return shared.shareUrl;
       },
       joinShared: async (invite, name) => {
-        if (!shared.session) await writeState('personalPlan', get().plan);
-        await shared.join(invite, name);
+        assertDataMutable();
+        const epoch = deletionEpoch;
+        const plan = get().plan,
+          personal = !shared.session;
+        if (personal) await savePlanRecord('personalPlan', plan, epoch);
+        assertDataMutable(epoch);
+        await shared.join(invite, name, personal ? () => get().plan === plan : undefined);
         options.record('group_joined');
       },
       leaveShared: async () => {
-        const personal = await readState<PlannedBeer[]>('personalPlan');
+        const previous = shared.session;
+        if (!previous) return;
+        const personal = await personalPlan();
+        if (shared.session !== previous)
+          throw new Error('Active plan changed. Open the invite again.');
         await shared.leave();
-        setPlan((personal || []).map(publicPlannedBeer));
+        setPlan(personal);
       },
       deleteGroupIdentity: async (invite) => {
-        const wasShared = !!shared.session;
+        const { baseUrl, token } = parseInvite(invite);
+        const previous = shared.session;
+        const restoring = previous?.baseUrl === baseUrl && previous.token === token;
+        const personal = restoring ? await personalPlan() : undefined;
+        if (restoring && shared.session !== previous)
+          throw new Error('Active plan changed. Open the invite again.');
         await shared.deleteGroupIdentity(invite);
-        if (wasShared && !shared.session)
-          setPlan(((await readState<PlannedBeer[]>('personalPlan')) || []).map(publicPlannedBeer));
+        if (personal && !shared.session) setPlan(personal);
       },
-      deleteAllGroupData: async () => {
-        await shared.deleteAllMemberships();
-        await writeState('personalPlan', []);
-        await writeState('installationId', null);
-        await writeState(GROUP_ACCESS_RECOVERY, null);
-        setPlan([]);
+      deleteAllGroupData: async (afterErase) => {
+        assertDataMutable();
+        deletingAll = true;
+        deletionEpoch++;
+        try {
+          await shared.deleteAllMemberships(async () => {
+            await planWrites;
+            await writeState('personalPlan', []);
+            await writeState('installationId', null);
+            await writeState(GROUP_ACCESS_RECOVERY, null);
+            set({ plan: [] });
+            // Explicit deletion must clear disk even if restoration could not read it.
+            await options.flushPlan([]);
+            await afterErase?.();
+          });
+        } finally {
+          deletingAll = false;
+        }
       },
       reportContent: (report) => shared.reportContent(report),
       prepareForRestart: async () => {
+        assertDataMutable();
+        const epoch = deletionEpoch;
         if (!get().ready || !options.planReadable())
           throw new Error('Could not save your plan. Try again before restarting.');
         await options.flushPlan();
         await options.flushVisibility();
-        await writeState('plan', get().plan);
+        await savePlanRecord('plan', get().plan, epoch);
         await shared.flushForRestart();
       },
       memberSafety: (action, memberId) => shared.memberSafety(action, memberId),
@@ -316,17 +403,24 @@ export function createAppStore(options: Options) {
         shared.recover();
         await shared.sync();
       },
+      discardRejectedChanges: () => shared.discardRejectedChanges(),
+      retryOnlineActions: () => shared.retryOnlineActions(),
       renameMember: (name) => shared.renameMember(name),
       startRatingRound: (venueId, venueName) => shared.startRatingRound(venueId, venueName),
       voteRating: (roundId, score) => shared.voteRating(roundId, score),
       revealRatingRound: (roundId) => shared.revealRatingRound(roundId),
       saveRoute: async (name, routePlan) => {
+        assertDataMutable();
+        const epoch = deletionEpoch;
         assertShareableRoute(routePlan);
         if (!shared.session) {
-          await writeState('personalPlan', get().plan);
-          await shared.create(get().plan);
+          const plan = get().plan;
+          await savePlanRecord('personalPlan', plan, epoch);
+          assertDataMutable(epoch);
+          await shared.create(plan, options.profileName(), () => get().plan === plan);
           options.record('group_created');
         }
+        assertDataMutable(epoch);
         const result = await shared.saveRoute(name, routePlan);
         options.record('route_saved');
         return result;

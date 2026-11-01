@@ -1,7 +1,8 @@
 import { v, ConvexError } from 'convex/values';
-import { mutation, query } from './_generated/server';
+import { mutation, query, internalMutation } from './_generated/server';
 import { SharedQueue } from './model';
 import { QueueError } from './error';
+import { internal } from './_generated/api';
 
 const credentials = {
   token: v.string(),
@@ -13,13 +14,41 @@ async function call<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     if (error instanceof QueueError)
-      throw new ConvexError({ status: error.status, message: error.message });
+      throw new ConvexError({
+        status: error.status,
+        message: error.message,
+        ...(error.rejectedOperationIds.length
+          ? { rejectedOperationIds: error.rejectedOperationIds }
+          : {}),
+      });
     throw error;
   }
 }
 export const create = mutation({
-  args: { name: v.optional(v.string()) },
-  handler: (ctx, args) => call(() => new SharedQueue(ctx).create(args.name)),
+  args: {
+    name: v.optional(v.string()),
+    preparation: v.optional(
+      v.object({ token: v.string(), adminToken: v.string(), memberToken: v.string() }),
+    ),
+  },
+  handler: (ctx, args) => call(() => new SharedQueue(ctx).create(args.name, args.preparation)),
+});
+export const prepareCreate = mutation({
+  args: {},
+  handler: (ctx) => call(() => new SharedQueue(ctx).prepareCreate()),
+});
+export const expireCreations = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const receipts = await ctx.db
+      .query('groupCreations')
+      .withIndex('pending', (q) => q.eq('status', 'pending').lte('expiresAt', Date.now()))
+      .take(100);
+    for (const receipt of receipts) await ctx.db.delete(receipt._id);
+    if (receipts.length === 100)
+      await ctx.scheduler.runAfter(0, internal.groups.expireCreations, {});
+    return receipts.length;
+  },
 });
 export const snapshot = query({
   args: credentials,
@@ -33,18 +62,39 @@ export const member = mutation({
   args: { ...credentials, input: v.any() },
   handler: (ctx, args) => call(() => new SharedQueue(ctx).member(args.token, args.input, args)),
 });
+export const prepareJoin = mutation({
+  args: credentials,
+  handler: (ctx, args) => call(() => new SharedQueue(ctx).prepareJoin(args.token)),
+});
 export const paymentRounds = mutation({
   args: { ...credentials, input: v.any() },
   handler: (ctx, args) =>
-    call(() => new SharedQueue(ctx).paymentRounds(args.token, args.input, args)),
+    call(() => {
+      const queue = new SharedQueue(ctx);
+      return queue.withActionReceipt(args.token, args.input, args, 'paymentRounds', () =>
+        queue.paymentRounds(args.token, args.input, args),
+      );
+    }),
 });
 export const ratings = mutation({
   args: { ...credentials, input: v.any() },
-  handler: (ctx, args) => call(() => new SharedQueue(ctx).ratings(args.token, args.input, args)),
+  handler: (ctx, args) =>
+    call(() => {
+      const queue = new SharedQueue(ctx);
+      return queue.withActionReceipt(args.token, args.input, args, 'ratings', () =>
+        queue.ratings(args.token, args.input, args),
+      );
+    }),
 });
 export const routes = mutation({
   args: { ...credentials, input: v.any() },
-  handler: (ctx, args) => call(() => new SharedQueue(ctx).routes(args.token, args.input, args)),
+  handler: (ctx, args) =>
+    call(() => {
+      const queue = new SharedQueue(ctx);
+      return queue.withActionReceipt(args.token, args.input, args, 'routes', () =>
+        queue.routes(args.token, args.input, args),
+      );
+    }),
 });
 export const notifications = mutation({
   args: { ...credentials, input: v.any() },
@@ -52,12 +102,25 @@ export const notifications = mutation({
     call(() => new SharedQueue(ctx).notifications(args.token, args.input, args)),
 });
 export const comeHere = mutation({
-  args: credentials,
-  handler: (ctx, args) => call(() => new SharedQueue(ctx).comeHere(args.token, args)),
+  args: { ...credentials, input: v.optional(v.any()) },
+  handler: (ctx, args) =>
+    call(() => {
+      const queue = new SharedQueue(ctx);
+      return queue.withActionReceipt(args.token, args.input, args, 'comeHere', async () => {
+        await queue.comeHere(args.token, args);
+        return null;
+      });
+    }),
 });
 export const presence = mutation({
   args: { ...credentials, input: v.any() },
-  handler: (ctx, args) => call(() => new SharedQueue(ctx).presence(args.token, args.input, args)),
+  handler: (ctx, args) =>
+    call(() => {
+      const queue = new SharedQueue(ctx);
+      return queue.withActionReceipt(args.token, args.input, args, 'presence', () =>
+        queue.presence(args.token, args.input, args),
+      );
+    }),
 });
 export const viewShare = mutation({
   args: credentials,
@@ -65,9 +128,48 @@ export const viewShare = mutation({
 });
 export const safety = mutation({
   args: { ...credentials, input: v.any() },
-  handler: (ctx, args) => call(() => new SharedQueue(ctx).safety(args.token, args.input, args)),
+  handler: (ctx, args) =>
+    call(() => {
+      const queue = new SharedQueue(ctx);
+      return queue.withActionReceipt(args.token, args.input, args, 'safety', () =>
+        queue.safety(args.token, args.input, args),
+      );
+    }),
 });
 export const deleteMembership = mutation({
   args: credentials,
   handler: (ctx, args) => call(() => new SharedQueue(ctx).deleteMembership(args.token, args)),
+});
+
+// A lost client response must not leave the rest of the group frozen.
+export const continueDeletion = internalMutation({
+  args: { groupId: v.id('groups'), continuation: v.string() },
+  handler: (ctx, { groupId, continuation }) =>
+    new SharedQueue(ctx).continueDeletion(groupId, continuation),
+});
+
+// Scheduled-function state is outside data exports. Recover durable deletion
+// markers after restore, and when a continuation exhausts platform retries.
+export const recoverDeletions = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db.query('groups').paginate({
+      cursor: cursor ?? null,
+      numItems: 50,
+      maximumRowsRead: 50,
+      maximumBytesRead: 1024 * 1024,
+    });
+    for (const group of page.page) {
+      const continuation = group.metadata.deletion?.continuation;
+      if (typeof continuation === 'string')
+        await ctx.scheduler.runAfter(0, internal.groups.continueDeletion, {
+          groupId: group._id,
+          continuation,
+        });
+    }
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(0, internal.groups.recoverDeletions, {
+        cursor: page.continueCursor,
+      });
+  },
 });

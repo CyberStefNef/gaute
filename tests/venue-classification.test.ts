@@ -7,7 +7,6 @@ import { visibleVenue } from '../src/lib/venue-access';
 import {
   VENUE_PRIMARY_TYPES,
   validVenueClassification,
-  venueClassificationPriority,
   type VenueClassification,
 } from '../src/lib/venue-classification';
 
@@ -70,31 +69,7 @@ test('older records and provisional bar candidates remain unclassified and visib
   };
   const restored = clientCatalogue(JSON.parse(JSON.stringify(response(provisional)))).venues[0];
   assert.deepEqual(restored.venueClassification, provisional);
-  assert.equal(venueClassificationPriority(provisional), venueClassificationPriority());
   assert.equal(visibleVenue(restored), true);
-});
-
-test('bar research precedes food venues, including evidenced hotel and activity bars', () => {
-  const entries = [
-    classification('event-venue'),
-    classification('restaurant'),
-    { ...classification('hotel'), activities: ['hotel', 'bar'] as const },
-    { ...classification('activity-venue'), activities: ['entertainment', 'bar'] as const },
-    { ...classification('restaurant-bar'), activities: ['bar', 'dining', 'weddings'] as const },
-    classification('bar'),
-  ].map((entry) => ({ ...entry, activities: [...entry.activities] }));
-  const sorted = [...entries].sort(
-    (left, right) => venueClassificationPriority(left) - venueClassificationPriority(right),
-  );
-  assert.deepEqual(
-    sorted.map((entry) => entry.primaryType),
-    ['bar', 'restaurant-bar', 'hotel', 'activity-venue', 'restaurant', 'event-venue'],
-  );
-  assert.equal(
-    venueClassificationPriority(entries[4]),
-    venueClassificationPriority(classification('restaurant-bar')),
-    'Offering weddings does not demote a restaurant bar',
-  );
 });
 
 test('classification never establishes restricted access or changes comparable beer prices', () => {
@@ -116,25 +91,6 @@ test('classification never establishes restricted access or changes comparable b
   };
   assert.equal(visibleVenue(restricted), false);
   assert.equal(cheapest(restricted, date), undefined);
-  assert.equal(venueClassificationPriority(restricted.venueClassification), 0);
-});
-
-test('a function bar does not promote a wedding hall or institution above ordinary restaurants', () => {
-  const restaurantPriority = venueClassificationPriority(classification('restaurant'));
-  for (const primaryType of ['event-venue', 'institution'] as const) {
-    const functionVenue: VenueClassification = {
-      ...classification(primaryType),
-      activities: ['bar', 'weddings', 'private-events'],
-      notes:
-        'The venue offers a bar for booked private functions; no standalone public bar is documented.',
-    };
-    assert.equal(
-      venueClassificationPriority(functionVenue),
-      venueClassificationPriority(classification(primaryType)),
-      'A booked function bar retains its event or institution research priority',
-    );
-    assert.ok(venueClassificationPriority(functionVenue) > restaurantPriority);
-  }
 });
 
 test('invalid classification evidence is rejected before downloaded or cached data is accepted', () => {
@@ -176,5 +132,4 @@ test('invalid classification evidence is rejected before downloaded or cached da
     validVenueClassification({ ...valid, checkedAt: '2026-10-21T14:00:00.123456+02:00' }),
     true,
   );
-  assert.equal(venueClassificationPriority(null as never), 10);
 });

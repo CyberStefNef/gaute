@@ -60,3 +60,11 @@ export async function writeState(key: string, value: unknown) {
   if (isCredentialState(key)) await credentials.write(key, value);
   else await writeRaw(key, value);
 }
+
+export async function persistSharedSession(
+  session: import('./shared-protocol').SharedSession | null,
+  _changes: import('./shared-session-state').SessionChanges,
+) {
+  await writeState('convexSession', session);
+  return session;
+}

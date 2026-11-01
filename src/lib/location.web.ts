@@ -45,3 +45,30 @@ export async function getPositionIfGranted(): Promise<Position | null> {
   const permission = await navigator.permissions.query({ name: 'geolocation' }).catch(() => null);
   return permission?.state === 'granted' ? getPosition() : null;
 }
+
+export function getPriceCheckInPosition(): Promise<Position> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      reject(Error('Could not locate you. Try again.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords, timestamp }) =>
+        resolve({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: coords.accuracy,
+          timestamp,
+        }),
+      (error) =>
+        reject(
+          Error(
+            error.code === 1
+              ? 'Allow location in Settings to find nearby bars.'
+              : 'Location timed out. Try again outdoors.',
+          ),
+        ),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+    );
+  });
+}

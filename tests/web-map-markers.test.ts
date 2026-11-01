@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
 import type { Marker } from 'maplibre-gl';
@@ -8,6 +9,8 @@ import { reconcileWebMarkers, type WebMapMarkers } from '../src/lib/web-map-mark
 
 test('custom map buttons share one geographic origin instead of stacking in document flow', () => {
   const mounted: unknown[] = [];
+  const version = createRequire(import.meta.url)('maplibre-gl/package.json').version;
+  let workerURL = '';
   const listeners = new Map<string, (event: { stopPropagation: () => void }) => void>();
   const element = {
     style: { position: 'relative', zIndex: '' },
@@ -31,8 +34,10 @@ test('custom map buttons share one geographic origin instead of stacking in docu
         }
       },
       addProtocol() {},
-      setWorkerUrl() {},
-      getVersion: () => '6.15.0',
+      setWorkerUrl: (url: string) => {
+        workerURL = url;
+      },
+      getVersion: () => version,
     },
     'maplibre-gl/dist/maplibre-gl.css': {},
     pmtiles: { Protocol: class {} },
@@ -52,6 +57,7 @@ test('custom map buttons share one geographic origin instead of stacking in docu
       },
     },
   );
+  assert.equal(workerURL, `/maplibre-worker.mjs?v=${version}`);
   module.exports.addWebMarker('map', element, 59.91, 10.75, 1000);
   assert.equal(element.style.position, 'absolute');
   assert.equal(element.style.zIndex, '1000');

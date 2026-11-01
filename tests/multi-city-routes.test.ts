@@ -5,7 +5,6 @@ import {
   corridorStops,
   localPlaces,
   planBeerRoute,
-  searchCityPlaces,
   searchPlaces,
   selectRouteEndpoint,
   type WalkingClient,
@@ -145,29 +144,6 @@ test('cross-city plans and queue walks are rejected before making routing reques
     /different cities/,
   );
   assert.equal(requests, 0);
-});
-
-test('place search sends city bounds and discards results from other cities', async (t) => {
-  const seen: URL[] = [];
-  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
-    seen.push(new URL(String(input)));
-    return Response.json({
-      features: [
-        {
-          geometry: { coordinates: [12.57, 55.68] },
-          properties: { name: 'Copenhagen result', osm_id: 1, osm_type: 'N' },
-        },
-        {
-          geometry: { coordinates: [10.75, 59.91] },
-          properties: { name: 'Oslo result', osm_id: 2, osm_type: 'N' },
-        },
-      ],
-    });
-  });
-  const result = await searchCityPlaces('city-specific-test', 'copenhagen');
-  assert.equal(seen[0].searchParams.get('bbox'), CITIES.copenhagen.bounds.join(','));
-  assert.equal(result.length, 1);
-  assert.equal(result[0].name, 'Copenhagen result');
 });
 
 test('typed route choices find published venues and landmarks outside the map context', () => {

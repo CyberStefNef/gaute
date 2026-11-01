@@ -1,6 +1,6 @@
 import { parseInvite, isViewToken } from './shared-protocol';
 import { cityForRoutePlace, type RoutePlan } from './routes';
-import { isCanonicalCityId, withinCity } from './cities';
+import { isCanonicalCityId, isCurrency, withinCity } from './cities';
 import { validPriceEstimate } from './price-estimates';
 import { validVenueAccess } from './venue-access';
 import { validUndatedPrice, validVolumeEstimate } from './serving-evidence';
@@ -96,6 +96,7 @@ export function isRoutePlan(
         typeof s.offer.id === 'string' &&
         typeof s.offer.beer === 'string' &&
         typeof s.offer.condition === 'string' &&
+        (s.offer.currency === undefined || isCurrency(s.offer.currency)) &&
         Number.isFinite(s.offer.price) &&
         s.offer.price > 0 &&
         validPriceEstimate(s.offer.priceEstimate, s.offer.price) &&

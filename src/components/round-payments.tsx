@@ -54,13 +54,13 @@ export function RoundPayments() {
           <Text className="text-xs text-muted-foreground">
             {t(state ? 'Next round' : 'Who pays the round?')}
           </Text>
-          {next && (
+          {state && (
             <Text
               numberOfLines={1}
               accessibilityLiveRegion="polite"
               className="text-sm font-semibold"
             >
-              {next.name}
+              {next?.name || t('Group member')}
             </Text>
           )}
         </View>
@@ -68,7 +68,9 @@ export function RoundPayments() {
           <Button
             size="sm"
             variant="outline"
-            disabled={busy || offline || (!state && s.groupMembers.length < 2)}
+            disabled={
+              busy || offline || (!!state && !next) || (!state && s.groupMembers.length < 2)
+            }
             accessibilityLabel={
               next ? t('Mark %{name}’s round as paid', { name: next.name }) : t('Start round order')
             }

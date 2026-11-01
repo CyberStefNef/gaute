@@ -7,7 +7,8 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Text } from './ui/text';
 import { ModalSafeAreaProvider } from './ui/safe-area';
-import { matchesBeerQuery, type BeerOption } from '@/lib/beers';
+import type { BeerType } from '@/lib/domain';
+import { matchesBeerQuery } from '@/lib/beers';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 
@@ -16,11 +17,15 @@ export function BeerSelect({
   value,
   onSelect,
   onClose,
+  emptyLabel = 'Any beer',
+  backLabel = 'Back to filters',
 }: {
-  options: BeerOption[];
+  options: (BeerType & { venues?: number })[];
   value: string | null;
   onSelect: (id: string | null) => void;
   onClose: () => void;
+  emptyLabel?: string;
+  backLabel?: string;
 }) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -62,7 +67,7 @@ export function BeerSelect({
                 <Button
                   variant="ghost"
                   size="icon"
-                  accessibilityLabel={t('Back to filters')}
+                  accessibilityLabel={t(backLabel)}
                   onPress={onClose}
                 >
                   <ArrowLeft size={22} color={colors.primary} />
@@ -88,7 +93,7 @@ export function BeerSelect({
               accessibilityLabel={t('Beer')}
               className="min-h-0 flex-1"
             >
-              {row(null, t('Any beer'))}
+              {row(null, t(emptyLabel))}
               <FlatList
                 data={matches}
                 keyExtractor={(beer) => beer.id}

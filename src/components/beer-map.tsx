@@ -13,7 +13,6 @@ import { approximatePosition, type Position as LocatedPosition } from '@/lib/loc
 import { useCurrency } from '@/lib/currency-context';
 import {
   mapMarkerLayout,
-  mapMarkerBounds,
   mapClusterSize,
   MAP_MARKER_HEIGHT,
   MAP_MARKER_TOP,
@@ -26,7 +25,6 @@ import { MapMarkerPool } from './map-marker-pool';
 import { NativeMapBubbles } from './native-map-bubbles';
 import { supportsMapBubble } from '@/lib/map-bubble-layers';
 import { useMapScreenReader } from '@/lib/use-map-screen-reader';
-import type { CompanionVenue } from '@/lib/map-companion';
 import React, { useCallback, useMemo, useRef, useEffect, useState } from 'react';
 import { View, StyleSheet, Text, Linking, type ViewInstance } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
@@ -38,6 +36,7 @@ import { useCitiesRevision } from '@/lib/use-cities-revision';
 import { initialMapBounds, createMapViewportUpdates } from '@/lib/native-map-viewport';
 import {
   groupMapPoints,
+  mapCompanionVenues,
   mapClusterExpansion,
   visibleMapPoints,
   MAP_PLACE_MARKER_WIDTH,
@@ -240,55 +239,6 @@ export default function BeerMap({
       ),
     ),
   ];
-  const companionVenues = useMemo(() => {
-    // Currency defaults are read from the external city registry.
-    void citiesRevision;
-    const placeBounds = {
-      left: -MAP_PLACE_MARKER_WIDTH / 2,
-      right: MAP_PLACE_MARKER_WIDTH / 2,
-      top: -MAP_PLACE_MARKER_HEIGHT / 2,
-      bottom: MAP_PLACE_MARKER_HEIGHT / 2,
-    };
-    const grouped = groups.map(({ point, count }) => {
-      const value = point.offer
-        ? price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
-        : undefined;
-      return {
-        venue: point.venue,
-        marker:
-          value && point.offer
-            ? mapMarkerBounds(
-                comparisonPriceLabel(
-                  point.offer,
-                  mapPrice(value.amount, value.currency),
-                  point.comparisonEligible !== false,
-                ),
-                count,
-              )
-            : placeBounds,
-      };
-    });
-    const venues =
-      target && !grouped.some(({ venue }) => venue.id === target.id)
-        ? [...grouped, { venue: target, marker: placeBounds }]
-        : grouped;
-    return venues.flatMap(({ venue, marker }): CompanionVenue[] =>
-      venue.latitude != null &&
-      venue.longitude != null &&
-      Number.isFinite(venue.latitude) &&
-      Number.isFinite(venue.longitude)
-        ? [
-            {
-              id: venue.id,
-              name: venue.name,
-              latitude: venue.latitude,
-              longitude: venue.longitude,
-              marker,
-            },
-          ]
-        : [],
-    );
-  }, [groups, target, price, mapPrice, citiesRevision]);
   const label = useCallback(
     (point: MapVenuePoint) => {
       void citiesRevision;
@@ -304,6 +254,10 @@ export default function BeerMap({
       );
     },
     [price, mapPrice, citiesRevision],
+  );
+  const companionVenues = useMemo(
+    () => mapCompanionVenues(groups, target, label),
+    [groups, target, label],
   );
   const { layerGroups, viewGroups } = useMemo(() => {
     const layerGroups: MapGroup<MapVenuePoint>[] = [];

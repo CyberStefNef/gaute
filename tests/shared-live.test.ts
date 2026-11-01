@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SharedQueueSync, type SharedQueueDependencies } from '../src/lib/shared-queue';
+import { GroupRequestError } from '../src/lib/group-client';
 import {
   SHARED_BASE_URL,
   applyOperations,
@@ -54,9 +55,14 @@ function harness(initial = session()) {
       : current.snapshot;
   };
   let closes = 0;
+  let failSessionWrite = false;
   const deps: SharedQueueDependencies = {
     readState: async <T>(key: string) => structuredClone(state.get(key) ?? null) as T | null,
     writeState: async (key, value) => {
+      if (key === 'convexSession' && failSessionWrite) {
+        failSessionWrite = false;
+        throw new Error('Session storage unavailable');
+      }
       state.set(key, structuredClone(value));
     },
     request: async (method, credentials, input) => {
@@ -82,6 +88,9 @@ function harness(initial = session()) {
     subscriptions,
     plans,
     closes: () => closes,
+    failSessionWrite: () => {
+      failSessionWrite = true;
+    },
     handle: (next: typeof handler) => {
       handler = next;
     },
@@ -92,6 +101,30 @@ function harness(initial = session()) {
     },
   };
 }
+test('queued snapshot writes cannot restore an addition cancelled before its first save', async () => {
+  const h = harness();
+  await h.sync.hydrate();
+  const added = { ...item, id: 'cancelled', venueId: 'cancelled' };
+  h.sync.add(added);
+  h.sync.remove(added.id);
+  await h.sync.flushForRestart();
+  assert.equal(
+    h.sync.session!.outbox.some((op) => op.type === 'add'),
+    false,
+  );
+  assert.equal(
+    (h.state.get('convexSession') as SharedSession).outbox.some((op) => op.type === 'add'),
+    false,
+  );
+  h.sync.setActive(true);
+  await h.sync.sync();
+  h.sync.setActive(false);
+  assert.equal(h.sync.pending, 0);
+  assert.equal(
+    h.sync.session!.snapshot.items.some((entry) => entry.id === added.id),
+    false,
+  );
+});
 test('confirmed membership deletion removes active credentials and does not merge them back from storage', async () => {
   const h = harness();
   await h.start();
@@ -128,6 +161,70 @@ test('failed or unacknowledged deletion preserves credentials so the user can re
     assert.ok((h.state.get('convexSession') as SharedSession).memberToken);
     h.sync.setActive(false);
   }
+});
+test('membership erasure keeps credentials until every bounded server cleanup finishes', async () => {
+  const h = harness();
+  await h.start();
+  let calls = 0;
+  h.handle(async (method, credentials) => {
+    assert.equal(method, 'deleteMembership');
+    assert.equal(credentials?.memberToken, session().memberToken);
+    assert.equal(h.sync.session?.memberToken, session().memberToken);
+    assert.equal(
+      (h.state.get('convexSession') as SharedSession).memberToken,
+      session().memberToken,
+    );
+    assert.equal(h.sync.savedGroups.length, 1);
+    calls++;
+    return calls < 4 ? { deleted: false, pending: true } : { deleted: true };
+  });
+  await h.sync.deleteGroupIdentity(h.sync.shareUrl);
+  assert.equal(calls, 4);
+  assert.equal(h.sync.session, null);
+  assert.deepEqual(h.sync.savedGroups, []);
+  assert.equal(h.state.get('convexSession'), null);
+  h.sync.setActive(false);
+});
+test('failed local erasure keeps the published session and controller consistent until retry', async () => {
+  const h = harness();
+  await h.start();
+  h.handle(async () => ({ deleted: true }));
+  const previous = h.sync.session;
+  h.failSessionWrite();
+  await assert.rejects(
+    () => h.sync.deleteGroupIdentity(h.sync.shareUrl),
+    /Session storage unavailable/,
+  );
+  assert.equal(h.sync.session, previous);
+  assert.equal((h.state.get('convexSession') as SharedSession).memberToken, previous!.memberToken);
+  assert.notEqual(h.plans.at(-1), null);
+  await h.sync.deleteGroupIdentity(h.sync.shareUrl);
+  assert.equal(h.sync.session, null);
+  assert.equal(h.plans.at(-1), null);
+  assert.equal(h.state.get('convexSession'), null);
+  h.sync.setActive(false);
+});
+test('interrupted bounded erasure survives restart and resumes with its original credentials', async () => {
+  const h = harness();
+  await h.start();
+  let calls = 0;
+  h.handle(async () => {
+    if (++calls === 1) return { deleted: false, pending: true };
+    throw new Error('Response lost');
+  });
+  await assert.rejects(() => h.sync.deleteGroupIdentity(h.sync.shareUrl), /Response lost/);
+  h.sync.setActive(false);
+  const restarted = harness(structuredClone(h.state.get('convexSession') as SharedSession));
+  await restarted.start();
+  restarted.handle(async (method, credentials) => {
+    assert.equal(method, 'deleteMembership');
+    assert.equal(credentials?.memberToken, session().memberToken);
+    return { deleted: true };
+  });
+  await restarted.sync.deleteGroupIdentity(restarted.sync.shareUrl);
+  assert.equal(restarted.sync.session, null);
+  assert.deepEqual(restarted.sync.savedGroups, []);
+  restarted.sync.setActive(false);
 });
 test('Convex subscriptions update shared state and reject older revisions without HTTP polling', async () => {
   const h = harness();
@@ -256,4 +353,157 @@ test('an own mutation observed through a subscription removes its optimistic inc
   acknowledge(committed);
   await settle();
   assert.equal(h.sync.session?.snapshot.items[0].beerCounts?.host, 1);
+});
+
+test('view-only invite holders can report content without sending member credentials', async () => {
+  const initial = session();
+  initial.token = 'view.' + 'b'.repeat(64) + '.' + 'v'.repeat(43);
+  const h = harness(initial);
+  await h.sync.hydrate();
+  const report = { target: 'group', targetId: '', reason: 'other' } as const;
+  h.handle(async (method, credentials, input) => {
+    assert.equal(method, 'safety');
+    assert.deepEqual(credentials, { token: initial.token });
+    const { requestId, ...payload } = input as Record<string, unknown>;
+    assert.match(String(requestId), /^action-[a-zA-Z0-9-]+$/);
+    assert.deepEqual(payload, { action: 'report', ...report });
+    return { reportId: 'report-reference' };
+  });
+  assert.equal(await h.sync.reportContent(report), 'report-reference');
+  await assert.rejects(() => h.sync.memberSafety('block', 'other-member'), /view-only/);
+});
+
+test('a transient mutation failure retries while the subscription stays connected, preserving its ID and error until success', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = harness();
+  t.after(() => h.sync.setActive(false));
+  await h.start();
+  const operations: string[] = [];
+  let unavailable = true;
+  h.handle(async (method, _credentials, input) => {
+    assert.equal(method, 'apply');
+    operations.push((input as any)[0].id);
+    if (unavailable) throw new GroupRequestError('Connection unavailable', true);
+    return { ...applyOperations(h.sync.session!.snapshot, input as any), revision: 3 };
+  });
+  h.sync.countBeer('beer', 1);
+  await settle();
+  assert.equal(operations.length, 1);
+  const error = h.sync.error;
+  h.subscriptions[0].next({ revision: 2, items: [{ ...item, note: 'A live update' }] });
+  await settle();
+  assert.equal(h.sync.status, 'offline');
+  assert.equal(h.sync.error, error);
+  unavailable = false;
+  t.mock.timers.tick(1000);
+  await settle();
+  assert.equal(operations.length, 2);
+  assert.equal(operations[0], operations[1]);
+  assert.equal(h.sync.pending, 0);
+  assert.equal(h.sync.status, 'synced');
+  assert.equal(h.sync.error, '');
+  assert.equal(h.sync.session!.snapshot.items[0].beerCounts?.host, 1);
+  assert.equal(h.sync.session!.snapshot.items[0].note, 'A live update');
+});
+
+test('automatic retries back off to a bounded rate and pause cancels the timer', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = harness();
+  t.after(() => h.sync.setActive(false));
+  await h.start();
+  let attempts = 0;
+  h.handle(async () => {
+    attempts++;
+    throw new TypeError('offline');
+  });
+  h.sync.countBeer('beer', 1);
+  await settle();
+  for (const delay of [1000, 2000, 4000, 8000, 16000, 30000, 30000]) {
+    const before = attempts;
+    t.mock.timers.tick(delay - 1);
+    await settle();
+    assert.equal(attempts, before);
+    t.mock.timers.tick(1);
+    await settle();
+    assert.equal(attempts, before + 1);
+  }
+  h.sync.setActive(false);
+  const paused = attempts;
+  t.mock.timers.tick(60000);
+  await settle();
+  assert.equal(attempts, paused);
+  assert.equal(h.sync.pending, 1);
+});
+
+test('permanent mutation errors stay actionable through live updates and do not retry automatically', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = harness();
+  t.after(() => h.sync.setActive(false));
+  await h.start();
+  let attempts = 0;
+  h.handle(async () => {
+    attempts++;
+    throw new GroupRequestError('Member identity not recognized', false);
+  });
+  h.sync.countBeer('beer', 1);
+  await settle();
+  const error = h.sync.error;
+  h.subscriptions[0].next({ revision: 2, items: [item] });
+  h.subscriptions[0].connection(true);
+  t.mock.timers.tick(60000);
+  await settle();
+  assert.equal(attempts, 1);
+  assert.equal(h.sync.pending, 1);
+  assert.equal(h.sync.status, 'offline');
+  assert.equal(h.sync.error, error);
+  await h.sync.sync();
+  assert.equal(attempts, 2, 'an explicit retry remains possible');
+});
+
+test('membership deletion cancels a pending retry instead of replaying the deleted outbox', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = harness();
+  t.after(() => h.sync.setActive(false));
+  await h.start();
+  let attempts = 0;
+  h.handle(async (method) => {
+    if (method === 'deleteMembership') return { deleted: true };
+    attempts++;
+    throw new TypeError('offline');
+  });
+  h.sync.countBeer('beer', 1);
+  await settle();
+  await h.sync.deleteGroupIdentity(h.sync.shareUrl);
+  t.mock.timers.tick(60000);
+  await settle();
+  assert.equal(attempts, 1);
+  assert.equal(h.sync.session, null);
+});
+
+test('resuming before the aborted request settles restarts the pending drain for the new connection', async (t) => {
+  const h = harness();
+  t.after(() => h.sync.setActive(false));
+  await h.start();
+  let reject!: (reason: Error) => void;
+  h.handle(
+    async () =>
+      new Promise((_resolve, fail) => {
+        reject = fail;
+      }),
+  );
+  h.sync.countBeer('beer', 1);
+  await settle();
+  const id = h.sync.session!.outbox[0].id;
+  h.sync.setActive(false);
+  h.sync.setActive(true);
+  h.handle(async (method, _credentials, input) => {
+    assert.equal(method, 'apply');
+    assert.equal((input as any)[0].id, id);
+    return { ...applyOperations(h.sync.session!.snapshot, input as any), revision: 2 };
+  });
+  reject(new TypeError('aborted'));
+  await settle();
+  assert.equal(h.sync.pending, 0);
+  assert.equal(h.sync.status, 'synced');
+  assert.equal(h.sync.session!.snapshot.items[0].beerCounts?.host, 1);
 });

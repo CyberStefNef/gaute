@@ -274,22 +274,3 @@ export function cityAtPosition(point: { latitude: number; longitude: number }): 
     .filter((city) => withinCity(point, city.id))
     .sort((a, b) => distance(a) - distance(b))[0];
 }
-export function beerCurrency(beer: {
-  currency?: Currency;
-  venueId: string;
-  city?: CityId;
-}): Currency {
-  return isCurrency(beer.currency)
-    ? beer.currency
-    : cityForVenue({ id: beer.venueId, city: beer.city }).currency;
-}
-export function currencyTotals(
-  beers: { price: number; venueId: string; currency?: Currency; city?: CityId }[],
-): { currency: Currency; total: number }[] {
-  const totals = new Map<Currency, number>();
-  for (const beer of beers) {
-    const currency = beerCurrency(beer);
-    totals.set(currency, (totals.get(currency) || 0) + beer.price);
-  }
-  return [...totals].map(([currency, total]) => ({ currency, total }));
-}

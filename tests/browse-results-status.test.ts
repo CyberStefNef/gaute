@@ -112,7 +112,7 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
     unpricedVenues: [],
     clusterVenues: [],
     clusterMatches: [],
-    startup: { loaded: true },
+    startup: {},
   };
   const mocks: Record<string, any> = {
     'zustand/react/shallow': { useShallow: (select: unknown) => select },
@@ -126,7 +126,7 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
     'react-native': { View: 'View', ScrollView: 'ScrollView', ActivityIndicator: 'Spinner' },
     'react-native-reanimated': {
       __esModule: true,
-      default: { createAnimatedComponent: () => 'List' },
+      createAnimatedComponent: () => 'List',
       useAnimatedRef: () => ({}),
     },
     '@shopify/flash-list': { FlashList: 'NativeList' },
