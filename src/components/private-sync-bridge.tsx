@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { BACKEND_URL } from '@/lib/backend-url';
 import {
@@ -49,7 +50,20 @@ const idle: SyncStatus = {
 };
 export function PrivateSyncBridge({ children }: { children: React.ReactNode }) {
   const { backend, state } = useSocial(),
-    store = useStore(),
+    store = useStore(
+      useShallow((state) => ({
+        city: state.city,
+        favoritePlaces: state.favoritePlaces,
+        flushSettings: state.flushSettings,
+        privatePlan: state.privatePlan,
+        ready: state.ready,
+        replaceFavorites: state.replaceFavorites,
+        replacePrivatePlan: state.replacePrivatePlan,
+        setCity: state.setCity,
+        setShowRestrictedVenues: state.setShowRestrictedVenues,
+        showRestrictedVenues: state.showRestrictedVenues,
+      })),
+    ),
     appearance = useAppTheme(),
     language = useTranslation();
   const latest = useRef({ store, appearance, language });
