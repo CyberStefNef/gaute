@@ -119,6 +119,7 @@ function mount(windowValue?: unknown) {
       if (name === './social-context')
         return { useSocial: () => social, useSocialQuery: () => query };
       if (name === './store') return { useStore: () => store };
+      if (name === 'zustand/react/shallow') return { useShallow: (select: unknown) => select };
       if (name === './storage') return { readState: read };
       if (name === './backend-url') return { BACKEND_URL: origin };
       if (name === './identity-storage-lock') return { identityStorageLock: realm.lock };

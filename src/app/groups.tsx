@@ -8,7 +8,7 @@ import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export default function Groups() {
-  const { savedGroups } = useStore();
+  const savedGroups = useStore((state) => state.savedGroups);
   const { t } = useTranslation();
   const navigation = useAppNavigation();
   return (

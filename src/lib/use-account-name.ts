@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { BACKEND_URL } from './backend-url';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../convex/_generated/api';
@@ -23,7 +24,15 @@ export function useAccountName() {
   const social = useSocial();
   const me = useSocialQuery(api.people.me, {});
   const { profile, saveName, error: profileError } = useProfile();
-  const store = useStore();
+  const store = useStore(
+    useShallow((state) => ({
+      currentMemberId: state.currentMemberId,
+      memberName: state.memberName,
+      readonly: state.readonly,
+      shareUrl: state.shareUrl,
+      shared: state.shared,
+    })),
+  );
   const selected = social.state?.status === 'active' ? social.state.personId : null;
   const [local, setLocal] = useState<AccountNameSnapshot>();
   const [error, setError] = useState('');

@@ -145,7 +145,9 @@ function harness(
       CameraView: 'Camera',
       useCameraPermissions: () => [permission, request, refresh],
     },
-    '@/lib/store': { useStore: () => store },
+    '@/lib/store': {
+      useStore: (select?: (state: any) => unknown) => (select ? select(store) : store),
+    },
     '@/lib/social-context': { useSocial: () => social },
     '@/lib/use-account-name': { useAccountName: () => accountName },
     '@/lib/join-account-name': { retainJoinHash: () => '' },

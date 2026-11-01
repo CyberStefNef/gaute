@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import { Modal, View, ScrollView } from 'react-native';
@@ -32,7 +33,30 @@ function groupActionId() {
   return uniqueId('evening-');
 }
 export default function Group() {
-  const s = useStore(),
+  const s = useStore(
+      useShallow((state) => ({
+        currentMemberId: state.currentMemberId,
+        discardEndedEveningEdits: state.discardEndedEveningEdits,
+        groupAdminMemberId: state.groupAdminMemberId,
+        groupClosed: state.groupClosed,
+        groupLifecycle: state.groupLifecycle,
+        groupMembers: state.groupMembers,
+        groupName: state.groupName,
+        groupSaved: state.groupSaved,
+        groupUnavailable: state.groupUnavailable,
+        isGroupAdmin: state.isGroupAdmin,
+        leaveShared: state.leaveShared,
+        leftTonight: state.leftTonight,
+        memberSafety: state.memberSafety,
+        notificationGroupId: state.notificationGroupId,
+        pendingChanges: state.pendingChanges,
+        plan: state.plan,
+        readonly: state.readonly,
+        reviewShared: state.reviewShared,
+        shared: state.shared,
+        sharedError: state.sharedError,
+      })),
+    ),
     { t } = useTranslation(),
     navigation = useAppNavigation(),
     { colors } = useAppTheme();

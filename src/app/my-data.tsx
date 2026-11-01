@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { BACKEND_URL } from '@/lib/backend-url';
 import { localIdentityExport } from '@/lib/local-identity-export';
@@ -26,7 +27,11 @@ import { SettingsSection } from '@/components/settings-section';
 
 export default function MyData() {
   const { t } = useTranslation();
-  const { savedGroups } = useStore();
+  const { savedGroups } = useStore(
+    useShallow((state) => ({
+      savedGroups: state.savedGroups,
+    })),
+  );
   const { enabled, state } = useSocial();
   return (
     <Screen>
@@ -64,7 +69,13 @@ export default function MyData() {
 function DataAccess() {
   const { backend, state } = useSocial();
   const { profile } = useProfile();
-  const store = useStore();
+  const store = useStore(
+    useShallow((state) => ({
+      favoritePlaces: state.favoritePlaces,
+      privatePlan: state.privatePlan,
+      ready: state.ready,
+    })),
+  );
   const journal = useVisitJournal();
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false),
@@ -132,7 +143,11 @@ function DataAccess() {
 function DataDeletion() {
   const { requestDeletion } = useSocial();
   const { clearProfile } = useProfile();
-  const store = useStore();
+  const store = useStore(
+    useShallow((state) => ({
+      clearDeletedSocialData: state.clearDeletedSocialData,
+    })),
+  );
   const { t } = useTranslation();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false),
@@ -210,7 +225,11 @@ type DeletionMarker = {
 function DeletionProgress() {
   const { t } = useTranslation(),
     { requestDeletion } = useSocial(),
-    store = useStore(),
+    store = useStore(
+      useShallow((state) => ({
+        clearDeletedSocialData: state.clearDeletedSocialData,
+      })),
+    ),
     { clearProfile } = useProfile();
   const [marker, setMarker] = useState<DeletionMarker | null>(null),
     [status, setStatus] = useState<{ state: string; phase: string; problem: string | null } | null>(

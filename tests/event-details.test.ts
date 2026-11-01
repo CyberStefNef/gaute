@@ -60,6 +60,7 @@ function page(organizer = true, others = false) {
   const states: any[] = [];
   const jsx = (type: string, props: any) => ({ type, props });
   const mocks: Record<string, any> = {
+    'zustand/react/shallow': { useShallow: (select: unknown) => select },
     '@/lib/clipboard': { copyText: async () => {} },
     '@/lib/unique-id': { uniqueId: () => 'test-unique-id' },
     react: {
