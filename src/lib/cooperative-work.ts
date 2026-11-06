@@ -1,3 +1,14 @@
+// Browsers run idle callbacks between frames. React Native's version runs on its
+// own timer and kept starving storage replies: Tonight waited minutes for a
+// saved group while catalogue work yielded. Native yields with a plain timer.
+const browserIdle = () =>
+  typeof document !== 'undefined' && typeof globalThis.requestIdleCallback === 'function';
+
+// Browser JS shares its thread with rendering, so slices stay inside a frame.
+// Native JS has its own thread and its timers wait for the next frame: short
+// slices there spent most of a slow device's time waiting, not working.
+const sliceMs = () => (browserIdle() ? 3 : 24);
+
 /** Yield CPU work to input, even when its caller already uses an async API. */
 export const yieldToInput = (signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -15,8 +26,7 @@ export const yieldToInput = (signal?: AbortSignal) =>
       reject(signal?.reason);
     };
     signal?.addEventListener('abort', abort, { once: true });
-    if (typeof globalThis.requestIdleCallback === 'function')
-      idle = globalThis.requestIdleCallback(finish, { timeout: 50 });
+    if (browserIdle()) idle = globalThis.requestIdleCallback(finish, { timeout: 50 });
     else timer = setTimeout(finish, 0);
   });
 
@@ -41,7 +51,7 @@ export async function runSteps<T>(
       do {
         const next = steps.next();
         if (next.done) return next.value;
-      } while (++count < 1024 && performance.now() - start < 3);
+      } while (++count < 1024 && performance.now() - start < sliceMs());
       await yieldWork(signal);
     }
   } finally {

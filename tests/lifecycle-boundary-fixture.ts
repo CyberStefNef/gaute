@@ -1,6 +1,7 @@
 import { ConvexError } from 'convex/values';
-import { api } from '../convex/_generated/api';
-import { createGroupBackend, type GroupMethod } from '../src/lib/group-client';
+import { groupApi } from './group-harness';
+import { type GroupMethod } from '../src/lib/group-client';
+import { createGroupBackend } from './group-http-backend';
 import { SharedQueueSync } from '../src/lib/shared-queue';
 import { SHARED_BASE_URL, type SharedSession } from '../src/lib/shared-protocol';
 import { database } from './convex-fixture';
@@ -46,7 +47,7 @@ export async function lifecycleHarness(
   const requests: { method: GroupMethod; input: unknown }[] = [];
   const backend = createGroupBackend('https://gaute.test', (async (_url, init) => {
     const body = JSON.parse(String(init?.body));
-    const method = body.path.slice('groups:'.length) as GroupMethod;
+    const method = body.path.slice('groupHarness:'.length) as GroupMethod;
     const args = body.args[0];
     const matches = !faultAction || args.input?.action === faultAction;
     if ((fault === 'before request' && matches) || (fault === 'snapshot query' && mutationSeen)) {
@@ -58,8 +59,8 @@ export async function lifecycleHarness(
     try {
       value =
         method === 'snapshot'
-          ? await db.t.query(api.groups.snapshot, args)
-          : await db.t.mutation(api.groups[method], args);
+          ? await db.t.query(groupApi.snapshot, args)
+          : await db.t.mutation(groupApi[method as keyof typeof groupApi], args);
     } catch (error) {
       if (!(error instanceof ConvexError)) throw error;
       return Response.json({ status: 'error', errorMessage: error.message, errorData: error.data });

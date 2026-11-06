@@ -17,19 +17,6 @@ import {
 } from '../convex/socialNotificationModel';
 import { socialPair } from '../convex/socialPolicy';
 const finishPush = makeFunctionReference<'mutation'>('socialNotifications:finish');
-const prior = { ...process.env };
-for (const key of ['GAUTE_SOCIAL_ENABLED', 'GAUTE_SHARING_ENABLED', 'GAUTE_SOCIAL_PUSH_ENABLED'])
-  process.env[key] = '1';
-test.after(() => {
-  for (const key of [
-    'GAUTE_SOCIAL_ENABLED',
-    'GAUTE_SHARING_ENABLED',
-    'GAUTE_SOCIAL_PUSH_ENABLED',
-  ]) {
-    if (prior[key] === undefined) delete process.env[key];
-    else process.env[key] = prior[key];
-  }
-});
 async function fixture() {
   const t = convexTest(schema, {
     '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),

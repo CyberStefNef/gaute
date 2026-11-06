@@ -13,7 +13,7 @@ import * as cities from '../src/lib/cities';
 import { createMapPriceFormatter } from '../src/lib/currency';
 import { perHalf } from '../src/lib/domain';
 import * as priceEstimates from '../src/lib/price-estimates';
-import { conditionLabel } from '../src/lib/copy';
+import { offerTermsLabel } from '../src/lib/offer-terms';
 import { THEME } from '../src/lib/theme';
 import { cityForRoutePlace } from '../src/lib/routes';
 
@@ -73,7 +73,7 @@ function load(
     '@/lib/use-cities-revision': { useCitiesRevision: () => cities.getCitiesRevision() },
     '@/lib/domain': { perHalf },
     '@/lib/price-estimates': priceEstimates,
-    '@/lib/copy': { conditionLabel },
+    '@/lib/offer-terms': { offerTermsLabel },
     '@/lib/currency': { createMapPriceFormatter },
     '@/lib/currency-context': {
       useCurrency: () => ({ price: (amount: number, currency: string) => ({ amount, currency }) }),

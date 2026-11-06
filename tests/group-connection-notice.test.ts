@@ -37,7 +37,10 @@ for (const available of [true, false])
         }),
       },
       '@/lib/language': { useTranslation: () => ({ t: (text: string) => text }) },
-      '@/lib/group-connection-toast': { createGroupConnectionToast },
+      '@/lib/group-connection-toast': {
+        createGroupConnectionToast: (port: never, t: never) =>
+          createGroupConnectionToast(port, t, 0),
+      },
       './ui/sonner': { toast },
     };
     const code = transformSync(readFileSync('src/components/group-connection-notice.tsx', 'utf8'), {
@@ -59,3 +62,21 @@ for (const available of [true, false])
     assert.deepEqual(calls, available ? ['connect', 'sync'] : ['connect']);
     if (!available) assert.match(toasts.at(-1).message, /Offline/);
   });
+
+test('a brief connecting state stays quiet and a lasting outage still shows Offline', async () => {
+  const shown: string[] = [];
+  const notices = createGroupConnectionToast(
+    { show: (message) => shown.push(message), dismiss: () => {} },
+    (text) => text,
+    10,
+  );
+  const notice = { scope: 'group', error: '', pending: 0, retry: async () => {} };
+  notices.update({ ...notice, status: 'offline' });
+  notices.update({ ...notice, status: 'connected' });
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.deepEqual(shown, []);
+  notices.update({ ...notice, status: 'offline' });
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.deepEqual(shown, ['Offline']);
+  notices.dispose();
+});

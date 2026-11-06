@@ -13,12 +13,20 @@ type ToastPort = {
   ) => void;
   dismiss: (id: string) => void;
 };
-export function createGroupConnectionToast(port: ToastPort, t: (text: string) => string) {
+// Connecting takes a moment after opening or joining; that is not being offline.
+const OFFLINE_GRACE_MS = 4000;
+export function createGroupConnectionToast(
+  port: ToastPort,
+  t: (text: string) => string,
+  offlineGraceMs = OFFLINE_GRACE_MS,
+) {
   const id = 'group-connection';
   let current: ConnectionNotice | undefined;
   let signature = '';
   let request = 0;
   let busy = false;
+  let graceTimer: ReturnType<typeof setTimeout> | undefined;
+  let graceOver = false;
   function publish() {
     const transportError =
       /^(Unauthenticated|Session unavailable|Connection unavailable|Failed to fetch|Network request failed)([. ·:]|$)/i.test(
@@ -33,6 +41,18 @@ export function createGroupConnectionToast(port: ToastPort, t: (text: string) =>
             ? 'Offline'
             : ''
       : '';
+    if (message !== 'Offline') {
+      clearTimeout(graceTimer);
+      graceTimer = undefined;
+      graceOver = false;
+    } else if (offlineGraceMs && !graceOver && !signature.includes('Offline')) {
+      graceTimer ??= setTimeout(() => {
+        graceTimer = undefined;
+        graceOver = true;
+        publish();
+      }, offlineGraceMs);
+      return;
+    }
     const next = JSON.stringify([current?.scope, message, busy]);
     if (signature === next) return;
     signature = next;
@@ -78,6 +98,9 @@ export function createGroupConnectionToast(port: ToastPort, t: (text: string) =>
       current = undefined;
       signature = '';
       busy = false;
+      clearTimeout(graceTimer);
+      graceTimer = undefined;
+      graceOver = false;
       port.dismiss(id);
     },
   };

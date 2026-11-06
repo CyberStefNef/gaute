@@ -29,6 +29,9 @@ function translate(source: string, language: Language, values: TranslationValues
         ? source
         : entry
       : entry[language][values.count === 1 ? 'one' : 'other'];
+  return interpolate(text, values);
+}
+function interpolate(text: string, values: TranslationValues) {
   return text.replace(/%\{(\w+)\}/g, (token, name) =>
     Object.hasOwn(values, name) ? String(values[name]) : token,
   );
@@ -51,7 +54,7 @@ export function createTranslator(language: Language) {
             : message;
           return translated + translate(savedSuffix, language, values);
         }
-        return source;
+        return interpolate(source, values);
       }
       return translate(source, language, values);
     },

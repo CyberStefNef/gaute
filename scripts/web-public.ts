@@ -1,7 +1,7 @@
 import type { Catalogue, Venue } from '../src/lib/domain';
 import { authoritativeOffers, money, perHalf } from '../src/lib/domain';
 import { cityForVenue, validateCities, type City } from '../src/lib/cities';
-import { conditionLabel } from '../src/lib/copy';
+import { offerTermsText } from '../src/lib/offer-terms';
 import { APP_PATH_PATTERN } from '../src/lib/navigation';
 import { priceLabel, comparisonPriceLabel } from '../src/lib/price-estimates';
 import { VENUE_ACCESS_LABELS } from '../src/lib/venue-access';
@@ -129,7 +129,7 @@ export function publicPages(template: string, catalogue: Catalogue) {
           ' ' +
           currency +
           ' per 0.5 L</td><td>' +
-          escapeHtml(conditionLabel(o.condition)) +
+          escapeHtml(offerTermsText(o.condition)) +
           '</td></tr>'
         );
       })

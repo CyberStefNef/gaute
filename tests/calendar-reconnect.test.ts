@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { CALENDAR_ENV, withEnv } from './test-env';
 import test from 'node:test';
 import { convexTest } from 'convex-test';
 import { makeFunctionReference } from 'convex/server';
@@ -12,12 +13,7 @@ import type { Id } from '../convex/_generated/dataModel';
 
 test('reconnect withdraws an expired synchronized event at a newer delivery revision and syncs later events', async (context) => {
   context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
-  const previous = process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-  process.env.GAUTE_CALENDAR_SYNC_ENABLED = '1';
-  context.after(() => {
-    if (previous === undefined) delete process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-    else process.env.GAUTE_CALENDAR_SYNC_ENABLED = previous;
-  });
+  withEnv(context, CALENDAR_ENV);
   const t = convexTest(schema, {
     '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
     '../convex/calendarConsent.ts': () => import('../convex/calendarConsent'),

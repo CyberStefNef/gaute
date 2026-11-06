@@ -82,6 +82,7 @@ export type GroupMetadata = {
   leftTonight?: boolean;
   privacyLimited?: boolean;
   paymentsHidden?: boolean;
+  ownPaymentsHidden?: boolean;
   myPushConsent?: PushConsent;
   journeyVersion?: number;
   planProgressVersion?: number;

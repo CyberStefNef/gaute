@@ -78,12 +78,12 @@ function harness(file: string, overrides = {}) {
       useCompanionScroll: () => ({}),
     },
     './gaute-spot': { useGauteSpot: () => null },
-    './screen': { contentStyle: {} },
+    './screen': { contentStyle: {}, EmptyNote: 'EmptyNote', EmptyState: 'EmptyState' },
     './group-journey': { GroupJourney: 'GroupJourney' },
     './saved-routes': { default: 'SavedRoutes' },
     './tonight-bar-list': { TonightBarList: 'TonightBarList' },
     './social-hub': { SocialHub: 'SocialHub' },
-    './action-row': { ActionRow: 'ActionRow' },
+    '@/components/ui/menu-list': { MenuListItem: 'MenuListItem' },
     './social-entry': { SocialEntry: 'SocialEntry' },
     './ui/button': { Button: 'Button' },
     './ui/text': { Text: 'Text' },
@@ -148,6 +148,11 @@ test('empty personal Tonight shows plans and group access without unused stop co
   assert.ok(tree.some((n) => n.type === 'SocialHub'));
   assert.ok(!tree.some((n) => n.type === 'Button' && text(n) === 'Group'));
   assert.deepEqual(h.routes, []);
+  // The empty state's only action leads to finding a bar.
+  const empty = tree.find((n) => n.type === 'EmptyState')!;
+  assert.equal(empty.props.title, 'No stops yet');
+  tree.find((n) => n.type === 'Button' && text(n) === 'Find a bar')!.props.onPress();
+  assert.equal(h.explored(), 1);
 });
 
 test('adding from Explore reveals personal stops and removing the last bar hides them again', () => {
@@ -175,23 +180,39 @@ test('a created group keeps stop planning available before its first bar', () =>
   assert.ok(tree.some((n) => n.props.accessibilityLabel === 'Manage group'));
 });
 
-test('ended and unavailable groups retain recovery access without editable stop controls', () => {
-  const h = harness('src/components/tonight.tsx', { shared: true, groupClosed: true });
+test('ended and unavailable groups explain the state and offer a way back without stop controls', async () => {
+  let left = 0;
+  const h = harness('src/components/tonight.tsx', {
+    shared: true,
+    groupClosed: true,
+    leaveShared: async () => {
+      left++;
+    },
+  });
+  const inactive = (tree: any[]) =>
+    tree.find((n) => typeof n.type === 'function' && n.type.name === 'InactiveGroup')!;
   let tree = h.render();
   assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
-  const group = tree.find(
-    (n) => n.type === 'ActionRow' && n.props.accessibilityLabel === 'Open group',
-  )!;
-  assert.equal(group.props.subtitle, 'Tonight has ended');
-  group.props.onPress();
+  let card = inactive(tree);
+  assert.equal(card.props.message, 'Tonight has ended');
+  // Members of an ended group that is still editable are sent to /group, not out of it.
+  assert.equal(card.props.onLeave, undefined);
+  card.props.onOpen();
   assert.deepEqual(h.routes, ['/group']);
   assert.ok(tree.some((n) => n.type === 'SocialHub'));
   h.store.groupClosed = false;
   h.store.groupUnavailable = true;
+  h.store.readonly = true;
   tree = h.render();
   assert.ok(!tree.some((n) => n.type === 'SocialHub'));
   assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
-  assert.ok(tree.some((n) => n.props.accessibilityLabel === 'Manage group'));
+  card = inactive(tree);
+  assert.match(card.props.message, /can no longer be reached/);
+  await card.props.onLeave();
+  assert.equal(left, 1);
+  // Pending edits must be resolved in /group before leaving discards them.
+  h.store.pendingChanges = 1;
+  assert.equal(inactive(h.render()).props.onLeave, undefined);
 });
 
 test('Plans replaces raw timezone/status fields with readable dates and preserves exceptional states', () => {

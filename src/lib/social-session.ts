@@ -8,12 +8,7 @@ export type GuestSessionState =
   | { status: 'unavailable'; reason: 'storage' | 'connection' }
   | {
       status: 'recovery-required';
-      reason:
-        | 'credentials-lost'
-        | 'session-ended'
-        | 'creation-interrupted'
-        | 'identity-changed'
-        | 'deletion-requested';
+      reason: 'credentials-lost' | 'session-ended' | 'identity-changed' | 'deletion-requested';
     };
 
 type Dependencies = {
@@ -21,7 +16,7 @@ type Dependencies = {
   // alongside local history so losing the vault cannot reset an existing guest.
   readCheckpoint: () => Promise<unknown>;
   writeCheckpoint: (value: Checkpoint) => Promise<void>;
-  hasCredential: () => boolean;
+  hasCredential: () => boolean | Promise<boolean>;
   assertCredentialStorage: () => void;
   getSession: () => Promise<{ userId: string } | null>;
   createAnonymousSession: () => Promise<void>;
@@ -60,23 +55,24 @@ export function createGuestSessionCoordinator(deps: Dependencies) {
       } catch {
         throw new SocialCredentialStorageError();
       }
-      const hasCredential = deps.hasCredential();
+      const hasCredential = await deps.hasCredential();
       deps.assertCredentialStorage();
-      if (!hasCredential && saved)
-        return {
-          status: 'recovery-required',
-          reason: saved.kind === 'owned' ? 'credentials-lost' : 'creation-interrupted',
-        };
+      // An owned guest without credentials needs explicit recovery. An interrupted
+      // creation never stored a credential, so nothing on this device could have
+      // used that identity: creating a guest again cannot strand any data.
+      if (!hasCredential && saved?.kind === 'owned')
+        return { status: 'recovery-required', reason: 'credentials-lost' };
       let session = hasCredential ? await deps.getSession() : null;
       deps.assertCredentialStorage();
-      if (!session && saved) return { status: 'recovery-required', reason: 'session-ended' };
+      if (!session && saved?.kind === 'owned')
+        return { status: 'recovery-required', reason: 'session-ended' };
       if (!session) {
         // Persist intent BEFORE the non-idempotent provider request. A lost
         // response must not turn the next launch into another identity creation.
         await save({ version: 1, kind: 'creating' });
         await deps.createAnonymousSession();
         deps.assertCredentialStorage();
-        if (!deps.hasCredential()) throw new SocialCredentialStorageError();
+        if (!(await deps.hasCredential())) throw new SocialCredentialStorageError();
         session = await deps.getSession();
       }
       deps.assertCredentialStorage();

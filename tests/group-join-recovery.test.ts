@@ -1,23 +1,23 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
-import { api } from '../convex/_generated/api';
 
 test('a committed join with a lost response retries as one usable membership', async () => {
   const { queue, t } = database();
   const host = await queue.create('Host');
-  const prepared = await t.mutation(api.groups.prepareJoin, { token: host.token });
+  const prepared = await t.mutation(groupApi.prepareJoin, { token: host.token });
   assert.equal((await queue.get(host.token)).metadata.members.length, 1);
   const request = { token: host.token, input: { name: 'Guest', joinToken: prepared.joinToken } };
   await assert.rejects(async () => {
-    await t.mutation(api.groups.member, request);
+    await t.mutation(groupApi.member, request);
     throw new TypeError('Response was lost after commit');
   }, /Response was lost/);
-  const guest = await t.mutation(api.groups.member, request);
+  const guest = await t.mutation(groupApi.member, request);
   assert.equal(guest.memberToken, prepared.joinToken);
   assert.equal(guest.snapshot.memberId, guest.memberId);
   assert.deepEqual(
-    guest.snapshot.metadata.members.map((member) => member.name),
+    guest.snapshot.metadata.members.map((member: { name: string }) => member.name),
     ['Host', 'Guest'],
   );
   const auth = { memberToken: guest.memberToken };

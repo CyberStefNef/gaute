@@ -26,7 +26,9 @@ export const contentStyle = {
   maxWidth: 760,
   alignSelf: 'center' as const,
   padding: 16,
-  paddingBottom: 40,
+  // Gaute stands on the tab bar (48 pt). Let the last item scroll clear of him
+  // so he never covers its buttons.
+  paddingBottom: 72,
 };
 
 export function Screen({
@@ -152,6 +154,11 @@ export function ScreenScroll({
       </CompanionScrollProvider>
     </Animated.ScrollView>
   );
+}
+
+/** The one quiet message for an empty list or section. */
+export function EmptyNote({ children }: { children: string }) {
+  return <Text className="py-3 text-sm text-muted-foreground">{children}</Text>;
 }
 
 export function EmptyState({

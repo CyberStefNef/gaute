@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useSocial, useSocialQuery, useVisitJournal } from '@/lib/social-context';
-import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { EmptyState, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -16,10 +16,19 @@ import { Card } from '@/components/ui/card';
 import { EventSchedule } from '@/components/event-schedule';
 import { PlanOptions } from '@/components/plan-options';
 import { Icon } from '@/components/ui/icon';
-import { MoreHorizontal } from 'lucide-react-native';
+import { History as HistoryIcon, MoreHorizontal } from 'lucide-react-native';
 import { journalVisits } from '@/lib/social-visit-journal';
 import { useTranslation } from '@/lib/language';
 import { api } from '../../convex/_generated/api';
+
+// A history reads by day and time; seconds only add noise.
+const visitTime = {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+} as const;
 
 export default function SocialHistory() {
   const { t } = useTranslation();
@@ -72,7 +81,17 @@ function History() {
       {error || history.error ? (
         <Text accessibilityRole="alert">{t(error || history.error)}</Text>
       ) : null}
-      {journal.ready && rows.length === 0 ? <Text>{t('No visits yet.')}</Text> : null}
+      {journal.ready && rows.length === 0 ? (
+        <EmptyState
+          title={t('No visits yet')}
+          description={t('Check in at a bar to keep a private record of where you have been.')}
+          icon={<Icon as={HistoryIcon} size={24} className="text-primary" />}
+        >
+          <Button onPress={() => router.navigate('/explore')}>
+            <Text>{t('Find a bar')}</Text>
+          </Button>
+        </EmptyState>
+      ) : null}
       {rows.map((visit) => (
         <View key={visit.operationId} className="gap-2 border-b border-border py-3">
           <View className="flex-row items-center justify-between gap-2">
@@ -95,7 +114,7 @@ function History() {
             </Button>
           </View>
           <Text>
-            {new Date(visit.occurredAt).toLocaleString(locale)} ·{' '}
+            {new Date(visit.occurredAt).toLocaleString(locale, visitTime)} ·{' '}
             {visit.audience === 'private'
               ? t('Only me')
               : visit.audience === 'group'
@@ -115,7 +134,7 @@ function History() {
             {visit.endedAt !== null ? (
               <Text>
                 {t('Sharing ended at %{v0}', {
-                  v0: new Date(visit.endedAt).toLocaleString(locale),
+                  v0: new Date(visit.endedAt).toLocaleString(locale, visitTime),
                 })}
               </Text>
             ) : visit.audience !== 'private' ? (
@@ -130,7 +149,7 @@ function History() {
                     .catch((value) => setError(value.message));
                 }}
               >
-                <Text>{t('Leave')}</Text>
+                <Text>{t('Leave this place')}</Text>
               </Button>
             ) : null}
             {visit.audience !== 'private' ? (

@@ -31,7 +31,7 @@ import { View, StyleSheet, Text, type ViewInstance } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
-import { conditionLabel } from '@/lib/copy';
+import { offerTermsLabel } from '@/lib/offer-terms';
 import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
 import { initialMapBounds, createMapViewportUpdates } from '@/lib/native-map-viewport';
@@ -288,7 +288,7 @@ export default function BeerMap({
           ? ', ' +
             t('Check access and availability') +
             '. ' +
-            t(conditionLabel(point.offer.condition))
+            offerTermsLabel(point.offer.condition, t, locale)
           : '')
       : t(point.venue.offers.length ? 'No eligible price at this time' : 'No price yet'));
   function selectVenue(id: string) {

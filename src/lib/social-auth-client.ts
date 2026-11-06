@@ -9,12 +9,12 @@ import { identityStorageLock } from './identity-storage-lock';
 import { createSocialAuthRuntime } from './social-auth-runtime';
 
 export function createSocialAuth(address: string) {
+  const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
   const storage = verifiedAuthStorage({
     getItem: (key) => SecureStore.getItem(key),
-    setItem: (key, value) =>
-      SecureStore.setItem(key, value, {
-        keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-      }),
+    setItem: (key, value) => SecureStore.setItem(key, value, options),
+    getItemAsync: (key) => SecureStore.getItemAsync(key),
+    setItemAsync: (key, value) => SecureStore.setItemAsync(key, value, options),
   });
   const rawScheme = Constants.expoConfig?.scheme;
   const scheme = Array.isArray(rawScheme) ? rawScheme[0] : rawScheme;
@@ -52,7 +52,8 @@ export function createSocialAuth(address: string) {
       if (result.error || !result.data?.token) throw Error('Session unavailable.');
       return result.data.token;
     },
-    hasCredential: () => Boolean(auth.getCookie()),
+    // Better Auth 1.7: the Expo cookie read is asynchronous.
+    hasCredential: async () => Boolean(await auth.getCookie()),
     assertHealthy: () => storage.assertHealthy(),
   });
   return {

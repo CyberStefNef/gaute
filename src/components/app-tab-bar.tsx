@@ -20,7 +20,6 @@ import {
   TAB_PATHS,
   type AppTab,
 } from '@/lib/navigation';
-import { useSocial } from '@/lib/social-context';
 import { useStore } from '@/lib/store';
 import { plannedBars } from '@/lib/tonight';
 
@@ -81,8 +80,7 @@ export function AppPrimaryNavigation() {
   const path = usePathname(),
     params = useGlobalSearchParams<{ mode?: string }>();
   const insets = useSafeAreaInsets(),
-    navigation = useAppNavigation(),
-    { enabled } = useSocial();
+    navigation = useAppNavigation();
   const { t } = useTranslation();
   const root = useRootNavigationState();
   const entry = primaryNavigationEntry(path, root?.routes[root.index ?? 0], params.mode);
@@ -109,7 +107,7 @@ export function AppPrimaryNavigation() {
         paddingBottom: insets.bottom + 4,
       }}
     >
-      {TAB_ORDER.filter((tab) => tab !== 'friends' || enabled).map((tab) => (
+      {TAB_ORDER.map((tab) => (
         <AppTabButton
           key={tab}
           tab={tab}

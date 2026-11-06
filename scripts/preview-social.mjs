@@ -24,7 +24,6 @@ const preview = spawn(process.execPath, ['--import', 'tsx', 'scripts/preview.ts'
     EXPO_NO_DOTENV: '1',
     APP_VARIANT: 'development',
     EXPO_PUBLIC_PREVIEW: '1',
-    EXPO_PUBLIC_SOCIAL_ENABLED: '1',
     EXPO_PUBLIC_CONVEX_URL: runtime.origin,
     GAUTE_PREVIEW_PORT: '4791',
     GAUTE_PREVIEW_OFFLINE: process.env.GAUTE_PREVIEW_OFFLINE === '1' ? '1' : '0',

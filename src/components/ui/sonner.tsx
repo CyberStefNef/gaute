@@ -24,7 +24,8 @@ export function Toaster() {
       <NativeToaster
         theme={isDark ? 'dark' : 'light'}
         position="bottom-center"
-        offset={84}
+        // Clear the tab bar (84) and Gaute standing on it (48), who is drawn above toasts.
+        offset={136}
         // A nonzero overlay area keeps Android accessibility from clipping the
         // absolutely positioned toast and its retry action. Leave it collapsed
         // when empty so an invisible overlay cannot cover the page's targets.

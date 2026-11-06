@@ -12,6 +12,8 @@ import { SafeAreaView, ModalSafeAreaProvider } from './ui/safe-area';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 
+const RESTORE_INTERVAL_MS = 5 * 60_000;
+
 type Review = {
   names: string[];
   actions: string[];
@@ -58,7 +60,7 @@ export function GroupPrivacyBridge() {
   useEffect(() => {
     state.current = store;
   }, [store]);
-  const { enabled, backend, privacyBackend, connect } = useSocial();
+  const { backend, privacyBackend, connect } = useSocial();
   const connected = useRef(backend);
   useEffect(() => {
     connected.current = backend;
@@ -75,12 +77,18 @@ export function GroupPrivacyBridge() {
     let callback = preparations.current.get(runtime);
     if (!callback) {
       let adopted = '';
+      let restoredAt = 0;
       let preparing: Promise<void> | undefined;
       callback = () => {
         if (preparing) return preparing;
         preparing = (async () => {
           if (!state.current.ready) throw Error('Saved groups are still loading.');
-          await state.current.importGroupAccess(await runtime.restoredGroupAccess());
+          // Restoring reads the encrypted group vault; refresh it per connection
+          // and periodically for other devices' saves, not before every action.
+          if (Date.now() - restoredAt > RESTORE_INTERVAL_MS) {
+            await state.current.importGroupAccess(await runtime.restoredGroupAccess());
+            restoredAt = Date.now();
+          }
           const proofs = await state.current.groupPrivacyProofs(),
             key = JSON.stringify(proofs);
           if (key === adopted) return;
@@ -108,7 +116,6 @@ export function GroupPrivacyBridge() {
     }
   }, [backend]);
   useEffect(() => {
-    if (!enabled) return;
     async function runtime() {
       const value = connected.current ?? (await connect());
       if (!value) throw Error('Social connection unavailable. Your saved plans remain available.');
@@ -166,14 +173,26 @@ export function GroupPrivacyBridge() {
           },
         );
       },
-      async request(method, credentials, input, options, legacy) {
+      async request(method, credentials, input, options) {
         const backend = await runtime();
         await backend.ensureGroups();
-        if (method === 'create') {
-          await backend.query(makeFunctionReference<'query'>('social:ghost'), {});
-          const result = await legacy.request(method, credentials, input);
-          await backend.adoptGroups([{ token: result.token, memberToken: result.memberToken }]);
-          return result;
+        // Preparing mints the capabilities a group's new credentials are made from.
+        if (method === 'prepareCreate')
+          return backend.mutation(
+            makeFunctionReference<'mutation'>('groupPrivacy:prepareCreate'),
+            {},
+          );
+        if (method === 'create')
+          return backend.mutation(
+            makeFunctionReference<'mutation'>('groupPrivacy:create'),
+            JSON.parse(JSON.stringify(input ?? {})),
+          );
+        if (method === 'prepareJoin') {
+          if (!credentials) throw Error('Choose a group first.');
+          return backend.mutation(
+            makeFunctionReference<'mutation'>('groupPrivacy:prepareJoin'),
+            credentials,
+          );
         }
         if (!credentials) throw Error('Choose a group first.');
         if (method === 'snapshot')
@@ -220,16 +239,31 @@ export function GroupPrivacyBridge() {
           if (!approved) throw Error('Sharing cancelled. Your changes remain saved.');
           audience = recipients.members.map((m: { id: string }) => m.id);
         }
-        return backend.mutation(makeFunctionReference<'mutation'>('groupPrivacy:perform'), {
-          ...credentials,
-          method,
-          ...(input === undefined ? {} : { input: JSON.parse(JSON.stringify(input)) }),
-          privacyRevision: ghost.privacyRevision,
-          exceptionConfirmed: active && approved,
-          reviewChanges: approved,
-          ...(audience ? { expectedAudience: audience } : {}),
-          timeZone: ghost.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone,
-        });
+        const result = await backend.mutation(
+          makeFunctionReference<'mutation'>('groupPrivacy:perform'),
+          {
+            ...credentials,
+            method,
+            ...(input === undefined ? {} : { input: JSON.parse(JSON.stringify(input)) }),
+            privacyRevision: ghost.privacyRevision,
+            exceptionConfirmed: active && approved,
+            reviewChanges: approved,
+            ...(audience ? { expectedAudience: audience } : {}),
+            timeZone: ghost.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+        );
+        if (
+          method === 'member' ||
+          method === 'viewShare' ||
+          method === 'deleteMembership' ||
+          (method === 'safety' && (input as { action?: string } | undefined)?.action === 'report')
+        )
+          return result;
+        // Every other change is followed by a snapshot read outside the write.
+        return backend.query(
+          makeFunctionReference<'query', Credentials, QueueSnapshot>('groupPrivacy:snapshot'),
+          credentials,
+        );
       },
       subscribe(credentials, changed, connection, error) {
         let active = true;
@@ -269,7 +303,7 @@ export function GroupPrivacyBridge() {
       pending.current?.finish(false);
       configureGroupSocial();
     };
-  }, [enabled, connect]);
+  }, [connect]);
   if (!review) return null;
   return (
     <Modal visible animationType="slide" onRequestClose={() => review.finish(false)}>

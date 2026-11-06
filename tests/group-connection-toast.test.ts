@@ -14,6 +14,7 @@ function harness() {
       dismiss: (id) => dismissed.push(id),
     },
     (value) => value,
+    0,
   );
   const state: ConnectionNotice = {
     scope: 'group-a:member-a',

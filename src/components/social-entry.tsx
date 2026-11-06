@@ -5,6 +5,7 @@ import { useTranslation } from '@/lib/language';
 import { api } from '../../convex/_generated/api';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
+import { NameSetup } from './name-setup';
 
 export function SocialEntry({
   children,
@@ -17,13 +18,12 @@ export function SocialEntry({
   purpose?: 'privacy';
 }) {
   const navigation = useAppNavigation();
-  const { enabled, state, busy, connect, backend } = useSocial();
+  const { state, busy, connect, backend } = useSocial();
   const { t } = useTranslation();
   const me = useSocialQuery(api.people.me, {});
   const journal = useVisitJournal();
   const Panel = View;
   const panelClassName = 'gap-3 py-2';
-  if (!enabled) return null;
   if (state?.status === 'recovery-required' && state.reason === 'deletion-requested')
     return (
       <Panel className={panelClassName}>
@@ -81,14 +81,7 @@ export function SocialEntry({
       </Panel>
     );
   if (!me.data) return <Text>{t('Loading…')}</Text>;
-  if (requireName && !me.data.displayName)
-    return (
-      <Panel className={panelClassName}>
-        <Button variant="outline" onPress={() => navigation.open('/account')}>
-          <Text>{t('Add your name in Account')}</Text>
-        </Button>
-      </Panel>
-    );
+  if (requireName && !me.data.displayName) return <NameSetup />;
   return (
     <View className="gap-4">
       {me.data.sharingSuspended ? (

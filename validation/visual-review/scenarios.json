@@ -275,7 +275,7 @@
       "screen": "Tonight",
       "state": "Empty personal plan",
       "route": "/tonight",
-      "expect": ["New plan", "Your groups"],
+      "expect": ["No stops yet", "Find a bar", "New plan", "Your groups"],
       "avoid": ["Manage group", "Add a bar", "[text] \"Group\""],
       "setup": "Open Tonight and prepare: empty personal plan.",
       "reference": {
@@ -309,7 +309,7 @@
       "screen": "Tonight",
       "state": "Shared itinerary",
       "route": "/tonight",
-      "expect": ["Manage group", "Head here", "New plan"],
+      "expect": ["Manage group", "Head here", "We’re here", "New plan"],
       "avoid": ["All ratings"],
       "setup": "Open Tonight and prepare: shared itinerary."
     },
@@ -419,6 +419,16 @@
       "expect": ["You left tonight", "Open group"],
       "avoid": [],
       "setup": "Open Tonight and prepare: left the evening."
+    },
+    {
+      "id": "TON-14",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Group unreachable",
+      "route": "/tonight",
+      "expect": ["can no longer be reached", "Back to personal plan", "Open group"],
+      "avoid": ["Retry", "Add a bar"],
+      "setup": "Open a group whose backend data was removed so this device can no longer reach it."
     },
     {
       "id": "GRP-01",
@@ -703,6 +713,16 @@
       "setup": "Make the service unreachable before startup."
     },
     {
+      "id": "FRI-06",
+      "section": "Friends",
+      "screen": "Friends",
+      "state": "Name needed",
+      "route": "/friends",
+      "expect": ["Choose your name", "Save name"],
+      "avoid": ["Add your name in Account"],
+      "setup": "Use a fresh synthetic account without a display name."
+    },
+    {
       "id": "FPL-01",
       "section": "Friends",
       "screen": "Friends map",
@@ -748,7 +768,7 @@
       "expect": [
         "Manage friends",
         "Invite a friend",
-        "No friends yet.",
+        "No friends yet",
         "[group] \"Manage friends\""
       ],
       "avoid": [],
@@ -850,8 +870,14 @@
       "screen": "My places",
       "state": "Empty places",
       "route": "/social-map?mode=mine",
-      "expect": ["My places", "Visit history", "[group] \"My places\"", "No saved places yet."],
-      "avoid": ["No visits yet.", "No favourites yet."],
+      "expect": [
+        "My places",
+        "Visit history",
+        "[group] \"My places\"",
+        "No saved places yet",
+        "Find a bar"
+      ],
+      "avoid": ["No visits yet", "No favourites yet."],
       "setup": "Open My places and prepare: empty places."
     },
     {
@@ -887,7 +913,7 @@
       "screen": "Visit history",
       "state": "No visits",
       "route": "/social-history",
-      "expect": ["Visit history", "No visits yet.", "[group] \"Visit history\""],
+      "expect": ["Visit history", "No visits yet", "Find a bar", "[group] \"Visit history\""],
       "avoid": ["Favourites"],
       "setup": "Open Visit history and prepare: no visits."
     },
@@ -1411,7 +1437,7 @@
       "route": "/calendar-settings",
       "expect": ["Calendar", "Google Calendar"],
       "avoid": [],
-      "setup": "Open Calendar → options → Calendar sync; prepare: not connected."
+      "setup": "Open Calendar sync (listed in Calendar options only when Google Calendar is configured); prepare: not connected."
     },
     {
       "id": "CAL-02",
@@ -1421,7 +1447,7 @@
       "route": "/calendar-settings",
       "expect": ["Connected"],
       "avoid": [],
-      "setup": "Open Calendar → options → Calendar sync; prepare: connected.",
+      "setup": "Open Calendar sync (listed in Calendar options only when Google Calendar is configured); prepare: connected.",
       "gate": "Live provider acceptance"
     },
     {
@@ -1432,7 +1458,7 @@
       "route": "/calendar-settings",
       "expect": ["Reconnect"],
       "avoid": [],
-      "setup": "Open Calendar → options → Calendar sync; prepare: reconnect required.",
+      "setup": "Open Calendar sync (listed in Calendar options only when Google Calendar is configured); prepare: reconnect required.",
       "gate": "Live provider recovery"
     },
     {
@@ -1448,7 +1474,7 @@
         "[group] \"Calendar sync\""
       ],
       "avoid": [],
-      "setup": "Open Calendar → options → Calendar sync; prepare: provider unavailable."
+      "setup": "Open Calendar sync (listed in Calendar options only when Google Calendar is configured); prepare: provider unavailable."
     },
     {
       "id": "NOT-01",

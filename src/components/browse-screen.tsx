@@ -46,6 +46,7 @@ const AnimatedPricesList = createAnimatedComponent(FlashList<VenueResult>);
 // Search and sorting replace/reorder results; preserving an item anchor would
 // move the viewport as the order changes. Tab switches retain the mounted list.
 const resultScrollPosition = { disabled: true };
+const catalogueFetched = (catalogue: { fetchedAt?: unknown }) => !!catalogue.fetchedAt;
 const resultKey = (result: VenueResult) => result.venue.id;
 const resultType = (result: VenueResult) => (result.offer ? 'priced' : 'unpriced');
 
@@ -476,6 +477,8 @@ function PricesBrowseContent() {
   const gaute = useGaute();
   const navigation = useAppNavigation();
   const { refresh, refreshing } = useCatalogueStatus();
+  // The first load has its own status card; a second spinner would cover the sort chips.
+  const pricesShown = useCatalogueData(catalogueFetched);
   const priceScrollRef = useAnimatedRef<typeof AnimatedPricesList>();
   const priceScroll = useCompanionScroll('list', priceScrollRef);
   const noMatches = useResultsStatus();
@@ -514,7 +517,7 @@ function PricesBrowseContent() {
         ListHeaderComponentStyle={{ paddingBottom: 12 }}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
+            refreshing={pricesShown && refreshing}
             onRefresh={() => void refresh()}
             tintColor={colors.primary}
           />

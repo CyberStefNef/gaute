@@ -339,7 +339,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
       {!data.organizer && active ? replyControls() : null}
       {people.length ? (
         <View className="gap-2">
-          <Text className="font-semibold">{t('Invited')}</Text>
+          <Text className="font-semibold">{t(data.organizer ? 'Invited' : 'People')}</Text>
           {people.map((member) => {
             const response = data.responses.find((row) => row.personId === member.personId);
             const status = !response

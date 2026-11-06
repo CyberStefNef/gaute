@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { ConvexHttpClient } from 'convex/browser';
 import { makeFunctionReference } from 'convex/server';
+import { guest } from './integration-social.mjs';
 import { jsonToConvex } from 'convex/values';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -44,20 +45,12 @@ assert.ok(
     new URL(process.env.CONVEX_INTEGRATION_URL).href === deployment.href,
   'CONVEX_INTEGRATION_URL must match the isolated self-hosted deployment',
 );
-const client = new ConvexHttpClient(address, {
-  logger: false,
-  fetch: (url, init) =>
-    fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(20000) }),
-});
 const admin = new ConvexHttpClient(address, {
   logger: false,
   fetch: (url, init) =>
     fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(20000) }),
 });
 admin.setAdminAuth(adminKey);
-const mutate = (name, args) => client.mutation(makeFunctionReference('groups:' + name), args);
-const snapshot = (credentials) =>
-  client.query(makeFunctionReference('groups:snapshot'), credentials);
 const ownerAuth = (host) => ({
   token: host.token,
   memberToken: host.memberToken,
@@ -138,20 +131,16 @@ async function seed() {
     'Restore recovery probe requires an empty isolated push queue',
   );
   const marker = 'restore-' + randomUUID();
-  const preparation = await mutate('prepareCreate', {});
-  const host = await mutate('create', { name: 'Restore host', preparation });
-  const joining = await mutate('prepareJoin', { token: host.token });
+  const hostGuest = await guest(),
+    friendGuest = await guest();
+  const preparation = await hostGuest.call('prepareCreate');
+  const host = await hostGuest.call('create', {}, { name: 'Restore host', preparation });
+  const joining = await hostGuest.call('prepareJoin', { token: host.token });
   const join = {
     token: host.token,
     input: { name: 'Restore friend', joinToken: joining.joinToken },
   };
-  const friend = await mutate('member', join);
-  const restorePushToken = 'ExpoPushToken[restore-schedule-test-only]';
-  await mutate('notifications', {
-    token: host.token,
-    memberToken: friend.memberToken,
-    input: { action: 'subscribe', pushToken: restorePushToken },
-  });
+  const friend = await friendGuest.call('member', { token: join.token }, join.input);
   const item = {
     id: marker,
     venueId: 'restore-bar',
@@ -175,12 +164,26 @@ async function seed() {
     memberId: host.memberId,
     delta: 1,
   };
-  await mutate('apply', { ...ownerAuth(host), input: [add, drink] });
-  await mutate('ratings', {
-    ...ownerAuth(host),
-    input: { action: 'start', venueId: item.venueId, venueName: item.venue },
+  await hostGuest.call('apply', ownerAuth(host), [add, drink]);
+  // A real check-in creates the privacy-stamped notification. The friend
+  // subscribes afterwards, so no immediate delivery job reaches the provider.
+  await hostGuest.call('presence', ownerAuth(host), {
+    scope: 'journey',
+    action: 'arrive',
+    venueId: item.venueId,
   });
-  const round = (await snapshot(ownerAuth(host))).metadata.rounds[0];
+  const restorePushToken = 'ExpoPushToken[restore-schedule-test-only]';
+  await friendGuest.call(
+    'notifications',
+    { token: host.token, memberToken: friend.memberToken },
+    { action: 'subscribe', pushToken: restorePushToken },
+  );
+  await hostGuest.call('ratings', ownerAuth(host), {
+    action: 'start',
+    venueId: item.venueId,
+    venueName: item.venue,
+  });
+  const round = (await hostGuest.snapshot(ownerAuth(host))).metadata.rounds[0];
   const roundId = round.id;
   const vote = {
     action: 'vote',
@@ -189,14 +192,11 @@ async function seed() {
     expectedState: JSON.stringify([round.status, round.myScore ?? null, round.myScoreVersion ?? 0]),
     requestId: 'action-' + marker + '-vote',
   };
-  const voteResult = await mutate('ratings', { ...ownerAuth(host), input: vote });
+  const voteResult = await hostGuest.call('ratings', ownerAuth(host), vote);
   // A newer choice makes replay meaningful: the original receipt must return
   // its old result without reverting the member's subsequent vote.
-  await mutate('ratings', {
-    ...ownerAuth(host),
-    input: { action: 'vote', roundId, score: 5 },
-  });
-  const baseline = await snapshot(ownerAuth(host));
+  await hostGuest.call('ratings', ownerAuth(host), { action: 'vote', roundId, score: 5 });
+  const baseline = await hostGuest.snapshot(ownerAuth(host));
   assert.equal(baseline.items.length, 1);
   assert.equal(baseline.items[0].beerCounts[host.memberId], 1);
   assert.equal(baseline.metadata.members.length, 2);
@@ -207,6 +207,13 @@ async function seed() {
     `return await ctx.db.query("groups").withIndex("key", q => q.eq("key", ${JSON.stringify(key)})).unique();`,
   );
   assert.ok(group, 'Created fixture group must be stored');
+  const notifications = await inspect(
+    `return await ctx.db.query("notifications").withIndex("groupKey", q => q.eq("groupId", ${JSON.stringify(group._id)})).collect();`,
+  );
+  assert.equal(notifications.length, 1, 'The check-in must create one notification');
+  const { createdAt: _created, recipientIds, ...event } = notifications[0].value;
+  assert.deepEqual(recipientIds, [friend.memberId]);
+  assert.equal(event.memberId, host.memberId);
   const delivery = {
     groupId: group._id,
     groupKey: group.key,
@@ -216,36 +223,21 @@ async function seed() {
     // transactional claim remains unavailable before any SDK construction.
     token: restorePushToken,
     language: 'en',
-    event: {
-      id: marker,
-      kind: 'check-in',
-      memberId: host.memberId,
-      memberName: 'Restore host',
-      venueId: item.venueId,
-      venueName: item.venue,
-    },
+    event,
     attempts: 2,
     expiresAt: Date.now() + 86400000,
     ticketId: marker + '-ticket',
     nextAttemptAt: Date.now() + 6 * 3600000,
   };
-  // Delivery rechecks the notification that authorized this job.
-  importRow('notifications', {
-    groupId: group._id,
-    key: marker,
-    value: {
-      ...delivery.event,
-      createdAt: new Date().toISOString(),
-      recipientIds: [friend.memberId],
-    },
-  });
   importRow('pushDeliveries', delivery);
-  const stored = await onlyDelivery(marker);
+  const stored = await onlyDelivery(event.id);
   const receipt = {
     version: 1,
     address,
     createdAt: Date.now(),
     marker,
+    deliveryMarker: event.id,
+    sessions: { host: hostGuest.saved(), friend: friendGuest.saved() },
     preparation,
     host: { ...ownerAuth(host), memberId: host.memberId },
     friend: { memberId: friend.memberId, memberToken: friend.memberToken },
@@ -270,29 +262,38 @@ async function verify() {
     'Restore receipt must come from this test run within the past hour',
   );
   const auth = ownerAuth(receipt.host);
+  // Restored guest sessions keep their identities and group links.
+  const hostGuest = await guest(receipt.sessions.host),
+    friendGuest = await guest(receipt.sessions.friend);
+  const snapshot = hostGuest.snapshot;
   assert.deepEqual(
     await snapshot(auth),
     receipt.baseline,
     'Authenticated snapshot changed on restore',
   );
-  const recoveredHost = await mutate('create', {
-    name: 'Restore host',
-    preparation: receipt.preparation,
-  });
+  const recoveredHost = await hostGuest.call(
+    'create',
+    {},
+    { name: 'Restore host', preparation: receipt.preparation },
+  );
   assert.ok(
     recoveredHost.memberId === receipt.host.memberId &&
       recoveredHost.memberToken === receipt.host.memberToken &&
       recoveredHost.token === receipt.host.token,
     'Creation retry lost its original identity after restore',
   );
-  const recoveredFriend = await mutate('member', receipt.join);
+  const recoveredFriend = await friendGuest.call(
+    'member',
+    { token: receipt.join.token },
+    receipt.join.input,
+  );
   assert.ok(
     recoveredFriend.memberId === receipt.friend.memberId &&
       recoveredFriend.memberToken === receipt.friend.memberToken,
     'Join retry lost its original identity after restore',
   );
   const beforeRetry = await snapshot(auth);
-  await mutate('apply', { ...auth, input: [receipt.add, receipt.drink] });
+  await hostGuest.call('apply', auth, [receipt.add, receipt.drink]);
   assert.deepEqual(
     await snapshot(auth),
     beforeRetry,
@@ -301,7 +302,7 @@ async function verify() {
   assert.equal(beforeRetry.items[0].beerCounts[receipt.host.memberId], 1);
   assert.equal(beforeRetry.metadata.members.length, 2);
   assert.deepEqual(
-    await mutate('ratings', { ...auth, input: receipt.vote }),
+    await hostGuest.call('ratings', auth, receipt.vote),
     receipt.voteResult,
     'Restored action receipt must return the original result even after later edits',
   );
@@ -312,7 +313,7 @@ async function verify() {
   );
   assert.equal(beforeRetry.metadata.rounds[0].myScore, 5);
   await assert.rejects(
-    mutate('ratings', { ...auth, input: { ...receipt.vote, score: 1 } }),
+    hostGuest.call('ratings', auth, { ...receipt.vote, score: 1 }),
     (error) => error.data?.status === 409,
     'Restored action receipts must still bind their original payload',
   );
@@ -322,7 +323,7 @@ async function verify() {
     'Restored credentials must still reject an unknown identity',
   );
 
-  const restored = await onlyDelivery(receipt.marker);
+  const restored = await onlyDelivery(receipt.deliveryMarker);
   const { scheduledJob: _schedule, ...durable } = restored;
   assert.deepEqual(durable, receipt.delivery, 'Durable push fields changed on export/import');
   const eligible = await admin.query(makeFunctionReference('push:pending'), { id: restored._id });
@@ -338,7 +339,7 @@ async function verify() {
   // durable roundtrip, rather than treating command success as recovery proof.
   importRow('pushDeliveries', durable, true);
   await admin.mutation(makeFunctionReference('push:recover'), {});
-  const recovered = await onlyDelivery(receipt.marker);
+  const recovered = await onlyDelivery(receipt.deliveryMarker);
   assert.ok(recovered.scheduledJob, 'Durable delivery did not recreate its missing schedule');
   const { scheduledJob, ...preserved } = recovered;
   assert.deepEqual(
@@ -361,7 +362,7 @@ async function verify() {
   );
   await admin.mutation(makeFunctionReference('push:recover'), {});
   assert.equal(
-    (await onlyDelivery(receipt.marker)).scheduledJob,
+    (await onlyDelivery(receipt.deliveryMarker)).scheduledJob,
     scheduledJob,
     'Repeated recovery must reuse the pending schedule',
   );

@@ -13,18 +13,18 @@ import { clientCatalogue, clientCatalogueInBackground } from '../src/lib/client-
 import { searchVenues, searchVenuesInBackground } from '../src/lib/venue-search';
 import { beerOptions, beerOptionsInBackground } from '../src/lib/beers';
 
-test('CPU prefetch uses the native idle scheduler and cancels a superseded waiting task', async (t) => {
-  const descriptors = ['requestIdleCallback', 'cancelIdleCallback'].map((key) =>
-    Object.getOwnPropertyDescriptor(globalThis, key),
-  );
+test('CPU prefetch uses the browser idle scheduler and cancels a superseded waiting task', async (t) => {
+  const keys = ['requestIdleCallback', 'cancelIdleCallback', 'document'];
+  const descriptors = keys.map((key) => Object.getOwnPropertyDescriptor(globalThis, key));
   t.after(() => {
-    for (const [i, key] of ['requestIdleCallback', 'cancelIdleCallback'].entries()) {
+    for (const [i, key] of keys.entries()) {
       if (descriptors[i]) Object.defineProperty(globalThis, key, descriptors[i]!);
       else Reflect.deleteProperty(globalThis, key);
     }
   });
   let callback!: () => void;
   let cancelled = 0;
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {} });
   Object.defineProperty(globalThis, 'requestIdleCallback', {
     configurable: true,
     value: (next: () => void, options: { timeout: number }) => {
@@ -54,6 +54,24 @@ test('CPU prefetch uses the native idle scheduler and cancels a superseded waiti
   controller.abort();
   await assert.rejects(waiting, { name: 'AbortError' });
   assert.equal(cancelled, 1);
+});
+
+test('native CPU work yields on a timer so storage replies are not starved', async (t) => {
+  const keys = ['requestIdleCallback', 'document'];
+  const descriptors = keys.map((key) => Object.getOwnPropertyDescriptor(globalThis, key));
+  t.after(() => {
+    for (const [i, key] of keys.entries()) {
+      if (descriptors[i]) Object.defineProperty(globalThis, key, descriptors[i]!);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  });
+  // React Native exposes requestIdleCallback without a document.
+  Reflect.deleteProperty(globalThis, 'document');
+  Object.defineProperty(globalThis, 'requestIdleCallback', {
+    configurable: true,
+    value: () => assert.fail('Native work must not wait for idle callbacks.'),
+  });
+  await yieldToInput();
 });
 
 test('background JSON decoding preserves Unicode across chunks and JSON property semantics', async () => {

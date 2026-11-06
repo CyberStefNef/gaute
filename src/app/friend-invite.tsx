@@ -19,7 +19,7 @@ export default function FriendInvite() {
   const { backend } = useSocial(),
     { t } = useTranslation();
   const navigation = useAppNavigation();
-  const [done, setDone] = useState(false),
+  const [doneInvite, setDoneInvite] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   let target: { id: string; token: string } | null = null;
@@ -40,7 +40,7 @@ export default function FriendInvite() {
           <Text>{t('Invite unavailable.')}</Text>
         ) : (
           <SocialEntry>
-            {done ? (
+            {doneInvite === target.id ? (
               <>
                 <Text accessibilityLiveRegion="polite">{t('You’re connected.')}</Text>
                 <Button onPress={() => navigation.open('/friends', 'navigate')}>
@@ -52,15 +52,16 @@ export default function FriendInvite() {
                 disabled={busy || !backend}
                 onPress={() => {
                   if (!backend || !target) return;
+                  const { id, token } = target;
                   setBusy(true);
                   setError('');
                   void backend
                     .mutation(api.social.acceptFriendInvite, {
-                      inviteId: target.id as Id<'friendInvites'>,
-                      token: target.token,
+                      inviteId: id as Id<'friendInvites'>,
+                      token,
                       confirm: true,
                     })
-                    .then(() => setDone(true))
+                    .then(() => setDoneInvite(id))
                     .catch((value) => setError(value.message))
                     .finally(() => setBusy(false));
                 }}

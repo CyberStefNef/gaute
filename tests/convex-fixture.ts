@@ -11,6 +11,7 @@ export function database(transactionLimits = false) {
     modules: {
       '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
       '../convex/groups.ts': () => import('../convex/groups'),
+      '../convex/groupHarness.ts': () => import('./group-harness'),
       '../convex/groupPrivacy.ts': () => import('../convex/groupPrivacy'),
       '../convex/moderation.ts': () => import('../convex/moderation'),
       '../convex/push.ts': () => import('../convex/push'),

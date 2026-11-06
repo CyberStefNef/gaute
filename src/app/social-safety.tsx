@@ -2,7 +2,7 @@ import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { EmptyNote, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -131,7 +131,7 @@ function Blocks() {
       {blocks.data === undefined && !blocks.error ? (
         <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
       ) : blocks.data?.page.length === 0 ? (
-        <Text>{t('No blocked people.')}</Text>
+        <EmptyNote>{t('No blocked people.')}</EmptyNote>
       ) : null}
       {error || blocks.error ? (
         <Text accessibilityRole="alert">{t(error || blocks.error)}</Text>
@@ -177,7 +177,7 @@ function ReportReceipts() {
   return (
     <SettingsSection title={t('Your reports')}>
       {reports.error ? <Text accessibilityRole="alert">{t(reports.error)}</Text> : null}
-      {reports.data?.length === 0 ? <Text>{t('No reports submitted.')}</Text> : null}
+      {reports.data?.length === 0 ? <EmptyNote>{t('No reports submitted.')}</EmptyNote> : null}
       {reports.data?.map((report) => (
         <Text key={report.id}>
           {new Date(report.createdAt).toLocaleString(locale)} ·{' '}

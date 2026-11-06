@@ -17,18 +17,13 @@ import { maySelectPerson } from './personIdentity';
 export const recovery = query({
   args: {},
   handler: async () => ({
-    google:
-      process.env.GAUTE_RECOVERY_ENABLED === '1' &&
-      Boolean(
-        process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_ID &&
-        process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_SECRET,
-      ),
-    apple:
-      process.env.GAUTE_RECOVERY_ENABLED === '1' &&
-      Boolean(
-        process.env.GAUTE_IDENTITY_APPLE_CLIENT_ID &&
-        process.env.GAUTE_IDENTITY_APPLE_CLIENT_SECRET,
-      ),
+    google: Boolean(
+      process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_ID &&
+      process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_SECRET,
+    ),
+    apple: Boolean(
+      process.env.GAUTE_IDENTITY_APPLE_CLIENT_ID && process.env.GAUTE_IDENTITY_APPLE_CLIENT_SECRET,
+    ),
     groupVault: privateVaultConfigured(),
   }),
 });

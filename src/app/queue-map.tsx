@@ -79,8 +79,8 @@ export default function QueueMapScreen() {
             <View className="items-center rounded-2xl border border-dashed border-border p-8">
               <MapPin size={32} color="#75647D" />
               <Text className="mt-3 font-semibold">{t('No bars in Tonight')}</Text>
-              <Button className="mt-4" onPress={() => appNavigation.open('/tonight', 'replace')}>
-                <Text>{t('Back')}</Text>
+              <Button className="mt-4" onPress={() => appNavigation.open('/explore', 'replace')}>
+                <Text>{t('Find a bar')}</Text>
               </Button>
             </View>
           ) : (

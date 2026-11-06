@@ -42,7 +42,7 @@ export default function AskFriends() {
   const [operationId] = useState(() => uniqueId());
   return (
     <Screen>
-      <ScreenHeader title={t('Ask friends')} />
+      <ScreenHeader title={t('New plan')} />
       <ScreenScroll>
         <SocialEntry>
           {venueId && !venue ? (

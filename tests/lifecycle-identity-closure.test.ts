@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import {
   lifecycleHarness,
@@ -13,7 +14,6 @@ import {
 } from '../src/lib/shared-protocol';
 import type { SharedQueueSync } from '../src/lib/shared-queue';
 import { routeFixture } from './route-fixture';
-import { api } from '../convex/_generated/api';
 import { invitationActionState } from '../src/lib/online-action';
 
 const hostCredentials = (h: Harness) => ({
@@ -558,7 +558,7 @@ test('closure come-here: committed invitation recovers its receipt after a newer
     assert.equal(restored.pendingOnlineActions, 0);
     await assert.rejects(
       () =>
-        h.t.mutation(api.groups.comeHere, {
+        h.t.mutation(groupApi.comeHere, {
           ...hostCredentials(h),
           input: { ...original.input, requestId: original.id, expectedState: 'changed' },
         }),
@@ -566,7 +566,7 @@ test('closure come-here: committed invitation recovers its receipt after a newer
     );
     await assert.rejects(
       () =>
-        h.t.mutation(api.groups.comeHere, {
+        h.t.mutation(groupApi.comeHere, {
           ...friendCredentials(h),
           input: { ...original.input, requestId: original.id },
         }),
@@ -582,7 +582,7 @@ test('closure member-check-in: concurrent members retain independent presence an
   try {
     await Promise.all([
       h.shared.checkIn('other'),
-      h.t.mutation(api.groups.presence, {
+      h.t.mutation(groupApi.presence, {
         ...friendCredentials(h),
         input: { scope: 'member', venueId: 'bar' },
       }),
@@ -616,9 +616,9 @@ test('closure come-here: concurrent members and duplicate retries retain one inv
     await Promise.all([
       h.shared.comeHere(),
       h.shared.comeHere(),
-      h.t.mutation(api.groups.comeHere, peer),
+      h.t.mutation(groupApi.comeHere, peer),
     ]);
-    await h.t.mutation(api.groups.comeHere, peer);
+    await h.t.mutation(groupApi.comeHere, peer);
     const records = await h.t.run((ctx) => ctx.db.query('notifications').collect());
     assert.equal(
       records.filter((r) => r.value.kind === 'come-here' && r.value.memberId === h.host.memberId)
@@ -645,8 +645,8 @@ for (const target of ['group', 'member', 'route', 'item'] as const) {
         ...friendCredentials(h),
         input: { ...input, action: 'report', requestId: 'action-peer-report-' + target },
       };
-      await Promise.all([h.shared.reportContent(input), h.t.mutation(api.groups.safety, peer)]);
-      await h.t.mutation(api.groups.safety, peer);
+      await Promise.all([h.shared.reportContent(input), h.t.mutation(groupApi.safety, peer)]);
+      await h.t.mutation(groupApi.safety, peer);
       const reports = await h.t.run((ctx) => ctx.db.query('contentReports').collect());
       assert.equal(reports.length, 2);
       assert.deepEqual(

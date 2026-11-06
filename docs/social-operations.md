@@ -148,17 +148,15 @@ A support ticket never authorizes impersonation or credentials in chat.
 
 Rehearse with synthetic records: report and narrowly capture permitted evidence,
 triage/resolution/suspension, source session loss without matching by name,
-sharing pause with legacy group capabilities, and fenced old-backup recovery.
+sharing pause, and fenced old-backup recovery.
 Record who reviewed each result and the support contact. Blocked provider cleanup
 requires review of only the managed destination and original account permission;
 do not broaden scopes or search unrelated calendars to hide an uncertain result.
 
-Emergency sequence: set `GAUTE_SHARING_ENABLED=0`,
-`GAUTE_COMMUNITY_PUBLISH_ENABLED=0`, `GAUTE_SOCIAL_PUSH_ENABLED=0` and
-`GAUTE_CALENDAR_SYNC_ENABLED=0`. Keep authenticated private data and restrictive
-controls available. Explicit provider cleanup remains permitted outside restore
-maintenance. Verify old capability clients also receive redacted projections.
-Never roll back the backend to code without ownership/privacy enforcement.
+Emergency sequence: set `GAUTE_SHARING_PAUSED=1` on the Convex backend. This
+stops new disclosure, community output and current social projections. Keep
+authenticated private data and restrictive controls available. Explicit provider
+cleanup remains permitted outside restore maintenance. Never roll back the backend to code without ownership/privacy enforcement.
 Re-enable only after the incident is resolved; old hidden activity is not backfilled.
 
 The all-time publication gate stays off until sparse/repeated-release,

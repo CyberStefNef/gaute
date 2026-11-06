@@ -106,3 +106,41 @@ test('friends activity is bounded and never collapses unrelated evenings', () =>
   assert.equal(rows[0].at, 69);
   assert.equal(rows[49].at, 20);
 });
+test('the friends feed shows one row per person with their newest update', async () => {
+  const { friendRows } = await import('../src/lib/social-activity');
+  const rows = friendRows(
+    socialActivity(
+      {
+        presence: [checkIn],
+        intents: [],
+        inbox: [
+          inbox,
+          {
+            ...inbox,
+            id: 'event-new',
+            kind: 'event-invite',
+            eventId: 'event',
+            activityGroupKey: 'event:event',
+            createdAt: 170,
+          },
+          {
+            ...inbox,
+            id: 'bob',
+            actorId: 'bob',
+            displayName: 'Bob',
+            activityGroupKey: 'night:bob:100:200',
+            activityAt: 150,
+          },
+        ],
+      },
+      180,
+    ),
+  );
+  assert.deepEqual(
+    rows.map((row) => [row.displayName, row.latest.kind, row.earlier]),
+    [
+      ['Alice', 'event', 1],
+      ['Bob', 'check-in', 0],
+    ],
+  );
+});

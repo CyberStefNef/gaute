@@ -137,6 +137,7 @@ export class SharedQueueSync {
   private viewSession(s: SharedSession) {
     return s.token.startsWith('view.') || s.snapshot.access === 'view';
   }
+  removedFromGroup = false;
   get unavailable() {
     return !!this.session && this.session.baseUrl !== SHARED_BASE_URL;
   }
@@ -308,7 +309,9 @@ export class SharedQueueSync {
     const records = { ...stored, ...this.identities };
     if (this.session) records[this.identityKey(this.session)] = this.session;
     return Object.entries(records).flatMap(([key, identity]) => {
-      if (this.forgottenIdentities.has(key) || !identity.memberToken) return [];
+      // A pending join holds a one-time join token, not a member token.
+      if (this.forgottenIdentities.has(key) || !identity.memberToken || identity.pendingJoin)
+        return [];
       const token = key.slice((SHARED_BASE_URL + '#').length);
       if (!key.startsWith(SHARED_BASE_URL + '#') || isViewToken(token)) return [];
       return [{ token, memberToken: identity.memberToken }];
@@ -629,6 +632,15 @@ export class SharedQueueSync {
       saved.memberToken === session.memberToken &&
       saved.storageGeneration === session.storageGeneration
     );
+  }
+  /** An admin removal cannot be retried: return to the personal plan and say so once. */
+  private async endRemovedSession(s: SharedSession) {
+    const key = this.identityKey(s);
+    this.forgottenSessions.push(s);
+    this.forgottenIdentities.add(key);
+    delete this.identities[key];
+    this.removedFromGroup = true;
+    await this.activate(null, s, { revokedPrevious: true }).catch(() => {});
   }
   private async revokedIdentity(
     session: SharedSession,
@@ -984,6 +996,10 @@ export class SharedQueueSync {
       },
       (error) => {
         if (!current()) return;
+        if (error.message === 'This group membership is unavailable.') {
+          void this.endRemovedSession(s);
+          return;
+        }
         this.status = 'offline';
         this.error = error.message;
         this.emit();
@@ -993,6 +1009,7 @@ export class SharedQueueSync {
   }
   async create(plan: PlannedBeer[], name = '', canActivate?: () => boolean) {
     if (this.creating) return this.creating;
+    this.removedFromGroup = false;
     this.assertGroupTransition();
     this.assertEditable();
     if (this.session) throw new Error('Leave the existing shared queue before creating another.');
@@ -1098,6 +1115,7 @@ export class SharedQueueSync {
   }
   async join(invite: string, name?: string, canActivate?: () => boolean) {
     this.assertGroupTransition();
+    this.removedFromGroup = false;
     this.joining = true;
     try {
       await this.joinGroup(invite, name, canActivate);

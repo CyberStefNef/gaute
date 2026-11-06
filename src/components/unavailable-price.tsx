@@ -9,7 +9,7 @@ import { Text } from './ui/text';
 import { priceLabel, comparisonPriceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
 import { offerForDisplay, priceAvailabilityLabel } from '@/lib/price-display';
-import { conditionLabel } from '@/lib/copy';
+import { offerTermsLabel } from '@/lib/offer-terms';
 import { VenueAccessNote } from './venue-access-note';
 import { UnsizedPrices } from './unsized-prices';
 import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
@@ -25,7 +25,7 @@ export function UnavailablePrice({
   date: Date | null;
   onClearFilters?: () => void;
 }) {
-  const { t, number } = useTranslation();
+  const { t, number, locale } = useTranslation();
   const { format } = useCurrency();
   const comparable = useMemo(() => (date ? cheapest(venue, date) : undefined), [venue, date]);
   const offer = useMemo(
@@ -65,9 +65,9 @@ export function UnavailablePrice({
               <Text className="text-xs text-muted-foreground">
                 {t('Not included in price comparisons')}
               </Text>
-              {!!conditionLabel(offer.condition) && (
+              {!!offerTermsLabel(offer.condition, t, locale) && (
                 <Text className="text-xs text-muted-foreground">
-                  {t(conditionLabel(offer.condition))}
+                  {offerTermsLabel(offer.condition, t, locale)}
                 </Text>
               )}
             </>

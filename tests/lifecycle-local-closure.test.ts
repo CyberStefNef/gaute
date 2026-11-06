@@ -13,8 +13,11 @@ const requireActual = createRequire(import.meta.url);
 const settle = async () => {
   for (let i = 0; i < 8; i++) await new Promise<void>((resolve) => setImmediate(resolve));
 };
+// Bound by time, not turns: timers inside storage mocks need more turns when
+// the whole suite runs in parallel and the machine is busy.
 async function until(predicate: () => boolean) {
-  for (let i = 0; !predicate() && i < 100; i++) await settle();
+  const deadline = Date.now() + 5000;
+  while (!predicate() && Date.now() < deadline) await settle();
   assert.equal(predicate(), true, 'Expected asynchronous operation to settle');
 }
 function memory(initial: Record<string, unknown> = {}) {

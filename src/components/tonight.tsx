@@ -11,7 +11,7 @@ import { Button } from './ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Text } from './ui/text';
 import { useStore } from '@/lib/store';
-import { contentStyle } from './screen';
+import { EmptyNote, EmptyState, contentStyle } from './screen';
 import { GroupJourney } from './group-journey';
 import SavedRoutes from './saved-routes';
 import { plannedBars } from '@/lib/tonight';
@@ -21,7 +21,7 @@ import { useGauteSpot } from './gaute-spot';
 import { useGaute } from '@/lib/gaute-context';
 import { CompanionScrollProvider, useCompanionScroll } from '@gaute/companion-engine/react-native';
 import { SocialHub } from './social-hub';
-import { ActionRow } from './action-row';
+import { Card } from './ui/card';
 
 export default function Tonight({ onExplore }: { onExplore: () => void }) {
   const appNavigation = useAppNavigation();
@@ -32,6 +32,8 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
       groupClosed: state.groupClosed,
       groupName: state.groupName,
       groupUnavailable: state.groupUnavailable,
+      leaveShared: state.leaveShared,
+      removedFromGroup: state.removedFromGroup,
       leftTonight: state.leftTonight,
       currentMemberId: state.currentMemberId,
       groupMembers: state.groupMembers,
@@ -72,11 +74,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         className="flex-1"
-        contentContainerStyle={{
-          ...contentStyle,
-          padding: 16,
-          paddingBottom: 24,
-        }}
+        contentContainerStyle={contentStyle}
       >
         <CompanionScrollProvider
           offset={scroll.offset}
@@ -84,12 +82,22 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
           readOffset={scroll.readOffset}
         >
           <View className="gap-5">
-            {s.groupClosed || s.leftTonight ? (
-              <ActionRow
-                title={s.groupName || t('Tonight’s group')}
-                subtitle={t(s.groupClosed ? 'Tonight has ended' : 'You left tonight')}
-                accessibilityLabel={t('Open group')}
-                onPress={() => appNavigation.open('/group')}
+            {s.removedFromGroup && !s.shared ? (
+              <EmptyNote>{t('You were removed from this group.')}</EmptyNote>
+            ) : null}
+            {s.shared && (s.groupClosed || s.leftTonight || s.groupUnavailable) ? (
+              <InactiveGroup
+                name={s.groupName || t('Tonight’s group')}
+                message={t(
+                  s.groupUnavailable
+                    ? 'This group can no longer be reached from this device. Your own plan is still here.'
+                    : s.groupClosed
+                      ? 'Tonight has ended'
+                      : 'You left tonight',
+                )}
+                // The same exit /group offers; pending edits must be resolved there first.
+                onLeave={s.readonly && !s.pendingChanges ? s.leaveShared : undefined}
+                onOpen={() => appNavigation.open('/group')}
               />
             ) : s.shared || s.plan.length > 0 ? (
               <View className="gap-3">
@@ -102,7 +110,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                       onPress={() => appNavigation.open('/group')}
                     >
                       <View className="min-w-0 flex-1 gap-0.5">
-                        <Text numberOfLines={1} className="text-left font-semibold">
+                        <Text numberOfLines={1} className="text-left text-lg font-semibold">
                           {s.groupName || t('Tonight’s group')}
                         </Text>
                         <Text className="text-left text-xs text-muted-foreground">
@@ -116,7 +124,12 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                       <ChevronRight size={16} color={colors.mutedForeground} />
                     </Button>
                   ) : (
-                    <Text className="min-w-0 flex-1 font-semibold">{t('Stops')}</Text>
+                    <Text
+                      accessibilityRole="header"
+                      className="min-w-0 flex-1 text-lg font-semibold"
+                    >
+                      {t('Stops')}
+                    </Text>
                   )}
                   {!!s.plan.length && (
                     <Button
@@ -201,12 +214,76 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                   </Accordion>
                 )}
               </View>
-            ) : null}
+            ) : (
+              <EmptyState
+                title={t('No stops yet')}
+                description={t('Add bars from Explore or Prices and they appear here in order.')}
+                icon={<MapPin size={24} color={colors.primary} />}
+              >
+                <Button onPress={onExplore}>
+                  <Text>{t('Find a bar')}</Text>
+                </Button>
+              </EmptyState>
+            )}
             {!s.groupUnavailable && <SocialHub />}
             {!s.groupUnavailable && <SavedRoutes />}
           </View>
         </CompanionScrollProvider>
       </Animated.ScrollView>
     </View>
+  );
+}
+
+function InactiveGroup({
+  name,
+  message,
+  onLeave,
+  onOpen,
+}: {
+  name: string;
+  message: string;
+  onLeave?: () => Promise<void>;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <Card className="gap-3 p-4">
+      <View className="gap-1">
+        <Text accessibilityRole="header" numberOfLines={1} className="text-lg font-semibold">
+          {name}
+        </Text>
+        <Text className="text-sm text-muted-foreground">{message}</Text>
+      </View>
+      <View className="flex-row flex-wrap gap-2">
+        {onLeave ? (
+          <Button
+            disabled={busy}
+            onPress={() => {
+              setBusy(true);
+              setError('');
+              void onLeave()
+                .catch((e: unknown) =>
+                  setError(
+                    e instanceof Error ? e.message : 'Could not update the group. Try again.',
+                  ),
+                )
+                .finally(() => setBusy(false));
+            }}
+          >
+            <Text>{t('Back to personal plan')}</Text>
+          </Button>
+        ) : null}
+        <Button variant={onLeave ? 'outline' : 'default'} onPress={onOpen}>
+          <Text>{t('Open group')}</Text>
+        </Button>
+      </View>
+      {error ? (
+        <Text accessibilityRole="alert" className="text-sm text-destructive">
+          {t(error)}
+        </Text>
+      ) : null}
+    </Card>
   );
 }

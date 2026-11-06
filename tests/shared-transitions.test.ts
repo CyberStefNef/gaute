@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { seededBrowserStorage } from './browser-seed';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
@@ -65,7 +66,7 @@ function browser(
   request?: SharedQueueDependencies['request'],
 ) {
   const records = new Map<string, unknown>();
-  const local = new Map<string, string>([['pils:convexSession', JSON.stringify(first)]]);
+  const local = new Map<string, string>();
   let writes = Promise.resolve();
   const idb = {
     createStore: (name: string) => name,
@@ -101,7 +102,7 @@ function browser(
       removeItem: (key: string) => local.delete(key),
     },
   );
-  const storage = module.exports;
+  const storage = seededBrowserStorage(module.exports, first);
   const controller = (overrides: Partial<SharedQueueDependencies> = {}) => {
     const plans: unknown[] = [];
     const sync = new SharedQueueSync((plan) => plans.push(structuredClone(plan)), {

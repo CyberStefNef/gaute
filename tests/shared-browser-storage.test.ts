@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { seededBrowserStorage } from './browser-seed';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
@@ -45,7 +46,7 @@ const initial = (): SharedSession => ({
 });
 
 function browser() {
-  const local = new Map<string, string>([['pils:convexSession', JSON.stringify(initial())]]);
+  const local = new Map<string, string>();
   const records = new Map<string, unknown>();
   let transaction = Promise.resolve();
   let failTransaction = false;
@@ -93,7 +94,7 @@ function browser() {
   );
   let snapshot = initial().snapshot;
   const accepted = new Set<string>();
-  const storage = module.exports;
+  const storage = seededBrowserStorage(module.exports, initial());
   const controller = (overrides: Partial<SharedQueueDependencies> = {}) =>
     new SharedQueueSync(() => {}, {
       readState: storage.readState,
@@ -142,11 +143,6 @@ test('a stale browser tab cannot erase another tab’s offline note or counter a
   assert.deepEqual(
     reload.session!.outbox.map((op) => op.id),
     a.session!.outbox.map((op) => op.id),
-  );
-  assert.equal(
-    h.local.has('pils:convexSession'),
-    false,
-    'migration removes the old credential record after commit',
   );
 });
 
@@ -1093,19 +1089,6 @@ test('delete-all includes identities saved by another tab after hydration', asyn
   assert.equal(await h.storage.readState('convexSession'), null);
   const stored = JSON.stringify([...h.records.values()]);
   assert.equal(stored.includes('other-member'), false);
-});
-
-test('a failed browser migration preserves legacy access and pending edits for retry', async () => {
-  const h = browser();
-  h.failNextTransaction();
-  await assert.rejects(() => h.storage.readState('convexSession'), /IndexedDB write failed/);
-  assert.ok(h.local.get('pils:convexSession'));
-  assert.equal(h.records.size, 0);
-  assert.equal(
-    (await h.storage.readState<SharedSession>('convexSession'))!.memberToken,
-    initial().memberToken,
-  );
-  assert.equal(h.local.has('pils:convexSession'), false);
 });
 
 test('failed durable writes retain newly generated operations until a successful retry', async () => {

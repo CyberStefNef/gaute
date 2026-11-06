@@ -31,6 +31,11 @@ function runtime({ offline = false, failWrite = false } = {}) {
       if (failWrite) throw Error('Synthetic denied credential write');
       SecureStore.setItem(key, value);
     },
+    getItemAsync: (key) => SecureStore.getItemAsync(key),
+    setItemAsync: async (key, value) => {
+      if (failWrite) throw Error('Synthetic denied credential write');
+      await SecureStore.setItemAsync(key, value);
+    },
   });
   const auth = createAuthClient({
     baseURL: `${origin}/convex-http/api/auth`,
@@ -67,7 +72,7 @@ function runtime({ offline = false, failWrite = false } = {}) {
       return saved === null ? null : JSON.parse(saved);
     },
     writeCheckpoint: async (value) => Storage.setItemSync(checkpointKey, JSON.stringify(value)),
-    hasCredential: () => Boolean(auth.getCookie()),
+    hasCredential: async () => Boolean(await auth.getCookie()),
     assertCredentialStorage: () => vault.assertHealthy(),
     getSession: async () => {
       const result = await auth.getSession({ query: { disableCookieCache: true } });

@@ -1,10 +1,10 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { sharedState } from '../src/lib/app-state';
 import { lifecycleHarness, lifecycleNextPushToken } from './lifecycle-boundary-fixture';
 import { SharedQueueSync } from '../src/lib/shared-queue';
 import { SHARED_BASE_URL, type SharedSession } from '../src/lib/shared-protocol';
-import { api } from '../convex/_generated/api';
 import { database } from './convex-fixture';
 
 const existingConsent = {
@@ -200,11 +200,11 @@ async function initialNativeSaveRace(older: 'enable' | 'disable') {
       state.set(key, structuredClone(value));
     },
     request: async (method, credentials, input) => {
-      if (method === 'snapshot') return db.t.query(api.groups.snapshot, credentials!);
+      if (method === 'snapshot') return db.t.query(groupApi.snapshot, credentials!);
       assert.equal(method, 'notifications');
       requests.push(input);
-      await db.t.mutation(api.groups.notifications, { ...credentials!, input });
-      return db.t.query(api.groups.snapshot, credentials!);
+      await db.t.mutation(groupApi.notifications, { ...credentials!, input });
+      return db.t.query(groupApi.snapshot, credentials!);
     },
     subscribe: () => () => {},
     close() {},

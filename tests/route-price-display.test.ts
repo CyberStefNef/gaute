@@ -20,7 +20,7 @@ const mocks: Record<string, unknown> = {
     useCurrency: () => ({ format: (value: number, currency: string) => `${value} ${currency}` }),
   },
   '@/lib/language': { useTranslation: () => ({ t: (value: string) => value, number: String }) },
-  '@/lib/copy': { conditionLabel: () => '' },
+  '@/lib/offer-terms': { offerTermsLabel: () => '' },
   '@/lib/domain': { perHalf: (offer: { price: number }) => offer.price },
   '@/lib/price-estimates': { isEstimatedPrice: () => false },
   './price-estimate-note': { PriceEstimateNote: 'Note' },

@@ -15,8 +15,8 @@ export function FriendsHeader() {
     <AppHeader
       title={t('Friends')}
       action={
+        // Same order as every tab: this tab's actions, presence status, then Account.
         <>
-          <SocialGhost />
           <Button
             variant="ghost"
             size="icon"
@@ -33,6 +33,7 @@ export function FriendsHeader() {
           >
             <Inbox size={22} color={colors.primary} />
           </Button>
+          <SocialGhost />
           <AccountButton />
         </>
       }

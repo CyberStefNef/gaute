@@ -265,7 +265,13 @@ export function TonightBar({
         !s.leftTonight &&
         (!compact || editing) &&
         (s.isGroupAdmin || s.groupRounds?.some((round) => round.venueId === bar.venueId))) ? (
-        <View className="mt-3 flex-row items-center gap-2 border-t border-border pt-2">
+        <View
+          className={
+            action
+              ? 'mt-3 flex-row items-center gap-2 border-t border-border pt-2'
+              : 'flex-row items-center justify-end'
+          }
+        >
           {action}
           {s.shared &&
           !s.groupClosed &&

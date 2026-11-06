@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { seededBrowserStorage } from './browser-seed';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
@@ -7,7 +9,6 @@ import * as sessions from '../src/lib/shared-session-state';
 import { SharedQueueSync, type SharedQueueDependencies } from '../src/lib/shared-queue';
 import { GroupRequestError } from '../src/lib/group-client';
 import { SHARED_BASE_URL, type SharedSession } from '../src/lib/shared-protocol';
-import { api } from '../convex/_generated/api';
 import { database } from './convex-fixture';
 import { routeFixture } from './route-fixture';
 
@@ -21,7 +22,7 @@ async function browser() {
     memberName: 'Host',
     outbox: [],
   };
-  const local = new Map<string, string>([['pils:convexSession', JSON.stringify(initial)]]);
+  const local = new Map<string, string>();
   const records = new Map<string, unknown>();
   let transaction = Promise.resolve();
   let failTransaction = false;
@@ -68,16 +69,16 @@ async function browser() {
       removeItem: (key: string) => local.delete(key),
     },
   );
-  const storage = module.exports;
+  const storage = seededBrowserStorage(module.exports, initial);
   let failResponse = false;
   const request: SharedQueueDependencies['request'] = async (method, credentials, input) => {
     const args = { ...credentials!, input };
     if (method === 'deleteMembership')
       return db.queue.deleteMembership(credentials!.token, credentials!);
-    if (method === 'snapshot') return db.t.query(api.groups.snapshot, credentials!);
+    if (method === 'snapshot') return db.t.query(groupApi.snapshot, credentials!);
     let value;
     try {
-      value = await db.t.mutation(api.groups[method], args as never);
+      value = await db.t.mutation(groupApi[method as keyof typeof groupApi], args as never);
     } catch (error) {
       if (!(error instanceof ConvexError)) throw error;
       const data = error.data as { message: string; status: number };
@@ -92,7 +93,7 @@ async function browser() {
       throw new GroupRequestError('Response lost after commit', true);
     }
     if (method === 'safety' && (input as { action?: string })?.action === 'report') return value;
-    return db.t.query(api.groups.snapshot, credentials!);
+    return db.t.query(groupApi.snapshot, credentials!);
   };
   const controller = async () => {
     const sync = new SharedQueueSync(() => {}, {

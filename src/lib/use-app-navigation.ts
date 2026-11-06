@@ -1,7 +1,7 @@
 import { router, useNavigationContainerRef, type Href } from 'expo-router';
 import { useCallback, useContext, useMemo, createContext } from 'react';
 import { useGaute } from './gaute-context';
-import { tabForPath } from './navigation';
+import { applicationRoute, tabForPath } from './navigation';
 
 export const ColdNavigationEntry = createContext(false);
 
@@ -21,7 +21,7 @@ export function useAppNavigation() {
         // Returning from a stack screen must remove it and reuse the tab tree.
         // navigate() from Account otherwise pushes another entire (tabs) route.
         const state = rootNavigation.getRootState();
-        if (state?.routes[state.index]?.name === '(tabs)') router.navigate(href);
+        if (applicationRoute(state?.routes[state.index])?.name === '(tabs)') router.navigate(href);
         else router.dismissTo(href);
       } else router[mode](href);
       follow();
