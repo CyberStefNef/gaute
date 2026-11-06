@@ -4,15 +4,22 @@ import { createAuth } from './auth';
 
 const http = httpRouter();
 const authHandler = httpAction(async (ctx: ActionCtx, request: Request) => {
-  if (process.env.GAUTE_SOCIAL_ENABLED !== '1' || process.env.GAUTE_RESTORE_MODE === '1')
-    return new Response('Social features are unavailable.', {
+  if (process.env.GAUTE_RESTORE_MODE === '1')
+    return new Response('Private data restoration is in progress.', {
       status: 503,
       headers: { 'cache-control': 'no-store' },
     });
   const publicUrl = new URL(request.url);
-  // The hosting proxy strips /convex-http; Better Auth matches its public path.
-  publicUrl.pathname = `/convex-http${publicUrl.pathname}`;
-  return createAuth(ctx).handler(new Request(publicUrl, request));
+  // A hosting proxy may strip the site path (/convex-http in production);
+  // Better Auth matches the public path it was configured with.
+  const sitePath = new URL(process.env.CONVEX_SITE_URL!).pathname.replace(/\/$/, '');
+  publicUrl.pathname = `${sitePath}${publicUrl.pathname}`;
+  const response = await createAuth(ctx).handler(new Request(publicUrl, request));
+  // Public signing keys: let the backend cache them instead of fetching them
+  // through this action for every authenticated request.
+  if (request.method === 'GET' && publicUrl.pathname.endsWith('/api/auth/convex/jwks'))
+    response.headers.set('cache-control', 'public, max-age=300');
+  return response;
 });
 http.route({ pathPrefix: '/api/auth/', method: 'GET', handler: authHandler });
 http.route({ pathPrefix: '/api/auth/', method: 'POST', handler: authHandler });

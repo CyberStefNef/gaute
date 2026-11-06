@@ -245,7 +245,9 @@ test('static observed and inferred prices have distinct labels while preserving 
   assert.match(estimated, /Estimated price; estimated serving size/);
   assert.match(estimated, /Range: ≈ 100–145 NOK for assumed 330 ml/);
   assert.match(estimated, /Not a verified venue price/);
-  assert.match(estimated, /student membership and admission required/);
+  // Public pages show the normalised restriction, never the research note itself.
+  assert.match(estimated, /Membership price/);
+  assert.doesNotMatch(estimated, /admission required/);
   const publishedSize = html.match(/<tr><td>Published-size Pils[\s\S]*?<\/tr>/)![0];
   assert.match(publishedSize, /Estimated price; published serving size/);
   assert.match(publishedSize, /Range: ≈ 110–150 NOK for 400 ml/);

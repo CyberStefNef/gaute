@@ -2,6 +2,10 @@ import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useStore } from '@/lib/store';
+import { useSocial, useVisitJournal } from '@/lib/social-context';
+import { journalVisits } from '@/lib/social-visit-journal';
+import { resolveSocialNight } from '@/lib/social-night';
+import { uniqueId } from '@/lib/unique-id';
 import { useTranslation } from '@/lib/language';
 import type { Translator } from '@/lib/i18n';
 import { plannedBars, type PlannedBar } from '@/lib/tonight';
@@ -38,11 +42,18 @@ export function GroupJourney() {
   );
   const next = bars.filter((p) => !past.includes(p) && p !== here && p !== destination);
   const me = s.groupMembers.find((m) => m.id === s.currentMemberId);
+  const { privacyBackend } = useSocial();
+  const journal = useVisitJournal();
   async function move(action: 'travel' | 'arrive' | 'cancel', id?: string) {
     setBusy(true);
     setError('');
     try {
       await s.journey(action, id, minutes);
+      if (action === 'arrive' && id) {
+        const venueName = bars.find((p) => p.bar.venueId === id)?.bar.venue;
+        const store = privacyBackend?.getVisitJournal();
+        if (store && venueName && journal.ready) logPrivateVisit(store, journal, id, venueName);
+      }
       setEditing(undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not update the journey. Try again.'));
@@ -75,15 +86,29 @@ export function GroupJourney() {
         compact={stage === t('Later') || stage === t('Visited')}
         action={
           !s.readonly && action && editing !== id ? (
-            <Button
-              className="flex-1"
-              size="sm"
-              variant="secondary"
-              disabled={busy}
-              onPress={() => (action === 'travel' ? edit(id) : void move('arrive', id))}
-            >
-              <Text>{action === 'travel' ? t('Head here') : t('We’re here')}</Text>
-            </Button>
+            <>
+              {/* The group may be on its way or already through the door; offer both. */}
+              {action === 'travel' && (
+                <Button
+                  className="flex-1"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onPress={() => edit(id)}
+                >
+                  <Text>{t('Head here')}</Text>
+                </Button>
+              )}
+              <Button
+                className="flex-1"
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void move('arrive', id)}
+              >
+                <Text>{t('We’re here')}</Text>
+              </Button>
+            </>
           ) : undefined
         }
       >
@@ -140,16 +165,6 @@ export function GroupJourney() {
             <Button disabled={busy} onPress={() => void move('travel', id)}>
               <Text>{busy ? t('Saving…') : isTravel ? t('Update arrival') : t('Head here')}</Text>
             </Button>
-            {!isTravel && (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onPress={() => void move('arrive', id)}
-              >
-                <Text>{t('We’re already here')}</Text>
-              </Button>
-            )}
             {isTravel && (
               <Button variant="ghost" size="sm" disabled={busy} onPress={() => void move('cancel')}>
                 <Text>{t('Cancel journey')}</Text>
@@ -201,6 +216,47 @@ export function GroupJourney() {
       )}
     </View>
   );
+}
+
+type VisitJournalStore = NonNullable<
+  ReturnType<NonNullable<ReturnType<typeof useSocial>['privacyBackend']>['getVisitJournal']>
+>;
+/**
+ * Arriving with the group also keeps a private visit in your own history. It is
+ * never shared; sharing stays an explicit check-in on the venue page.
+ */
+function logPrivateVisit(
+  store: VisitJournalStore,
+  journal: ReturnType<typeof useVisitJournal>,
+  venueId: string,
+  venueName: string,
+) {
+  const now = Date.now();
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tonight = resolveSocialNight(now, timeZone).expiresAt;
+  const already = journalVisits(journal).some(
+    (row) =>
+      row.venueId === venueId &&
+      resolveSocialNight(row.occurredAt, row.timeZone).expiresAt === tonight,
+  );
+  if (already) return;
+  void store
+    .save(
+      {
+        operationId: uniqueId(),
+        venueId,
+        occurredAt: now,
+        timeZone,
+        audience: 'private',
+        privacyRevision: 0,
+        // Recorded in your history without replacing what the group sees.
+        historyOnly: true,
+      },
+      venueName,
+    )
+    .then(() => store.flush())
+    // The group arrival already succeeded; a missing private log must not undo it.
+    .catch(() => {});
 }
 
 function ArrivalEstimate({ arrivesAt }: { arrivesAt: string }) {

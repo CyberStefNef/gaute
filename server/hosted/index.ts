@@ -11,7 +11,7 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cheapest, type Catalogue } from '../../src/lib/domain';
-import { conditionLabel } from '../../src/lib/copy';
+import { offerTermsText } from '../../src/lib/offer-terms';
 import { isAppPath } from '../../src/lib/navigation';
 import { hostedCatalogue } from './catalogue';
 import { isCurrency } from '../../src/lib/cities';
@@ -192,7 +192,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
         const offer = cheapest(venue, new Date());
         return {
           ...venue,
-          offers: offer ? [{ ...offer, displayCondition: conditionLabel(offer.condition) }] : [],
+          offers: offer ? [{ ...offer, displayCondition: offerTermsText(offer.condition) }] : [],
         };
       }),
     });

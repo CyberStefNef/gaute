@@ -69,6 +69,8 @@ import {
   validOperation,
 } from './queueState';
 export type { QueueHeaders } from './queueState';
+/** Unfinished group preparations one person may hold at a time. */
+const MAX_PENDING_CREATIONS = 10;
 
 export class SharedQueue {
   constructor(private ctx: QueryCtx | MutationCtx) {}
@@ -282,7 +284,15 @@ export class SharedQueue {
     return this.get(token, auth);
   }
 
-  async prepareCreate() {
+  async prepareCreate(ownerId?: Id<'people'>) {
+    if (ownerId) {
+      const pending = await this.ctx.db
+        .query('groupCreations')
+        .withIndex('ownerStatus', (q) => q.eq('ownerId', ownerId).eq('status', 'pending'))
+        .take(MAX_PENDING_CREATIONS);
+      if (pending.length >= MAX_PENDING_CREATIONS)
+        throw new QueueError(429, 'Too many unfinished groups. Finish one or try again tomorrow.');
+    }
     const token = randomToken(),
       adminToken = randomToken(),
       memberToken = randomToken(),
@@ -293,6 +303,7 @@ export class SharedQueue {
       memberHash: await digest(memberToken),
       status: 'pending',
       expiresAt,
+      ...(ownerId ? { ownerId } : {}),
     });
     return { token, adminToken, memberToken };
   }
@@ -307,7 +318,7 @@ export class SharedQueue {
     if (receipt && (!memberHash || receipt.memberHash === memberHash))
       await this.writer.db.delete(receipt._id);
   }
-  async create(name?: unknown, preparation?: unknown) {
+  async create(name?: unknown, preparation?: unknown, ownerId?: Id<'people'>) {
     const creatorName = cleanName(name, 'Group member');
     const credentials =
       preparation === undefined
@@ -323,6 +334,8 @@ export class SharedQueue {
         throw new QueueError(409, 'This group preparation expired or was deleted. Start again.');
       if (receipt.adminHash !== adminHash || receipt.memberHash !== memberHash)
         throw new QueueError(403, 'Group preparation credentials do not match.');
+      if (receipt.ownerId && ownerId && receipt.ownerId !== ownerId)
+        throw new QueueError(403, 'This group was prepared by another identity.');
       if (receipt.status === 'created') {
         let state: InternalState;
         try {
@@ -422,6 +435,24 @@ export class SharedQueue {
     const state = await this.load(await this.resolveId(token), ['members']);
     const member = requireMember(state, await digest(memberToken));
     return { groupId: state.group._id, memberId: member.id };
+  }
+  /** The person linked to a membership; null when it is absent or unlinked. */
+  async linkedPerson(token: string, memberToken: string) {
+    let state: InternalState;
+    try {
+      // Read-only: also answer while this membership's deletion is in progress.
+      state = await this.load(await this.resolveId(token), ['members'], true);
+    } catch (error) {
+      if (error instanceof QueueError && error.status === 404) return null;
+      throw error;
+    }
+    const member = memberForHash(state, await digest(memberToken));
+    if (!member) return null;
+    const link = await this.ctx.db
+      .query('personGroupLinks')
+      .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', member.id))
+      .unique();
+    return link?.personId ?? null;
   }
   async rotatePersonMembership(linkId: Id<'personGroupLinks'>, personId: Id<'people'>) {
     const link = await this.ctx.db.get(linkId);
@@ -525,6 +556,9 @@ export class SharedQueue {
             q.eq('groupId', state.group._id).eq('memberId', member.id),
           )
           .unique();
+        // An authenticated reader may only use a membership linked to themselves.
+        if (link && auth.viewerPerson && link.personId !== auth.viewerPerson)
+          throw new QueueError(403, 'Use your own group identity.');
         const owner = link ? await this.ctx.db.get(link.personId) : null;
         if (link && (!owner || owner.deletedAt !== undefined || owner.mergingAt !== undefined))
           throw new QueueError(403, 'This group identity is unavailable.');

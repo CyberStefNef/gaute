@@ -32,7 +32,7 @@ export default function MyData() {
       savedGroups: state.savedGroups,
     })),
   );
-  const { enabled, state } = useSocial();
+  const { state } = useSocial();
   return (
     <Screen>
       <ScreenHeader title={t('Your Gaute data')} />
@@ -55,7 +55,7 @@ export default function MyData() {
           ) : (
             <Text className="text-sm text-muted-foreground">{t('No saved groups.')}</Text>
           )}
-          {!enabled || state?.status === 'unavailable' || state?.status === 'recovery-required' ? (
+          {state?.status === 'unavailable' || state?.status === 'recovery-required' ? (
             <GroupDataDeletion compact />
           ) : null}
         </SettingsSection>

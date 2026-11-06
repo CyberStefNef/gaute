@@ -579,6 +579,8 @@ export const backfill = internalMutation({
     generation: v.number(),
     stage: v.optional(v.union(v.literal('sources'), v.literal('members'))),
     cursor: v.optional(v.string()),
+    // Fixed member cutoff: a pagination cursor is bound to its exact range.
+    since: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const person = await ctx.db.get(args.ownerId),
@@ -622,13 +624,15 @@ export const backfill = internalMutation({
           ...args,
           stage: page.isDone ? 'members' : 'sources',
           cursor: page.isDone ? undefined : page.continueCursor,
+          since: undefined,
         },
       );
       return;
     }
+    const since = args.cursor === undefined || args.since === undefined ? Date.now() : args.since;
     const page = await ctx.db
       .query('eventMembers')
-      .withIndex('personTime', (q) => q.eq('personId', person._id).gt('endsAt', Date.now()))
+      .withIndex('personTime', (q) => q.eq('personId', person._id).gt('endsAt', since))
       .paginate({ cursor: args.cursor ?? null, numItems: 50 });
     for (const member of page.page)
       if (!['left', 'removed'].includes(member.state))
@@ -637,7 +641,7 @@ export const backfill = internalMutation({
       await ctx.scheduler.runAfter(
         0,
         makeFunctionReference<'mutation'>('calendarConsent:backfill'),
-        { ...args, cursor: page.continueCursor },
+        { ...args, since, cursor: page.continueCursor },
       );
     else {
       // No provider write can run until every old mapping has current event

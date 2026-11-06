@@ -1,8 +1,9 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { getDocumentSize } from 'convex/values';
 import { database } from './convex-fixture';
-import { api, internal } from '../convex/_generated/api';
+import { internal } from '../convex/_generated/api';
 import { routeFixture } from './route-fixture';
 import { publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
 import type { Id } from '../convex/_generated/dataModel';
@@ -88,7 +89,7 @@ test('public apply strips repeated 800k unknown item, estimate, and operation me
   const host = await queue.create('Host');
   for (let i = 0; i < 21; i++) {
     const id = 'safe-' + i;
-    await t.mutation(api.groups.apply, {
+    await t.mutation(groupApi.apply, {
       token: host.token,
       memberToken: host.memberToken,
       input: [
@@ -117,7 +118,7 @@ test('public apply strips repeated 800k unknown item, estimate, and operation me
     assert.equal(Object.hasOwn(row.value.priceEstimate, 'unexpectedEstimate'), false);
     assert.equal(Object.hasOwn(row.value.volumeEstimate, 'unexpectedVolume'), false);
   }
-  const snapshot = await t.query(api.groups.snapshot, {
+  const snapshot = await t.query(groupApi.snapshot, {
     token: host.token,
     memberToken: host.memberToken,
   });
@@ -149,7 +150,7 @@ test('known estimate limits reject oversized metadata without committing partial
     const id = 'bad-' + i;
     await assert.rejects(
       () =>
-        t.mutation(api.groups.apply, {
+        t.mutation(groupApi.apply, {
           token: host.token,
           memberToken: host.memberToken,
           input: [{ id: 'add-' + id, itemId: id, type: 'add', item: { ...item(id), ...metadata } }],
@@ -161,7 +162,7 @@ test('known estimate limits reject oversized metadata without committing partial
   assert.deepEqual(await t.run((ctx) => ctx.db.query('operations').collect()), []);
   assert.equal((await queue.get(host.token)).revision, 0);
   try {
-    await t.mutation(api.groups.apply, {
+    await t.mutation(groupApi.apply, {
       token: host.token,
       memberToken: host.memberToken,
       input: [
@@ -197,7 +198,7 @@ test('Unicode URL normalization cannot bypass item or route projection budgets',
   assert.ok(bytes(publicPlannedBeer(input)) > 16 * 1024);
   await assert.rejects(
     () =>
-      t.mutation(api.groups.apply, {
+      t.mutation(groupApi.apply, {
         token: host.token,
         memberToken: host.memberToken,
         input: [{ id: 'unicode-add', type: 'add', itemId: input.id, item: input }],
@@ -261,7 +262,7 @@ test('note and counter merges enforce stored-item limits and identify only affec
   );
   await assert.rejects(
     () =>
-      t.mutation(api.groups.apply, {
+      t.mutation(groupApi.apply, {
         token: host.token,
         memberToken: host.memberToken,
         input: [
@@ -295,7 +296,7 @@ test('note and counter merges enforce stored-item limits and identify only affec
   });
   await assert.rejects(
     () =>
-      t.mutation(api.groups.apply, {
+      t.mutation(groupApi.apply, {
         token: host.token,
         memberToken: host.memberToken,
         input: [
@@ -358,7 +359,7 @@ test('300 densely populated legitimate items remain readable below the transacti
         await ctx.db.insert('items', { groupId: group, key: value.id, value });
       }
     });
-  const snapshot = await t.query(api.groups.snapshot, {
+  const snapshot = await t.query(groupApi.snapshot, {
     token: host.token,
     memberToken: host.memberToken,
   });
@@ -457,7 +458,7 @@ test('route access extras are stripped and bounded fields and total plans are en
   const { queue, t } = database(true);
   const host = await queue.create('Host');
   const plan = routeFixture();
-  await t.mutation(api.groups.routes, {
+  await t.mutation(groupApi.routes, {
     token: host.token,
     memberToken: host.memberToken,
     input: {
@@ -481,7 +482,7 @@ test('route access extras are stripped and bounded fields and total plans are en
   ] as const)
     await assert.rejects(
       () =>
-        t.mutation(api.groups.routes, {
+        t.mutation(groupApi.routes, {
           token: host.token,
           memberToken: host.memberToken,
           input: {
@@ -587,7 +588,7 @@ test('push subscription tokens cannot carry arbitrary-sized payloads', async () 
   const host = await queue.create('Host');
   await assert.rejects(
     () =>
-      t.mutation(api.groups.notifications, {
+      t.mutation(groupApi.notifications, {
         token: host.token,
         memberToken: host.memberToken,
         input: { action: 'subscribe', pushToken: 'ExpoPushToken[' + 'x'.repeat(800000) + ']' },

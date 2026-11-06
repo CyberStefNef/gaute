@@ -9,16 +9,7 @@ import { sharedFriendHistory, maySeeVisit } from '../convex/socialPolicy';
 import type { Id } from '../convex/_generated/dataModel';
 
 async function database(context: TestContext) {
-  const previous = process.env.GAUTE_SOCIAL_ENABLED;
-  const sharingPrevious = process.env.GAUTE_SHARING_ENABLED;
-  process.env.GAUTE_SHARING_ENABLED = '1';
-  process.env.GAUTE_SOCIAL_ENABLED = '1';
-  context.after(() => {
-    if (sharingPrevious === undefined) delete process.env.GAUTE_SHARING_ENABLED;
-    else process.env.GAUTE_SHARING_ENABLED = sharingPrevious;
-    if (previous === undefined) delete process.env.GAUTE_SOCIAL_ENABLED;
-    else process.env.GAUTE_SOCIAL_ENABLED = previous;
-  });
+  delete process.env.GAUTE_SHARING_PAUSED;
   context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
   const t = convexTest(schema, {
     '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
@@ -74,16 +65,11 @@ test('application identity initialization and linking retain ownership without o
   );
 });
 
-test('an unauthenticated caller and the server emergency gate cannot publish social activity', async (context) => {
+test('an unauthenticated caller cannot publish social activity', async (context) => {
   const { t, input } = await database(context);
   await assert.rejects(
     t.mutation(makeFunctionReference<'mutation'>('social:checkIn'), input()),
     /Unauthenticated/,
-  );
-  delete process.env.GAUTE_SOCIAL_ENABLED;
-  await assert.rejects(
-    t.mutation(makeFunctionReference<'mutation'>('people:ensure'), {}),
-    /unavailable/,
   );
 });
 
@@ -167,6 +153,18 @@ test('private visits stay private and a new private check-in ends the preceding 
   assert.deepEqual(await as(b, (model) => model.presence()), []);
 });
 
+test('a history-only private visit keeps what friends and groups already see', async (context) => {
+  const { t, a, as, b, connect, checkIn } = await database(context);
+  await connect();
+  await checkIn();
+  const before = (await t.run((ctx) => ctx.db.get(a)))!.liveStatusRevision;
+  context.mock.timers.tick(1000);
+  // Arriving with a group logs the visit privately; it must not end live status.
+  assert.ok(await checkIn({ audience: 'private', historyOnly: true }));
+  assert.equal((await as(b, (model) => model.presence())).length, 1);
+  assert.equal((await t.run((ctx) => ctx.db.get(a)))!.liveStatusRevision, before);
+  await assert.rejects(checkIn({ historyOnly: true }), /Only a private visit/);
+});
 test('Ghost activation hides earlier sharing and keeps history hidden after manual disablement', async (context) => {
   const { t, as, a, b, connect, checkIn } = await database(context);
   await connect();
@@ -349,7 +347,7 @@ test('the emergency sharing switch blocks publication and reads while retaining 
   const { as, a, b, connect, checkIn } = await database(context);
   await connect();
   await checkIn();
-  process.env.GAUTE_SHARING_ENABLED = '0';
+  process.env.GAUTE_SHARING_PAUSED = '1';
   assert.deepEqual(await as(b, (model) => model.presence()), []);
   await assert.rejects(checkIn(), /temporarily unavailable/);
   assert.ok(await checkIn({ audience: 'private' }));

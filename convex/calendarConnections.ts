@@ -18,7 +18,7 @@ export const installGoogleGrant = internalAction({
     connectionId: v.optional(v.id('calendarConnections')),
   },
   handler: async (ctx, input) => {
-    if (process.env.GAUTE_CALENDAR_SYNC_ENABLED !== '1')
+    if (!process.env.GAUTE_CALENDAR_TOKEN_KEYS)
       throw Error('Calendar synchronization is disabled.');
     if (input.scope.trim() !== GOOGLE_CALENDAR_SCOPE)
       throw Error('Unexpected calendar authorization scope.');

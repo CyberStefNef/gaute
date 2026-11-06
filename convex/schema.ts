@@ -33,9 +33,12 @@ export default defineSchema({
     memberHash: v.string(),
     status: v.union(v.literal('pending'), v.literal('created')),
     expiresAt: v.number(),
+    // The person who prepared it: only they may complete it, within a quota.
+    ownerId: v.optional(v.id('people')),
   })
     .index('key', ['key'])
-    .index('pending', ['status', 'expiresAt']),
+    .index('pending', ['status', 'expiresAt'])
+    .index('ownerStatus', ['ownerId', 'status']),
   groups: defineTable({
     key: v.string(),
     revision: v.number(),

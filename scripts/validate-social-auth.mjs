@@ -7,6 +7,7 @@ import { createConnection } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { gzipSync } from 'node:zlib';
 import { ConvexHttpClient } from 'convex/browser';
 import { makeFunctionReference } from 'convex/server';
 import { calendarSyncProvider } from './calendar-sync-proof.mjs';
@@ -27,6 +28,7 @@ assert.ok(
         '--regression',
         '--calendar',
         '--restore',
+        '--serve',
       ].includes(arg),
     ),
   'Unknown proof option.',
@@ -99,8 +101,13 @@ async function cli(args, cwd = working) {
 let backendPort;
 let sitePort;
 let started = false;
+let failed = false;
 let calendarProvider;
 const applicationPreview = process.argv.includes('--application');
+// --serve starts the application backend for review sessions without rerunning
+// the proof suites; `npm run test:social-auth` and CI keep proving them.
+const serveOnly = applicationPreview && process.argv.includes('--serve');
+assert.ok(!process.argv.includes('--serve') || serveOnly, 'Use --serve with --application.');
 const tunnels = new Set();
 const handleRequest = async (request, response) => {
   try {
@@ -133,12 +140,24 @@ const handleRequest = async (request, response) => {
         redirect: 'manual',
       },
     );
-    const body = Buffer.from(await upstream.arrayBuffer());
+    let body = Buffer.from(await upstream.arrayBuffer());
     upstream.headers.forEach((value, key) => {
       if (!['set-cookie', 'content-encoding', 'content-length', 'transfer-encoding'].includes(key))
         response.setHeader(key, value);
     });
     response.setHeader('set-cookie', upstream.headers.getSetCookie());
+    // Production compresses at Caddy (`encode zstd gzip`). Without it the device
+    // downloads the ten-megabyte catalogue raw and the review app times out.
+    if (
+      frontend &&
+      body.length > 1024 &&
+      /\bgzip\b/.test(String(request.headers['accept-encoding'] ?? '')) &&
+      /json|javascript|text|svg/.test(upstream.headers.get('content-type') ?? '')
+    ) {
+      body = gzipSync(body);
+      response.setHeader('content-encoding', 'gzip');
+      response.setHeader('vary', 'accept-encoding');
+    }
     response.writeHead(upstream.status);
     response.end(body);
   } catch {
@@ -288,7 +307,19 @@ try {
       envFile,
     ]);
   if (process.argv.includes('--calendar')) {
-    await cli(['env', 'set', 'GAUTE_CALENDAR_SYNC_ENABLED', '1', '--env-file', envFile]);
+    // Calendar sync is available wherever its OAuth client and token keys exist.
+    const calendarKeys = JSON.stringify({
+      active: 'calendar-proof',
+      keys: { 'calendar-proof': randomBytes(32).toString('base64') },
+    });
+    secrets.push(calendarKeys);
+    for (const [key, value] of Object.entries({
+      GAUTE_GOOGLE_CALENDAR_CLIENT_ID: 'synthetic-local-validation.apps.googleusercontent.com',
+      GAUTE_GOOGLE_CALENDAR_CLIENT_SECRET: 'synthetic-local-only',
+      GAUTE_GOOGLE_CALENDAR_REDIRECT_URI: 'http://localhost:4792/oauth/callback',
+      GAUTE_CALENDAR_TOKEN_KEYS: calendarKeys,
+    }))
+      await cli(['env', 'set', key, value, '--env-file', envFile]);
     calendarProvider = await calendarSyncProvider(gateway, abort.signal);
     secrets.push(calendarProvider.token);
     await cli([
@@ -308,8 +339,10 @@ try {
       envFile,
     ]);
   }
-  await cli(['deploy', '--yes', '--typecheck', 'disable', '--env-file', envFile]);
-  console.log('PASS: pinned Convex component loads through the /convex-http stripping proxy.');
+  if (!serveOnly) {
+    await cli(['deploy', '--yes', '--typecheck', 'disable', '--env-file', envFile]);
+    console.log('PASS: pinned Convex component loads through the /convex-http stripping proxy.');
+  }
 
   function browser(savedCookies = []) {
     const cookies = new Map(savedCookies);
@@ -363,7 +396,7 @@ try {
       },
     });
   }
-  if (!process.argv.includes('--restore')) {
+  if (!process.argv.includes('--restore') && !serveOnly) {
     const guest = browser();
     const signedIn = await guest.request('/sign-in/anonymous', {});
     assert.equal(signedIn.status, 200, 'Anonymous sign-in failed.');
@@ -779,8 +812,6 @@ try {
       root,
     );
     await cli(['env', 'set', 'GAUTE_AUTH_RATE_LIMIT', '0', '--env-file', envFile]);
-    await cli(['env', 'set', 'GAUTE_SOCIAL_ENABLED', '1', '--env-file', envFile]);
-    await cli(['env', 'set', 'GAUTE_SHARING_ENABLED', '1', '--env-file', envFile]);
     await cli(['env', 'set', 'GAUTE_SOCIAL_WEB_ORIGIN', webOrigin, '--env-file', envFile]);
     const validationKeys = JSON.stringify({
       active: 'validation',
@@ -793,7 +824,6 @@ try {
     });
     secrets.push(privateKeys);
     for (const [key, value] of Object.entries({
-      GAUTE_CALENDAR_SYNC_ENABLED: '1',
       GAUTE_GOOGLE_CALENDAR_CLIENT_ID: 'synthetic-local-validation.apps.googleusercontent.com',
       GAUTE_GOOGLE_CALENDAR_CLIENT_SECRET: 'synthetic-local-only',
       GAUTE_GOOGLE_CALENDAR_REDIRECT_URI: 'http://localhost:4792/oauth/callback',
@@ -823,7 +853,7 @@ try {
       '--env-file',
       envFile,
     ]);
-    if (!process.argv.includes('--restore'))
+    if (!process.argv.includes('--restore') && !serveOnly)
       await proveSocialApplication({ browser, reference, origin, webOrigin });
     if (process.argv.includes('--restore'))
       await provePrivacyRestore({
@@ -837,17 +867,23 @@ try {
         origin,
         instance: name,
       });
-    const result = await execute(process.execPath, ['tests/hosted.integration.mjs'], {
-      cwd: root,
-      env: { ...env, CONVEX_INTEGRATION_URL: `http://127.0.0.1:${backendPort}` },
-      timeout: 180_000,
-      maxBuffer: 8 * 1024 * 1024,
-      signal: abort.signal,
-    });
-    console.log(result.stdout.trim());
-    console.log(
-      'PASS: compiled application integration suite against the disposable local backend.',
-    );
+    if (!serveOnly) {
+      const result = await execute(process.execPath, ['tests/hosted.integration.mjs'], {
+        cwd: root,
+        env: {
+          ...env,
+          CONVEX_INTEGRATION_URL: `http://127.0.0.1:${backendPort}`,
+          CONVEX_INTEGRATION_SITE_URL: `${origin}/convex-http`,
+        },
+        timeout: 180_000,
+        maxBuffer: 8 * 1024 * 1024,
+        signal: abort.signal,
+      });
+      console.log(result.stdout.trim());
+      console.log(
+        'PASS: compiled application integration suite against the disposable local backend.',
+      );
+    }
     if (!applicationPreview) {
       await cli(['env', 'set', 'GAUTE_AUTH_RATE_LIMIT', '1', '--env-file', envFile]);
       let created = 0,
@@ -923,8 +959,25 @@ try {
     if (applicationPreview)
       rmSync(path.join(root, 'output/application-preview.json'), { force: true });
   }
+} catch (error) {
+  failed = true;
+  throw error;
 } finally {
   try {
+    // The backend redacts errors to clients; keep its own error lines for diagnosis.
+    if (started && failed) {
+      const logs = spawnSync('docker', ['logs', name], {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      const lines = `${logs.stdout}${logs.stderr}`
+        .split('\n')
+        .filter((line) => /ERROR|Uncaught|timed out/i.test(line))
+        .slice(-200);
+      mkdirSync(path.join(root, 'output'), { recursive: true });
+      writeFileSync(path.join(root, 'output/social-auth-backend-errors.log'), lines.join('\n'));
+      console.error('Backend error lines saved to output/social-auth-backend-errors.log');
+    }
     if (started) command('docker', ['rm', '--force', '--volumes', name], { timeout: 15_000 });
   } finally {
     await calendarProvider?.close();

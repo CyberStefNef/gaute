@@ -1,13 +1,15 @@
 import { copyText } from '@/lib/clipboard';
 import { router } from 'expo-router';
+import { PersonAvatar } from '@/components/person-avatar';
 import { useState } from 'react';
 import { View } from 'react-native';
+import type { Id } from '../../convex/_generated/dataModel';
 import QRCode from 'react-native-qrcode-svg';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { socialInviteLink } from '@/lib/social-links';
 import { shareLink } from '@/lib/link-actions';
 import { useTranslation } from '@/lib/language';
-import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { EmptyState, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
 import { PlanOptions } from '@/components/plan-options';
 import {
@@ -31,6 +33,11 @@ function FriendList() {
     { t } = useTranslation();
   const friends = useSocialQuery(api.social.friends, {});
   const [showInvite, setShowInvite] = useState(false);
+  const [confirming, setConfirming] = useState<{
+    action: 'remove' | 'block';
+    id: Id<'people'>;
+    name: string;
+  }>();
   const me = useSocialQuery(api.people.me, {});
   const [invite, setInvite] = useState<FunctionReturnType<
     typeof api.social.createFriendInvite
@@ -158,7 +165,15 @@ function FriendList() {
           ) : null}
           {friends.data === undefined && !friends.error ? <Text>{t('Loading…')}</Text> : null}
           {friends.data?.length === 0 ? (
-            <Text className="text-muted-foreground">{t('No friends yet.')}</Text>
+            <EmptyState
+              title={t('No friends yet')}
+              description={t('Send a link or show a QR code to connect with a friend.')}
+              icon={<Icon as={UserPlus} size={24} className="text-primary" />}
+            >
+              <Button disabled={!backend || busy || !me.data?.displayName} onPress={openInvite}>
+                <Text>{t('Invite a friend')}</Text>
+              </Button>
+            </EmptyState>
           ) : null}
           <View>
             {friends.data?.map((friend) => (
@@ -166,8 +181,11 @@ function FriendList() {
                 key={friend.id}
                 className="min-h-14 flex-row items-center justify-between gap-3 border-b border-border py-1"
               >
+                <PersonAvatar name={friend.displayName} />
                 <View className="min-w-0 flex-1 gap-1">
-                  <Text className="font-semibold">{friend.displayName}</Text>
+                  <Text numberOfLines={1} className="font-semibold">
+                    {friend.displayName}
+                  </Text>
                   {friend.muted ? (
                     <Text className="text-sm text-muted-foreground">{t('Muted')}</Text>
                   ) : null}
@@ -199,9 +217,11 @@ function FriendList() {
                     <DropdownMenuItem
                       disabled={busy}
                       onPress={() =>
-                        void run(() =>
-                          backend!.mutation(api.social.removeFriend, { otherId: friend.id }),
-                        )
+                        setConfirming({
+                          action: 'remove',
+                          id: friend.id,
+                          name: friend.displayName,
+                        })
                       }
                     >
                       <Text>{t('Remove friend')}</Text>
@@ -210,13 +230,7 @@ function FriendList() {
                       destructive
                       disabled={busy}
                       onPress={() =>
-                        void run(() =>
-                          backend!.mutation(api.social.setBlock, {
-                            otherId: friend.id,
-                            blocked: true,
-                            label: friend.displayName,
-                          }),
-                        )
+                        setConfirming({ action: 'block', id: friend.id, name: friend.displayName })
                       }
                     >
                       <Text>{t('Block')}</Text>
@@ -226,6 +240,40 @@ function FriendList() {
               </View>
             ))}
           </View>
+          {confirming ? (
+            <PlanOptions
+              title={t(
+                confirming.action === 'block' ? 'Block %{name}?' : 'Remove %{name} as a friend?',
+                { name: confirming.name },
+              )}
+              close={() => setConfirming(undefined)}
+            >
+              <View className="flex-row items-center justify-between gap-2">
+                <Button variant="outline" onPress={() => setConfirming(undefined)}>
+                  <Text>{t('Cancel')}</Text>
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={busy}
+                  onPress={() => {
+                    const { action, id, name } = confirming;
+                    setConfirming(undefined);
+                    void run(() =>
+                      action === 'block'
+                        ? backend!.mutation(api.social.setBlock, {
+                            otherId: id,
+                            blocked: true,
+                            label: name,
+                          })
+                        : backend!.mutation(api.social.removeFriend, { otherId: id }),
+                    );
+                  }}
+                >
+                  <Text>{t(confirming.action === 'block' ? 'Block' : 'Remove friend')}</Text>
+                </Button>
+              </View>
+            </PlanOptions>
+          ) : null}
         </SocialEntry>
       </ScreenScroll>
     </Screen>

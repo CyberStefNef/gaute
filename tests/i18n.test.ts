@@ -87,3 +87,7 @@ test('the shared catalogue has matching English and Bokmål interpolation variab
     }
   }
 });
+
+test('copy without a catalogue entry still fills its values', () => {
+  assert.equal(createTranslator('en').t('Uncatalogued: %{count}', { count: 0 }), 'Uncatalogued: 0');
+});

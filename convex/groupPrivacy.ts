@@ -5,6 +5,9 @@ import { currentPerson } from './people';
 import { SharedQueue, type QueueHeaders } from './model';
 import { QueueError } from './error';
 import { stampGroupPublication } from './groupPrivacyPolicy';
+import { assertRestoreAccess } from './privacyLedger';
+import { sharingEnabled } from './sharingPolicy';
+import type { QueryCtx } from './_generated/server';
 const credentials = {
   eveningRevision: v.optional(v.number()),
   participationRevision: v.optional(v.number()),
@@ -30,18 +33,64 @@ const methods = v.union(
     ] as const
   ).map((value) => v.literal(value)),
 );
-async function call<T>(work: () => Promise<T>) {
+// Queue failures keep their status and rejected operations: the offline queue
+// distinguishes conflicts, removal and retryable failures from them.
+async function call<T>(ctx: Pick<QueryCtx, 'db'>, work: () => Promise<T>) {
   try {
+    await assertRestoreAccess(ctx);
+    if (process.env.GAUTE_RESTORE_MODE === '1')
+      throw new ConvexError('Private data restoration is in progress.');
     return await work();
   } catch (error) {
-    if (error instanceof QueueError) throw new ConvexError(error.message);
+    if (error instanceof QueueError)
+      throw new ConvexError({
+        status: error.status,
+        message: error.message,
+        ...(error.rejectedOperationIds.length
+          ? { rejectedOperationIds: error.rejectedOperationIds }
+          : {}),
+      });
     throw error;
   }
 }
+/** Online actions carry a request identity so a lost response is never applied twice. */
+const RECEIPTED = new Set(['paymentRounds', 'ratings', 'routes', 'comeHere', 'presence', 'safety']);
+export const prepareCreate = mutation({
+  args: {},
+  handler: async (ctx) =>
+    call(ctx, async () => {
+      const person = await currentPerson(ctx);
+      return new SharedQueue(ctx).prepareCreate(person._id);
+    }),
+});
+export const create = mutation({
+  args: {
+    name: v.optional(v.string()),
+    preparation: v.optional(
+      v.object({ token: v.string(), adminToken: v.string(), memberToken: v.string() }),
+    ),
+  },
+  handler: async (ctx, args) =>
+    call(ctx, async () => {
+      const person = await currentPerson(ctx),
+        queue = new SharedQueue(ctx);
+      const result = await queue.create(args.name, args.preparation, person._id);
+      await queue.linkPerson(result.token, result.memberToken, person);
+      return result;
+    }),
+});
+export const prepareJoin = mutation({
+  args: credentials,
+  handler: async (ctx, args) =>
+    call(ctx, async () => {
+      await currentPerson(ctx);
+      return new SharedQueue(ctx).prepareJoin(args.token);
+    }),
+});
 export const adopt = mutation({
   args: { memberships: v.array(v.object({ token: v.string(), memberToken: v.string() })) },
   handler: async (ctx, { memberships }) =>
-    call(async () => {
+    call(ctx, async () => {
       if (memberships.length > 100) throw new ConvexError('Link at most 100 groups.');
       const person = await currentPerson(ctx),
         queue = new SharedQueue(ctx);
@@ -58,7 +107,7 @@ export const adopt = mutation({
 export const snapshot = query({
   args: credentials,
   handler: async (ctx, args) =>
-    call(async () =>
+    call(ctx, async () =>
       new SharedQueue(ctx).get(args.token, {
         ...args,
         viewerPerson: (await currentPerson(ctx))._id,
@@ -68,7 +117,7 @@ export const snapshot = query({
 export const audience = query({
   args: credentials,
   handler: async (ctx, args) =>
-    call(async () => {
+    call(ctx, async () => {
       const person = await currentPerson(ctx),
         queue = new SharedQueue(ctx);
       const snapshot = await queue.get(args.token, { ...args, viewerPerson: person._id });
@@ -90,12 +139,18 @@ export const perform = mutation({
     timeZone: v.string(),
   },
   handler: async (ctx, args) =>
-    call(async () => {
+    call(ctx, async () => {
       const person = await currentPerson(ctx),
         queue = new SharedQueue(ctx);
       if (args.privacyRevision !== person.privacyRevision)
         throw new ConvexError('Privacy changed. Review this group action.');
-      if (args.memberToken) await queue.linkPerson(args.token, args.memberToken, person);
+      // Leaving must not re-link a membership being erased, yet only its owner may
+      // leave. A retry after a lost final response finds the membership gone.
+      if (args.method === 'deleteMembership') {
+        if (!args.memberToken) throw new ConvexError('Prove group membership first.');
+        const owner = await queue.linkedPerson(args.token, args.memberToken);
+        if (owner && owner !== person._id) throw new ConvexError('Use your own group identity.');
+      } else if (args.memberToken) await queue.linkPerson(args.token, args.memberToken, person);
       else if (args.method !== 'member') throw new ConvexError('Prove group membership first.');
       if (args.exceptionConfirmed || args.reviewChanges) {
         const visible = await queue.get(args.token, { ...args, viewerPerson: person._id });
@@ -124,12 +179,17 @@ export const perform = mutation({
             }
           : {}),
       };
-      const result =
-        args.method === 'comeHere' ||
-        args.method === 'viewShare' ||
-        args.method === 'deleteMembership'
-          ? await queue[args.method](args.token, auth)
-          : await queue[args.method](args.token, args.input, auth);
+      const method = args.method;
+      const work = () =>
+        method === 'comeHere' || method === 'viewShare' || method === 'deleteMembership'
+          ? queue[method](args.token, auth)
+          : queue[method](args.token, args.input, auth);
+      const result = RECEIPTED.has(method)
+        ? await queue.withActionReceipt(args.token, args.input, auth, method, async () => {
+            const value = await work();
+            return method === 'comeHere' ? null : value;
+          })
+        : await work();
       if (args.method === 'member') {
         const member = result as { memberId: string; memberToken: string };
         await queue.linkPerson(args.token, member.memberToken, person);
@@ -138,19 +198,16 @@ export const perform = mutation({
           snapshot: await queue.get(args.token, { ...auth, memberToken: member.memberToken }),
         };
       }
-      if (
-        args.method === 'deleteMembership' ||
-        args.method === 'viewShare' ||
-        (args.method === 'safety' && args.input?.action === 'report')
-      )
-        return result;
-      return queue.get(args.token, auth);
+      // Return the action's own result. Projecting the whole group here would add
+      // every member's profile to this transaction and make concurrent activity
+      // in one group conflict; clients read the snapshot with a separate query.
+      return result ?? null;
     }),
 });
 export const paymentDetails = query({
   args: credentials,
   handler: async (ctx, args) =>
-    call(async () => {
+    call(ctx, async () => {
       const person = await currentPerson(ctx),
         queue = new SharedQueue(ctx);
       if (!args.memberToken) throw new ConvexError('Prove group membership first.');
@@ -180,7 +237,7 @@ export const sharePaymentDetails = mutation({
     timeZone: v.string(),
   },
   handler: async (ctx, args) =>
-    call(async () => {
+    call(ctx, async () => {
       const person = await currentPerson(ctx),
         queue = new SharedQueue(ctx);
       if (!args.memberToken) throw new ConvexError('Prove group membership first.');
@@ -205,7 +262,7 @@ export const sharePaymentDetails = mutation({
       );
       if (ghost && !args.exceptionConfirmed)
         throw new ConvexError('Confirm this group-only disclosure while Ghost mode is on.');
-      if (process.env.GAUTE_SHARING_ENABLED !== '1' || person.suspendedAt !== undefined)
+      if (!sharingEnabled() || person.suspendedAt !== undefined)
         throw new ConvexError('Sharing is paused.');
       const snapshot = await queue.get(args.token, { ...args, viewerPerson: person._id });
       if (

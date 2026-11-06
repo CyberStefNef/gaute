@@ -27,7 +27,7 @@ import { GauteMapCompanion } from './gaute-map-companion.web';
 import type { MapProps } from './beer-map';
 import { perHalf } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
-import { conditionLabel } from '@/lib/copy';
+import { offerTermsLabel } from '@/lib/offer-terms';
 import { CITIES, cityForVenue } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
 import {
@@ -433,7 +433,7 @@ export default function BeerMap({
                     ? ', ' +
                       t('Check access and availability') +
                       '. ' +
-                      t(conditionLabel(offer.condition))
+                      offerTermsLabel(offer.condition, t, locale)
                     : '')
                 : t('No price yet')),
           );
@@ -550,6 +550,7 @@ export default function BeerMap({
     colors,
     money,
     t,
+    locale,
     price,
     mapPrice,
     clusterSize,

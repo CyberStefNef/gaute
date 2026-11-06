@@ -83,23 +83,23 @@ test('a changed authenticated user or domain mapping cannot silently switch the 
   }
 });
 
-test('a lost create response persists uncertainty and never automatically retries creation', async () => {
+test('an offline first launch retries guest creation on the next connection', async () => {
   const f = fixture();
+  const create = f.deps.createAnonymousSession;
   let attempts = 0;
   f.deps.createAnonymousSession = async () => {
-    attempts++;
-    throw Error('Connection lost after remote commit');
+    if (++attempts === 1) throw Error('Connection lost before credentials were stored');
+    await create();
   };
   assert.deepEqual(await createGuestSessionCoordinator(f.deps).connect(), {
     status: 'unavailable',
     reason: 'connection',
   });
-  assert.deepEqual(await createGuestSessionCoordinator(f.deps).connect(), {
-    status: 'recovery-required',
-    reason: 'creation-interrupted',
-  });
-  assert.equal(attempts, 1);
   assert.equal(f.stats().ownerCalls, 0);
+  const second = await createGuestSessionCoordinator(f.deps).connect();
+  assert.equal(second.status, 'active');
+  assert.equal(attempts, 2);
+  assert.equal(f.stats().ownerCalls, 1);
 });
 
 test('a persisted cookie recovers an interrupted initialization without another create', async () => {
@@ -168,16 +168,40 @@ test('swallowed vault errors cannot establish ownership or acknowledge a durable
   assert.equal(f.stats().ownerCalls, 0);
 });
 
-test('vault adapter verifies writes, latches thrown and silent failures, and redacts errors', () => {
+test('vault adapter verifies writes, latches thrown and silent failures, and redacts errors', async () => {
   for (const mode of ['ok', 'throws', 'silent'] as const) {
     const values = new Map<string, string>();
+    const write = (key: string, value: string) => {
+      if (mode === 'throws') throw Error(value);
+      if (mode === 'ok') values.set(key, value);
+    };
     const storage = verifiedAuthStorage({
       getItem: (key) => values.get(key) ?? null,
-      setItem: (key, value) => {
-        if (mode === 'throws') throw Error(value);
-        if (mode === 'ok') values.set(key, value);
-      },
+      setItem: write,
+      getItemAsync: async (key) => values.get(key) ?? null,
+      setItemAsync: async (key, value) => write(key, value),
     });
+    const asyncStorage = verifiedAuthStorage({
+      getItem: (key) => values.get(key) ?? null,
+      setItem: write,
+      getItemAsync: async (key) => values.get(key) ?? null,
+      setItemAsync: async (key, value) => write(key, value),
+    });
+    if (mode === 'ok') {
+      await asyncStorage.setItemAsync('async-cookie', 'private-async');
+      assert.equal(await asyncStorage.getItemAsync('async-cookie'), 'private-async');
+      asyncStorage.assertHealthy();
+    } else {
+      await assert.rejects(
+        asyncStorage.setItemAsync('async-cookie', 'private-async'),
+        (error: unknown) => {
+          assert.ok(error instanceof SocialCredentialStorageError);
+          assert.ok(!String(error).includes('private-async'));
+          return true;
+        },
+      );
+      assert.throws(asyncStorage.assertHealthy, SocialCredentialStorageError);
+    }
     if (mode === 'ok') {
       storage.setItem('cookie', 'private-credential');
       assert.equal(storage.getItem('cookie'), 'private-credential');

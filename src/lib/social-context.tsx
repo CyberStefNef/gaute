@@ -20,7 +20,6 @@ import type { GuestSessionState } from './social-session';
 import { readState } from './storage';
 
 type Context = {
-  enabled: boolean;
   state: GuestSessionState | null;
   busy: boolean;
   connect: () => Promise<SocialAuthRuntime | null>;
@@ -34,7 +33,6 @@ type Context = {
 };
 const SocialContext = createContext<Context | null>(null);
 export function SocialProvider({ children }: { children: React.ReactNode }) {
-  const enabled = process.env.EXPO_PUBLIC_SOCIAL_ENABLED === '1';
   const runtime = useRef<SocialAuthRuntime | null>(null);
   const [state, setState] = useState<GuestSessionState | null>(null);
   const [backend, setBackend] = useState<SocialAuthRuntime | null>(null);
@@ -53,7 +51,6 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const [busy, setBusy] = useState(false);
   const connect = useCallback(async () => {
-    if (!enabled) return null;
     setBusy(true);
     try {
       runtime.current ||= createSocialAuth(BACKEND_URL);
@@ -76,7 +73,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setBusy(false);
     }
-  }, [enabled]);
+  }, []);
   const identityRuntime = useCallback(() => {
     runtime.current ||= createSocialAuth(BACKEND_URL);
     return runtime.current;
@@ -110,7 +107,6 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
   useEffect(() => {
-    if (!enabled) return;
     let alive = true;
     // Establish or restore the private guest session in the background. The
     // coordinator still fences lost credentials, deletion and pending identity
@@ -126,7 +122,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [enabled, connect, refreshTransition]);
+  }, [connect, refreshTransition]);
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     const changed = (event: StorageEvent) => {
@@ -154,7 +150,6 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
   }, [backend]);
   const value = useMemo(
     () => ({
-      enabled,
       state,
       busy,
       connect,
@@ -167,7 +162,6 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       privacyBackend,
     }),
     [
-      enabled,
       state,
       busy,
       connect,

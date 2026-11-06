@@ -6,7 +6,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Bell from 'lucide-react-native/icons/bell';
 import { Screen, ScreenHeader, ScreenScroll, EmptyState } from '@/components/screen';
 import { Button } from '@/components/ui/button';
-import { ActionRow } from '@/components/action-row';
+import { MenuListItem } from '@/components/ui/menu-list';
 import { SettingToggle } from '@/components/setting-toggle';
 import { Text } from '@/components/ui/text';
 import { useStore } from '@/lib/store';
@@ -218,7 +218,9 @@ export default function NotificationsScreen() {
               <Text className="text-sm text-muted-foreground">{t('No updates yet.')}</Text>
             )}
             {[...s.groupNotifications].reverse().map((n) => (
-              <ActionRow
+              <MenuListItem
+                divider
+
                 key={n.id}
                 unread={n.revision > s.notificationsReadRevision}
                 title={t(
@@ -227,7 +229,7 @@ export default function NotificationsScreen() {
                     : '%{name} checked in at %{venue}.',
                   { name: n.memberName, venue: n.venueName },
                 )}
-                subtitle={new Date(n.createdAt).toLocaleString(locale, {
+                description={new Date(n.createdAt).toLocaleString(locale, {
                   month: 'short',
                   day: 'numeric',
                   hour: '2-digit',

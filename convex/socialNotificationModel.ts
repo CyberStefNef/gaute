@@ -162,13 +162,7 @@ export async function currentSocialPush(
   checkSession?: (device: Doc<'socialDevices'>) => Promise<boolean>,
 ) {
   const job = await ctx.db.get(id);
-  if (
-    !job ||
-    job.expiresAt <= Date.now() ||
-    job.attempts >= 6 ||
-    process.env.GAUTE_SOCIAL_PUSH_ENABLED !== '1'
-  )
-    return null;
+  if (!job || job.expiresAt <= Date.now() || job.attempts >= 6) return null;
   const device = await ctx.db.get(job.deviceId),
     inbox = await ctx.db.get(job.inboxId);
   if (

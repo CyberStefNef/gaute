@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
-import { conditionLabel } from '@/lib/copy';
+import { offerTermsLabel } from '@/lib/offer-terms';
 import { perHalf } from '@/lib/domain';
 import { isEstimatedPrice, priceLabel, comparisonPriceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
@@ -87,7 +87,7 @@ export function RouteItinerary({
   onDismiss: (venueId: string) => void;
   dismissDisabled?: boolean;
 }) {
-  const { t, number } = useTranslation();
+  const { t, number, locale } = useTranslation();
   const { format } = useCurrency();
   const amount = (value: number, source?: string) =>
     source ? format(value, source) : number(value) + ' ' + t('Currency unavailable');
@@ -129,9 +129,9 @@ export function RouteItinerary({
                   />
                 )}
                 <VenueAccessNote venue={stop.venue} />
-                {!!conditionLabel(stop.offer.condition) && (
+                {!!offerTermsLabel(stop.offer.condition, t, locale) && (
                   <Text className="text-xs text-muted-foreground">
-                    {t(conditionLabel(stop.offer.condition))}
+                    {offerTermsLabel(stop.offer.condition, t, locale)}
                   </Text>
                 )}
                 <Text numberOfLines={1} className="text-xs text-muted-foreground">

@@ -2,15 +2,15 @@ import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { EmptyNote, EmptyState, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
 import { ExpandableMap } from '@/components/expandable-map';
 import SocialMap from '@/components/social-map';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
-import { ActionRow } from '@/components/action-row';
+import { MenuListItem } from '@/components/ui/menu-list';
 import { Icon } from '@/components/ui/icon';
-import { History } from 'lucide-react-native';
+import { History, MapPin } from 'lucide-react-native';
 import { useTranslation } from '@/lib/language';
 import { useStore } from '@/lib/store';
 import { useNow } from '@/lib/use-now';
@@ -83,7 +83,7 @@ function FriendsMap() {
         </ExpandableMap>
       ) : null}
       {presence.data && intents.data && !rows.length ? (
-        <Text>{t('No shared activity right now.')}</Text>
+        <EmptyNote>{t('No shared activity right now.')}</EmptyNote>
       ) : null}
       {rows.map((row) => {
         const subtitle =
@@ -98,14 +98,16 @@ function FriendsMap() {
               ? t('Heading to %{v0}', { v0: row.venueName })
               : t('Up for a beer tonight');
         return row.venueId ? (
-          <ActionRow
+          <MenuListItem
+            divider
+
             key={`${row.personId}:${row.kind}`}
             title={
               row.kind === 'visit' && row.venueName
                 ? `${row.displayName} · ${row.venueName}`
                 : row.displayName
             }
-            subtitle={subtitle}
+            description={subtitle}
             onPress={() => openPlace(row.venueId!)}
           />
         ) : (
@@ -158,7 +160,15 @@ function MyPlaces() {
         </ExpandableMap>
       ) : null}
       {(cachedOnly || places.data) && !page.length && !favoritePlaces.length ? (
-        <Text className="py-4 text-muted-foreground">{t('No saved places yet.')}</Text>
+        <EmptyState
+          title={t('No saved places yet')}
+          description={t('Favourite a bar or check in, and it appears here.')}
+          icon={<Icon as={MapPin} size={24} className="text-primary" />}
+        >
+          <Button onPress={() => router.navigate('/explore')}>
+            <Text>{t('Find a bar')}</Text>
+          </Button>
+        </EmptyState>
       ) : null}
       {page.length ? (
         <Text accessibilityRole="header" className="font-semibold">
@@ -166,10 +176,12 @@ function MyPlaces() {
         </Text>
       ) : null}
       {page.map((place) => (
-        <ActionRow
+        <MenuListItem
+          divider
+
           key={place.venueId}
           title={place.venueName}
-          subtitle={`${t('%{v0} saved visits', { v0: place.visits })} · ${new Date(place.lastVisitAt).toLocaleDateString(locale)}${!catalogue.venues.some((venue) => venue.id === place.venueId) ? ` · ${t('Location unavailable')}` : ''}`}
+          description={`${t('%{v0} saved visits', { v0: place.visits })} · ${new Date(place.lastVisitAt).toLocaleDateString(locale)}${!catalogue.venues.some((venue) => venue.id === place.venueId) ? ` · ${t('Location unavailable')}` : ''}`}
           onPress={() => openPlace(place.venueId)}
         />
       ))}
@@ -217,7 +229,9 @@ function FavouritePlaces() {
         </ExpandableMap>
       )}
       {rows.map((row) => (
-        <ActionRow
+        <MenuListItem
+          divider
+
           key={row.id}
           title={row.venue?.name ?? t('Historical saved place · %{v0}', { v0: row.id })}
           onPress={() => openPlace(row.id)}

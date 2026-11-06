@@ -34,7 +34,7 @@ test('recycled venue cards invalidate companion inspections after their actions 
     '@/lib/language': { useTranslation: () => ({ t: (label: string) => label, number: String }) },
     '@/lib/currency-context': { useCurrency: () => ({ format: String }) },
     '@/lib/appearance': { useAppTheme: () => ({ colors: {} }) },
-    '@/lib/copy': { conditionLabel: () => '' },
+    '@/lib/offer-terms': { offerTermsLabel: () => '' },
     '@/lib/cities': { cityForVenue: () => ({ currency: 'NOK' }) },
     '@/lib/domain': { perHalf: () => 60 },
     '@/lib/price-estimates': {

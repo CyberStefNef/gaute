@@ -4,6 +4,17 @@ import { ConvexHttpClient } from 'convex/browser';
 // Exercise the real application HTTP routes and public Convex APIs after the
 // harness loads convex/. No alternative implementation or production target.
 export async function proveSocialApplication({ browser, reference, origin, webOrigin = origin }) {
+  // Group changes go through the authenticated privacy-checked API only.
+  async function groupAction(client, method, credentials, input) {
+    const { privacyRevision } = await client.query(reference('social:ghost'), {});
+    return client.mutation(reference('groupPrivacy:perform'), {
+      ...credentials,
+      method,
+      ...(input === undefined ? {} : { input }),
+      privacyRevision,
+      timeZone: 'Europe/Oslo',
+    });
+  }
   async function guest(name) {
     const device = browser();
     assert.equal((await device.request('/sign-in/anonymous', {})).status, 200);
@@ -24,7 +35,7 @@ export async function proveSocialApplication({ browser, reference, origin, webOr
   // destination. No test-only ownership mutation is exposed by the application.
   const source = await guest('Identity source'),
     destination = await guest('Identity destination');
-  const pairedGroup = await source.client.mutation(reference('groups:create'), {
+  const pairedGroup = await source.client.mutation(reference('groupPrivacy:create'), {
     name: 'Identity source',
   });
   await source.client.mutation(reference('identity:saveGroups'), {
@@ -470,11 +481,17 @@ export async function proveSocialApplication({ browser, reference, origin, webOr
   );
   const groupOwner = await guest('Group Owner'),
     groupPeer = await guest('Group Peer');
-  const group = await groupOwner.client.mutation(reference('groups:create'), { name: 'Same name' });
-  const peer = await groupPeer.client.mutation(reference('groups:member'), {
-    token: group.token,
-    input: { name: 'Same name' },
+  const group = await groupOwner.client.mutation(reference('groupPrivacy:create'), {
+    name: 'Same name',
   });
+  const peer = await groupAction(
+    groupPeer.client,
+    'member',
+    { token: group.token },
+    {
+      name: 'Same name',
+    },
+  );
   const ownCredentials = { token: group.token, memberToken: group.memberToken };
   const peerCredentials = { token: group.token, memberToken: peer.memberToken };
   const eveningEvent = await groupOwner.client.mutation(reference('events:create'), {
@@ -573,9 +590,9 @@ export async function proveSocialApplication({ browser, reference, origin, webOr
   });
   assert.equal((await ownerActivity()).checkedInVenueId, undefined);
   await assert.rejects(
-    groupOwner.client.mutation(reference('groups:presence'), {
-      ...ownCredentials,
-      input: { scope: 'member', venueId: 'validation:venue' },
+    groupAction(groupOwner.client, 'presence', ownCredentials, {
+      scope: 'member',
+      venueId: 'validation:venue',
     }),
   );
   const recipients = await groupOwner.client.query(
@@ -652,7 +669,7 @@ export async function proveSocialApplication({ browser, reference, origin, webOr
       response: 'forged',
     }),
   );
-  const ownGroup = await erasing.client.mutation(reference('groups:create'), {
+  const ownGroup = await erasing.client.mutation(reference('groupPrivacy:create'), {
     name: 'Erasing guest',
   });
   await erasing.client.mutation(reference('groupPrivacy:adopt'), {
@@ -671,7 +688,7 @@ export async function proveSocialApplication({ browser, reference, origin, webOr
     }),
   );
   await assert.rejects(
-    erasing.client.query(reference('groups:snapshot'), {
+    erasing.client.query(reference('groupPrivacy:snapshot'), {
       token: ownGroup.token,
       memberToken: ownGroup.memberToken,
     }),

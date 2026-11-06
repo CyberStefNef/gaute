@@ -120,3 +120,35 @@ export function socialActivity(
     .sort((a, b) => b.at - a.at || a.key.localeCompare(b.key))
     .slice(0, 50);
 }
+
+export type FriendRow = {
+  personId: string;
+  displayName: string;
+  at: number;
+  /** The newest thing this friend shared. */
+  latest: ActivityItem;
+  /** Older updates, kept in the Inbox rather than repeated in the feed. */
+  earlier: number;
+};
+/**
+ * The Friends feed shows one row per person. Evenings and plans stay separate
+ * in `socialActivity` (and the Inbox); the feed only needs each friend's latest.
+ */
+export function friendRows(activity: SocialActivity[]): FriendRow[] {
+  const rows = new Map<string, FriendRow>();
+  for (const group of activity) {
+    const row = rows.get(group.personId);
+    if (!row) {
+      const [latest, ...rest] = group.items;
+      if (latest)
+        rows.set(group.personId, {
+          personId: group.personId,
+          displayName: group.displayName,
+          at: group.at,
+          latest,
+          earlier: rest.length,
+        });
+    } else row.earlier += group.items.length;
+  }
+  return [...rows.values()];
+}

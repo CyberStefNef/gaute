@@ -237,10 +237,12 @@ test('real Filters and Visit history guards reject similarly named controls on b
   assert.throws(() =>
     checkObservation(
       history,
-      '[group] "My places"\n[button] "Visit history"\nFavourites\nNo visits yet.',
+      '[group] "My places"\n[button] "Visit history"\nFavourites\nNo visits yet\n[button] "Find a bar"',
     ),
   );
-  assert.doesNotThrow(() => checkObservation(history, '[group] "Visit history"\nNo visits yet.'));
+  assert.doesNotThrow(() =>
+    checkObservation(history, '[group] "Visit history"\nNo visits yet\n[button] "Find a bar"'),
+  );
   const filters = scenarios.find((scenario: any) => scenario.id === 'FIL-01')!;
   assert.throws(() =>
     checkObservation(filters, '[button] "Filters"\nSearch bars\nLocate me on map'),

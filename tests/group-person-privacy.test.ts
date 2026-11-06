@@ -1,6 +1,8 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
+import { makeFunctionReference } from 'convex/server';
+import { authComponent } from '../convex/auth';
 import { SharedQueue, type QueueHeaders } from '../convex/model';
 import { SocialModel } from '../convex/socialModel';
 import { ensurePerson } from '../convex/personIdentity';
@@ -8,16 +10,6 @@ import { internal } from '../convex/_generated/api';
 import { exportPersonPage } from '../convex/personalData';
 import type { Id } from '../convex/_generated/dataModel';
 async function fixture(context: TestContext) {
-  const prior = process.env.GAUTE_SHARING_ENABLED;
-  const socialPrior = process.env.GAUTE_SOCIAL_ENABLED;
-  process.env.GAUTE_SOCIAL_ENABLED = '1';
-  process.env.GAUTE_SHARING_ENABLED = '1';
-  context.after(() => {
-    if (socialPrior === undefined) delete process.env.GAUTE_SOCIAL_ENABLED;
-    else process.env.GAUTE_SOCIAL_ENABLED = socialPrior;
-    if (prior === undefined) delete process.env.GAUTE_SHARING_ENABLED;
-    else process.env.GAUTE_SHARING_ENABLED = prior;
-  });
   context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
   const f = database(),
     { t, queue } = f;
@@ -558,4 +550,68 @@ test('saved group names follow their author privacy and blocking', async (contex
     undefined,
   );
   assert.equal((await queue.get(host.token, await auth())).metadata!.name, 'Alice’s crew');
+});
+
+test('hidden rounds ask only the member whose own details are withheld to share', async (context) => {
+  const { queue, host, other, a, b, auth, social } = await fixture(context);
+  await social(b, (model) => model.setGhost('tonight', 'Europe/Oslo', 0));
+  await social(b, (model) => model.setGhost('off', 'Europe/Oslo', 1));
+  await queue.paymentRounds(host.token, { action: 'start' }, await auth());
+  const waiting = await queue.get(host.token, {
+    memberToken: host.memberToken,
+    viewerPerson: a,
+  });
+  assert.equal(waiting.metadata.paymentsHidden, true);
+  assert.equal(waiting.metadata.ownPaymentsHidden, false);
+  const asked = await queue.get(host.token, {
+    memberToken: other.memberToken,
+    viewerPerson: b,
+  });
+  assert.equal(asked.metadata.paymentsHidden, false);
+  assert.equal(asked.metadata.ownPaymentsHidden, true);
+});
+
+test('an authenticated person cannot read with or leave through another person’s membership', async (context) => {
+  const { t, queue, host, a, b } = await fixture(context);
+  await assert.rejects(
+    queue.get(host.token, { memberToken: host.memberToken, viewerPerson: b }),
+    /your own group identity/,
+  );
+  context.mock.method(
+    authComponent,
+    'getAuthUser',
+    async (ctx: { auth: { getUserIdentity: () => Promise<{ subject: string } | null> } }) =>
+      ({ _id: (await ctx.auth.getUserIdentity())!.subject }) as never,
+  );
+  const perform = makeFunctionReference<'mutation'>('groupPrivacy:perform');
+  const leave = async (subject: string, personId: Id<'people'>) =>
+    t.withIdentity({ subject }).mutation(perform, {
+      token: host.token,
+      memberToken: host.memberToken,
+      method: 'deleteMembership',
+      privacyRevision: (await t.run((ctx) => ctx.db.get(personId)))!.privacyRevision,
+      timeZone: 'Europe/Oslo',
+    });
+  await assert.rejects(leave('group-bob', b), /your own group identity/);
+  assert.equal(
+    await t.run((ctx) => new SharedQueue(ctx).linkedPerson(host.token, host.memberToken)),
+    a,
+  );
+  await leave('group-alice', a);
+});
+
+test('group preparations are bound to their creator and capped per person', async (context) => {
+  const { t, a, b } = await fixture(context);
+  const prepare = (personId: Id<'people'>) =>
+    t.run((ctx) => new SharedQueue(ctx).prepareCreate(personId));
+  const first = await prepare(a);
+  for (let count = 1; count < 10; count++) await prepare(a);
+  await assert.rejects(prepare(a), /Too many unfinished groups/);
+  await prepare(b);
+  await assert.rejects(
+    t.run((ctx) => new SharedQueue(ctx).create('Thief', first, b)),
+    /prepared by another identity/,
+  );
+  const created = await t.run((ctx) => new SharedQueue(ctx).create('Alice', first, a));
+  assert.equal(created.token, first.token);
 });

@@ -7,9 +7,9 @@ import { useSocialQuery } from '@/lib/social-context';
 import { useNow } from '@/lib/use-now';
 import { localCalendarDate, planCalendarDates } from '@/lib/plan-calendar';
 import { planWhenLabel } from '@/lib/event-display';
-import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { EmptyNote, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
-import { ActionRow } from '@/components/action-row';
+import { MenuListItem } from '@/components/ui/menu-list';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -24,6 +24,11 @@ import { api } from '../../convex/_generated/api';
 
 export default function PlanCalendar() {
   const { t } = useTranslation();
+  const calendarStatus = useSocialQuery(api.calendarConsent.status, {});
+  // Offer sync only where it can work, or where a connection needs managing.
+  const syncAvailable =
+    !!calendarStatus.data &&
+    (calendarStatus.data.googleAvailable || calendarStatus.data.connections.length > 0);
   return (
     <Screen>
       <ScreenHeader
@@ -39,18 +44,20 @@ export default function PlanCalendar() {
             >
               <Icon as={Plus} size={22} />
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" accessibilityLabel={t('Calendar options')}>
-                  <Icon as={Ellipsis} size={22} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem onPress={() => router.push('/calendar-settings')}>
-                  <Text>{t('Calendar sync')}</Text>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {syncAvailable && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" accessibilityLabel={t('Calendar options')}>
+                    <Icon as={Ellipsis} size={22} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onPress={() => router.push('/calendar-settings')}>
+                    <Text>{t('Calendar sync')}</Text>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </>
         }
       />
@@ -100,13 +107,15 @@ function CalendarPlans() {
         ) : selected === undefined ? (
           <Text>{t('Loading…')}</Text>
         ) : !selected.length ? (
-          <Text className="text-muted-foreground">{t('No plans on this date.')}</Text>
+          <EmptyNote>{t('No plans on this date.')}</EmptyNote>
         ) : (
           selected.map((event) => (
-            <ActionRow
+            <MenuListItem
+              divider
+
               key={event.id}
               title={event.title}
-              subtitle={
+              description={
                 planWhenLabel(event.when, locale, now.getTime(), timeZone, t) +
                 (event.state === 'cancelled' ? ` · ${t('Plan cancelled')}` : '')
               }

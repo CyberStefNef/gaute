@@ -5,7 +5,7 @@ import { makeFunctionReference } from 'convex/server';
 import { mutation, query, internalMutation, internalAction } from './_generated/server';
 import type { MutationCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
-import { authComponent, assertSocialEnabled } from './auth';
+import { authComponent, assertNotRestoring } from './auth';
 import { components } from './_generated/api';
 import { SharedQueue } from './model';
 import { EventModel } from './eventModel';
@@ -28,7 +28,7 @@ export const begin = mutation({
     expectedPersonId: v.optional(v.id('people')),
   },
   handler: async (ctx, { operationId, expectedPersonId }) => {
-    assertSocialEnabled();
+    assertNotRestoring();
     if (!/^[A-Za-z0-9_-]{16,120}$/.test(operationId))
       throw new ConvexError('Invalid deletion request.');
     const user = await authComponent.getAuthUser(ctx);

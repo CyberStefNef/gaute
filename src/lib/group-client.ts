@@ -1,8 +1,4 @@
-import { BACKEND_URL } from './backend-url';
-import { ConvexClient, ConvexHttpClient } from 'convex/browser';
-import type { FunctionReference } from 'convex/server';
 import { ConvexError } from 'convex/values';
-import { api } from '../../convex/_generated/api';
 import type { QueueSnapshot } from './shared-protocol';
 
 export type GroupMethod =
@@ -44,7 +40,6 @@ export type GroupBackend = {
   ) => () => void;
   close: () => void;
 };
-const url = BACKEND_URL;
 export class GroupRequestError extends Error {
   constructor(
     message: string,
@@ -55,104 +50,25 @@ export class GroupRequestError extends Error {
     super(message);
   }
 }
-function publicError(error: unknown): Error {
-  if (error instanceof ConvexError && typeof error.data === 'string') return new Error(error.data);
+/** Convert a structured group queue failure; other errors pass through unchanged. */
+export function groupRequestError(error: unknown): unknown {
   if (
-    error instanceof ConvexError &&
-    error.data &&
-    typeof error.data === 'object' &&
-    'message' in error.data
+    !(error instanceof ConvexError) ||
+    !error.data ||
+    typeof error.data !== 'object' ||
+    !('message' in error.data)
   )
-    return new GroupRequestError(
-      String(error.data.message),
-      'status' in error.data &&
-        typeof error.data.status === 'number' &&
-        (error.data.status === 429 || error.data.status >= 500),
-      'status' in error.data && typeof error.data.status === 'number'
-        ? error.data.status
-        : undefined,
-      'rejectedOperationIds' in error.data && Array.isArray(error.data.rejectedOperationIds)
-        ? error.data.rejectedOperationIds.filter(
-            (id: unknown): id is string => typeof id === 'string',
-          )
-        : [],
-    );
-  return new GroupRequestError('Connection unavailable · saved changes will retry', true);
-}
-/** These mutations answer for themselves; every other change is followed by a snapshot. */
-const RETURNS_RESULT = new Set<GroupMethod>([
-  'create',
-  'member',
-  'viewShare',
-  'deleteMembership',
-  'prepareJoin',
-  'prepareCreate',
-]);
-function mutationArgs(method: GroupMethod, args: Record<string, unknown>, input: unknown) {
-  if (method === 'prepareCreate') return {};
-  if (method === 'create') {
-    const { name, preparation } = input as { name: string; preparation?: Credentials };
-    return { name, ...(preparation ? { preparation } : {}) };
-  }
-  if (method === 'viewShare' || method === 'deleteMembership' || method === 'prepareJoin')
-    return args;
-  if (method === 'comeHere' && input === undefined) return args;
-  return { ...args, input: JSON.parse(JSON.stringify(input)) };
-}
-export function createGroupBackend(
-  address = url,
-  networkFetch: typeof fetch = fetch,
-): GroupBackend {
-  let client: ConvexClient | undefined;
-  const pending = new Set<AbortController>();
-  const getClient = () => (client ||= new ConvexClient(address, { unsavedChangesWarning: false }));
-  return {
-    async request(method, credentials, input) {
-      // Keep online-only actions bounded and cancellable. Durable offline
-      // operations are retried by SharedQueueSync; subscriptions use WebSockets.
-      const controller = new AbortController();
-      pending.add(controller);
-      const current = new ConvexHttpClient(address, {
-        fetch: (url, init) =>
-          networkFetch(url, {
-            ...init,
-            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-          }),
-      });
-      const args = JSON.parse(JSON.stringify(credentials || {}));
-      try {
-        if (method === 'snapshot') return await current.query(api.groups.snapshot, args);
-        const reference = api.groups[method] as FunctionReference<'mutation'>;
-        const result = await current.mutation(reference, mutationArgs(method, args, input));
-        const report = method === 'safety' && (input as { action?: string })?.action === 'report';
-        return RETURNS_RESULT.has(method) || report
-          ? result
-          : await current.query(api.groups.snapshot, args);
-      } catch (error) {
-        throw publicError(error);
-      } finally {
-        pending.delete(controller);
-      }
-    },
-    subscribe(credentials, changed, connection, error) {
-      const current = getClient();
-      const unsubscribe = current.onUpdate(api.groups.snapshot, credentials, changed, (e) =>
-        error(publicError(e)),
-      );
-      const state = current.subscribeToConnectionState((s) => connection(s.isWebSocketConnected));
-      return () => {
-        unsubscribe();
-        state();
-      };
-    },
-    close() {
-      for (const controller of pending) controller.abort();
-      pending.clear();
-      const closing = client;
-      client = undefined;
-      void closing?.close();
-    },
-  };
+    return error;
+  const data = error.data as { message: unknown; status?: unknown; rejectedOperationIds?: unknown };
+  const status = typeof data.status === 'number' ? data.status : undefined;
+  return new GroupRequestError(
+    String(data.message),
+    status !== undefined && (status === 429 || status >= 500),
+    status,
+    Array.isArray(data.rejectedOperationIds)
+      ? data.rejectedOperationIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [],
+  );
 }
 export type GroupSocialAdapter = {
   request: (
@@ -160,7 +76,6 @@ export type GroupSocialAdapter = {
     credentials: Credentials | undefined,
     input: unknown,
     options: { review?: boolean } | undefined,
-    legacy: GroupBackend,
   ) => Promise<any>;
   subscribe: GroupBackend['subscribe'];
   privacyRevision: () => number | undefined;
@@ -179,20 +94,22 @@ export async function shareGroupPaymentDetails(credentials: Credentials) {
 export function groupOperationPrivacy() {
   return { occurredAt: Date.now(), privacyRevision: socialAdapter?.privacyRevision() };
 }
-const legacyBackend = createGroupBackend();
+const connecting = () =>
+  new GroupRequestError('Connecting to Gaute · saved changes will retry', true);
+// Groups use the authenticated identity runtime only. Until it is connected,
+// requests fail retryably and subscriptions report a disconnected state.
 export const groupBackend: GroupBackend = {
   request(method, credentials, input, options) {
-    if (socialAdapter)
-      return socialAdapter.request(method, credentials, input, options, legacyBackend);
-    if (process.env.EXPO_PUBLIC_SOCIAL_ENABLED === '1' && method !== 'snapshot')
-      return Promise.reject(new Error('Connect your Gaute identity before changing a group.'));
-    return legacyBackend.request(method, credentials, input, options);
+    if (!socialAdapter) return Promise.reject(connecting());
+    return socialAdapter.request(method, credentials, input, options);
   },
   subscribe(credentials, changed, connection, error) {
     let stop: (() => void) | undefined;
     const start = () => {
       stop?.();
-      stop = (socialAdapter ?? legacyBackend).subscribe(credentials, changed, connection, error);
+      stop = undefined;
+      if (socialAdapter) stop = socialAdapter.subscribe(credentials, changed, connection, error);
+      else connection(false);
     };
     adapterListeners.add(start);
     start();
@@ -201,5 +118,29 @@ export const groupBackend: GroupBackend = {
       stop?.();
     };
   },
-  close: () => legacyBackend.close(),
+  close: () => {},
 };
+
+/**
+ * Public form of an authenticated backend failure. Private-sync conflicts stay
+ * structured, server messages stay readable, queue failures keep their status,
+ * and transport failures (network, timeouts, lost concurrency races) stay
+ * retryable so the offline queue resumes on its own after an outage.
+ */
+export function socialRequestError(error: unknown): Error {
+  if (
+    error instanceof ConvexError &&
+    typeof error.data === 'object' &&
+    error.data !== null &&
+    'code' in error.data &&
+    error.data.code === 'PRIVATE_SYNC_CONFLICT'
+  )
+    return error;
+  if (error instanceof ConvexError && typeof error.data === 'string') return new Error(error.data);
+  const group = groupRequestError(error);
+  if (group instanceof GroupRequestError) return group;
+  return new GroupRequestError(
+    'Connection unavailable. Your saved plans remain on this device.',
+    true,
+  );
+}

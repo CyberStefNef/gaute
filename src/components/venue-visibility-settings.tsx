@@ -1,10 +1,8 @@
 import { useShallow } from 'zustand/react/shallow';
-import { View } from 'react-native';
 import { useTranslation } from '@/lib/language';
 import { useStore } from '@/lib/store';
 import { SettingsSection } from './settings-section';
-import { Checkbox } from './ui/checkbox';
-import { Label } from './ui/label';
+import { SettingToggle } from './setting-toggle';
 import { Text } from './ui/text';
 
 export function VenueVisibilitySettings() {
@@ -18,21 +16,12 @@ export function VenueVisibilitySettings() {
   );
   return (
     <SettingsSection title={t('Venue access')}>
-      <View className="flex-row items-center gap-1">
-        <Checkbox
-          nativeID="show-restricted-venues"
-          accessibilityLabel={t('Show restricted venues')}
-          checked={showRestrictedVenues}
-          onCheckedChange={setShowRestrictedVenues}
-        />
-        <Label
-          htmlFor="show-restricted-venues"
-          className="flex-1"
-          onPress={() => setShowRestrictedVenues(!showRestrictedVenues)}
-        >
-          {t('Show restricted venues')}
-        </Label>
-      </View>
+      {/* A switch, like every other on/off setting. */}
+      <SettingToggle
+        label={t('Show restricted venues')}
+        checked={showRestrictedVenues}
+        onPress={() => setShowRestrictedVenues(!showRestrictedVenues)}
+      />
       <Text className="text-sm text-muted-foreground">
         {t('Student venues, members’ clubs and private events.')}
       </Text>

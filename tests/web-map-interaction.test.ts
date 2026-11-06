@@ -11,7 +11,7 @@ import * as cities from '../src/lib/cities';
 import * as priceEstimates from '../src/lib/price-estimates';
 import { createMapPriceFormatter } from '../src/lib/currency';
 import { perHalf } from '../src/lib/domain';
-import { conditionLabel } from '../src/lib/copy';
+import { offerTermsLabel } from '../src/lib/offer-terms';
 import { reconcileWebMarkers } from '../src/lib/web-map-markers';
 import { THEME } from '../src/lib/theme';
 
@@ -184,7 +184,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     './gaute-map-companion.web': { GauteMapCompanion: 'Companion' },
     '@/lib/domain': { perHalf },
     '@/lib/price-estimates': priceEstimates,
-    '@/lib/copy': { conditionLabel },
+    '@/lib/offer-terms': { offerTermsLabel },
     '@/lib/cities': cities,
     '@/lib/use-cities-revision': { useCitiesRevision: () => cities.getCitiesRevision() },
     '@/lib/map-points': mapPoints,

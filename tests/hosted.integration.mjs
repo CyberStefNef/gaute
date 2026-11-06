@@ -3,8 +3,9 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { startServer } from '../artifacts/gaute-release/server/hosted/index.mjs';
-import { ConvexClient, ConvexHttpClient } from 'convex/browser';
 import { makeFunctionReference } from 'convex/server';
+import * as social from './integration-social.mjs';
+const { credentials, guest } = social;
 const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-integration-'));
 const service = await startServer({
   host: '127.0.0.1',
@@ -16,25 +17,7 @@ const service = await startServer({
   updatesDir: path.join(root, 'no-updates'),
 });
 const base = 'http://127.0.0.1:' + service.server.address().port;
-const client = new ConvexHttpClient(process.env.CONVEX_INTEGRATION_URL || 'http://127.0.0.1:3210');
-const call = async (method, args) => {
-  const result = await client.mutation(makeFunctionReference('groups:' + method), args);
-  if (!['create', 'member', 'viewShare', 'prepareJoin', 'prepareCreate'].includes(method)) {
-    const { token, memberToken, adminToken } = args;
-    return client.query(makeFunctionReference('groups:snapshot'), {
-      token,
-      ...(memberToken ? { memberToken } : {}),
-      ...(adminToken ? { adminToken } : {}),
-    });
-  }
-  return result;
-};
-const snapshot = (args) => client.query(makeFunctionReference('groups:snapshot'), args);
-const auth = (group) => ({
-  token: group.token,
-  memberToken: group.memberToken,
-  adminToken: group.adminToken,
-});
+const auth = credentials;
 const until = async (predicate) => {
   const deadline = Date.now() + 15000;
   while (!predicate()) {
@@ -94,15 +77,25 @@ try {
   assert.equal(venueSchema.name, full.venues[0].name);
   assert.equal(venueSchema['@type'], 'BarOrPub');
   assert.equal((await fetch(base + '/api/live-sse')).status, 404);
-  const creation = await call('prepareCreate', {});
-  const host = await call('create', { name: 'Host QA', preparation: creation });
-  const recoveredHost = await call('create', { name: 'Host QA', preparation: creation });
+  const hostGuest = await guest(),
+    adaGuest = await guest();
+  const creation = await hostGuest.call('prepareCreate');
+  const host = await hostGuest.call('create', {}, { name: 'Host QA', preparation: creation });
+  const recoveredHost = await hostGuest.call(
+    'create',
+    {},
+    { name: 'Host QA', preparation: creation },
+  );
   assert.equal(recoveredHost.token, host.token);
   assert.equal(recoveredHost.memberId, host.memberId);
-  const prepared = await call('prepareJoin', { token: host.token });
-  const join = { token: host.token, input: { name: 'Ada', joinToken: prepared.joinToken } };
-  const ada = await call('member', join);
-  const recovered = await call('member', join);
+  await assert.rejects(
+    adaGuest.call('create', {}, { name: 'Thief', preparation: creation }),
+    'A preparation cannot be claimed by another identity',
+  );
+  const prepared = await hostGuest.call('prepareJoin', { token: host.token });
+  const joinInput = { name: 'Ada', joinToken: prepared.joinToken };
+  const ada = await adaGuest.call('member', { token: host.token }, joinInput);
+  const recovered = await adaGuest.call('member', { token: host.token }, joinInput);
   assert.equal(recovered.memberToken, ada.memberToken);
   assert.equal(recovered.memberId, ada.memberId);
   assert.equal(recovered.snapshot.metadata.members.length, 2);
@@ -123,69 +116,69 @@ try {
     city: 'helsingborg',
     currency: 'SEK',
   };
-  await call('apply', {
-    ...owner,
-    input: [
-      {
-        id: 'qa-add',
-        type: 'add',
-        itemId: item.id,
-        item: {
-          ...item,
+  await hostGuest.call('apply', owner, [
+    {
+      id: 'qa-add',
+      type: 'add',
+      itemId: item.id,
+      item: {
+        ...item,
+        unexpectedPayload: 'x'.repeat(800000),
+        volumeEstimate: {
+          basis: 'Menu photograph',
+          confidence: 'low',
+          sources: ['https://example.org/photo'],
+          alternativesMl: [400],
           unexpectedPayload: 'x'.repeat(800000),
-          volumeEstimate: {
-            basis: 'Menu photograph',
-            confidence: 'low',
-            sources: ['https://example.org/photo'],
-            alternativesMl: [400],
-            unexpectedPayload: 'x'.repeat(800000),
-          },
         },
       },
-    ],
-  });
-  const bounded = (await snapshot(owner)).items[0];
+    },
+  ]);
+  const bounded = (await hostGuest.snapshot(owner)).items[0];
   assert.equal(bounded.city, 'helsingborg');
   assert.equal(Object.hasOwn(bounded, 'unexpectedPayload'), false);
   assert.equal(Object.hasOwn(bounded.volumeEstimate, 'unexpectedPayload'), false);
   assert.ok(JSON.stringify(bounded).length < 2048);
   await assert.rejects(
-    call('apply', {
-      ...owner,
-      input: [
-        {
-          id: 'qa-invalid-note',
-          type: 'patch',
-          itemId: item.id,
-          patch: { note: 'x'.repeat(2001) },
-        },
-      ],
-    }),
+    hostGuest.call('apply', owner, [
+      {
+        id: 'qa-invalid-note',
+        type: 'patch',
+        itemId: item.id,
+        patch: { note: 'x'.repeat(2001) },
+      },
+    ]),
     (error) =>
       error.data?.status === 400 && error.data.rejectedOperationIds?.join() === 'qa-invalid-note',
   );
-  let view = await call('ratings', {
-    ...owner,
-    input: { action: 'start', venueId: item.venueId, venueName: item.venue },
+  let view = await hostGuest.act('ratings', owner, {
+    action: 'start',
+    venueId: item.venueId,
+    venueName: item.venue,
   });
   const roundId = view.metadata.rounds[0].id;
-  await call('ratings', { ...owner, input: { action: 'vote', roundId, score: 2 } });
-  const recoveredRound = await call('ratings', {
-    ...owner,
-    input: { action: 'start', venueId: item.venueId, venueName: item.venue },
+  await hostGuest.call('ratings', owner, { action: 'vote', roundId, score: 2 });
+  const recoveredRound = await hostGuest.act('ratings', owner, {
+    action: 'start',
+    venueId: item.venueId,
+    venueName: item.venue,
   });
   assert.equal(recoveredRound.metadata.rounds.length, 1);
   assert.equal(recoveredRound.metadata.rounds[0].id, roundId);
   assert.equal(recoveredRound.metadata.rounds[0].myScore, 2);
-  view = await snapshot(friend);
+  view = await adaGuest.snapshot(friend);
   assert.equal(view.metadata.rounds[0].ratings, undefined);
   assert.equal(view.metadata.rounds[0].myScore, undefined);
   assert.ok(!JSON.stringify(view).includes('tokenHash'));
-  await assert.rejects(call('ratings', { ...friend, input: { action: 'reveal', roundId } }));
-  await call('ratings', { ...friend, input: { action: 'vote', roundId, score: 5 } });
-  assert.equal((await snapshot(owner)).metadata.rounds[0].status, 'revealed');
-  const { viewToken } = await call('viewShare', owner);
-  await assert.rejects(call('apply', { token: viewToken, input: [] }));
+  await assert.rejects(adaGuest.call('ratings', friend, { action: 'reveal', roundId }));
+  await adaGuest.call('ratings', friend, { action: 'vote', roundId, score: 5 });
+  assert.equal((await hostGuest.snapshot(owner)).metadata.rounds[0].status, 'revealed');
+  await assert.rejects(
+    adaGuest.call('apply', owner, []),
+    'Another identity cannot act with a membership it does not own',
+  );
+  const { viewToken } = await hostGuest.call('viewShare', owner);
+  await assert.rejects(hostGuest.call('apply', { token: viewToken }, []));
   // Actual WebSocket subscriptions and concurrent writes against the isolated
   // Convex deployment, separate from the in-memory domain test harness.
   const clients = [],
@@ -193,24 +186,31 @@ try {
     latencies = [];
   try {
     for (let group = 0; group < 4; group++) {
-      const owner = await call('create', { name: 'Load host' });
+      const ownerGuest = await guest();
+      const owner = await ownerGuest.call('create', {}, { name: 'Load host' });
       const members = [
-        owner,
+        { person: ownerGuest, ...owner },
         ...(await Promise.all(
-          Array.from({ length: 5 }, (_, i) =>
-            call('member', { token: owner.token, input: { name: 'Guest ' + i } }),
-          ),
+          Array.from({ length: 5 }, async (_, i) => {
+            const person = await guest();
+            // Each invitation is single-use: its token becomes the new member's.
+            const join = await ownerGuest.call('prepareJoin', { token: owner.token });
+            const member = await person.call(
+              'member',
+              { token: owner.token },
+              { name: 'Guest ' + i, joinToken: join.joinToken },
+            );
+            return { person, ...member };
+          }),
         )),
       ];
-      await call('apply', {
-        ...auth(owner),
-        input: [{ id: 'add', type: 'add', itemId: item.id, item }],
-      });
+      await ownerGuest.call('apply', auth(owner), [
+        { id: 'add', type: 'add', itemId: item.id, item },
+      ]);
       for (const member of members) {
-        const transport = new ConvexClient(
-          process.env.CONVEX_INTEGRATION_URL || 'http://127.0.0.1:3210',
-        );
+        const transport = member.person.live();
         const entry = {
+          person: member.person,
           transport,
           token: owner.token,
           memberToken: member.memberToken,
@@ -220,7 +220,7 @@ try {
         clients.push(entry);
         stop.push(
           transport.onUpdate(
-            makeFunctionReference('groups:snapshot'),
+            makeFunctionReference('groupPrivacy:snapshot'),
             { token: entry.token, memberToken: entry.memberToken },
             (value) => {
               entry.snapshot = value;
@@ -243,9 +243,9 @@ try {
             delta: 1,
           },
         ];
-        const args = { token: c.token, memberToken: c.memberToken, input };
-        await c.transport.mutation(makeFunctionReference('groups:apply'), args);
-        await c.transport.mutation(makeFunctionReference('groups:apply'), args);
+        const args = { token: c.token, memberToken: c.memberToken };
+        await c.person.call('apply', args, input);
+        await c.person.call('apply', args, input);
         latencies.push(performance.now() - start);
       }),
     );
@@ -261,6 +261,7 @@ try {
       JSON.stringify({
         clients: clients.length,
         p95Ms: latencies[Math.ceil(latencies.length * 0.95) - 1],
+        concurrencyRetries: social.conflicts,
         elapsedMs: performance.now() - started,
       }),
     );
@@ -268,16 +269,15 @@ try {
     for (const unsubscribe of stop) unsubscribe();
     await Promise.all(clients.map((c) => c.transport.close()));
   }
-  const erasable = await call('create', {
-    name: 'Deletion QA',
-    preparation: await call('prepareCreate', {}),
-  });
-  await call('apply', {
-    ...auth(erasable),
-    input: [{ id: 'erase-add', type: 'add', itemId: item.id, item }],
-  });
-  const erase = () =>
-    client.mutation(makeFunctionReference('groups:deleteMembership'), auth(erasable));
+  const erasable = await hostGuest.call(
+    'create',
+    {},
+    { name: 'Deletion QA', preparation: await hostGuest.call('prepareCreate') },
+  );
+  await hostGuest.call('apply', auth(erasable), [
+    { id: 'erase-add', type: 'add', itemId: item.id, item },
+  ]);
+  const erase = () => hostGuest.call('deleteMembership', auth(erasable));
   assert.deepEqual(await erase(), { deleted: false, pending: true });
   let erased = false;
   for (let attempt = 0; !erased && attempt < 10; attempt++) {
@@ -287,7 +287,7 @@ try {
   }
   assert.ok(erased, 'bounded erasure completes across independent transactions');
   assert.deepEqual(await erase(), { deleted: true }, 'a lost final response remains safe to retry');
-  await assert.rejects(snapshot(auth(erasable)), (error) => error.data?.status === 404);
+  await assert.rejects(hostGuest.snapshot(auth(erasable)), (error) => error.data?.status === 404);
   console.log('Compiled hosting and Convex integration passed');
 } finally {
   await service.close();

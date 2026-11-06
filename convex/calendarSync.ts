@@ -1,4 +1,5 @@
 import { makeFunctionReference } from 'convex/server';
+import { sharingEnabled } from './sharingPolicy';
 import { v } from 'convex/values';
 import { internalMutation, internalQuery, type MutationCtx } from './_generated/server';
 import { eventMembership } from './eventPolicy';
@@ -20,8 +21,22 @@ const idArgs = { id: v.id('calendarEntries') };
 const LEASE_MS = 120_000;
 const RECONCILE_MS = 15 * 60_000;
 const TOMBSTONE_MS = 7 * 86_400_000;
+/** Google Calendar is available wherever its OAuth client and token keys are configured. */
+export function calendarConfigured() {
+  return Boolean(
+    process.env.GAUTE_GOOGLE_CALENDAR_CLIENT_ID &&
+    process.env.GAUTE_GOOGLE_CALENDAR_CLIENT_SECRET &&
+    process.env.GAUTE_GOOGLE_CALENDAR_REDIRECT_URI &&
+    process.env.GAUTE_CALENDAR_TOKEN_KEYS,
+  );
+}
 export function calendarSyncEnabled() {
-  return process.env.GAUTE_RESTORE_MODE !== '1' && process.env.GAUTE_CALENDAR_SYNC_ENABLED === '1';
+  return process.env.GAUTE_RESTORE_MODE !== '1' && calendarConfigured();
+}
+/** New or changed calendar entries disclose event details; the sharing pause
+ * stops them, while withdrawals (desired: null) still clean up. */
+function calendarWritesAllowed() {
+  return calendarSyncEnabled() && sharingEnabled();
 }
 
 async function sourceStillEligible(
@@ -280,7 +295,7 @@ export class CalendarSync {
     if (
       connection?.state !== 'connected' ||
       !connection.credential ||
-      (entry.desired && !calendarSyncEnabled())
+      (entry.desired && !calendarWritesAllowed())
     )
       return null;
     if (entry.desired) {
@@ -472,7 +487,7 @@ export const authorize = internalQuery({
       entry.revision !== input.revision ||
       entry.lease?.token !== input.token ||
       entry.lease.expiresAt <= Date.now() ||
-      (entry.desired && !calendarSyncEnabled())
+      (entry.desired && !calendarWritesAllowed())
     )
       return false;
     const connection = await ctx.db.get(entry.connectionId);
@@ -578,7 +593,7 @@ export const recover = internalMutation({
       .take(100);
     for (const entry of pending) {
       const connection = await ctx.db.get(entry.connectionId);
-      if (connection?.state !== 'connected' || (entry.desired && !calendarSyncEnabled())) {
+      if (connection?.state !== 'connected' || (entry.desired && !calendarWritesAllowed())) {
         await ctx.db.patch(entry._id, { nextAttemptAt: now + RECONCILE_MS });
         continue;
       }

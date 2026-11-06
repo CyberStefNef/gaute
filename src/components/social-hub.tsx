@@ -1,3 +1,4 @@
+import { EmptyNote } from './screen';
 import { useShallow } from 'zustand/react/shallow';
 import { planWhenLabel } from '@/lib/event-display';
 import Plus from 'lucide-react-native/icons/plus';
@@ -26,10 +27,8 @@ import { Card } from './ui/card';
 import { Text } from './ui/text';
 
 export function SocialHub() {
-  const { enabled } = useSocial();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  if (!enabled) return null;
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap items-center gap-2">
@@ -85,7 +84,7 @@ function PlanningHub() {
       ) : !events ? (
         <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
       ) : events.length === 0 ? (
-        <Text className="text-sm text-muted-foreground">{t('No upcoming plans.')}</Text>
+        <EmptyNote>{t('No upcoming plans.')}</EmptyNote>
       ) : (
         events.map((event) => (
           <Button

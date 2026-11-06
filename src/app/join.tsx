@@ -23,8 +23,7 @@ export default function JoinQueue() {
   const { displayName: name, ready: nameReady } = useAccountName();
   const social = useSocial();
   const connectionReady =
-    !social.enabled ||
-    (!!social.backend && social.state?.status === 'active' && !social.busy && !social.transition);
+    !!social.backend && social.state?.status === 'active' && !social.busy && !social.transition;
   const params = useLocalSearchParams<{
       invite?: string;
       session?: string;
@@ -161,37 +160,30 @@ export default function JoinQueue() {
       <ScreenScroll>
         <View className="gap-4">
           {(busy ||
-            (!!target &&
-              (!s.ready ||
-                !nameReady ||
-                (social.enabled && (social.busy || social.state === null))))) && (
+            (!!target && (!s.ready || !nameReady || social.busy || social.state === null))) && (
             <View className="flex-row items-center gap-3 py-4">
               <ActivityIndicator color={colors.primary} />
               <Text>{t(busy ? (viewer ? 'Opening…' : 'Joining…') : 'Loading…')}</Text>
             </View>
           )}
-          {!!target &&
-            social.enabled &&
-            !connectionReady &&
-            !social.busy &&
-            social.state !== null && (
-              <Button
-                variant="outline"
-                onPress={() => {
-                  if (social.state?.status === 'recovery-required' || social.transition)
-                    appNavigation.open('/identity-settings');
-                  else void social.connect();
-                }}
-              >
-                <Text>
-                  {t(
-                    social.state?.status === 'recovery-required' || social.transition
-                      ? 'Restore access'
-                      : 'Retry connection',
-                  )}
-                </Text>
-              </Button>
-            )}
+          {!!target && !connectionReady && !social.busy && social.state !== null && (
+            <Button
+              variant="outline"
+              onPress={() => {
+                if (social.state?.status === 'recovery-required' || social.transition)
+                  appNavigation.open('/identity-settings');
+                else void social.connect();
+              }}
+            >
+              <Text>
+                {t(
+                  social.state?.status === 'recovery-required' || social.transition
+                    ? 'Restore access'
+                    : 'Retry connection',
+                )}
+              </Text>
+            </Button>
+          )}
           {!target && !linkError && (
             <Button onPress={() => appNavigation.open('/scan', 'replace')}>
               <Text>{t('Scan to join')}</Text>

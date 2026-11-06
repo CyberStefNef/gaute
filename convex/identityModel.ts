@@ -2,7 +2,7 @@ import { appendPrivacyLedger } from './privacyLedger';
 import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
-import { authComponent, assertSocialEnabled } from './auth';
+import { authComponent, assertNotRestoring } from './auth';
 import { components } from './_generated/api';
 import {
   findPerson,
@@ -25,7 +25,7 @@ export async function identityDigest(text: string) {
   ).join('');
 }
 export async function identityActor(ctx: QueryCtx | MutationCtx) {
-  assertSocialEnabled();
+  assertNotRestoring();
   const user = await authComponent.getAuthUser(ctx),
     identity = await ctx.auth.getUserIdentity();
   if (typeof identity?.sessionId !== 'string')

@@ -48,7 +48,7 @@ import { Text } from './ui/text';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useGauteRoaming } from './use-gaute-roaming';
 import { webAttributes } from '@/lib/web-attributes';
-import { tabForPath } from '@/lib/navigation';
+import { sheetForPath, tabForPath } from '@/lib/navigation';
 import { readGauteSurfaces } from '@/lib/gaute-world';
 
 function Host({ children }: { children: ReactNode }) {
@@ -90,6 +90,8 @@ export function GauteCompanion({
   const greetings = useRef(0);
   const previousPlan = useRef<typeof plan | undefined>(undefined);
   const home = (path === '/' || !!tabForPath(path)) && layer === 'app';
+  // The primary navigation stays visible on stack pages too.
+  const aboveTabs = layer === 'app' && !sheetForPath(path);
   const flight = state.flight;
   const finishFlight = useCallback(
     (id: number) => {
@@ -137,12 +139,12 @@ export function GauteCompanion({
     insets.top + 100,
     keyboard
       ? height - keyboard - 8
-      : home
+      : aboveTabs
         ? (presence.tabs.get(state.tab)?.top ?? height - insets.bottom - 52) - 4
         : height - insets.bottom - 8,
   );
   const inFlight = !!flight || !!interaction;
-  const contentBottom = home
+  const contentBottom = aboveTabs
     ? (presence.tabs.get(state.tab)?.top ?? height - insets.bottom - 52)
     : height;
   const pose: CompanionMode =
@@ -198,7 +200,7 @@ export function GauteCompanion({
     width,
     height,
     top: insets.top,
-    bottom: keyboard || (home ? height - contentBottom : insets.bottom),
+    bottom: keyboard || (aboveTabs ? height - contentBottom : insets.bottom),
     revision: state.pageRevision,
   });
   const animationId =

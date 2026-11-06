@@ -7,11 +7,10 @@ import { hiddenAt } from './socialPolicy';
 import { sharingEnabled } from './sharingPolicy';
 export const COMMUNITY_POLICY = 'all-time-v1' as const;
 const day = 86_400_000;
+/** Contributions count from the public launch; earlier visits are never backfilled. */
+export const COMMUNITY_LAUNCH = '2026-11-06T00:00:00Z';
 export function collectionStart() {
-  const start = Date.parse(process.env.GAUTE_COMMUNITY_COLLECTION_START ?? '');
-  return Number.isFinite(start) && process.env.GAUTE_COMMUNITY_COLLECTION_ENABLED === '1'
-    ? start
-    : null;
+  return Date.parse(process.env.GAUTE_COMMUNITY_COLLECTION_START || COMMUNITY_LAUNCH);
 }
 const currentState = (ctx: Pick<QueryCtx, 'db'>) =>
   ctx.db
@@ -21,8 +20,7 @@ const currentState = (ctx: Pick<QueryCtx, 'db'>) =>
 export async function invalidateCommunity(ctx: MutationCtx) {
   const state = await currentState(ctx);
   if (state) await ctx.db.patch(state._id, { epoch: state.epoch + 1 });
-  else if (collectionStart() !== null)
-    await ctx.db.insert('communityState', { key: 'all-time', epoch: 1 });
+  else await ctx.db.insert('communityState', { key: 'all-time', epoch: 1 });
 }
 export async function setCommunityConsent(
   ctx: MutationCtx,
@@ -30,8 +28,7 @@ export async function setCommunityConsent(
   enabled: boolean,
   policy: string,
 ) {
-  const start = collectionStart();
-  if (enabled && (start === null || policy !== COMMUNITY_POLICY))
+  if (enabled && policy !== COMMUNITY_POLICY)
     throw new ConvexError('Community contribution is not available.');
   const old = await ctx.db
     .query('communityConsent')
@@ -55,7 +52,6 @@ export async function setCommunityConsent(
 }
 export async function collectCommunityVisit(ctx: MutationCtx, visit: Doc<'visits'>) {
   const start = collectionStart();
-  if (start === null) return;
   const consent = await ctx.db
     .query('communityConsent')
     .withIndex('owner', (q) => q.eq('ownerId', visit.ownerId))
@@ -115,7 +111,6 @@ async function eligible(
 }
 export async function startCommunityBuild(ctx: MutationCtx, now = Date.now()) {
   const from = collectionStart();
-  if (from === null) return null;
   let state = await currentState(ctx);
   if (!state) {
     await ctx.db.insert('communityState', { key: 'all-time', epoch: 1 });
@@ -205,8 +200,6 @@ export async function readCommunityPage(ctx: Pick<QueryCtx, 'db'>, cursor: strin
     build = state?.publishedBuild ? await ctx.db.get(state.publishedBuild) : null;
   if (
     !sharingEnabled() ||
-    process.env.GAUTE_COMMUNITY_PUBLISH_ENABLED !== '1' ||
-    collectionStart() === null ||
     !state ||
     !build ||
     build.epoch !== state.epoch ||

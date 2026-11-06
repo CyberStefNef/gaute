@@ -1,7 +1,8 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
-import { api, internal } from '../convex/_generated/api';
+import { internal } from '../convex/_generated/api';
 import type { Id } from '../convex/_generated/dataModel';
 
 const auth = (member: { memberToken: string }) => ({ memberToken: member.memberToken });
@@ -100,14 +101,14 @@ test('deletion resumes bounded report, legacy push and operation cleanup across 
         });
     });
   const args = { token: host.token, memberToken: host.memberToken };
-  let result = await t.mutation(api.groups.deleteMembership, args);
+  let result = await t.mutation(groupApi.deleteMembership, args);
   assert.deepEqual(result, { deleted: false, pending: true });
   await assert.rejects(() => queue.member(host.token, { name: 'New peer' }), { status: 503 });
   await assert.rejects(() => queue.safety(host.token, report, auth(peer)), { status: 503 });
   assert.equal((await queue.get(host.token, auth(peer))).metadata.members.length, 2);
   let calls = 1;
   while (!result.deleted && calls++ < 100)
-    result = await t.mutation(api.groups.deleteMembership, args);
+    result = await t.mutation(groupApi.deleteMembership, args);
   assert.deepEqual(result, { deleted: true });
   assert.ok(calls > 20 && calls < 100);
   assert.equal((await t.run((ctx) => ctx.db.query('contentReports').collect())).length, 100);
@@ -115,7 +116,7 @@ test('deletion resumes bounded report, legacy push and operation cleanup across 
   assert.equal((await t.run((ctx) => ctx.db.query('operations').collect())).length, 0);
   assert.equal((await queue.get(host.token, auth(peer))).metadata.members.length, 1);
   await assert.rejects(() => queue.get(host.token, auth(host)), { status: 403 });
-  assert.deepEqual(await t.mutation(api.groups.deleteMembership, args), { deleted: true });
+  assert.deepEqual(await t.mutation(groupApi.deleteMembership, args), { deleted: true });
   await queue.deleteMembership(host.token, auth(peer));
   assert.equal((await t.run((ctx) => ctx.db.query('contentReports').collect())).length, 0);
   assert.equal((await t.run((ctx) => ctx.db.query('groups').collect())).length, 0);
@@ -205,7 +206,7 @@ test('deletion completes without its client and stale continuations cannot delet
   const host = await queue.create('Host');
   const peer = await queue.member(host.token, { name: 'Peer' });
   const args = { token: host.token, memberToken: host.memberToken };
-  assert.deepEqual(await t.mutation(api.groups.deleteMembership, args), {
+  assert.deepEqual(await t.mutation(groupApi.deleteMembership, args), {
     deleted: false,
     pending: true,
   });
@@ -217,7 +218,7 @@ test('deletion completes without its client and stale continuations cannot delet
     await t.mutation(internal.groups.continueDeletion, { groupId: group._id, continuation }),
     null,
   );
-  assert.deepEqual(await t.mutation(api.groups.deleteMembership, args), { deleted: true });
+  assert.deepEqual(await t.mutation(groupApi.deleteMembership, args), { deleted: true });
   await queue.member(host.token, { name: 'New peer' });
   assert.equal((await queue.get(host.token, auth(peer))).metadata.members.length, 2);
 });
@@ -227,7 +228,7 @@ test('deletion recovery recreates continuation schedules absent from a restored 
   const { queue, t } = database(true);
   const host = await queue.create('Host');
   const peer = await queue.member(host.token, { name: 'Peer' });
-  await t.mutation(api.groups.deleteMembership, {
+  await t.mutation(groupApi.deleteMembership, {
     token: host.token,
     memberToken: host.memberToken,
   });

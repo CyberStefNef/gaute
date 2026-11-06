@@ -12,14 +12,8 @@ const code = transformSync(readFileSync('src/lib/social-context.tsx', 'utf8'), {
 
 function mount(
   context: TestContext,
-  options: { saved?: boolean; lost?: boolean; enabled?: boolean; broken?: boolean } = {},
+  options: { saved?: boolean; lost?: boolean; broken?: boolean } = {},
 ) {
-  const prior = process.env.EXPO_PUBLIC_SOCIAL_ENABLED;
-  process.env.EXPO_PUBLIC_SOCIAL_ENABLED = options.enabled === false ? '0' : '1';
-  context.after(() => {
-    if (prior === undefined) delete process.env.EXPO_PUBLIC_SOCIAL_ENABLED;
-    else process.env.EXPO_PUBLIC_SOCIAL_ENABLED = prior;
-  });
   const values = new Map<string, unknown>();
   let credential = options.saved ?? false,
     creations = 0,
@@ -174,11 +168,4 @@ test('unreadable identity storage fails closed during automatic startup', async 
   await app.settle();
   assert.deepEqual(app.value().state, { status: 'unavailable', reason: 'storage' });
   assert.equal(app.stats().creations, 0);
-});
-
-test('the disabled feature does not initialize a social session', async (context) => {
-  const app = mount(context, { enabled: false });
-  await app.settle();
-  assert.deepEqual(app.stats(), { creations: 0, authClients: 0, mutations: 0 });
-  assert.equal(app.value().backend, null);
 });

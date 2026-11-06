@@ -1,9 +1,10 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { ConvexError } from 'convex/values';
-import { api } from '../convex/_generated/api';
 import { database } from './convex-fixture';
-import { createGroupBackend, type GroupMethod } from '../src/lib/group-client';
+import { type GroupMethod } from '../src/lib/group-client';
+import { createGroupBackend } from './group-http-backend';
 import { SharedQueueSync } from '../src/lib/shared-queue';
 import { SHARED_BASE_URL, type SharedSession } from '../src/lib/shared-protocol';
 import { routeFixture } from './route-fixture';
@@ -39,7 +40,7 @@ async function harness(setup?: (db: ReturnType<typeof database>, host: any) => P
   let afterMutation: (() => Promise<void>) | undefined;
   const backend = createGroupBackend('https://gaute.test', (async (_url, init) => {
     const body = JSON.parse(String(init?.body));
-    const method = body.path.slice('groups:'.length) as GroupMethod;
+    const method = body.path.slice('groupHarness:'.length) as GroupMethod;
     const args = body.args[0];
     if (fault === 'before request' || (fault === 'snapshot query' && mutationSeen)) {
       fault = undefined;
@@ -49,8 +50,8 @@ async function harness(setup?: (db: ReturnType<typeof database>, host: any) => P
     try {
       result =
         method === 'snapshot'
-          ? await db.t.query(api.groups.snapshot, args)
-          : await db.t.mutation(api.groups[method], args);
+          ? await db.t.query(groupApi.snapshot, args)
+          : await db.t.mutation(groupApi[method as keyof typeof groupApi], args);
     } catch (error) {
       if (!(error instanceof ConvexError)) throw error;
       return Response.json({ status: 'error', errorMessage: error.message, errorData: error.data });
@@ -414,14 +415,14 @@ test('receipts bind method, exact payload and authenticated member; deletion rem
     requestId: 'action-receipt-test',
   };
   try {
-    await h.t.mutation(api.groups.routes, {
+    await h.t.mutation(groupApi.routes, {
       token: h.host.token,
       memberToken: h.host.memberToken,
       input,
     });
     await assert.rejects(
       () =>
-        h.t.mutation(api.groups.routes, {
+        h.t.mutation(groupApi.routes, {
           token: h.host.token,
           memberToken: h.host.memberToken,
           input: { ...input, name: 'Changed' },
@@ -430,7 +431,7 @@ test('receipts bind method, exact payload and authenticated member; deletion rem
     );
     await assert.rejects(
       () =>
-        h.t.mutation(api.groups.routes, {
+        h.t.mutation(groupApi.routes, {
           token: h.host.token,
           memberToken: h.friend.memberToken,
           input,
@@ -442,7 +443,7 @@ test('receipts bind method, exact payload and authenticated member; deletion rem
     assert.equal(remaining.filter((op) => op.actionDigest).length, 0);
     await assert.rejects(
       () =>
-        h.t.mutation(api.groups.routes, {
+        h.t.mutation(groupApi.routes, {
           token: h.host.token,
           memberToken: h.host.memberToken,
           input,
@@ -537,8 +538,8 @@ test('receipt retry accepts equivalent field order but rejects reusing the ident
       h.host,
     );
     input.roundId = (await h.snapshot()).metadata.rounds[0].id;
-    const result = await h.t.mutation(api.groups.ratings, { ...credentials, input });
-    const retry = await h.t.mutation(api.groups.ratings, {
+    const result = await h.t.mutation(groupApi.ratings, { ...credentials, input });
+    const retry = await h.t.mutation(groupApi.ratings, {
       ...credentials,
       input: {
         requestId: input.requestId,
@@ -551,7 +552,7 @@ test('receipt retry accepts equivalent field order but rejects reusing the ident
     assert.deepEqual(retry, result);
     await assert.rejects(
       () =>
-        h.t.mutation(api.groups.paymentRounds, {
+        h.t.mutation(groupApi.paymentRounds, {
           ...credentials,
           input: { requestId: input.requestId, action: 'start' },
         }),

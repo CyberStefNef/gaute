@@ -1,3 +1,4 @@
+import { activityTime } from '@/lib/activity-time';
 import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { useCatalogueData } from '@/lib/catalogue-provider';
@@ -20,8 +21,6 @@ import { journalVisits } from '@/lib/social-visit-journal';
 import { useStore } from '@/lib/store';
 
 export function SocialCheckIn({ venueId }: { venueId: string }) {
-  const { enabled } = useSocial();
-  if (!enabled) return null;
   return (
     <View className="mb-4">
       <SocialEntry requireName={false} allowOffline>
@@ -192,10 +191,11 @@ function CheckIn({ venueId }: { venueId: string }) {
               ? 'This evening’s group can see this check-in until %{v0}'
               : 'Friends can see this check-in until %{v0}',
             {
-              v0:
-                new Date(resolveSocialNight(now.getTime(), timeZone).expiresAt).toLocaleString(
-                  locale,
-                ) + ` · ${timeZone}`,
+              v0: activityTime(
+                resolveSocialNight(now.getTime(), timeZone).expiresAt,
+                now.getTime(),
+                locale,
+              ),
             },
           )}
         </Text>
@@ -268,7 +268,7 @@ function CheckIn({ venueId }: { venueId: string }) {
               .finally(() => setBusy(false));
           }}
         >
-          <Text>{t('Leave')}</Text>
+          <Text>{t('Leave this place')}</Text>
         </Button>
       ) : null}
       {saved ? (

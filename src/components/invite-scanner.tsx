@@ -180,9 +180,6 @@ export function InviteScanner() {
           <ArrowRight size={20} color={colors.primaryForeground} />
         </Button>
       </View>
-      <Button variant="ghost" onPress={() => appNavigation.back('/tonight')}>
-        <Text>{t('Cancel')}</Text>
-      </Button>
     </View>
   );
 }

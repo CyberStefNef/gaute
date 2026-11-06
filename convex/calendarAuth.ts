@@ -20,7 +20,7 @@ function client(requireEnabled = true) {
     !clientId ||
     !clientSecret ||
     !redirectUri ||
-    (requireEnabled && process.env.GAUTE_CALENDAR_SYNC_ENABLED !== '1')
+    (requireEnabled && !process.env.GAUTE_CALENDAR_TOKEN_KEYS)
   )
     throw new ConvexError('Google Calendar is not available yet.');
   const redirect = new URL(redirectUri);

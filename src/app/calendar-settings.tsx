@@ -10,7 +10,7 @@ import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
 
 export default function Calendar() {
-  const { enabled, backend, connect } = useSocial(),
+  const { backend, connect } = useSocial(),
     { t } = useTranslation();
   const status = useSocialQuery(api.calendarConsent.status, {});
   const [busy, setBusy] = useState(false),
@@ -103,7 +103,7 @@ export default function Calendar() {
               <Text>{t('Cancel calendar setup')}</Text>
             </Button>
           ) : null}
-          {!enabled || (status.data && !status.data.googleAvailable && !connection) ? (
+          {status.data && !status.data.googleAvailable && !connection ? (
             <Text>{t('Calendar connection is not available yet.')}</Text>
           ) : connection?.state === 'initializing' ? (
             <Text accessibilityLiveRegion="polite">{t('Finishing calendar setup…')}</Text>
