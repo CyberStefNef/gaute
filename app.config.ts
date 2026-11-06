@@ -1,5 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
-import { appleTeamId } from './scripts/apple-app-links.cjs';
+import { APP_LINK_PATHS, appleTeamId } from './scripts/apple-app-links.cjs';
 import { version } from './package.json';
 const isDevelopment = process.env.APP_VARIANT === 'development';
 const googleServicesFile =
@@ -47,7 +47,11 @@ const config: ExpoConfig = {
           {
             action: 'VIEW',
             autoVerify: true,
-            data: [{ scheme: 'https', host: 'gaute.beer', pathPrefix: '/join' }],
+            data: APP_LINK_PATHS.map((pathPrefix) => ({
+              scheme: 'https',
+              host: 'gaute.beer',
+              pathPrefix,
+            })),
             category: ['BROWSABLE', 'DEFAULT'],
           },
         ],
