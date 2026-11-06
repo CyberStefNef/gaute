@@ -31,7 +31,7 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
   const { prepareForRestart } = useStore(
     useShallow((state) => ({ prepareForRestart: state.prepareForRestart })),
   );
-  const version = appUpdateInfo.version || Constants.expoConfig?.version || '1.1.2';
+  const version = appUpdateInfo.version || Constants.expoConfig?.version || 'unknown';
   const { isUpdatePending, isDownloading, isChecking, checkError, downloadError } =
     Updates.useUpdates();
   const backgroundError = checkError || downloadError;

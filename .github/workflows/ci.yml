@@ -477,6 +477,10 @@ jobs:
           retention-days: 14
           if-no-files-found: error
           overwrite: true
+      - name: Read the app version shared by Android, iOS and web
+        if: steps.native.outputs.publish == 'true'
+        id: app_version
+        run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Publish to Gaute internal and closed Alpha testers
         if: steps.native.outputs.publish == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
@@ -487,7 +491,7 @@ jobs:
           mappingFile: artifacts/gaute-play/mapping.txt
           tracks: internal,alpha
           status: completed
-          releaseName: Gaute 0.1.0 — GitHub build ${{ github.run_number }}
+          releaseName: Gaute ${{ steps.app_version.outputs.value }} — GitHub build ${{ github.run_number }}
           changesNotSentForReview: 'false'
       - name: Stage uploaded Play candidate metadata
         if: steps.native.outputs.publish == 'true'
