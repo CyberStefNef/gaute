@@ -1,17 +1,18 @@
 {
   "app": "Gaute",
   "bundleIdentifier": "dev.stef.gaute",
-  "status": "Published in App Store Connect on 2026-10-20",
+  "status": "Updated for version 0.2.0 (social release) on 2026-11-06",
   "tracking": false,
   "dataCollected": true,
   "purpose": "App Functionality",
   "linkedToUser": true,
   "categories": {
-    "User ID": "Chosen group display name and persistent guest membership identifiers.",
-    "Device ID": "Device push tokens linked to group memberships when notifications are enabled.",
-    "Other User Content": "Shared plans, notes, counters, ratings, selected meeting venues and saved routes.",
-    "Customer Support": "Group safety reports, optional details and reported content evidence.",
-    "Precise Location": "Voluntary check-ins at identifiable venues linked to the membership. These are manually selected places, not live GPS tracking."
+    "User ID": "Anonymous guest profile and session identifiers, chosen display name and persistent group membership identifiers.",
+    "Device ID": "Device push tokens linked to the profile or group memberships when notifications are enabled.",
+    "Contacts": "In-app friend list (social graph between Gaute profiles), created only through friend invite links. The device address book is not read.",
+    "Other User Content": "Shared plans, notes, counters, ratings, meeting venues, saved routes, events and responses, favourites, and encrypted synchronised personal plan and preferences.",
+    "Customer Support": "Group and person safety reports, optional details, reported content evidence and in-app data requests.",
+    "Precise Location": "Voluntary venue check-ins and visits, short-lived 'heading to' status and opt-in community map contributions. These are manually selected venues linked to the profile, not live GPS tracking."
   },
   "notCollectedByGauteBackend": {
     "cameraImages": "QR scanning happens on the device; the app does not upload camera frames.",

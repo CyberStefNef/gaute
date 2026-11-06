@@ -6,6 +6,8 @@ Planera en promenad med upp till fem stopp och välj start, mål och hur mycket 
 
 Samla kvällens planer i Tonight. Ordna stopp och håll personliga räknare för öl och rundor. Bjud in vänner till en gemensam plan med en länk eller QR-kod. Välj mötesplats, checka in manuellt på ett ställe och betygsätt tillsammans. Incheckningar följer inte din position i realtid.
 
+Lägg till vänner med en inbjudningslänk och välj vem som ser varje incheckning: bara du, dina vänner eller en grupp. Dela att du är på väg ut, se dina vänners kväll på en karta, planera evenemang tillsammans och välj att bidra till en gemensam karta över populära ställen. Spökläget döljer din aktivitet när du vill.
+
 Ladda ner stadskartor för offlinebruk. Efter den första nedladdningen kan du även bläddra bland sparade ställen och priser och behålla en personlig plan utan uppkoppling. Nya rutter, prisuppdateringar och delade grupper kräver internet.
 
 Inget konto krävs. Platsåtkomst är frivillig. Gaute är gratis och har ingen reklam eller köp i appen. Appen säljer eller levererar inte alkohol. Ölfunktionerna är avsedda för vuxna som har laglig ålder för att dricka alkohol.
