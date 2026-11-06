@@ -617,7 +617,8 @@ async function requestJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     try {
       const response = await fetch(url, {
         headers: {
-          'User-Agent': 'Gaute/0.1.0 (personal city walking planner)',
+          // No version: it identifies the app without drifting from releases.
+          'User-Agent': 'Gaute (personal city walking planner)',
           Accept: 'application/json',
         },
         signal: controller.signal,
