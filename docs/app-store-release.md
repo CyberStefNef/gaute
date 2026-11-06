@@ -18,6 +18,17 @@ Distribution signing and provisioning, the APNs key and the App Manager API key 
 
 `GAUTE_APPLE_TEAM_ID` is configured in EAS production and GitHub repository variables. `GAUTE_IOS_RELEASED_RUNTIME` records the verified store archive runtime. Deploy the matching backend, privacy page and generated Apple app association before requesting review. A subsequent native fingerprint change requires a new binary; it cannot be sent to this binary through OTA.
 
+## Versions
+
+`package.json` `version` is the single app version: `app.config.ts` gives it to
+iOS (`CFBundleShortVersionString`) and Android (`versionName`), and the Play
+release name reads it in CI. Build numbers stay separate (EAS remote iOS build
+numbers; Android `versionCode = 1000 + run number`). Apple closes a version once
+approved, so each App Store submission after approval needs a higher version.
+Only the major version is a native fingerprint input, so minor and patch bumps
+keep the OTA runtime. Version 0.2.0 is the social release; 0.1.0 build 4 was
+the first approved build.
+
 ## Release commands
 
 ```sh
