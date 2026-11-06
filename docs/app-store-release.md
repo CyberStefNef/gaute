@@ -27,7 +27,11 @@ numbers; Android `versionCode = 1000 + run number`). Apple closes a version once
 approved, so each App Store submission after approval needs a higher version.
 Only the major version is a native fingerprint input, so minor and patch bumps
 keep the OTA runtime. Version 0.2.0 is the social release; 0.1.0 build 4 was
-the first approved build.
+the first approved build. 0.2.0 build 7 ([EAS build e1240cab](https://expo.dev/accounts/stefnef/projects/gaute/builds/e1240cab-91e6-4397-abc3-a835fecbc291),
+runtime `130b1faa475892ebe79cf3197142a7adeacfbc6b`) was submitted for App Review
+on 6 November 2026 with automatic release; build 6 was superseded before review
+because it predates the friend/event invite app links. After release, set
+`GAUTE_IOS_RELEASED_RUNTIME` to that runtime.
 
 ## Release commands
 
