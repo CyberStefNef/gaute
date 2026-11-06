@@ -6,7 +6,7 @@ The App Store name is exactly **Gaute**. Apple rejected the English (U.S.) name.
 
 Apple rejected adding Norwegian metadata because the name is reserved by another app in that localization; the in-app Norwegian interface remains available. Do not add a Norwegian listing with a different name without the owner's instruction.
 
-The account's Free Apps Agreement is active, and the account holder declared non-trader status for this personal, non-commercial project. Pricing is free. The age questionnaire declares frequent alcohol references and guest user content, with an 18+ override. Privacy labels declare linked user identifiers, push identifiers, shared content, support reports and voluntary venue check-ins, solely for app functionality and without tracking.
+The account's Free Apps Agreement is active, and the account holder declared non-trader status for this personal, non-commercial project. Pricing is free. The age questionnaire declares frequent alcohol references and guest user content, with an 18+ override. Privacy labels declare linked user identifiers, push identifiers, contacts (the in-app friend list), user content, support reports and voluntary venue check-ins and visits, solely for app functionality and without tracking. `store/apple/privacy-details.json` records the answers; update it, the labels and `public/privacy.html` together when data handling changes. Version release notes live in `store/apple/<locale>/release-notes.txt`.
 
 ## Signed build
 
