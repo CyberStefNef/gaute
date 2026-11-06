@@ -1,4 +1,6 @@
 const APPLE_BUNDLE_ID = 'dev.stef.gaute';
+/** gaute.beer paths that open the installed app: group, friend and event invites. */
+const APP_LINK_PATHS = ['/join', '/friend-invite', '/event-invite'];
 
 /** @param {string | undefined} value */
 function appleTeamId(value) {
@@ -18,8 +20,8 @@ function appleAppAssociation(value, prefix) {
   return {
     applinks: {
       apps: [],
-      details: team ? [{ appID: `${appIdPrefix}.${APPLE_BUNDLE_ID}`, paths: ['/join'] }] : [],
+      details: team ? [{ appID: `${appIdPrefix}.${APPLE_BUNDLE_ID}`, paths: APP_LINK_PATHS }] : [],
     },
   };
 }
-module.exports = { APPLE_BUNDLE_ID, appleTeamId, appleAppAssociation };
+module.exports = { APPLE_BUNDLE_ID, APP_LINK_PATHS, appleTeamId, appleAppAssociation };
