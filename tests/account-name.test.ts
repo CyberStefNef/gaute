@@ -94,15 +94,15 @@ test('the live selected name is authoritative, including absence; previous-owner
 
 test('Account normalizes once and updates selected social person, local profile, then current editable group', async () => {
   const h = harness();
-  const result = await saveAccountName('  A\u030ase   Nord  ', 'person-a', origin, true, h.deps);
+  const result = await saveAccountName('  A\u030ase   Nord  ', 'person-a', origin, h.deps);
   assert.deepEqual(result, { localOnly: false });
   assert.deepEqual(h.calls, ['social:person-a:Åse Nord', 'local:Åse Nord', 'group:Åse Nord']);
   assert.equal((await readAccountName(origin, h.deps)).profile.displayName, 'Åse Nord');
 });
 
-test('local saves work with social disabled and no identity', async () => {
+test('local saves work before an identity exists', async () => {
   const h = harness(null);
-  await saveAccountName('Local only', null, origin, false, {
+  await saveAccountName('Local only', null, origin, {
     ...h.deps,
     saveSocial: undefined,
     renameGroup: undefined,
@@ -113,7 +113,7 @@ test('local saves work with social disabled and no identity', async () => {
 test('offline known-owner edits persist a retry intent bound to that owner, and retry clears it', async () => {
   const h = harness();
   assert.deepEqual(
-    await saveAccountName('Offline edit', 'person-a', origin, true, {
+    await saveAccountName('Offline edit', 'person-a', origin, {
       ...h.deps,
       saveSocial: undefined,
     }),
@@ -132,14 +132,14 @@ test('offline known-owner edits persist a retry intent bound to that owner, and 
       .pendingName,
     undefined,
   );
-  await saveAccountName('Offline edit', 'person-a', origin, true, h.deps);
+  await saveAccountName('Offline edit', 'person-a', origin, h.deps);
   assert.equal((await readAccountName(origin, h.deps)).profile.pendingSocialName, undefined);
 });
 
 test('a failed remote save leaves the local name and group intact; partial local/group failures are explicit', async () => {
   const remote = harness();
   await assert.rejects(
-    saveAccountName('New name', 'person-a', origin, true, {
+    saveAccountName('New name', 'person-a', origin, {
       ...remote.deps,
       saveSocial: async () => {
         throw Error('Offline');
@@ -151,7 +151,7 @@ test('a failed remote save leaves the local name and group intact; partial local
   assert.equal((await readAccountName(origin, remote.deps)).profile.displayName, 'Local name');
   const local = harness();
   await assert.rejects(
-    saveAccountName('New name', 'person-a', origin, true, {
+    saveAccountName('New name', 'person-a', origin, {
       ...local.deps,
       saveLocal: async () => {
         throw Error('Disk full');
@@ -162,7 +162,7 @@ test('a failed remote save leaves the local name and group intact; partial local
   assert.deepEqual(local.calls, ['social:person-a:New name']);
   const group = harness();
   await assert.rejects(
-    saveAccountName('New name', 'person-a', origin, true, {
+    saveAccountName('New name', 'person-a', origin, {
       ...group.deps,
       renameGroup: async () => {
         throw Error('Offline');
@@ -185,7 +185,7 @@ test('a queued name save cannot overwrite a destination installed by a profile s
     h.realm.coordination.bindPrivateLocalOwner('person-b');
   });
   await entered.promise;
-  const saving = saveAccountName('Stale input', 'person-a', origin, true, h.deps);
+  const saving = saveAccountName('Stale input', 'person-a', origin, h.deps);
   release.resolve();
   await switching;
   await assert.rejects(saving, /selected profile changed/);
@@ -197,7 +197,7 @@ test('a save holds the private origin lock through asynchronous social, local, a
   const h = harness();
   const entered = deferred(),
     release = deferred();
-  const saving = saveAccountName('Saved first', 'person-a', origin, true, {
+  const saving = saveAccountName('Saved first', 'person-a', origin, {
     ...h.deps,
     saveSocial: async (name, expectedOwner) => {
       await h.deps.saveSocial(name, expectedOwner);
@@ -228,7 +228,7 @@ test('a save holds the private origin lock through asynchronous social, local, a
 test('owner and current-screen fences are checked again after a delayed remote write', async () => {
   const h = harness();
   await assert.rejects(
-    saveAccountName('Delayed input', 'person-a', origin, true, {
+    saveAccountName('Delayed input', 'person-a', origin, {
       ...h.deps,
       saveSocial: async () => {
         await h.write(checkpoint, { version: 1, kind: 'owned', personId: 'person-b' });
@@ -241,7 +241,7 @@ test('owner and current-screen fences are checked again after a delayed remote w
   let active = true;
   const current = harness();
   await assert.rejects(
-    saveAccountName('Delayed input', 'person-a', origin, true, {
+    saveAccountName('Delayed input', 'person-a', origin, {
       ...current.deps,
       assertCurrent: () => {
         if (!active) throw Error('Profile changed');
@@ -262,7 +262,7 @@ test('pending transitions, deletion, and incomplete guest initialization fence e
       marker,
       marker === checkpoint ? { version: 1, kind: 'creating' } : { pending: true },
     );
-    await assert.rejects(saveAccountName('New name', 'person-a', origin, true, h.deps));
+    await assert.rejects(saveAccountName('New name', 'person-a', origin, h.deps));
     assert.deepEqual(h.calls, []);
   }
 });
@@ -270,7 +270,7 @@ test('pending transitions, deletion, and incomplete guest initialization fence e
 test('invalid and unsafe names fail before any write', async () => {
   for (const value of ['', ' '.repeat(4), 'a'.repeat(41), 'A\u0000B', 'fuck']) {
     const h = harness();
-    await assert.rejects(saveAccountName(value, 'person-a', origin, true, h.deps));
+    await assert.rejects(saveAccountName(value, 'person-a', origin, h.deps));
     assert.deepEqual(h.calls, []);
   }
   assert.equal(normalizeAccountName('  A\u030ase   Nord '), 'Åse Nord');
@@ -325,7 +325,7 @@ test('restoration retains a retry draft only for the exact owner and origin; ser
 
 test('a name deliberately saved before the first session stays a private review draft after connection and restore', async () => {
   const h = harness(null);
-  await saveAccountName('Offline first name', null, origin, true, {
+  await saveAccountName('Offline first name', null, origin, {
     ...h.deps,
     saveSocial: undefined,
     renameGroup: undefined,

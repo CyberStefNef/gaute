@@ -12,7 +12,7 @@ import SocialMap from '@/components/social-map';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { SettingsSection } from '@/components/settings-section';
-import { ActionRow } from '@/components/action-row';
+import { MenuListItem } from '@/components/ui/menu-list';
 import type { readCommunityPage } from '../../convex/communityModel';
 const query = (name: string) => makeFunctionReference<'query'>(name);
 type Page = Awaited<ReturnType<typeof readCommunityPage>>;
@@ -90,10 +90,12 @@ function CommunityMap() {
         </Text>
       )}
       {points.map((point) => (
-        <ActionRow
+        <MenuListItem
+          divider
+
           key={point.venueId}
           title={point.name}
-          subtitle={t(rows.find((row) => row.venueId === point.venueId)!.label)}
+          description={t(rows.find((row) => row.venueId === point.venueId)!.label)}
           onPress={() => open(point.venueId)}
         />
       ))}

@@ -65,10 +65,27 @@ images when publishing the review in the thread. The original plan is unchanged.
 
 ## Capture a real state
 
-Start an isolated synthetic backend and the matching development bundle. Open
-an owned T3 device using `device_list` then `device_open`; use the exact agent
-launcher, serial, config and session returned. Prepare the state through actual
-UI actions and owner-scoped APIs. Never reset or drive the user's physical phone.
+Open an owned T3 device using `device_list` then `device_open`, then run
+`npm run review:device`. It reuses a live isolated backend or starts one, forwards
+its ports to the emulator, starts Metro against it and builds the Android bundle
+before printing the launch command (about 90 seconds from cold). It skips the
+social/auth proof suite and the web export; pass `--prove` to rerun the proofs
+first (about ten minutes) or `--web` to also export the web app. Edits reach the
+running app through Fast Refresh, so relaunch only after native or `convex/`
+changes. Install
+`output/gaute-dev-android-phone.apk` once if `dev.stef.gaute.dev` is missing, then
+launch it with the agent command the script prints; a bare launch stops at the dev
+launcher. After a fresh install the onboarding sheet and floating tools button still
+appear once; turn the button off from the dev menu's Tools button toggle. For
+two-person flows, create a second AVD, open both through T3, then start the session:
+every running emulator gets the forwards. `npm run review:seed -- friends`, `activity`
+and `group` add synthetic people. Restart the session after changing `convex/`, because
+the isolated backend only deploys at startup. T3's headless emulator renders through SwiftShader, so System UI can show
+a not-responding dialog during the first minute after boot; choose Wait. Keep
+Android animation scales at their default so reduced-motion paths are not captured.
+Use the exact agent launcher, serial, config and session returned. Prepare the
+state through actual UI actions and owner-scoped APIs. Never reset or drive the
+user's physical phone.
 
 ```bash
 npm run review:capture -- TON-03 --stay \

@@ -232,9 +232,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CONVEX_SELF_HOSTED_URL: https://gaute.beer
           CONVEX_SELF_HOSTED_ADMIN_KEY: ${{ secrets.CONVEX_SELF_HOSTED_ADMIN_KEY }}
+          BETTER_AUTH_SECRET: ${{ secrets.GAUTE_BETTER_AUTH_SECRET }}
+          GAUTE_PRIVATE_DATA_KEYS: ${{ secrets.GAUTE_PRIVATE_DATA_KEYS }}
         run: |
           current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)
           test "$current" = "$GITHUB_SHA" || { echo 'Superseded by a newer main commit'; exit 1; }
+          # Provision guest identity configuration once. Existing values are never
+          # replaced: rotating them would sign everyone out or strand encrypted data.
+          set -o pipefail
+          existing=$(npx convex env list | sed -n 's/^\([A-Z0-9_]*\)=.*/\1/p')
+          provision() {
+            if grep -qx "$1" <<< "$existing"; then echo "$1 already configured"
+            else npx convex env set "$1" "$2" > /dev/null && echo "$1 provisioned"; fi
+          }
+          node scripts/deploy/check-identity-config.mjs
+          provision BETTER_AUTH_SECRET "$BETTER_AUTH_SECRET"
+          provision GAUTE_PRIVATE_DATA_KEYS "$GAUTE_PRIVATE_DATA_KEYS"
+          provision GAUTE_SOCIAL_WEB_ORIGIN https://gaute.beer
+          # Validate what the backend will actually use, never printing values.
+          BETTER_AUTH_SECRET="$(npx convex env get BETTER_AUTH_SECRET)" \
+            GAUTE_PRIVATE_DATA_KEYS="$(npx convex env get GAUTE_PRIVATE_DATA_KEYS)" \
+            GAUTE_SOCIAL_WEB_ORIGIN="$(npx convex env get GAUTE_SOCIAL_WEB_ORIGIN)" \
+            node scripts/deploy/check-identity-config.mjs
           npx convex deploy --yes --typecheck disable
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

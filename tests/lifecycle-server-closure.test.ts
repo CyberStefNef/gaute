@@ -1,7 +1,8 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
-import { api, internal } from '../convex/_generated/api';
+import { internal } from '../convex/_generated/api';
 import { routeFixture } from './route-fixture';
 
 const pushToken = 'ExpoPushToken[server-closure-test]';
@@ -276,7 +277,7 @@ test('duplicate deletion continuations after a lost committed page preserve peer
   const { queue, t } = database(true);
   const host = await queue.create('Host');
   const friend = await queue.member(host.token, { name: 'Friend' });
-  await t.mutation(api.groups.deleteMembership, {
+  await t.mutation(groupApi.deleteMembership, {
     token: host.token,
     memberToken: host.memberToken,
   });
@@ -310,7 +311,7 @@ test('deletion recovery replay after a lost response and restored missing schedu
   const { queue, t } = database(true);
   const host = await queue.create('Host');
   const friend = await queue.member(host.token, { name: 'Friend' });
-  await t.mutation(api.groups.deleteMembership, {
+  await t.mutation(groupApi.deleteMembership, {
     token: host.token,
     memberToken: host.memberToken,
   });

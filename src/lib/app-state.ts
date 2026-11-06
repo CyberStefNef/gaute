@@ -67,6 +67,7 @@ export type AppState = LocalActions & {
   setCurrentBar: (venueId: string | null) => Promise<void>;
   paymentRounds?: RoundPayments;
   paymentsHidden: boolean;
+  ownPaymentsHidden: boolean;
   shareOwnPaymentDetails: () => Promise<void>;
   groupPrivacyProofs: () => Promise<{ token: string; memberToken: string }[]>;
   selectIdentityGroupAccess: (row: IdentityGroupAccess) => Promise<void>;
@@ -112,6 +113,7 @@ export type AppState = LocalActions & {
   groupSaved: boolean;
   groupClosed: boolean;
   groupUnavailable: boolean;
+  removedFromGroup: boolean;
   leftTonight: boolean;
   groupLifecycle: (
     action: 'save' | 'end' | 'start' | 'leave' | 'join',
@@ -205,11 +207,13 @@ export function sharedState(shared: SharedQueueSync) {
     viewShareUrl: shared.viewShareUrl,
     paymentRounds: shared.session?.snapshot.metadata?.paymentRounds,
     paymentsHidden: !!shared.session?.snapshot.metadata?.paymentsHidden,
+    ownPaymentsHidden: !!shared.session?.snapshot.metadata?.ownPaymentsHidden,
     groupMemberId: shared.session?.memberId,
     groupName: shared.session?.snapshot.metadata?.name,
     groupSaved: !!shared.session?.snapshot.metadata?.saved,
     groupClosed: !!shared.session?.snapshot.metadata?.eveningClosedAt,
     groupUnavailable: shared.unavailable,
+    removedFromGroup: shared.removedFromGroup,
     leftTonight: !!shared.session?.snapshot.metadata?.leftTonight,
     groupTravel: shared.session?.snapshot.metadata?.travel,
     groupNotifications: shared.session?.snapshot.metadata?.notifications ?? EMPTY_ROWS,

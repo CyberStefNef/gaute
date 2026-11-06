@@ -86,7 +86,6 @@ export async function saveAccountName(
   value: string,
   expectedOwner: string | null,
   origin: string,
-  socialEnabled: boolean,
   dependencies: SaveDependencies,
 ) {
   const name = normalizeAccountName(value);
@@ -103,7 +102,7 @@ export async function saveAccountName(
       await saveSocial(name, expectedOwner);
       await verify();
     }
-    const localOnly = socialEnabled && !saveSocial;
+    const localOnly = !saveSocial;
     const pendingSocialName = localOnly ? { origin, personId: expectedOwner } : undefined;
     try {
       await saveLocal(name, pendingSocialName);

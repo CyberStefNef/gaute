@@ -80,9 +80,6 @@ export const authSecurityModels = [
   'account',
   'verification',
   'twoFactor',
-  'oauthApplication',
-  'oauthAccessToken',
-  'oauthConsent',
   'jwks',
   'rateLimit',
 ] as const;

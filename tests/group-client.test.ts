@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGroupBackend, GroupRequestError } from '../src/lib/group-client';
+import { ConvexError } from 'convex/values';
+import { GroupRequestError, socialRequestError } from '../src/lib/group-client';
+import { createGroupBackend } from './group-http-backend';
 
 test('group creation sends only supported arguments through the official HTTP client', async () => {
   let payload: any;
@@ -12,7 +14,7 @@ test('group creation sends only supported arguments through the official HTTP cl
     await backend.request('create', undefined, { name: 'Gaute', installationId: 'device' }),
     { token: 'created' },
   );
-  assert.equal(payload.path, 'groups:create');
+  assert.equal(payload.path, 'groupHarness:create');
   assert.deepEqual(payload.args, [{ name: 'Gaute' }]);
   backend.close();
 });
@@ -31,7 +33,7 @@ test('prepared creation preserves its durable credentials through the HTTP API',
     preparation,
     installationId: 'ignored',
   });
-  assert.equal(requests[0].path, 'groups:prepareCreate');
+  assert.equal(requests[0].path, 'groupHarness:prepareCreate');
   assert.deepEqual(requests[0].args, [{}]);
   assert.deepEqual(requests[1].args, [{ name: 'Host', preparation }]);
   backend.close();
@@ -72,7 +74,9 @@ test('deletion and report responses do not query a deleted identity or discard t
     return Response.json({
       status: 'success',
       value:
-        body.path === 'groups:deleteMembership' ? { deleted: true } : { reportId: 'reference' },
+        body.path === 'groupHarness:deleteMembership'
+          ? { deleted: true }
+          : { reportId: 'reference' },
     });
   }) as typeof fetch);
   assert.deepEqual(
@@ -87,7 +91,7 @@ test('deletion and report responses do not query a deleted identity or discard t
     ),
     { reportId: 'reference' },
   );
-  assert.deepEqual(paths, ['groups:deleteMembership', 'groups:safety']);
+  assert.deepEqual(paths, ['groupHarness:deleteMembership', 'groupHarness:safety']);
   backend.close();
 });
 
@@ -143,7 +147,24 @@ test('join preparation sends only group credentials and preserves its response w
     joinToken: 'join.prepared',
   });
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].path, 'groups:prepareJoin');
+  assert.equal(requests[0].path, 'groupHarness:prepareJoin');
   assert.deepEqual(requests[0].args, [{ token: 'invite' }]);
   backend.close();
+});
+
+test('authenticated failures keep queue semantics: transport errors retry, domain errors do not', () => {
+  const offline = socialRequestError(new TypeError('fetch failed'));
+  assert.ok(offline instanceof GroupRequestError && offline.retryable);
+  const raced = socialRequestError(new Error('OptimisticConcurrencyControlFailure'));
+  assert.ok(raced instanceof GroupRequestError && raced.retryable);
+  const conflict = socialRequestError(
+    new ConvexError({ status: 409, message: 'Changed', rejectedOperationIds: ['op'] }),
+  );
+  assert.ok(conflict instanceof GroupRequestError);
+  assert.equal(conflict.retryable, false);
+  assert.equal(conflict.status, 409);
+  assert.deepEqual(conflict.rejectedOperationIds, ['op']);
+  const review = socialRequestError(new ConvexError('Privacy changed. Review this group action.'));
+  assert.ok(!(review instanceof GroupRequestError));
+  assert.equal(review.message, 'Privacy changed. Review this group action.');
 });

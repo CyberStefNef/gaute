@@ -1,7 +1,8 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
-import { internal, api } from '../convex/_generated/api';
+import { internal } from '../convex/_generated/api';
 import { safeSharedText } from '../src/lib/content-safety';
 import type { Id } from '../convex/_generated/dataModel';
 
@@ -129,7 +130,7 @@ test('reports are private, bounded, available to viewers and actionable only by 
   const host = await queue.create('Host'),
     friend = await queue.member(host.token, { name: 'Friend' });
   const { viewToken } = await queue.viewShare(host.token, auth(host));
-  const report = await t.mutation(api.groups.safety, {
+  const report = await t.mutation(groupApi.safety, {
     token: viewToken,
     input: {
       action: 'report',

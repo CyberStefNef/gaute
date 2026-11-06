@@ -9,13 +9,12 @@ import type { DataModel } from './_generated/dataModel';
 import authConfig from './auth.config';
 
 export const authComponent = createClient<DataModel>(components.betterAuth);
-export function assertSocialEnabled() {
+export function assertNotRestoring() {
   if (process.env.GAUTE_RESTORE_MODE === '1')
     throw Error('Private data restoration is in progress.');
-  if (process.env.GAUTE_SOCIAL_ENABLED !== '1') throw Error('Social features are unavailable.');
 }
 export function createAuth(ctx: GenericCtx<DataModel>) {
-  assertSocialEnabled();
+  assertNotRestoring();
   const site = process.env.CONVEX_SITE_URL;
   const origin = process.env.GAUTE_SOCIAL_WEB_ORIGIN;
   if (!site || !origin || !process.env.BETTER_AUTH_SECRET)
@@ -35,31 +34,28 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
     database: authComponent.adapter(ctx),
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     account: { accountLinking: { disableImplicitLinking: true, allowDifferentEmails: true } },
-    socialProviders:
-      process.env.GAUTE_RECOVERY_ENABLED === '1'
+    socialProviders: {
+      ...(process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_ID &&
+      process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_SECRET
         ? {
-            ...(process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_ID &&
-            process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_SECRET
-              ? {
-                  google: {
-                    clientId: process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_ID,
-                    clientSecret: process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_SECRET,
-                    scope: ['openid', 'email'],
-                    disableDefaultScope: true,
-                  },
-                }
-              : {}),
-            ...(process.env.GAUTE_IDENTITY_APPLE_CLIENT_ID &&
-            process.env.GAUTE_IDENTITY_APPLE_CLIENT_SECRET
-              ? {
-                  apple: {
-                    clientId: process.env.GAUTE_IDENTITY_APPLE_CLIENT_ID,
-                    clientSecret: process.env.GAUTE_IDENTITY_APPLE_CLIENT_SECRET,
-                  },
-                }
-              : {}),
+            google: {
+              clientId: process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_ID,
+              clientSecret: process.env.GAUTE_IDENTITY_GOOGLE_CLIENT_SECRET,
+              scope: ['openid', 'email'],
+              disableDefaultScope: true,
+            },
           }
-        : {},
+        : {}),
+      ...(process.env.GAUTE_IDENTITY_APPLE_CLIENT_ID &&
+      process.env.GAUTE_IDENTITY_APPLE_CLIENT_SECRET
+        ? {
+            apple: {
+              clientId: process.env.GAUTE_IDENTITY_APPLE_CLIENT_ID,
+              clientSecret: process.env.GAUTE_IDENTITY_APPLE_CLIENT_SECRET,
+            },
+          }
+        : {}),
+    },
     // Recovery providers are configured separately from calendar consent.
     // No email/password registration or mandatory provider connection.
     plugins: [

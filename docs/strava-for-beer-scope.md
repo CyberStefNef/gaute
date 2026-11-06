@@ -32,6 +32,21 @@ removing private visit history; unrevealed ratings remain private. Delayed edits
 are fenced to their original evening and participation, with explicit review
 and verified discard rather than silent replay into another evening.
 
+On 6 November 2026 the user released the social product to everyone with a full
+cutover: Gaute has no existing users, so nothing old is kept for compatibility.
+The unauthenticated capability group API, the client's direct group transport
+and every rollout switch were removed. Groups use only the authenticated
+`groupPrivacy` API. Social features, sharing, push and community collection and
+publication are always on; Google Calendar and recovery providers are available
+wherever their credentials are configured. `GAUTE_SHARING_PAUSED=1` remains as the
+emergency pause. The pilot admission gates in the rollout notes are superseded by
+this decision; Apple Calendar remains disabled.
+
+The public community heatmap ships enabled. The user accepted the known risk
+that free anonymous profiles can satisfy the five-contributor threshold
+(profile farming) while participation is sparse; anti-farming protection is
+follow-up work, and `GAUTE_SHARING_PAUSED=1` withholds output in an incident.
+
 Only the explicitly isolated local phone-test backend is updated for testing.
-No production deployment, push or production release is part of these changes. Historical proof files and review entries describe the candidate
+Earlier entries describe local-only work; the 6 November cutover is released. Historical proof files and review entries describe the candidate
 they actually tested; recap evidence is no longer current feature acceptance.

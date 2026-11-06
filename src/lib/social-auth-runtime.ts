@@ -9,6 +9,7 @@ import {
   type FunctionReturnType,
 } from 'convex/server';
 import { ConvexError } from 'convex/values';
+import { socialRequestError as safeError } from './group-client';
 import { readState, writeState } from './storage';
 import { createPrivacyQueue, type PrivacyRestriction } from './social-privacy-queue';
 import { socialQueueLock } from './social-queue-coordination';
@@ -25,7 +26,7 @@ type Transport = {
   getSession: () => Promise<{ data: { user: { id: string } } | null; error: unknown }>;
   createAnonymousSession: () => Promise<void>;
   token: () => Promise<string>;
-  hasCredential: () => boolean;
+  hasCredential: () => boolean | Promise<boolean>;
   assertHealthy: () => void;
   recover?: (provider: 'google' | 'apple') => Promise<void>;
 };
@@ -38,18 +39,6 @@ type IntentHint = {
   venueId: string | null;
   eta: number | null;
 };
-function safeError(error: unknown) {
-  if (
-    error instanceof ConvexError &&
-    typeof error.data === 'object' &&
-    error.data !== null &&
-    'code' in error.data &&
-    error.data.code === 'PRIVATE_SYNC_CONFLICT'
-  )
-    return error;
-  if (error instanceof ConvexError && typeof error.data === 'string') return new Error(error.data);
-  return new Error('Connection unavailable. Your saved plans remain on this device.');
-}
 export function createSocialAuthRuntime(address: string, auth: Transport) {
   const transitions = identityTransitions(address, { read: readState, write: writeState });
   const deletionKey = `socialDeletion:${new URL(address).origin}`;

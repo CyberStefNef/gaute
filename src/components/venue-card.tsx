@@ -8,14 +8,13 @@ import { View, Pressable } from 'react-native';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import Plus from 'lucide-react-native/icons/plus';
 import Check from 'lucide-react-native/icons/check';
-import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import X from 'lucide-react-native/icons/x';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
 import { useStore } from '@/lib/store';
-import { conditionLabel } from '@/lib/copy';
+import { offerTermsLabel } from '@/lib/offer-terms';
 import { perHalf, type Venue, type Offer } from '@/lib/domain';
 import { cityForVenue } from '@/lib/cities';
 import { useGauteSpot } from './gaute-spot';
@@ -42,7 +41,7 @@ export function VenueCard({
   comparisonEligible?: boolean;
 }) {
   const appNavigation = useAppNavigation();
-  const { t, number: money } = useTranslation();
+  const { t, number: money, locale } = useTranslation();
   const { format } = useCurrency();
   const { colors } = useAppTheme();
   const { add, readonly, ready } = useStore(
@@ -59,7 +58,7 @@ export function VenueCard({
   );
   const count = useStore((state) => state.plan.filter((item) => item.venueId === venue.id).length);
   const AddIcon = count ? Check : Plus;
-  const condition = conditionLabel(offer.condition);
+  const condition = offerTermsLabel(offer.condition, t, locale);
   const city = cityForVenue(venue);
   const priceUnit = comparisonEligible ? t('per 0.5 L') : money(offer.ml) + ' ml';
   const priceText = (comparisonEligible ? comparisonPriceLabel : priceLabel)(
@@ -175,9 +174,7 @@ export function VenueCard({
               </Button>
             )}
           </View>
-          {!!condition && (
-            <Text className="mt-1 text-xs text-muted-foreground">{t(condition)}</Text>
-          )}
+          {!!condition && <Text className="mt-1 text-xs text-muted-foreground">{condition}</Text>}
           <PriceSourceNote offer={offer} />
           <VenueAccessNote venue={venue} />
           {!comparisonEligible && (
@@ -221,11 +218,13 @@ export function VenueCard({
                 {t('Check access and availability')}
               </Text>
             )}
-            <ArrowUpRight size={16} color={colors.mutedForeground} style={{ marginTop: 8 }} />
           </View>
         </Pressable>
-        <>
-          <View className="mt-3 flex-row flex-wrap items-center gap-2">
+        {!!condition && (
+          <Text className="mt-2 text-sm font-medium text-foreground">{condition}</Text>
+        )}
+        <View className="mt-3 flex-row items-center gap-2">
+          <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-2">
             <Badge ref={pillSpot} collapsable={false} variant="secondary">
               <Text>{offer.ml === 500 ? t('0.5 L') : `${servingPrice} · ${servingUnit}`}</Text>
             </Badge>
@@ -238,15 +237,13 @@ export function VenueCard({
               </Text>
             )}
           </View>
-          {!!condition && (
-            <Text className="mt-2 text-xs leading-5 text-muted-foreground">{t(condition)}</Text>
-          )}
-          <PriceSourceNote offer={offer} />
           {!readonly && (
-            <View ref={addSpot} collapsable={false} className="mt-3">
+            <View ref={addSpot} collapsable={false}>
               <Button
-                variant={count ? 'secondary' : 'default'}
+                variant="secondary"
                 size="sm"
+                // Already added is a settled state, not an unavailable action.
+                className={count ? 'opacity-100' : undefined}
                 accessibilityLabel={
                   count
                     ? t('%{bar} is in Tonight', { bar: venue.name })
@@ -255,12 +252,13 @@ export function VenueCard({
                 disabled={!ready || count > 0}
                 onPress={() => add(venue, offer)}
               >
-                <AddIcon size={17} color={count ? colors.primary : colors.primaryForeground} />
-                <Text>{count ? t('Bar added') : t('Add a bar')}</Text>
+                <AddIcon size={16} color={colors.primary} />
+                <Text>{count ? t('In Tonight') : t('Add to Tonight')}</Text>
               </Button>
             </View>
           )}
-        </>
+        </View>
+        <PriceSourceNote offer={offer} />
       </CardContent>
     </Card>
   );

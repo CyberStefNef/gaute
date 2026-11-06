@@ -24,6 +24,8 @@ export type CheckInInput = {
   groupEveningRevision?: number;
   groupParticipationRevision?: number;
   privacyRevision: number;
+  /** Private history only: never advances live status or presence. */
+  historyOnly?: boolean;
 };
 async function hash(value: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -658,8 +660,11 @@ export class SocialModel {
         ...(input.groupParticipationRevision
           ? { groupParticipationRevision: input.groupParticipationRevision }
           : {}),
+        ...(input.historyOnly ? { historyOnly: true } : {}),
       }),
     );
+    if (input.historyOnly && input.audience !== 'private')
+      throw new ConvexError('Only a private visit can be saved as history.');
     const done = await this.ctx.db
       .query('socialOperations')
       .withIndex('operation', (q) =>
@@ -709,7 +714,10 @@ export class SocialModel {
         ? originalNight
         : resolveSocialNight(occurredAt, input.timeZone, policy?.night);
     const live =
-      done?.endedAt === undefined && occurredAt >= now - 300_000 && night.expiresAt > now;
+      !input.historyOnly &&
+      done?.endedAt === undefined &&
+      occurredAt >= now - 300_000 &&
+      night.expiresAt > now;
     if (
       audience === 'group' &&
       (!live || !input.groupLinkId || !input.groupAudience || input.groupAudience.length > 50)

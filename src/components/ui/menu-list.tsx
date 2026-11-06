@@ -14,6 +14,8 @@ export function MenuListItem({
   description,
   icon,
   destructive,
+  unread,
+  divider,
   chevron = true,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'children'> & {
@@ -21,17 +23,29 @@ export function MenuListItem({
   description?: string;
   icon?: ReactNode;
   destructive?: boolean;
+  unread?: boolean;
+  divider?: boolean;
   chevron?: boolean;
 }) {
   return (
     <Button
       variant="ghost"
       {...props}
-      className={cn('min-h-14 justify-start gap-3 px-0 py-3', props.className)}
+      className={cn(
+        'h-auto min-h-14 justify-start gap-3 rounded-none px-0 py-3',
+        divider && 'border-b border-border',
+        props.className,
+      )}
     >
       {icon}
       <View className="min-w-0 flex-1 gap-1">
-        <Text className={cn('text-left font-medium', destructive && 'text-destructive')}>
+        <Text
+          className={cn(
+            'text-left',
+            unread ? 'font-bold' : 'font-medium',
+            destructive && 'text-destructive',
+          )}
+        >
           {title}
         </Text>
         {description ? (

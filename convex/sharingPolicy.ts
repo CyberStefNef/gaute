@@ -1,13 +1,9 @@
 import { ConvexError } from 'convex/values';
 
-// Separate from authentication: operators can stop social disclosure while
-// people retain authenticated access to private history and privacy controls.
+// Emergency pause, separate from authentication: operators can stop social
+// disclosure while people retain access to private history and privacy controls.
 export function sharingEnabled() {
-  return (
-    process.env.GAUTE_RESTORE_MODE !== '1' &&
-    process.env.GAUTE_SOCIAL_ENABLED === '1' &&
-    process.env.GAUTE_SHARING_ENABLED === '1'
-  );
+  return process.env.GAUTE_RESTORE_MODE !== '1' && process.env.GAUTE_SHARING_PAUSED !== '1';
 }
 export function assertSharingEnabled() {
   if (!sharingEnabled())

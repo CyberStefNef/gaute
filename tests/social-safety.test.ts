@@ -9,16 +9,6 @@ import { submitPersonReport, resolvePersonReport } from '../convex/socialSafetyM
 import { maySeeVisit } from '../convex/socialPolicy';
 async function database(context: TestContext) {
   context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
-  const social = process.env.GAUTE_SOCIAL_ENABLED,
-    sharing = process.env.GAUTE_SHARING_ENABLED;
-  process.env.GAUTE_SOCIAL_ENABLED = '1';
-  process.env.GAUTE_SHARING_ENABLED = '1';
-  context.after(() => {
-    if (social === undefined) delete process.env.GAUTE_SOCIAL_ENABLED;
-    else process.env.GAUTE_SOCIAL_ENABLED = social;
-    if (sharing === undefined) delete process.env.GAUTE_SHARING_ENABLED;
-    else process.env.GAUTE_SHARING_ENABLED = sharing;
-  });
   const t = convexTest(schema, {
     '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
     '../convex/socialSafety.ts': () => import('../convex/socialSafety'),

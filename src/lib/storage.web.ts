@@ -108,26 +108,9 @@ async function identityEntries(value: unknown) {
 
 async function readSessions(): Promise<SavedSessions> {
   const stored = await get<SavedSessions>(sessionKey, sessionStore);
-  if (stored) {
-    localStorage.removeItem('pils:convexSession');
-    localStorage.removeItem('pils:convexGroupIdentities');
-    return stored;
-  }
-  const raw = localStorage.getItem('pils:convexSession');
-  const legacy = raw ? (JSON.parse(raw) as SharedSession | null) : null;
-  const key = legacy && (await identityKey(legacy));
-  const initial: SavedSessions = {
-    active: key,
-    identities: await identityEntries(
-      JSON.parse(localStorage.getItem('pils:convexGroupIdentities') ?? '{}'),
-    ),
-    sessions: key && legacy ? { [key]: legacy } : {},
-    revoked: [],
-  };
+  if (stored) return stored;
+  const initial: SavedSessions = { active: null, identities: {}, sessions: {}, revoked: [] };
   await update<SavedSessions>(sessionKey, (current) => current ?? initial, sessionStore);
-  // Remove the old credential-bearing record only after its replacement commits.
-  localStorage.removeItem('pils:convexSession');
-  localStorage.removeItem('pils:convexGroupIdentities');
   return (await get<SavedSessions>(sessionKey, sessionStore))!;
 }
 

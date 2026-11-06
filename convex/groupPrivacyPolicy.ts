@@ -78,11 +78,11 @@ export async function groupPrivacyPolicy(
       )
     );
   }
-  function allowed(memberId: string, mark?: GroupFieldMark) {
+  function allowed(memberId: string, mark?: GroupFieldMark, asOther = false) {
     const link = byMember.get(memberId);
     if (!link) return true;
     if (mark?.expiresAt !== undefined && mark.expiresAt <= Date.now()) return false;
-    if (viewer === link.personId) return true;
+    if (viewer === link.personId && !asOther) return true;
     const { person, policy, blocked, cutoff } = people.get(link.personId)!;
     if (
       !viewer ||
@@ -145,6 +145,11 @@ export async function groupPrivacyPolicy(
       return false;
     return !memberId || allowed(memberId, fields(memberId)[cell]);
   }
+  /** What other members can see of a viewer's own field; never widens what they receive. */
+  function sharedWithOthers(memberId: string, cell: string) {
+    const mark = fields(memberId)[cell];
+    return Boolean(mark?.exception) || allowed(memberId, mark, true);
+  }
   function count(memberId: string, itemId: string, raw: number) {
     const link = byMember.get(memberId);
     if (!link || viewer === link.personId) return raw;
@@ -162,7 +167,16 @@ export async function groupPrivacyPolicy(
     if (latest) return field(latest.memberId, cell);
     return links.every((link) => allowed(link.memberId));
   }
-  return { links: byMember, viewer, field, count, global, identityVisible, allowed };
+  return {
+    links: byMember,
+    viewer,
+    field,
+    sharedWithOthers,
+    count,
+    global,
+    identityVisible,
+    allowed,
+  };
 }
 export async function stampGroupPublication(
   ctx: MutationCtx,

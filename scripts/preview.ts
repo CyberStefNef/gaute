@@ -11,6 +11,37 @@ async function main() {
   const web = path.join(root, 'web');
   mkdirSync(root, { recursive: true });
   rmSync(web, { recursive: true, force: true });
+  // Native review sessions only need the catalogue API; Metro serves the app.
+  if (process.env.GAUTE_PREVIEW_EXPORT === '0') {
+    mkdirSync(web, { recursive: true });
+    writeFileSync(
+      path.join(web, 'index.html'),
+      '<!doctype html><title>Gaute preview</title><p>Web export skipped for this session.</p>',
+    );
+  } else exportWeb(web);
+  writeFileSync(path.join(root, 'catalogue.json'), JSON.stringify(bundledCatalogue));
+  const config = hostedConfig({
+    ...process.env,
+    GAUTE_HOST: '0.0.0.0',
+    GAUTE_PORT: process.env.GAUTE_PREVIEW_PORT || '4791',
+    GAUTE_DATA_DIR: path.join(root, 'data'),
+    GAUTE_WEB_DIR: web,
+    GAUTE_CATALOGUE_FILE: path.join(root, 'catalogue.json'),
+    GAUTE_PLAY_RELEASE_FILE: path.join(root, 'no-play-release.json'),
+    GAUTE_UPDATES_DIR: path.join(root, 'no-updates'),
+  });
+  const service = await startServer(config);
+  console.log(`Gaute preview: http://localhost:${config.port} (local data only)`);
+  let stopping = false;
+  for (const signal of ['SIGINT', 'SIGTERM'] as const)
+    process.once(signal, () => {
+      if (stopping) return;
+      stopping = true;
+      void service.close();
+    });
+}
+
+function exportWeb(web: string) {
   const result = spawnSync(
     'npx',
     ['expo', 'export', '--platform', 'web', '--max-workers', '2', '--output-dir', web],
@@ -49,26 +80,6 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 `,
     );
   }
-  writeFileSync(path.join(root, 'catalogue.json'), JSON.stringify(bundledCatalogue));
-  const config = hostedConfig({
-    ...process.env,
-    GAUTE_HOST: '0.0.0.0',
-    GAUTE_PORT: process.env.GAUTE_PREVIEW_PORT || '4791',
-    GAUTE_DATA_DIR: path.join(root, 'data'),
-    GAUTE_WEB_DIR: web,
-    GAUTE_CATALOGUE_FILE: path.join(root, 'catalogue.json'),
-    GAUTE_PLAY_RELEASE_FILE: path.join(root, 'no-play-release.json'),
-    GAUTE_UPDATES_DIR: path.join(root, 'no-updates'),
-  });
-  const service = await startServer(config);
-  console.log(`Gaute preview: http://localhost:${config.port} (local data only)`);
-  let stopping = false;
-  for (const signal of ['SIGINT', 'SIGTERM'] as const)
-    process.once(signal, () => {
-      if (stopping) return;
-      stopping = true;
-      void service.close();
-    });
 }
 void main().catch((error) => {
   console.error(error);

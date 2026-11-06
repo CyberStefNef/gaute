@@ -1,4 +1,5 @@
 import test, { type TestContext } from 'node:test';
+import { CALENDAR_ENV, withEnv } from './test-env';
 import assert from 'node:assert/strict';
 import { convexTest } from 'convex-test';
 import { makeFunctionReference } from 'convex/server';
@@ -211,16 +212,7 @@ test('a lost destination insert response keeps cleanup blocked and retains the g
 test('calendar actions reject a stale selected owner before setup, cancellation or disconnection effects', async (context) => {
   const { t, ownerId, consent } = await fixture(context);
   const otherId = await t.run((ctx) => ensurePerson(ctx, 'synthetic-other'));
-  const previous = process.env.GAUTE_SOCIAL_ENABLED,
-    calendarPrevious = process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-  process.env.GAUTE_SOCIAL_ENABLED = '1';
-  process.env.GAUTE_CALENDAR_SYNC_ENABLED = '1';
-  context.after(() => {
-    if (previous === undefined) delete process.env.GAUTE_SOCIAL_ENABLED;
-    else process.env.GAUTE_SOCIAL_ENABLED = previous;
-    if (calendarPrevious === undefined) delete process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-    else process.env.GAUTE_CALENDAR_SYNC_ENABLED = calendarPrevious;
-  });
+  withEnv(context, CALENDAR_ENV);
   context.mock.method(authComponent, 'getAuthUser', async () => ({ _id: 'synthetic-auth' }));
   const actor = t.withIdentity({ subject: 'synthetic-auth', sessionId: 'synthetic-session' });
   await assert.rejects(

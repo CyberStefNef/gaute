@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { CALENDAR_ENV } from './test-env';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
 import {
@@ -15,20 +16,13 @@ import { writePrivateSync, readPrivateSync } from '../convex/privateSync';
 import type { PrivateSyncState } from '../src/lib/private-sync-state';
 
 const prior = { ...process.env };
-process.env.GAUTE_SOCIAL_ENABLED = '1';
-process.env.GAUTE_SHARING_ENABLED = '1';
-process.env.GAUTE_CALENDAR_SYNC_ENABLED = '1';
+Object.assign(process.env, CALENDAR_ENV);
 process.env.GAUTE_PRIVATE_DATA_KEYS = JSON.stringify({
   active: 'merge',
   keys: { merge: Buffer.alloc(32, 29).toString('base64') },
 });
 test.after(() => {
-  for (const key of [
-    'GAUTE_SOCIAL_ENABLED',
-    'GAUTE_SHARING_ENABLED',
-    'GAUTE_CALENDAR_SYNC_ENABLED',
-    'GAUTE_PRIVATE_DATA_KEYS',
-  ]) {
+  for (const key of [...Object.keys(CALENDAR_ENV), 'GAUTE_PRIVATE_DATA_KEYS']) {
     if (prior[key] === undefined) delete process.env[key];
     else process.env[key] = prior[key];
   }

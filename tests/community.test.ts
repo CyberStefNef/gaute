@@ -12,26 +12,11 @@ import {
 } from '../convex/communityModel';
 const day = 86400000,
   start = Date.UTC(2026, 7, 1);
-const prior = { ...process.env };
-for (const name of [
-  'GAUTE_SOCIAL_ENABLED',
-  'GAUTE_SHARING_ENABLED',
-  'GAUTE_COMMUNITY_COLLECTION_ENABLED',
-  'GAUTE_COMMUNITY_PUBLISH_ENABLED',
-])
-  process.env[name] = '1';
+const prior = process.env.GAUTE_COMMUNITY_COLLECTION_START;
 process.env.GAUTE_COMMUNITY_COLLECTION_START = new Date(start).toISOString();
 test.after(() => {
-  for (const key of [
-    'GAUTE_SOCIAL_ENABLED',
-    'GAUTE_SHARING_ENABLED',
-    'GAUTE_COMMUNITY_COLLECTION_ENABLED',
-    'GAUTE_COMMUNITY_PUBLISH_ENABLED',
-    'GAUTE_COMMUNITY_COLLECTION_START',
-  ]) {
-    if (prior[key] === undefined) delete process.env[key];
-    else process.env[key] = prior[key];
-  }
+  if (prior === undefined) delete process.env.GAUTE_COMMUNITY_COLLECTION_START;
+  else process.env.GAUTE_COMMUNITY_COLLECTION_START = prior;
 });
 async function fixture(t: test.TestContext) {
   let now = start + day;

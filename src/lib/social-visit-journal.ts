@@ -12,6 +12,8 @@ export type VisitInput = {
   groupEveningRevision?: number;
   groupParticipationRevision?: number;
   privacyRevision: number;
+  /** Private history only; never becomes live status (see convex checkIn). */
+  historyOnly?: true;
 };
 export type CachedVisit = {
   operationId: string;

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { transformSync } from 'esbuild';
-import { sheetForPath, tabForPath } from '../src/lib/navigation';
+import { applicationRoute, sheetForPath, tabForPath } from '../src/lib/navigation';
 
 // Exercise the installed SDK's stack reducer, without loading its native UI barrel.
 const stackSource = new URL(
@@ -81,7 +81,10 @@ function navigation() {
       },
     ]),
   );
-  const rootNavigation = { getRootState: () => state };
+  // Expo wraps the application stack in this route, unlike the router under test.
+  const rootNavigation = {
+    getRootState: () => ({ index: 0, routes: [{ key: '__root:0', name: '__root', state }] }),
+  };
   const source = new URL('../src/lib/use-app-navigation.ts', import.meta.url);
   const module = { exports: {} as { useAppNavigation: () => any } };
   const mocks: Record<string, unknown> = {
@@ -96,7 +99,7 @@ function navigation() {
       useNavigationContainerRef: () => rootNavigation,
     },
     './gaute-context': { useGaute: () => gaute },
-    './navigation': { tabForPath, sheetForPath },
+    './navigation': { applicationRoute, tabForPath, sheetForPath },
   };
   new Function(
     'require',

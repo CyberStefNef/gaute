@@ -75,7 +75,7 @@ export default function JourneyMap({
           Math.max(...points.map(([x]) => x)),
           Math.max(...points.map(([, y]) => y)),
         ],
-        { padding: { top: 60, bottom: 32, left: 20, right: 60 }, duration: 450 },
+        { padding: { top: 60, bottom: 32, left: 20, right: 84 }, duration: 450 },
       );
   }, [geometry]);
   useEffect(() => {

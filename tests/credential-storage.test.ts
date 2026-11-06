@@ -6,6 +6,7 @@ import {
   isCredentialState,
 } from '../src/lib/credential-storage';
 import { SharedQueueSync } from '../src/lib/shared-queue';
+import { SHARED_BASE_URL } from '../src/lib/shared-protocol';
 function harness() {
   const raw = new Map<string, unknown>(),
     vault = new Map<string, string>();
@@ -187,4 +188,68 @@ test('credentials are stored in the vault while large snapshots and outbox stay 
   assert.ok(!raw.includes('member-secret'));
   assert.ok(raw.includes('outbox'));
   assert.ok([...h.vault.values()].every((value) => Buffer.byteLength(value) < 2048));
+});
+
+test('a pending join token is never offered as proof of group membership', async () => {
+  const stored: Record<string, unknown> = {
+    convexGroupIdentities: {
+      [SHARED_BASE_URL + '#join-group']: { memberToken: 'join.pending', pendingJoin: true },
+      [SHARED_BASE_URL + '#own-group']: { memberToken: 'member-token' },
+    },
+  };
+  const sync = new SharedQueueSync(() => {}, {
+    readState: async <T>(key: string) => stored[key] as T,
+    writeState: async (key: string, value: unknown) => {
+      stored[key] = value;
+    },
+    persistSession: async () => {},
+    request: async () => {
+      throw Error('No request expected.');
+    },
+    subscribe: () => () => {},
+    close() {},
+  } as unknown as ConstructorParameters<typeof SharedQueueSync>[1]);
+  assert.deepEqual(await sync.groupPrivacyProofs(), [
+    { token: 'own-group', memberToken: 'member-token' },
+  ]);
+});
+
+test('an admin removal ends the session, forgets its credential and reports it', async () => {
+  const h = harness();
+  const token = 'r'.repeat(43);
+  await h.storage.write('convexSession', {
+    ...session,
+    token,
+    baseUrl: SHARED_BASE_URL,
+    installationId: 'device',
+    memberToken: 'removed-member',
+    outbox: [],
+  });
+  await h.storage.write('convexGroupIdentities', {
+    ['https://gaute.beer#' + token]: { memberToken: 'removed-member', memberName: 'Ben' },
+  });
+  let fail: ((error: Error) => void) | undefined;
+  const sync = new SharedQueueSync(() => {}, {
+    readState: async <T>(key: string) =>
+      isCredentialState(key) ? h.storage.read<T>(key) : ((h.raw.get(key) ?? null) as T | null),
+    writeState: async (key, value) => {
+      if (isCredentialState(key)) await h.storage.write(key, value);
+      else h.raw.set(key, value);
+    },
+    request: async () => ({ revision: 1, items: [] }),
+    subscribe: (_credentials, _changed, _connection, error) => {
+      fail = error;
+      return () => {};
+    },
+    close() {},
+  } as ConstructorParameters<typeof SharedQueueSync>[1]);
+  await sync.hydrate();
+  sync.setActive(true);
+  assert.equal(sync.session?.token, token);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  fail!(new Error('This group membership is unavailable.'));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(sync.session, null);
+  assert.equal(sync.removedFromGroup, true);
+  assert.deepEqual(await sync.groupPrivacyProofs(), []);
 });

@@ -5,10 +5,10 @@ import {
   offerSchedule,
   unresolvedOfferApplicability,
 } from './offer-schedule';
+import { membership } from './offer-terms';
 
 const outdated =
   /historical|current price unverified|current price unconfirmed|photo date unknown|applicability unverified|undated|source date unknown/i;
-const membership = /student|medlem|members?|loyalty|nightpay|vennepris/i;
 const soldOut = /sold out|out of stock|sluts[åa]ld|uts[åa]ld|utsolgt|udsolgt/i;
 
 /** Context for a venue card, never a substitute for an eligible comparison. */

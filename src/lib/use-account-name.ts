@@ -104,7 +104,8 @@ export function useAccountName() {
   const blocked =
     !!social.transition ||
     social.state?.status === 'recovery-required' ||
-    (social.enabled && (social.state === null || social.busy));
+    social.state === null ||
+    social.busy;
   const ready = !blocked && (online ? !!live : !!local);
   const save = useCallback(
     async (name: string) => {
@@ -116,7 +117,7 @@ export function useAccountName() {
         transition: social.transition,
         groupKey: group ? `${group.shareUrl}:${group.currentMemberId}` : null,
       };
-      return saveAccountName(name, owner, origin, social.enabled, {
+      return saveAccountName(name, owner, origin, {
         read: readState,
         coordinate: coordinatePrivateLocalSystem,
         assertCurrent: () => {
@@ -144,18 +145,7 @@ export function useAccountName() {
         renameGroup: group ? (displayName) => group.renameMember(displayName) : undefined,
       });
     },
-    [
-      ready,
-      error,
-      store,
-      owner,
-      selected,
-      social.enabled,
-      social.backend,
-      social.transition,
-      live,
-      saveName,
-    ],
+    [ready, error, store, owner, selected, social.backend, social.transition, live, saveName],
   );
   return {
     ...view,

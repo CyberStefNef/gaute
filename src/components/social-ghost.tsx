@@ -19,7 +19,7 @@ import { SettingToggle } from './setting-toggle';
 import { Text } from './ui/text';
 
 function useGhostControl() {
-  const { enabled, backend, privacyBackend } = useSocial();
+  const { backend, privacyBackend } = useSocial();
   const privacy = useSocialPrivacy();
   const query = useSocialQuery(api.social.ghost, {});
   const cached = useLastGhost();
@@ -65,7 +65,6 @@ function useGhostControl() {
   }
   return {
     ...state,
-    enabled,
     connected: Boolean(backend),
     loading: Boolean(backend && !state.latest && !query.error),
     busy,
@@ -83,7 +82,6 @@ export function SocialGhost() {
   const { t, locale } = useTranslation();
   const { colors } = useAppTheme();
   const navigation = useAppNavigation();
-  if (!control.enabled) return null;
   const loading = session === null || connecting || control.loading;
   const unavailable = !loading && !control.canRestrict && !control.active && !control.busy;
   const problem = Boolean(control.error) || unavailable;
@@ -158,7 +156,6 @@ export function SocialGhost() {
 export function SocialPrivacySettings() {
   const control = useGhostControl();
   const { t, locale } = useTranslation();
-  if (!control.enabled) return null;
   return (
     <SettingsSection title={t('Privacy')}>
       {!control.connected && !control.canRestrict ? (

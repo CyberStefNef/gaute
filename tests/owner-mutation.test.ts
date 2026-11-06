@@ -8,16 +8,12 @@ import { ensurePerson, grantPersonAccess, selectPerson } from '../convex/personI
 import { readPrivateSync } from '../convex/privateSync';
 
 test('actual public mutations bind delayed writes to the reviewed owner inside the transaction', async (context) => {
-  const old = process.env.GAUTE_SOCIAL_ENABLED,
-    keys = process.env.GAUTE_PRIVATE_DATA_KEYS;
-  process.env.GAUTE_SOCIAL_ENABLED = '1';
+  const keys = process.env.GAUTE_PRIVATE_DATA_KEYS;
   process.env.GAUTE_PRIVATE_DATA_KEYS = JSON.stringify({
     active: 'test',
     keys: { test: Buffer.alloc(32, 71).toString('base64') },
   });
   context.after(() => {
-    if (old === undefined) delete process.env.GAUTE_SOCIAL_ENABLED;
-    else process.env.GAUTE_SOCIAL_ENABLED = old;
     if (keys === undefined) delete process.env.GAUTE_PRIVATE_DATA_KEYS;
     else process.env.GAUTE_PRIVATE_DATA_KEYS = keys;
   });

@@ -124,6 +124,9 @@ const checkInArgs = {
   groupEveningRevision: v.optional(v.number()),
   groupParticipationRevision: v.optional(v.number()),
   privacyRevision: v.number(),
+  // A private record of where you were, e.g. arriving with a group. It never
+  // becomes your live status, so it cannot replace what the group already sees.
+  historyOnly: v.optional(v.boolean()),
 };
 export const groupChoice = query({
   args: { groupKey: v.union(v.string(), v.null()), memberId: v.optional(v.string()) },

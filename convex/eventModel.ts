@@ -1,3 +1,4 @@
+import { QueueError } from './error';
 import { venueById } from './venueIdentity';
 import { appendPrivacyLedger } from './privacyLedger';
 import { insertSocialInbox } from './socialNotificationModel';
@@ -377,7 +378,13 @@ export class EventModel {
   }
   async groupInvitations(proof: { token: string; memberToken: string }) {
     if (!sharingEnabled()) return [];
-    const { membership } = await this.groupAudience(proof);
+    // A removed member has no invitations; the client ends that session itself.
+    const audience = await this.groupAudience(proof).catch((error) => {
+      if (error instanceof QueueError && error.status === 403) return null;
+      throw error;
+    });
+    if (!audience) return [];
+    const { membership } = audience;
     const rows = await this.ctx.db
       .query('eventGroupInvites')
       .withIndex('member', (q) =>

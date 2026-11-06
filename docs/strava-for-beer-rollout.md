@@ -1,5 +1,12 @@
 # Strava for beer: rollout and admission
 
+**Released, 6 November 2026.** The user chose a full cutover with no rollout
+gates (see [scope changes](strava-for-beer-scope.md)). The admission checklist
+below is historical; its items are follow-up quality work, not release gates.
+Production needs only `BETTER_AUTH_SECRET`, `GAUTE_PRIVATE_DATA_KEYS` and
+`GAUTE_SOCIAL_WEB_ORIGIN` on the Convex backend, which the main deployment
+provisions once from repository secrets and never replaces.
+
 Current scope update, **23 October 2026**: Memories and recaps were removed at the
 user's request. The [scope changes](strava-for-beer-scope.md) supersede historical
 recap implementation, review and acceptance statements below. The original plan
@@ -60,9 +67,9 @@ or rollback the server privacy policy when rolling back a UI. Numeric merge and
 deletion phases are durable protocols: future phase changes need an explicit job
 migration/version, not a reordered interpretation of existing pending jobs.
 
-Keep `GAUTE_SOCIAL_ENABLED`, `GAUTE_SHARING_ENABLED`, calendar sync, social push,
-community collection/publication and optional recovery separately controlled as
-shown in `.env.example`. Collection requires a fixed disclosed start/policy;
+Social features have no rollout switches. `GAUTE_SHARING_PAUSED=1` is the
+emergency pause; calendar sync and recovery providers follow their configured
+credentials as shown in `.env.example`. Collection requires a fixed disclosed start/policy;
 retention requires its published start and explicit admission gate. Preserve the
 server's service key rings separately; do not commit values or put them in chat.
 

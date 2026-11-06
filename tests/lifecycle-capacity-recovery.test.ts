@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { seededBrowserStorage } from './browser-seed';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
@@ -7,7 +9,6 @@ import * as sessions from '../src/lib/shared-session-state';
 import { SharedQueueSync, type SharedQueueDependencies } from '../src/lib/shared-queue';
 import { GroupRequestError } from '../src/lib/group-client';
 import { SHARED_BASE_URL, type SharedSession } from '../src/lib/shared-protocol';
-import { api } from '../convex/_generated/api';
 import { database } from './convex-fixture';
 import { routeFixture } from './route-fixture';
 import { sharedState } from '../src/lib/app-state';
@@ -22,7 +23,7 @@ async function browser() {
     memberName: 'Host',
     outbox: [],
   };
-  const local = new Map<string, string>([['pils:convexSession', JSON.stringify(initial)]]);
+  const local = new Map<string, string>();
   const records = new Map<string, unknown>();
   let transaction = Promise.resolve();
   const idb = {
@@ -63,20 +64,23 @@ async function browser() {
       removeItem: (key: string) => local.delete(key),
     },
   );
-  const storage = module.exports;
+  const storage = seededBrowserStorage(module.exports, initial);
   let loseResponse = false;
   let routeMutations = 0;
   let beforeSubscribe: (() => Promise<void>) | undefined;
   let afterSubscribe: (() => Promise<void>) | undefined;
   const request: SharedQueueDependencies['request'] = async (method, credentials, input) => {
-    if (method === 'snapshot') return db.t.query(api.groups.snapshot, credentials!);
+    if (method === 'snapshot') return db.t.query(groupApi.snapshot, credentials!);
     const subscribing =
       method === 'notifications' && (input as { action?: string })?.action === 'subscribe';
     if (subscribing) await beforeSubscribe?.();
     let result;
     try {
       if (method === 'routes') routeMutations++;
-      result = await db.t.mutation(api.groups[method], { ...credentials!, input } as never);
+      result = await db.t.mutation(groupApi[method as keyof typeof groupApi], {
+        ...credentials!,
+        input,
+      } as never);
     } catch (error) {
       if (!(error instanceof ConvexError)) throw error;
       const data = error.data as { message: string; status: number };
@@ -91,7 +95,7 @@ async function browser() {
       throw new GroupRequestError('Lost committed route response', true);
     }
     const response =
-      method === 'safety' ? result : await db.t.query(api.groups.snapshot, credentials!);
+      method === 'safety' ? result : await db.t.query(groupApi.snapshot, credentials!);
     if (subscribing) await afterSubscribe?.();
     return response;
   };

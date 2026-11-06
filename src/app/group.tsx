@@ -6,11 +6,12 @@ import { SafeAreaView, ModalSafeAreaProvider } from '@/components/ui/safe-area';
 import Users from 'lucide-react-native/icons/users';
 import Pencil from 'lucide-react-native/icons/pencil';
 import Trash from 'lucide-react-native/icons/trash';
-import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { EmptyNote, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
+import { PersonAvatar } from '@/components/person-avatar';
 import { SharedQueueControls } from '@/components/shared-queue-controls';
 import { InviteButton } from '@/components/invite-button';
 import { RoundPayments } from '@/components/round-payments';
@@ -51,6 +52,8 @@ export default function Group() {
         notificationGroupId: state.notificationGroupId,
         pendingChanges: state.pendingChanges,
         plan: state.plan,
+        ready: state.ready,
+        removedFromGroup: state.removedFromGroup,
         readonly: state.readonly,
         reviewShared: state.reviewShared,
         shared: state.shared,
@@ -160,8 +163,13 @@ export default function Group() {
               {t(error)}
             </Text>
           )}
-          {!s.shared ? (
+          {!s.ready ? (
+            <EmptyNote>{t('Loading…')}</EmptyNote>
+          ) : !s.shared ? (
             <>
+              {s.removedFromGroup && (
+                <EmptyNote>{t('You were removed from this group.')}</EmptyNote>
+              )}
               <SharedQueueControls expandedByDefault />
             </>
           ) : (
@@ -230,12 +238,15 @@ export default function Group() {
                 !s.leftTonight &&
                 s.groupMembers.filter((m) => !m.leftTonight).length > 1 && <RoundPayments />}
               <View>
-                <Text className="mb-1 font-semibold">{t('People')}</Text>
+                <Text accessibilityRole="header" className="mb-1 text-lg font-semibold">
+                  {t('People')}
+                </Text>
                 {s.groupMembers.map((member) => (
                   <View
                     key={member.id}
                     className="min-h-14 flex-row items-center gap-3 border-b border-border py-2"
                   >
+                    <PersonAvatar name={member.name} />
                     <View className="min-w-0 flex-1 gap-1">
                       <Text numberOfLines={2} className="font-medium">
                         {member.name}

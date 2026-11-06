@@ -22,7 +22,7 @@ export const preference = query({
         .unique();
     return {
       enabled: consent?.enabled ?? false,
-      available: collectionStart() !== null,
+      available: true,
       collectionStart: collectionStart(),
       consentAt: consent?.consentAt ?? null,
       policy: 'all-time-v1',

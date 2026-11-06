@@ -12,7 +12,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { authoritativeOffers, perHalf, type Venue } from '@/lib/domain';
 import { priceAvailabilityLabel } from '@/lib/price-display';
 import { cityForVenue } from '@/lib/cities';
-import { conditionLabel } from '@/lib/copy';
+import { offerTermsLabel } from '@/lib/offer-terms';
 import { priceLabel, comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
 import { PriceSourceNote } from './price-source-note';
@@ -26,7 +26,7 @@ export function VenueOffers({
   selected?: string;
   onSelect: (id: string) => void;
 }) {
-  const { t, number: money } = useTranslation();
+  const { t, number: money, locale } = useTranslation();
   const { format, price } = useCurrency();
   const { colors } = useAppTheme();
   const now = useNow();
@@ -89,9 +89,9 @@ export function VenueOffers({
                     </Text>
                     <PriceEstimateNote offer={offer} currency={currency} />
                     <PriceSourceNote offer={offer} />
-                    {!!conditionLabel(offer.condition) && (
+                    {!!offerTermsLabel(offer.condition, t, locale) && (
                       <Text className="text-xs text-muted-foreground">
-                        {t(conditionLabel(offer.condition))}
+                        {offerTermsLabel(offer.condition, t, locale)}
                       </Text>
                     )}
                     {!!priceAvailabilityLabel(offer, now) && (

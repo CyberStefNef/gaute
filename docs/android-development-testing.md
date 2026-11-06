@@ -17,8 +17,7 @@ catalogue. The backend has a bounded automatic cleanup deadline recorded in the 
 isolated data deliberately and report its new connection address and deadline.
 
 The build is staged from the existing worktree without committing or pushing.
-The staged development profile enables `EXPO_PUBLIC_SOCIAL_ENABLED=1`,
-`EXPO_PUBLIC_PREVIEW=1` and sets `EXPO_PUBLIC_CONVEX_URL` to the phone test origin.
+The staged development profile sets `EXPO_PUBLIC_PREVIEW=1` and sets `EXPO_PUBLIC_CONVEX_URL` to the phone test origin.
 That origin supplies the native catalogue and invitation URLs too. The development
 scheme opens invitations in Gaute Dev. Missing native preview configuration fails
 before silently choosing a production backend.

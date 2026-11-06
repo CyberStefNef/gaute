@@ -1,14 +1,16 @@
 import Settings from 'lucide-react-native/icons/settings';
 import { Icon } from '@/components/ui/icon';
+import { activityTime } from '@/lib/activity-time';
+import { useNow } from '@/lib/use-now';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
-import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { EmptyNote, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
-import { ActionRow } from '@/components/action-row';
+import { MenuListItem } from '@/components/ui/menu-list';
 import { api } from '../../convex/_generated/api';
 
 export default function SocialInbox() {
@@ -40,6 +42,7 @@ export default function SocialInbox() {
 function Inbox() {
   const { backend } = useSocial(),
     { t, locale } = useTranslation();
+  const now = useNow();
   const inbox = useSocialQuery(api.social.inbox, {}),
     [error, setError] = useState('');
   return (
@@ -53,10 +56,12 @@ function Inbox() {
         </Text>
       ) : null}
       {inbox.data?.length === 0 && !inbox.error ? (
-        <Text className="py-2 text-muted-foreground">{t('No updates yet.')}</Text>
+        <EmptyNote>{t('No updates yet.')}</EmptyNote>
       ) : null}
       {inbox.data?.map((item) => (
-        <ActionRow
+        <MenuListItem
+          divider
+
           key={item.id}
           unread={!item.read}
           title={t(
@@ -73,7 +78,7 @@ function Inbox() {
                       : 'Event update from %{v0}',
             { v0: item.displayName },
           )}
-          subtitle={new Date(item.createdAt).toLocaleString(locale)}
+          description={activityTime(item.createdAt, now.getTime(), locale)}
           onPress={() => {
             void backend!
               .mutation(api.social.readInbox, { id: item.id })

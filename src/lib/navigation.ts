@@ -135,15 +135,20 @@ export type NavigationRoute = {
 
 /** Pathname and navigator state can commit on different renders. Never attach a
  * resource's provenance to a stale stack key while that transition is pending. */
-export function primaryNavigationEntry(
-  path: string,
-  route: NavigationRoute | undefined,
-  mode?: string,
-): { key: string; path: string; mode?: string } | undefined {
-  // Expo's root includes an implementation wrapper above the application stack.
-  // Stop at our tab group, not the nested selected tab's leaf.
+// Expo's root includes an implementation wrapper above the application stack.
+// Stop at our tab group, not the nested selected tab's leaf.
+export function applicationRoute(route: NavigationRoute | undefined) {
   while (route?.state && route.name !== '(tabs)')
     route = route.state.routes[route.state.index ?? 0];
+  return route;
+}
+
+export function primaryNavigationEntry(
+  path: string,
+  selected: NavigationRoute | undefined,
+  mode?: string,
+): { key: string; path: string; mode?: string } | undefined {
+  const route = applicationRoute(selected);
   if (!route?.key) return undefined;
   const resource = /^\/(venue|event)\/([^/]+)\/?$/.exec(path);
   if (resource) {

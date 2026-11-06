@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { CALENDAR_ENV, withEnv } from './test-env';
 import test, { type TestContext } from 'node:test';
 import { convexTest } from 'convex-test';
 import { makeFunctionReference } from 'convex/server';
@@ -40,12 +41,7 @@ test('a stale concurrent credential refresh cannot overwrite a newer stored gran
 });
 function database(context: TestContext, provider?: CalendarProvider) {
   context.mock.timers.enable({ apis: ['setTimeout'] });
-  const saved = process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-  process.env.GAUTE_CALENDAR_SYNC_ENABLED = '1';
-  context.after(() => {
-    if (saved === undefined) delete process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-    else process.env.GAUTE_CALENDAR_SYNC_ENABLED = saved;
-  });
+  withEnv(context, CALENDAR_ENV);
   const t = convexTest(schema, {
     '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
     '../convex/calendarSync.ts': () => import('../convex/calendarSync'),
@@ -81,11 +77,11 @@ function database(context: TestContext, provider?: CalendarProvider) {
   };
 }
 
-test('calendar grants are disabled by default and Apple is unavailable even with the gate enabled', async (context) => {
+test('calendar grants are unavailable without Google configuration and Apple is always unavailable', async (context) => {
   const { t, register } = database(context);
-  delete process.env.GAUTE_CALENDAR_SYNC_ENABLED;
+  delete process.env.GAUTE_GOOGLE_CALENDAR_CLIENT_ID;
   await assert.rejects(register());
-  process.env.GAUTE_CALENDAR_SYNC_ENABLED = '1';
+  process.env.GAUTE_GOOGLE_CALENDAR_CLIENT_ID = CALENDAR_ENV.GAUTE_GOOGLE_CALENDAR_CLIENT_ID;
   await assert.rejects(
     t.run((ctx) =>
       new CalendarSync(ctx).register({
@@ -315,7 +311,7 @@ test('connection status is bounded and exposes no provider credential or project
   assert.ok(!serialized.includes('sealed-secret'));
   assert.ok(!serialized.includes('Friday plan'));
   assert.ok(!serialized.includes('app-created'));
-  process.env.GAUTE_CALENDAR_SYNC_ENABLED = '0';
+  delete process.env.GAUTE_GOOGLE_CALENDAR_CLIENT_ID;
   assert.equal((await t.query(ref, { ownerId: 'owner', connectionId })).syncEnabled, false);
 });
 
@@ -349,4 +345,14 @@ test('a known applied entry returning provider 404 is suppressed instead of sile
   assert.equal(reads, 1);
   assert.equal(writes, 0);
   assert.equal((await t.run((ctx) => ctx.db.get(id)))?.state, 'blocked');
+});
+
+test('the emergency sharing pause holds calendar writes but still delivers withdrawals', async (context) => {
+  const { t, register, desired } = database(context);
+  const connection = await register(),
+    id = await desired(connection, 1, projection);
+  withEnv(context, { GAUTE_SHARING_PAUSED: '1' });
+  assert.equal(await t.run((ctx) => new CalendarSync(ctx).claim(id)), null);
+  const withdrawal = await desired(connection, 2, null);
+  assert.ok(await t.run((ctx) => new CalendarSync(ctx).claim(withdrawal)));
 });

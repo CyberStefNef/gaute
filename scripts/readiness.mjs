@@ -648,6 +648,16 @@ try {
   else if (mode === 'backend')
     record('backend', () => {
       localBackend();
+      // Disposable guest authentication for the isolated integration backend.
+      const site = new URL(process.env.CONVEX_INTEGRATION_SITE_URL || 'http://127.0.0.1:3211');
+      const key = () => randomBytes(32).toString('base64');
+      for (const [name, value] of Object.entries({
+        BETTER_AUTH_SECRET: key(),
+        GAUTE_SOCIAL_WEB_ORIGIN: site.origin,
+        GAUTE_PRIVATE_DATA_KEYS: JSON.stringify({ active: 'ci', keys: { ci: key() } }),
+        GAUTE_AUTH_RATE_LIMIT: '0',
+      }))
+        command(['npx', 'convex', 'env', 'set', name, value]);
       command(['npx', 'convex', 'deploy', '--yes', '--typecheck', 'disable']);
     });
   else if (mode === 'integration')

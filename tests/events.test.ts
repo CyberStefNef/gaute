@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { CALENDAR_ENV, withEnv } from './test-env';
 import test, { type TestContext } from 'node:test';
 import { convexTest } from 'convex-test';
 import { makeFunctionReference } from 'convex/server';
@@ -11,16 +12,7 @@ import { exportPersonPage } from '../convex/personalData';
 import type { Id } from '../convex/_generated/dataModel';
 
 async function database(context: TestContext) {
-  const previous = process.env.GAUTE_SOCIAL_ENABLED;
-  const sharingPrevious = process.env.GAUTE_SHARING_ENABLED;
-  process.env.GAUTE_SHARING_ENABLED = '1';
-  process.env.GAUTE_SOCIAL_ENABLED = '1';
-  context.after(() => {
-    if (sharingPrevious === undefined) delete process.env.GAUTE_SHARING_ENABLED;
-    else process.env.GAUTE_SHARING_ENABLED = sharingPrevious;
-    if (previous === undefined) delete process.env.GAUTE_SOCIAL_ENABLED;
-    else process.env.GAUTE_SOCIAL_ENABLED = previous;
-  });
+  delete process.env.GAUTE_SHARING_PAUSED;
   context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
   const t = convexTest(schema, {
     '../convex/_generated/server.js': () => import('../convex/_generated/server.js'),
@@ -529,12 +521,7 @@ test('reminder preferences remain private and do not change RSVP, schedule or Gh
 
 test('calendar reconnection recomputes removed memberships before enabling writes', async (context) => {
   const { t, as, a, b, create, edit } = await database(context);
-  const enabled = process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-  process.env.GAUTE_CALENDAR_SYNC_ENABLED = '1';
-  context.after(() => {
-    if (enabled === undefined) delete process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-    else process.env.GAUTE_CALENDAR_SYNC_ENABLED = enabled;
-  });
+  withEnv(context, CALENDAR_ENV);
   const { CalendarSync } = await import('../convex/calendarSync');
   const id = await create();
   await edit(id);
@@ -602,12 +589,7 @@ test('calendar reconnection recomputes removed memberships before enabling write
 
 test('calendar delivery checks live organizer deletion before a new write, even before cancellation jobs run', async (context) => {
   const { t, as, a, b, create, edit } = await database(context);
-  const enabled = process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-  process.env.GAUTE_CALENDAR_SYNC_ENABLED = '1';
-  context.after(() => {
-    if (enabled === undefined) delete process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-    else process.env.GAUTE_CALENDAR_SYNC_ENABLED = enabled;
-  });
+  withEnv(context, CALENDAR_ENV);
   const { CalendarSync } = await import('../convex/calendarSync');
   const id = await create();
   await edit(id);
@@ -647,12 +629,7 @@ test('calendar delivery checks live organizer deletion before a new write, even 
 
 test('an unrelated participant response does not invalidate another person’s current calendar projection', async (context) => {
   const { t, as, a, b, c, create, edit } = await database(context);
-  const enabled = process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-  process.env.GAUTE_CALENDAR_SYNC_ENABLED = '1';
-  context.after(() => {
-    if (enabled === undefined) delete process.env.GAUTE_CALENDAR_SYNC_ENABLED;
-    else process.env.GAUTE_CALENDAR_SYNC_ENABLED = enabled;
-  });
+  withEnv(context, CALENDAR_ENV);
   const { CalendarSync } = await import('../convex/calendarSync');
   const id = await create([b, c]);
   await edit(id);
@@ -709,7 +686,7 @@ test('an unrelated participant response does not invalidate another person’s c
 test('the sharing pause redacts event data but keeps leave and organizer cancellation usable', async (context) => {
   const { as, a, b, create } = await database(context),
     id = await create();
-  process.env.GAUTE_SHARING_ENABLED = '0';
+  process.env.GAUTE_SHARING_PAUSED = '1';
   const view = await as(b, (model) => model.read(id));
   assert.equal(view.restricted, true);
   assert.deepEqual(view.responses, []);
@@ -1030,4 +1007,51 @@ test('personal export includes only the author’s suggestion without operation 
     }),
   );
   assert.ok(!JSON.stringify(owner.page).includes('Exported park'));
+});
+
+test('a multi-page calendar backfill keeps its cursor range while time passes', async (context) => {
+  const { t, b, create } = await database(context);
+  withEnv(context, CALENDAR_ENV);
+  const { CalendarSync } = await import('../convex/calendarSync');
+  await create();
+  const connectionId = await t.run((ctx) =>
+    new CalendarSync(ctx).register({
+      ownerId: b,
+      provider: 'google',
+      calendarId: 'synthetic-destination',
+      credential: 'synthetic-sealed',
+      initialize: true,
+    }),
+  );
+  // More memberships than one backfill page, all ending in the future.
+  await t.run(async (ctx) => {
+    const template = (await ctx.db
+      .query('eventMembers')
+      .withIndex('personTime', (q) => q.eq('personId', b))
+      .first())!;
+    const { _id, _creationTime, ...row } = template;
+    const { _id: _event, _creationTime: _created, ...event } = (await ctx.db.get(row.eventId))!;
+    for (let index = 0; index < 60; index++)
+      await ctx.db.insert('eventMembers', {
+        ...row,
+        eventId: await ctx.db.insert('privateEvents', event),
+        state: 'left',
+        endsAt: Date.now() + 86_400_000 + index,
+      });
+  });
+  const backfill = makeFunctionReference<'mutation'>('calendarConsent:backfill');
+  const generation = (await t.run((ctx) => ctx.db.get(connectionId)))!.generation;
+  const started = Date.now();
+  await t.mutation(backfill, { ownerId: b, connectionId, generation, stage: 'members' });
+  const continuation = await t.run(async (ctx) =>
+    (await ctx.db.system.query('_scheduled_functions').collect()).find(
+      (job) => job.name.includes('backfill') && job.state.kind === 'pending',
+    ),
+  );
+  assert.ok(continuation, 'the first page schedules a continuation');
+  // The real backend rejects a cursor reused with a different range.
+  assert.equal((continuation.args[0] as { since?: number }).since, started);
+  context.mock.timers.tick(60_000);
+  await t.mutation(backfill, continuation.args[0] as Record<string, unknown>);
+  assert.equal((await t.run((ctx) => ctx.db.get(connectionId)))!.state, 'connected');
 });

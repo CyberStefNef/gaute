@@ -1,4 +1,5 @@
-import { socialActivity, type ActivityItem } from '@/lib/social-activity';
+import { EmptyNote } from './screen';
+import { friendRows, socialActivity, type ActivityItem } from '@/lib/social-activity';
 import UserRoundPlus from 'lucide-react-native/icons/user-round-plus';
 import { useAppTheme } from '@/lib/appearance';
 import { View } from 'react-native';
@@ -10,7 +11,8 @@ import { api } from '../../convex/_generated/api';
 import { SocialIntent } from './social-intent';
 import { SocialEntry } from './social-entry';
 import { Button } from './ui/button';
-import { Card } from './ui/card';
+import { PersonAvatar } from './person-avatar';
+import { activityTime } from '@/lib/activity-time';
 import { Text } from './ui/text';
 
 export function FriendsHub() {
@@ -32,13 +34,15 @@ function FriendActivity() {
   const loading = [presence, intents, inbox].some(
     (query) => query.data === undefined && !query.error,
   );
-  const activity = socialActivity(
-    {
-      presence: presence.data ?? [],
-      intents: intents.data ?? [],
-      inbox: inbox.data ?? [],
-    },
-    now.getTime(),
+  const rows = friendRows(
+    socialActivity(
+      {
+        presence: presence.data ?? [],
+        intents: intents.data ?? [],
+        inbox: inbox.data ?? [],
+      },
+      now.getTime(),
+    ),
   );
   const errors = [presence.error, intents.error, inbox.error].filter(Boolean);
   return (
@@ -62,26 +66,40 @@ function FriendActivity() {
         <Text accessibilityLiveRegion="polite" className="min-h-12 text-sm text-muted-foreground">
           {t('Loading…')}
         </Text>
-      ) : !activity.length ? (
-        <Text className="min-h-12">{t('No shared activity yet.')}</Text>
+      ) : !rows.length ? (
+        <EmptyNote>{t('No shared activity yet.')}</EmptyNote>
       ) : null}
-      {!loading &&
-        activity.map((group) => (
-          <Card key={group.key} className="gap-3 p-4">
-            <Text className="font-semibold">{group.displayName}</Text>
-            <Text className="text-xs text-muted-foreground">
-              {new Date(group.at).toLocaleString(locale)}
-            </Text>
-            {group.items.map((item) => (
-              <ActivityDetail
-                key={item.kind}
-                item={item}
-                personId={group.personId}
-                now={now.getTime()}
-              />
-            ))}
-          </Card>
-        ))}
+      {/* Plain rows, one per friend: the feed is a list of people, not a stack of cards. */}
+      {!loading && rows.length ? (
+        <View>
+          {rows.map((row) => (
+            <View key={row.personId} className="flex-row gap-3 border-b border-border py-3">
+              <PersonAvatar name={row.displayName} />
+              <View className="min-w-0 flex-1 gap-1">
+                <View className="flex-row items-center gap-2">
+                  <Text numberOfLines={1} className="min-w-0 flex-1 font-semibold">
+                    {row.displayName}
+                  </Text>
+                  <Text className="text-xs text-muted-foreground">
+                    {activityTime(row.at, now.getTime(), locale)}
+                  </Text>
+                </View>
+                <ActivityDetail item={row.latest} personId={row.personId} now={now.getTime()} />
+                {row.earlier > 0 ? (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto self-start px-0 py-1"
+                    onPress={() => router.push('/social-inbox')}
+                  >
+                    <Text className="text-xs">{t('Earlier updates')}</Text>
+                  </Button>
+                ) : null}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </>
   );
 }
@@ -97,28 +115,33 @@ function ActivityDetail({
   const { t } = useTranslation();
   if (item.kind === 'event')
     return (
-      <Button
-        variant="ghost"
-        className="justify-start"
-        onPress={() => router.push({ pathname: '/event/[id]', params: { id: item.eventId } })}
-      >
-        <Text>
+      <View className="gap-2">
+        <Text className="text-sm">
           {t(
             item.update === 'event-invite'
-              ? 'Private event invitation'
+              ? 'Invited you to a plan'
               : item.update === 'event-response'
-                ? 'Event response'
+                ? 'Replied to your plan'
                 : item.update === 'event-reminder'
-                  ? 'Event reminder'
-                  : 'Event updated',
+                  ? 'Plan reminder'
+                  : 'Updated a plan',
           )}
         </Text>
-      </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          onPress={() => router.push({ pathname: '/event/[id]', params: { id: item.eventId } })}
+        >
+          <Text>{t('View plan')}</Text>
+        </Button>
+      </View>
     );
-  if (item.kind === 'friend') return <Text>{t('Friend invitation accepted')}</Text>;
+  if (item.kind === 'friend')
+    return <Text className="text-sm">{t('Friend invitation accepted')}</Text>;
   return (
     <View className="gap-2">
-      <Text>
+      <Text className="text-sm">
         {item.kind === 'check-in'
           ? t(item.active ? 'Checked in at %{v0}' : 'Shared visit at %{v0}', { v0: item.venueName })
           : item.status === 'available'
@@ -126,30 +149,31 @@ function ActivityDetail({
             : t('Heading to %{v0}', { v0: item.venueName || t('Decide later') })}
       </Text>
       {item.kind === 'intent' && item.eta && item.eta < now ? (
-        <Text>{t('Arrival estimate passed')}</Text>
+        <Text className="text-sm text-muted-foreground">{t('Arrival estimate passed')}</Text>
       ) : null}
-      {item.venueId ? (
+      <View className="flex-row flex-wrap gap-2">
+        {item.venueId ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push({ pathname: '/venue/[id]', params: { id: item.venueId! } })}
+          >
+            <Text>{t('Open place')}</Text>
+          </Button>
+        ) : null}
         <Button
-          variant="ghost"
-          className="self-start"
+          variant="secondary"
           size="sm"
-          onPress={() => router.push({ pathname: '/venue/[id]', params: { id: item.venueId! } })}
+          onPress={() =>
+            router.push({
+              pathname: '/ask-friends',
+              params: { personId, ...(item.venueId ? { venueId: item.venueId } : {}) },
+            })
+          }
         >
-          <Text>{t('Open place')}</Text>
+          <Text>{t('Invite to meet')}</Text>
         </Button>
-      ) : null}
-      <Button
-        variant="ghost"
-        className="justify-start"
-        onPress={() =>
-          router.push({
-            pathname: '/ask-friends',
-            params: { personId, ...(item.venueId ? { venueId: item.venueId } : {}) },
-          })
-        }
-      >
-        <Text>{t('Invite to meet')}</Text>
-      </Button>
+      </View>
     </View>
   );
 }

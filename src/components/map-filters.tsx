@@ -2,6 +2,7 @@ import { RisingSheet, RisingSheetHeader } from './rising-sheet';
 import { useNow } from '@/lib/use-now';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCompanionSurface } from '@gaute/companion-engine/react-native';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import { BeerSelect } from './beer-select';
@@ -40,6 +41,7 @@ export function MapFilters({
 }) {
   const { t, number } = useTranslation();
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const beerSurface = useCompanionSurface({ scope: '/filters', label: t('Beer') });
   const [draft, setDraft] = useState(value);
   const [beerSelectOpen, setBeerSelectOpen] = useState(false);
@@ -208,7 +210,7 @@ export function MapFilters({
             </View>
           </View>
         </ScreenScroll>
-        <View className="border-t border-border bg-card">
+        <View className="border-t border-border bg-card" style={{ paddingBottom: insets.bottom }}>
           <View className="w-full max-w-xl flex-row gap-3 self-center px-5 py-3">
             <Button variant="outline" onPress={reset}>
               <Text>{t('Reset')}</Text>

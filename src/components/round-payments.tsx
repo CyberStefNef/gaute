@@ -17,6 +17,7 @@ export function RoundPayments() {
       paymentRound: state.paymentRound,
       paymentRounds: state.paymentRounds,
       paymentsHidden: state.paymentsHidden,
+      ownPaymentsHidden: state.ownPaymentsHidden,
       shareOwnPaymentDetails: state.shareOwnPaymentDetails,
       readonly: state.readonly,
       shared: state.shared,
@@ -48,34 +49,37 @@ export function RoundPayments() {
     }
   }
   if (!s.shared || (s.readonly && !state && !s.paymentsHidden)) return null;
+  const sharePrompt = s.ownPaymentsHidden && !s.readonly && (
+    <>
+      <Button
+        variant="outline"
+        disabled={busy || offline}
+        onPress={() => {
+          setBusy(true);
+          setError('');
+          void s
+            .shareOwnPaymentDetails()
+            .catch((value) =>
+              setError(value instanceof Error ? value.message : 'Could not update rounds.'),
+            )
+            .finally(() => setBusy(false));
+        }}
+      >
+        <Text>{t('Review my round details')}</Text>
+      </Button>
+      {!!error && <Text accessibilityRole="alert">{t(error)}</Text>}
+    </>
+  );
   if (s.paymentsHidden)
     return (
       <Card className="mb-3 gap-3 p-3">
         <Text className="font-semibold">{t('Round details are private')}</Text>
-        <Text>
-          {t(
-            'The round order is hidden until every participant chooses to share their own details. Saved bookkeeping is preserved.',
-          )}
-        </Text>
-        {!s.readonly && (
-          <Button
-            variant="outline"
-            disabled={busy || offline}
-            onPress={() => {
-              setBusy(true);
-              setError('');
-              void s
-                .shareOwnPaymentDetails()
-                .catch((value) =>
-                  setError(value instanceof Error ? value.message : 'Could not update rounds.'),
-                )
-                .finally(() => setBusy(false));
-            }}
-          >
-            <Text>{t('Review my round details')}</Text>
-          </Button>
+        {s.ownPaymentsHidden ? (
+          <Text>{t('Share your round details so everyone can see the order.')}</Text>
+        ) : (
+          <Text>{t('Waiting for others to share their round details.')}</Text>
         )}
-        {!!error && <Text accessibilityRole="alert">{t(error)}</Text>}
+        {sharePrompt}
       </Card>
     );
   return (
@@ -173,7 +177,15 @@ export function RoundPayments() {
           </AccordionItem>
         </Accordion>
       )}
-      {!!error && (
+      {s.ownPaymentsHidden ? (
+        <View className="mt-3 gap-2 border-t border-border pt-3">
+          <Text className="text-sm text-muted-foreground">
+            {t('Share your round details so everyone can see the order.')}
+          </Text>
+          {sharePrompt}
+        </View>
+      ) : null}
+      {!s.ownPaymentsHidden && !!error && (
         <Text accessibilityRole="alert" className="mt-2 text-xs text-destructive">
           {t(error)}
         </Text>

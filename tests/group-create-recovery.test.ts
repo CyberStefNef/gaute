@@ -1,20 +1,21 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
-import { api, internal } from '../convex/_generated/api';
+import { internal } from '../convex/_generated/api';
 
 test('a committed group creation with a lost response recovers the same group and creator', async () => {
   const { queue, t } = database();
-  const preparation = await t.mutation(api.groups.prepareCreate, {});
+  const preparation = await t.mutation(groupApi.prepareCreate, {});
   assert.deepEqual(await t.run((ctx) => ctx.db.query('groups').collect()), []);
   const request = { name: 'Host', preparation };
   await assert.rejects(async () => {
-    await t.mutation(api.groups.create, request);
+    await t.mutation(groupApi.create, request);
     throw new TypeError('Response lost after creation committed');
   }, /Response lost/);
   const [recovered, repeated] = await Promise.all([
-    t.mutation(api.groups.create, request),
-    t.mutation(api.groups.create, request),
+    t.mutation(groupApi.create, request),
+    t.mutation(groupApi.create, request),
   ]);
   assert.deepEqual(recovered, repeated);
   assert.equal(recovered.token, preparation.token);
@@ -37,7 +38,8 @@ test('a committed group creation with a lost response recovers the same group an
   const receipt = (await t.run((ctx) => ctx.db.query('groupCreations').collect()))[0];
   assert.equal(receipt.status, 'created');
   const serialized = JSON.stringify(receipt);
-  for (const secret of Object.values(preparation)) assert.equal(serialized.includes(secret), false);
+  for (const secret of Object.values(preparation) as string[])
+    assert.equal(serialized.includes(secret), false);
   assert.equal(serialized.includes('Host'), false);
   assert.equal(JSON.stringify(recovered.snapshot).includes('groupCreations'), false);
 });

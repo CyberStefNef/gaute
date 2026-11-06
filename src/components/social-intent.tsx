@@ -1,3 +1,4 @@
+import { activityTime } from '@/lib/activity-time';
 import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
 import type { FunctionArgs } from 'convex/server';
@@ -8,6 +9,8 @@ import { useTranslation } from '@/lib/language';
 import { useNow } from '@/lib/use-now';
 import { resolveSocialNight } from '@/lib/social-night';
 import { api } from '../../convex/_generated/api';
+import Beer from 'lucide-react-native/icons/beer';
+import { useAppTheme } from '@/lib/appearance';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 import { Input } from './ui/input';
@@ -16,7 +19,8 @@ import { SocialEntry } from './social-entry';
 
 export function SocialIntent({ venueId }: { venueId?: string }) {
   const { backend, privacyBackend } = useSocial(),
-    { t, locale } = useTranslation();
+    { t, locale } = useTranslation(),
+    { colors } = useAppTheme();
   const ghost = useSocialQuery(api.social.ghost, {}),
     friends = useSocialQuery(api.social.friends, {}),
     own = useSocialQuery(api.social.intent, {});
@@ -73,10 +77,7 @@ export function SocialIntent({ venueId }: { venueId?: string }) {
           ) : null}
           <Text className="text-sm text-muted-foreground">
             {t('Sharing ends at %{v0}', {
-              v0: new Date(current.expiresAt).toLocaleString(locale, {
-                timeZone,
-                timeZoneName: 'short',
-              }),
+              v0: activityTime(current.expiresAt, now.getTime(), locale),
             })}
           </Text>
           <Button
@@ -106,8 +107,9 @@ export function SocialIntent({ venueId }: { venueId?: string }) {
         <Text accessibilityLiveRegion="polite">{t('Waiting for connection to stop sharing.')}</Text>
       ) : null}
       {!backend && current ? <Text>{t('Offline · last saved status')}</Text> : null}
+      {/* Tinted with an icon so the short label reads as an action, not a heading. */}
       <Button
-        variant={current ? 'ghost' : 'outline'}
+        variant={current ? 'ghost' : 'secondary'}
         disabled={!backend || stopping}
         onPress={() => {
           setChoosing(!choosing);
@@ -115,6 +117,7 @@ export function SocialIntent({ venueId }: { venueId?: string }) {
           setPending(undefined);
         }}
       >
+        {!current && <Beer size={18} color={colors.primary} />}
         <Text>
           {current ? t('Update status') : venueId ? t("I'm coming") : t('Up for a beer tonight')}
         </Text>
@@ -124,9 +127,10 @@ export function SocialIntent({ venueId }: { venueId?: string }) {
           <View className="gap-3">
             <Text>
               {t('Sharing until %{v0}', {
-                v0: new Date(resolveSocialNight(now.getTime(), timeZone).expiresAt).toLocaleString(
+                v0: activityTime(
+                  resolveSocialNight(now.getTime(), timeZone).expiresAt,
+                  now.getTime(),
                   locale,
-                  { timeZone, timeZoneName: 'short' },
                 ),
               })}
             </Text>

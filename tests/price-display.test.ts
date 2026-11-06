@@ -5,7 +5,7 @@ import { transformSync } from 'esbuild';
 import * as domain from '../src/lib/domain';
 import type { Offer, Venue } from '../src/lib/domain';
 import * as cities from '../src/lib/cities';
-import * as copy from '../src/lib/copy';
+import * as offerTerms from '../src/lib/offer-terms';
 import * as estimates from '../src/lib/price-estimates';
 import * as display from '../src/lib/price-display';
 import { searchVenues } from '../src/lib/venue-search';
@@ -211,7 +211,7 @@ test('a list fallback renders the conditional actual-serving price and access ex
     '@/lib/serving-evidence': { unsizedPricesForDisplay: () => [] },
     '@/lib/domain': domain,
     '@/lib/cities': cities,
-    '@/lib/copy': copy,
+    '@/lib/offer-terms': offerTerms,
     '@/lib/price-estimates': estimates,
     '@/lib/price-display': display,
     '@/lib/currency-context': {
@@ -240,7 +240,9 @@ test('a list fallback renders the conditional actual-serving price and access ex
   assert.match(text, /≈ 65 NOK \/ 400 ml/);
   assert.match(text, /Check access and availability/);
   assert.match(text, /Not included in price comparisons/);
-  assert.match(text, /student membership required; event admission may apply/);
+  // The restriction is stated in the app's words; the research note stays hidden.
+  assert.match(text, /Membership price/);
+  assert.doesNotMatch(text, /event admission may apply/);
   assert.doesNotMatch(text, /No price|No eligible price|Not available now|Outside your filters/);
   const observed = {
     ...estimated,

@@ -1,8 +1,8 @@
 import test from 'node:test';
+import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
-import { api } from '../convex/_generated/api';
-import { createGroupBackend } from '../src/lib/group-client';
+import { createGroupBackend } from './group-http-backend';
 import { SharedQueueSync } from '../src/lib/shared-queue';
 import { SHARED_BASE_URL, type SharedSession } from '../src/lib/shared-protocol';
 import { routeFixture } from './route-fixture';
@@ -17,18 +17,18 @@ for (const feature of ['ratings', 'routes'] as const) {
         const body = JSON.parse(String(init?.body));
         const args = body.args[0];
         let result;
-        if (body.path === 'groups:snapshot') {
+        if (body.path === 'groupHarness:snapshot') {
           if (fail && failure === 'snapshot query') {
             fail = false;
             throw new TypeError('Snapshot unavailable');
           }
-          result = await t.query(api.groups.snapshot, args);
+          result = await t.query(groupApi.snapshot, args);
         } else {
-          assert.equal(body.path, 'groups:' + feature);
+          assert.equal(body.path, 'groupHarness:' + feature);
           result =
             feature === 'ratings'
-              ? await t.mutation(api.groups.ratings, args)
-              : await t.mutation(api.groups.routes, args);
+              ? await t.mutation(groupApi.ratings, args)
+              : await t.mutation(groupApi.routes, args);
           if (fail && failure === 'mutation response') {
             fail = false;
             throw new TypeError('Response lost');

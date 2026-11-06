@@ -1,5 +1,5 @@
 import { hasGpsRouteEndpoint } from '../src/lib/route-privacy';
-import { conditionLabel } from '../src/lib/copy';
+import { offerTermsText } from '../src/lib/offer-terms';
 import { publicPlannedBeer, publicSavedPlan } from '../src/lib/public-prices';
 import { groupPrivacyPolicy } from './groupPrivacyPolicy';
 import { visibleSharedText } from '../src/lib/content-safety';
@@ -55,7 +55,7 @@ export function project(
                 ((x.beerCounts?.[String(id)] ?? 0) === 0 && (privacy?.allowed(String(id)) ?? true)),
             ),
         ),
-        displayCondition: conditionLabel(x.condition),
+        displayCondition: offerTermsText(x.condition),
       })),
     metadata: {
       name:
@@ -103,7 +103,16 @@ export function project(
                   : undefined,
             }
           : undefined,
-      ...(privacy?.links.size ? { privacyLimited: true, paymentsHidden: paymentLimited } : {}),
+      ...(privacy?.links.size
+        ? {
+            privacyLimited: true,
+            paymentsHidden: paymentLimited,
+            ownPaymentsHidden:
+              !!me &&
+              !!payments?.order.includes(me.id) &&
+              !privacy.sharedWithOthers(me.id, 'payment'),
+          }
+        : {}),
       blockedMemberIds: me?.blockedMemberIds || [],
       members: state.metadata.members
         .filter((m) => visibleMember(m.id))

@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "ignoreExportsUsedInFile": true,
   // Host tools: artwork utilities, fixture certificates and Linux release locks.
-  "ignoreBinaries": ["magick", "rsvg-convert", "openssl", "flock"],
+  "ignoreBinaries": ["adb", "magick", "rsvg-convert", "openssl", "flock"],
   "workspaces": {
     ".": {
       "entry": [

@@ -11,13 +11,14 @@ import { Card } from '@/components/ui/card';
 import { router, useLocalSearchParams } from 'expo-router';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import Plus from 'lucide-react-native/icons/plus';
+import Check from 'lucide-react-native/icons/check';
 import Heart from 'lucide-react-native/icons/heart';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/lib/store';
 import { perHalf, authoritativeOffers } from '@/lib/domain';
 import { offerForDisplay, priceAvailabilityLabel } from '@/lib/price-display';
-import { conditionLabel } from '@/lib/copy';
+import { offerTermsLabel } from '@/lib/offer-terms';
 import { cityForVenue } from '@/lib/cities';
 import { VenueOffers } from '@/components/venue-offers';
 import { PriceProposal } from '@/components/price-proposal';
@@ -33,7 +34,7 @@ import { useLinkedVenue } from '@/lib/use-linked-venue';
 import { SocialCheckIn } from '@/components/social-check-in';
 export default function VenueDetail() {
   const appNavigation = useAppNavigation();
-  const { t, number: money } = useTranslation();
+  const { t, number: money, locale } = useTranslation();
   const { format } = useCurrency();
   const { colors } = useAppTheme();
   const { id, offer: offerId } = useLocalSearchParams<{
@@ -107,7 +108,8 @@ export default function VenueDetail() {
     : offer
       ? priceAvailabilityLabel(offer, now)
       : undefined;
-  const condition = offer ? conditionLabel(offer.condition) : '';
+  const condition = offer ? offerTermsLabel(offer.condition, t, locale) : '';
+  const AddIcon = plan.some((p) => p.venueId === venue.id) ? Check : Plus;
   const hasLocation = venue.latitude !== null && venue.longitude !== null;
   const closed =
     venue.availability?.status === 'temporarily-closed' ||
@@ -203,9 +205,7 @@ export default function VenueDetail() {
             </Text>
             <PriceEstimateNote offer={offer} currency={city.currency} details />
             <PriceSourceNote offer={offer} details />
-            {!!condition && (
-              <Text className="mt-2 text-sm text-muted-foreground">{t(condition)}</Text>
-            )}
+            {!!condition && <Text className="mt-2 text-sm text-muted-foreground">{condition}</Text>}
             {!!priceStatus && (
               <Text className="mt-2 text-sm text-muted-foreground">{t(priceStatus)}</Text>
             )}
@@ -217,9 +217,9 @@ export default function VenueDetail() {
                   setAdded(add(venue, offer));
                 }}
               >
-                <Plus size={16} color={colors.primaryForeground} />
+                <AddIcon size={16} color={colors.primaryForeground} />
                 <Text>
-                  {plan.some((p) => p.venueId === venue.id) ? t('Bar added') : t('Add a bar')}
+                  {plan.some((p) => p.venueId === venue.id) ? t('In Tonight') : t('Add to Tonight')}
                 </Text>
               </Button>
             )}
@@ -261,9 +261,9 @@ export default function VenueDetail() {
                 disabled={!ready || plan.some((p) => p.venueId === venue.id)}
                 onPress={() => setAdded(add(venue))}
               >
-                <Plus size={16} color={colors.primaryForeground} />
+                <AddIcon size={16} color={colors.primaryForeground} />
                 <Text>
-                  {plan.some((p) => p.venueId === venue.id) ? t('Bar added') : t('Add a bar')}
+                  {plan.some((p) => p.venueId === venue.id) ? t('In Tonight') : t('Add to Tonight')}
                 </Text>
               </Button>
             )}

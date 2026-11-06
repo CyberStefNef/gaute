@@ -28,7 +28,7 @@ export const preference = query({
       alerts: prefs?.alerts ?? defaultNotificationPreferences.alerts,
       quiet: prefs?.quiet ?? defaultNotificationPreferences.quiet,
       deviceEnabled: devices.some((d) => d.ownerId === person._id && d.enabled),
-      available: process.env.GAUTE_SOCIAL_PUSH_ENABLED === '1',
+      available: true,
     };
   },
 });

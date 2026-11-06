@@ -2,7 +2,7 @@ import { assertRestoreAccess } from './privacyLedger';
 import { ConvexError, v } from 'convex/values';
 import { mutation, query, internalMutation } from './_generated/server';
 import { ownerMutation } from './ownerMutation';
-import { assertSocialEnabled, authComponent } from './auth';
+import { assertNotRestoring, authComponent } from './auth';
 import { safeSharedText, SHARED_CONTENT_ERROR } from '../src/lib/content-safety';
 import {
   ensurePerson,
@@ -13,12 +13,25 @@ import {
 } from './personIdentity';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 
+// One function call has one identity: resolve its live auth session once, even
+// when a wrapper and its handler both need the person. The person document is
+// still read fresh, so writes earlier in the same transaction are never stale.
+const authUsers = new WeakMap<object, ReturnType<typeof authComponent.getAuthUser>>();
+function authUser(ctx: QueryCtx | MutationCtx) {
+  let user = authUsers.get(ctx);
+  if (!user) {
+    user = authComponent.getAuthUser(ctx);
+    authUsers.set(ctx, user);
+    user.catch(() => authUsers.delete(ctx));
+  }
+  return user;
+}
 export async function currentPerson(ctx: QueryCtx | MutationCtx) {
   await assertRestoreAccess(ctx);
-  assertSocialEnabled();
+  assertNotRestoring();
   // Unlike merely reading the JWT subject, this also checks the current session
   // and user in the auth component, rejecting revoked or expired sessions.
-  const user = await authComponent.getAuthUser(ctx);
+  const user = await authUser(ctx);
   const identity = await ctx.auth.getUserIdentity();
   const person = await findPerson(
     ctx,
@@ -34,7 +47,7 @@ export const ensure = mutation({
   args: {},
   handler: async (ctx) => {
     await assertRestoreAccess(ctx);
-    assertSocialEnabled();
+    assertNotRestoring();
     const user = await authComponent.getAuthUser(ctx);
     const identity = await ctx.auth.getUserIdentity();
     const sessionId = typeof identity?.sessionId === 'string' ? identity.sessionId : undefined;
@@ -81,7 +94,7 @@ export const linkAuthUsers = internalMutation({
   args: { source: v.string(), target: v.string() },
   handler: async (ctx, { source, target }) => {
     await assertRestoreAccess(ctx);
-    assertSocialEnabled();
+    assertNotRestoring();
     return linkPersonAuth(ctx, source, target);
   },
 });
