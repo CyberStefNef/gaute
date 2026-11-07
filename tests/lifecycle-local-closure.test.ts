@@ -530,7 +530,7 @@ test('local lifecycle notifications.promptDecision: failed dismissal saves no co
     assert.equal(alerts.length, 2);
     alerts[1][0].onPress();
     await settle();
-    assert.equal(storage.values.phoneNotificationPromptVersion, 'phone-notifications-v1');
+    assert.equal(storage.values.phoneNotificationPromptVersion, 'phone-notifications-v2');
     prompt.close();
     prompt = create();
     await settle();

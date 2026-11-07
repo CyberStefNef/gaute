@@ -171,12 +171,47 @@ export async function proveSocialApplication({ browser, reference, origin, webOr
     token: invite.token,
     confirm: true,
   });
+  const dave = await guest('Application Dave');
+  await dave.client.mutation(reference('social:acceptFriendInvite'), {
+    inviteId: invite.inviteId,
+    token: invite.token,
+    confirm: true,
+  });
+  await dave.client.mutation(reference('social:acceptFriendInvite'), {
+    inviteId: invite.inviteId,
+    token: invite.token,
+    confirm: true,
+  });
+  assert.equal((await alice.client.query(reference('social:friends'), {})).length, 2);
+  assert.equal((await bob.client.query(reference('social:friends'), {})).length, 1);
+  assert.equal((await dave.client.query(reference('social:friends'), {})).length, 1);
+  assert.equal((await alice.client.query(reference('social:inbox'), {})).length, 2);
+  await alice.client.mutation(reference('social:revokeFriendInvite'), {
+    inviteId: invite.inviteId,
+  });
   await assert.rejects(
     carol.client.mutation(reference('social:acceptFriendInvite'), {
       inviteId: invite.inviteId,
       token: invite.token,
       confirm: true,
     }),
+  );
+  const registration = { token: 'ExpoPushToken[application_proof_device]', language: 'en' };
+  await dave.client.mutation(reference('socialNotifications:enableAll'), registration);
+  const preferences = await dave.client.query(reference('socialNotifications:preference'), {});
+  assert.deepEqual(preferences.alerts, { invitations: true, reminders: true, checkIns: true });
+  assert.equal(preferences.deviceEnabled, true);
+  await dave.client.mutation(reference('socialNotifications:save'), {
+    alerts: { invitations: true, reminders: false, checkIns: false },
+    quiet: preferences.quiet,
+  });
+  await dave.client.mutation(reference('socialNotifications:disable'), {});
+  await dave.client.mutation(reference('socialNotifications:enableAll'), registration);
+  const replayed = await dave.client.query(reference('socialNotifications:preference'), {});
+  assert.deepEqual(replayed.alerts, { invitations: true, reminders: false, checkIns: false });
+  assert.equal(replayed.deviceEnabled, false);
+  console.log(
+    'PASS: authenticated all-alerts onboarding enables every category and replay preserves later opt-outs.',
   );
   const checkIn = {
     operationId: 'application-live-check-in',
@@ -205,7 +240,7 @@ export async function proveSocialApplication({ browser, reference, origin, webOr
   });
   assert.equal(history.page.length, 1);
   console.log(
-    'PASS: application auth/person APIs, one-use friend claims, owner history and Ghost withdrawal use the real application backend.',
+    'PASS: application auth/person APIs, reusable, independently accepted and revocable friend links, owner history and Ghost withdrawal use the real application backend.',
   );
 
   const queuedVisit = {
