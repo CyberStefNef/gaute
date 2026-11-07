@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { QueryClient, QueryObserver, onlineManager } from '@tanstack/react-query';
-import { catalogueOptions } from '../src/lib/catalogue-query';
+import { catalogueOptions, publishCatalogue, refreshCatalogue } from '../src/lib/catalogue-query';
+import { catalogueServer, testCatalogueLoader } from './helpers/catalogue-server';
+import * as cities from '../src/lib/cities';
 import {
   BOOTSTRAP_CITIES,
   CITIES,
@@ -63,7 +65,7 @@ function mount(options: {
   ready?: boolean;
   cataloguePaused?: boolean;
   catalogue?: Catalogue;
-  refresh: () => Promise<Catalogue | undefined>;
+  refresh: (city?: string) => Promise<Catalogue | undefined>;
 }) {
   const slots: any[] = [];
   let index = 0;
@@ -75,6 +77,7 @@ function mount(options: {
   let ready = options.ready ?? true;
   let cataloguePaused = options.cataloguePaused ?? false;
   let catalogue = options.catalogue ?? previous;
+  const ensured: (string | undefined)[] = [];
   let value: any;
   let effects: (() => void)[] = [];
   const equal = (a: unknown[], b: unknown[]) =>
@@ -131,10 +134,12 @@ function mount(options: {
     '@/lib/catalogue-provider': {
       useCatalogueData: () => catalogue,
       useCatalogueStatus: () => ({ cataloguePaused, refresh: options.refresh }),
+      useCatalogueVenueCity: (venueId: string | undefined) => ensured.push(venueId),
     },
     './store': {
       useStore: () => ({ catalogue, ready, cataloguePaused, refresh: options.refresh }),
     },
+    './cities': cities,
   };
   new Function('require', 'module', 'exports', code)(
     (name: string) => {
@@ -158,6 +163,10 @@ function mount(options: {
     },
     get renders() {
       return renders;
+    },
+    /** Venue ids whose city the hook asked the loader to load first. */
+    get ensured() {
+      return ensured;
     },
     get afterUnmount() {
       return afterUnmount;
@@ -304,15 +313,24 @@ test(
     onlineManager.setOnline(true);
     const found = venue('network-recovery');
     let requests = 0;
-    t.mock.method(globalThis, 'fetch', async () => {
-      if (++requests === 1) {
-        onlineManager.setOnline(false);
-        throw Error('Network lost');
-      }
-      return Response.json(packet(found));
-    });
+    t.mock.method(
+      globalThis,
+      'fetch',
+      catalogueServer(
+        () => packet(found),
+        (cities) => {
+          if (cities !== 'oslo') return;
+          if (++requests === 1) {
+            onlineManager.setOnline(false);
+            throw Error('Network lost');
+          }
+        },
+      ),
+    );
+    const loader = testCatalogueLoader();
+    publishCatalogue(client, loader);
     const observer = new QueryObserver(client, {
-      ...catalogueOptions('https://gaute.beer', async () => {}),
+      ...catalogueOptions(loader),
       enabled: false,
       retryDelay: 0,
     });
@@ -337,10 +355,9 @@ test(
     });
     app = mount({
       id: found.id,
-      refresh: async () => {
-        const result = await observer.refetch({ cancelRefetch: false });
-        return result.isSuccess ? result.data : undefined;
-      },
+      // As useCatalogueStatus: the selected city, then every other city.
+      refresh: (city) =>
+        refreshCatalogue(loader, () => observer.refetch({ cancelRefetch: false }), city),
     });
     await paused.promise;
     assert.equal(observer.getCurrentResult().fetchStatus, 'paused');
@@ -350,7 +367,10 @@ test(
     assert.equal(requests, 1);
     onlineManager.setOnline(true);
     await completed.promise;
+    await loader.settled();
+    await flush();
     assert.equal(requests, 2);
+    assert.ok(app.ensured.includes(found.id), 'the linked venue city loads first');
     assert.equal(app.value.status, 'found');
     assert.equal(app.value.venue.id, found.id);
   },

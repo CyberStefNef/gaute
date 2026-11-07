@@ -8,6 +8,11 @@ import {
 } from '@tanstack/react-query';
 import * as Network from 'expo-network';
 
+// The browser's offline event may have happened before this page loaded.
+// Seed Query before any observer mounts so reconnecting resumes paused work.
+if (Platform.OS === 'web' && typeof navigator !== 'undefined')
+  onlineManager.setOnline(navigator.onLine !== false);
+
 if (Platform.OS !== 'web') {
   onlineManager.setEventListener((setOnline) => {
     let receivedEvent = false;

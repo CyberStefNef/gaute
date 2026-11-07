@@ -544,6 +544,71 @@ test('a transient mutation failure retries while the subscription stays connecte
   assert.equal(h.sync.session!.snapshot.items[0].note, 'A live update');
 });
 
+test('a failed snapshot retries and recovers without edits or another socket event', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = harness();
+  t.after(() => h.sync.setActive(false));
+  await h.start();
+  let unavailable = true;
+  let attempts = 0;
+  h.handle(async (method) => {
+    assert.equal(method, 'snapshot');
+    attempts++;
+    if (unavailable) throw new GroupRequestError('Connection unavailable', true);
+    return { revision: 2, items: [item] };
+  });
+  await h.sync.sync();
+  assert.equal(h.sync.status, 'offline');
+  assert.equal(h.sync.pending, 0);
+  unavailable = false;
+  t.mock.timers.tick(999);
+  await settle();
+  assert.equal(attempts, 1);
+  t.mock.timers.tick(1);
+  await settle();
+  assert.equal(attempts, 2);
+  assert.equal(h.sync.status, 'synced');
+  assert.equal(h.sync.error, '');
+  t.mock.timers.tick(60000);
+  await settle();
+  assert.equal(attempts, 2, 'a successful snapshot stops recovery polling');
+});
+
+for (const retryable of [false, true])
+  test(`snapshot recovery ${retryable ? 'backs off and pauses' : 'does not retry a permanent error'} with an empty queue`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = harness();
+    t.after(() => h.sync.setActive(false));
+    let attempts = 0;
+    h.handle(async () => {
+      attempts++;
+      throw new GroupRequestError('Service failure', retryable);
+    });
+    await h.start();
+    assert.equal(h.sync.pending, 0);
+    assert.equal(attempts, 1);
+    if (retryable)
+      for (const delay of [1000, 2000, 4000, 8000, 16000, 30000, 30000]) {
+        const before: number = attempts;
+        t.mock.timers.tick(delay - 1);
+        await settle();
+        assert.equal(attempts, before);
+        t.mock.timers.tick(1);
+        await settle();
+        assert.equal(attempts, before + 1);
+      }
+    else {
+      t.mock.timers.tick(60000);
+      await settle();
+      assert.equal(attempts, 1);
+    }
+    h.sync.setActive(false);
+    const paused = attempts;
+    t.mock.timers.tick(60000);
+    await settle();
+    assert.equal(attempts, paused);
+  });
+
 test('automatic retries back off to a bounded rate and pause cancels the timer', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const h = harness();

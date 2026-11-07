@@ -18,10 +18,14 @@ import {
   emptyCatalogue,
 } from '../../src/lib/client-catalogue';
 import {
-  CatalogueWriter,
+  CityCatalogues,
   catalogueOptions,
-  catalogueQueryKey,
+  catalogueRequest,
+  publishCatalogue,
+  refreshCatalogue,
+  type CityCatalogueDeps,
 } from '../../src/lib/catalogue-query';
+import { QueryObserver, type QueryClient } from '@tanstack/react-query';
 import type { Catalogue, PlannedBeer } from '../../src/lib/domain';
 import type { SharedSession } from '../../src/lib/shared-protocol';
 import { canonicalVenueId } from '../../src/lib/venue-id';
@@ -56,6 +60,13 @@ export function mountStore(
     read?: (key: string) => Promise<unknown>;
     write?: (key: string, value: unknown) => Promise<void>;
     onRender?: () => void;
+    /**
+     * Run the Providers against an actual QueryClient (observers, retries,
+     * offline pauses) instead of the minimal Query stand-in.
+     */
+    queryClient?: QueryClient;
+    /** Wrap the loader's own dependencies, e.g. to observe requests or delay idle work. */
+    loaderDeps?: (deps: CityCatalogueDeps) => CityCatalogueDeps;
     replaceFavorites?: () => Promise<void>;
     favoriteStore?: ReturnType<typeof favoritePlacesStore>;
     runtime?: {
@@ -116,6 +127,13 @@ export function mountStore(
       return hooks[slot].value;
     },
     useCallback: (fn: unknown, deps: unknown[]) => react.useMemo(() => fn, deps),
+    useSyncExternalStore: (
+      subscribe: (listener: () => void) => () => void,
+      read: () => unknown,
+    ) => {
+      react.useEffect(() => subscribe(schedule), [subscribe]);
+      return read();
+    },
     useEffect: (effect: () => (() => void) | undefined, deps: unknown[]) => {
       const slot = index++;
       if (hooks[slot] && equal(hooks[slot].deps, deps)) return;
@@ -129,7 +147,7 @@ export function mountStore(
   const storage = {
     readState: async (key: string) => (options.read ? options.read(key) : (state[key] ?? null)),
     writeState: async (key: string, value: unknown) => {
-      if (key === 'catalogue' && options.failCatalogueWrites) throw Error('Disk full');
+      if (key.startsWith('catalogue') && options.failCatalogueWrites) throw Error('Disk full');
       if (key === 'personalPlan' && options.failPersonalPlanWrites) throw Error('Disk full');
       await options.write?.(key, value);
       writes.push([key, structuredClone(value)]);
@@ -155,6 +173,7 @@ export function mountStore(
       this.changed = listener;
     }
     setActive() {}
+    markOffline() {}
     async hydrate() {
       await options.sharedHydration;
       if (options.sharedPlan) this.changed?.(options.sharedPlan);
@@ -237,36 +256,55 @@ export function mountStore(
       default: { expoConfig: { extra: { apiUrl: 'https://gaute.beer' } } },
     },
     'expo-haptics': { selectionAsync: async () => {} },
-    '@tanstack/react-query': {
-      useQueryClient: () => client,
-      useQuery: (config: ReturnType<typeof catalogueOptions>) => {
-        observedQuery = config;
-        const result = {
-          data: queryData,
-          isError: false,
-          dataUpdatedAt: 0,
-          refetch: async () => {
-            if (options.refreshed || options.refreshError)
-              return { isSuccess: !options.refreshError, data: options.refreshed };
-            try {
-              const result = await (
-                config.queryFn as (context: { signal: AbortSignal }) => Promise<Catalogue>
-              )({ signal: new AbortController().signal, client } as any);
-              queryData = result;
-              schedule();
-              return { isSuccess: true, data: result };
-            } catch {
-              return { isSuccess: false, data: queryData };
-            }
+    '@tanstack/react-query': options.queryClient
+      ? {
+          useQueryClient: () => options.queryClient,
+          // One observer per hook call, as @tanstack/react-query's useQuery keeps.
+          useQuery: (config: any) => {
+            const slot = index++;
+            const defaulted = options.queryClient!.defaultQueryOptions(config);
+            if (!hooks[slot]) {
+              const observer = new QueryObserver(options.queryClient!, defaulted);
+              hooks[slot] = { observer, cleanup: observer.subscribe(schedule) };
+            } else hooks[slot].observer.setOptions(defaulted);
+            observedQuery = config;
+            return hooks[slot].observer.getOptimisticResult(defaulted);
           },
-        };
-        if (options.autoFetch && !fetching && (config as { enabled?: boolean }).enabled !== false) {
-          fetching = true;
-          void result.refetch();
         }
-        return result;
-      },
-    },
+      : {
+          useQueryClient: () => client,
+          useQuery: (config: ReturnType<typeof catalogueOptions>) => {
+            observedQuery = config;
+            const result = {
+              data: queryData,
+              isError: false,
+              dataUpdatedAt: 0,
+              refetch: async () => {
+                if (options.refreshed || options.refreshError)
+                  return { isSuccess: !options.refreshError, data: options.refreshed };
+                try {
+                  const result = await (
+                    config.queryFn as (context: { signal: AbortSignal }) => Promise<Catalogue>
+                  )({ signal: new AbortController().signal, client } as any);
+                  queryData = result;
+                  schedule();
+                  return { isSuccess: true, data: result };
+                } catch {
+                  return { isSuccess: false, data: queryData };
+                }
+              },
+            };
+            if (
+              options.autoFetch &&
+              !fetching &&
+              (config as { enabled?: boolean }).enabled !== false
+            ) {
+              fetching = true;
+              void result.refetch();
+            }
+            return result;
+          },
+        },
     './use-favorite-places': {
       useFavoritePlaces: () =>
         options.favoriteStore
@@ -311,15 +349,18 @@ export function mountStore(
     './language': { useTranslation: () => ({ flushPreference: async () => {} }) },
     './local-usage': { useLocalUsage: () => usage },
     './catalogue-query': {
-      CatalogueWriter: class extends CatalogueWriter {
-        constructor(write: (catalogue: Catalogue) => Promise<void>) {
+      CityCatalogues: class extends CityCatalogues {
+        constructor(deps: CityCatalogueDeps) {
           // Idle/timer scheduling has separate coverage. Store assertions wait
           // for promise work, without depending on when Node runs its timers.
-          super(write, async () => {});
+          const fast = { ...deps, idle: async () => {}, defer: async () => {} };
+          super(options.loaderDeps ? options.loaderDeps(fast) : fast);
         }
       },
       catalogueOptions,
-      catalogueQueryKey,
+      catalogueRequest,
+      publishCatalogue,
+      refreshCatalogue,
     },
     './restore-state': { restoreState },
     './storage': storage,
@@ -364,14 +405,16 @@ export function mountStore(
     assert.ok(name in mocks, `Unexpected Store import: ${name}`);
     return mocks[name];
   };
-  if (options.runtime) options.runtime.evaluate(code, require, module);
-  else new Function('require', 'module', 'exports', code)(require, module, module.exports);
+  // The Store hands its selected city to the actual catalogue Provider.
   const catalogueModule = { exports: {} as any };
   new Function('require', 'module', 'exports', catalogueCode)(
     require,
     catalogueModule,
     catalogueModule.exports,
   );
+  mocks['./catalogue-provider'] = catalogueModule.exports;
+  if (options.runtime) options.runtime.evaluate(code, require, module);
+  else new Function('require', 'module', 'exports', code)(require, module, module.exports);
   if (options.identityRuntime) {
     mocks['./store'] = module.exports;
     mocks['./social-context'] = {
@@ -405,7 +448,10 @@ export function mountStore(
   return {
     get value() {
       const state = appStore.getState();
-      const catalogue = queryData ?? emptyCatalogue;
+      const catalogue =
+        (options.queryClient
+          ? options.queryClient.getQueryData<Catalogue>(['catalogue'])
+          : queryData) ?? emptyCatalogue;
       return {
         ...state,
         ...catalogueStatus,

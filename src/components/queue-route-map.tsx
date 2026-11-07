@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { useTranslation } from '@/lib/language';
 import { queueMarkers, type QueueVisit } from '@/lib/queue-route';
 import { cityForRoutePlace, type LngLat, type WalkingRoute } from '@/lib/routes';
-import JourneyMap, { type JourneyMarker } from './journey-map';
+import type { JourneyMarker } from './journey-map';
+import { JourneyMap } from './lazy-maps';
 export type QueueRouteMapProps = {
   visits: QueueVisit[];
   walk?: WalkingRoute;

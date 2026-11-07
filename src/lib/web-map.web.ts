@@ -24,9 +24,14 @@ offlineMaps.subscribe(() => {
   }
 });
 
-export function createWebMap(container: HTMLElement, dark: boolean) {
+export function createWebMap(
+  container: HTMLElement,
+  dark: boolean,
+  { trackResize = true }: { trackResize?: boolean } = {},
+) {
   const map = new Map({
     container,
+    trackResize,
     style: createMapStyle(dark),
     center: [10.75, 59.91],
     zoom: 6,

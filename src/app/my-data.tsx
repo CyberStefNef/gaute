@@ -21,7 +21,9 @@ import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { GroupDataDeletion } from '@/components/group-data-deletion';
 import { MenuListItem } from '@/components/ui/menu-list';
-import { Download, Mail, Trash2 } from 'lucide-react-native';
+import Download from 'lucide-react-native/icons/download';
+import Mail from 'lucide-react-native/icons/mail';
+import Trash2 from 'lucide-react-native/icons/trash';
 import { Icon } from '@/components/ui/icon';
 import { SettingsSection } from '@/components/settings-section';
 

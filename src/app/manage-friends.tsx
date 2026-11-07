@@ -19,7 +19,9 @@ import {
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
 import { Icon } from '@/components/ui/icon';
-import { MoreHorizontal, Shield, UserPlus } from 'lucide-react-native';
+import MoreHorizontal from 'lucide-react-native/icons/ellipsis';
+import Shield from 'lucide-react-native/icons/shield';
+import UserPlus from 'lucide-react-native/icons/user-plus';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { api } from '../../convex/_generated/api';

@@ -42,12 +42,11 @@ test('offline settings retain deletion controls for retired or previously unknow
     './ui/button': { Button: 'Button' },
     './ui/text': { Text: 'Text' },
     './ui/icon': { Icon: 'Icon' },
-    'lucide-react-native': {
-      Download: 'Download',
-      RefreshCw: 'Refresh',
-      Trash2: 'Delete',
-      X: 'Cancel',
-    },
+    'lucide-react-native/icons/download': { __esModule: true, default: 'Download' },
+    'lucide-react-native/icons/refresh-cw': { __esModule: true, default: 'Refresh' },
+    'lucide-react-native/icons/trash': { __esModule: true, default: 'Delete' },
+    'lucide-react-native/icons/x': { __esModule: true, default: 'Cancel' },
+    'lucide-react-native/icons/info': { __esModule: true, default: 'Info' },
     '@/lib/cities': cities,
     '@/lib/offline-maps': {
       useOfflineMaps: () => state,

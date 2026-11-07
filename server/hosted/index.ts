@@ -67,15 +67,72 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
     updatesDir: absolute(env.GAUTE_UPDATES_DIR, path.join(dataDir, 'updates'), 'GAUTE_UPDATES_DIR'),
   };
 }
+/**
+ * Encoded catalogue packets, least recently used first out, bounded so
+ * arbitrary city combinations cannot grow memory without limit. Bodies are kept
+ * as UTF-8 bytes: their size is exact (a JavaScript string of non-Latin-1 text
+ * can take twice its length in memory) and they live outside the JS heap.
+ */
+export class PacketCache {
+  private packets = new Map<string, Uint8Array>();
+  /** Bytes held: bodies plus their keys (two bytes per key character). */
+  bytes = 0;
+  private encoder = new TextEncoder();
+  constructor(
+    private readonly maxBytes = 96 * 1024 * 1024,
+    private readonly maxEntries = 256,
+  ) {}
+  get size() {
+    return this.packets.size;
+  }
+  get(key: string, build: () => string): Uint8Array {
+    const hit = this.packets.get(key);
+    if (hit !== undefined) {
+      // Most recently used last; the entry and its size are unchanged.
+      this.packets.delete(key);
+      this.packets.set(key, hit);
+      return hit;
+    }
+    const body = this.encoder.encode(build());
+    if (this.cost(key, body) > this.maxBytes) return body;
+    this.packets.set(key, body);
+    this.bytes += this.cost(key, body);
+    for (const [oldest, value] of this.packets) {
+      if (this.bytes <= this.maxBytes && this.packets.size <= this.maxEntries) break;
+      this.packets.delete(oldest);
+      this.bytes -= this.cost(oldest, value);
+    }
+    return body;
+  }
+  private cost(key: string, body: Uint8Array) {
+    return body.byteLength + key.length * 2;
+  }
+}
+
 export function createHostedApp(config: HostedConfig = hostedConfig()) {
-  let catalogue: { stamp: string; text: string; data: Catalogue; hash: string } | undefined;
+  type LoadedCatalogue = {
+    stamp: string;
+    text: string;
+    data: Catalogue;
+    hash: string;
+    /** Encoded full packets per scope, valid for this publication only. */
+    packets: PacketCache;
+  };
+  let catalogue: LoadedCatalogue | undefined;
   function loadCatalogue() {
     const stat = statSync(config.catalogueFile, { bigint: true }),
       stamp = [stat.dev, stat.ino, stat.mtimeNs, stat.size].join(':');
     if (catalogue?.stamp !== stamp) {
       const data = hostedCatalogue(JSON.parse(readFileSync(config.catalogueFile, 'utf8'))),
         text = JSON.stringify(data);
-      catalogue = { stamp, text, data, hash: createHash('sha256').update(text).digest('hex') };
+      catalogue = {
+        stamp,
+        text,
+        data,
+        hash: createHash('sha256').update(text).digest('hex'),
+        // City-scoped refreshes are the common request; keep their encoded bodies.
+        packets: new PacketCache(),
+      };
     }
     return catalogue!;
   }
@@ -142,37 +199,20 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
       !cities!.every((id) => allowedCities.has(id))
     )
       return c.json({ error: 'City requires an unsupported currency' }, 400);
-    const venues = seed.data.venues
-      .filter(
-        (venue) =>
-          allowedCities.has(venue.city!) &&
-          (requested === undefined || requested === 'all' || cities!.includes(venue.city!)),
-      )
-      .map((venue) => ({
-        ...venue,
-        offers: venue.offers.filter((offer) => currencies.includes(offer.currency!)),
-        ...(venue.unsizedPrices
-          ? {
-              unsizedPrices: venue.unsizedPrices.filter((price) =>
-                currencies.includes(price.currency!),
-              ),
-            }
-          : {}),
-      }));
-    const data = { ...seed.data, cities: metadata, venues };
-    if (c.req.query('full') === '1') {
+    const scope =
+      requested === undefined || requested === 'all' ? 'all' : [...new Set(cities)].sort();
+    const currencyScope = [...new Set(currencies)].sort();
+    const full = c.req.query('full') === '1';
+    if (full) {
       // Bind validators to both filters; a legacy validator cannot hide EUR
       // discovery after a client upgrade, even when the underlying file is unchanged.
-      const hash = createHash('sha256')
-        .update(
-          JSON.stringify([
-            seed.hash,
-            [...new Set(currencies)].sort(),
-            requested === undefined || requested === 'all' ? 'all' : [...new Set(cities)].sort(),
-          ]),
-        )
-        .digest('hex');
-      const etag = '"' + hash + '"';
+      // Answer unchanged refreshes before filtering or encoding any venues.
+      const etag =
+        '"' +
+        createHash('sha256')
+          .update(JSON.stringify([seed.hash, currencyScope, scope]))
+          .digest('hex') +
+        '"';
       c.header('ETag', etag);
       if (
         c.req
@@ -184,8 +224,36 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
           })
       )
         return c.body(null, 304);
-      return c.json(data);
     }
+    const select = () => {
+      const venues = seed.data.venues
+        .filter(
+          (venue) =>
+            allowedCities.has(venue.city!) &&
+            (requested === undefined || requested === 'all' || cities!.includes(venue.city!)),
+        )
+        .map((venue) => ({
+          ...venue,
+          offers: venue.offers.filter((offer) => currencies.includes(offer.currency!)),
+          ...(venue.unsizedPrices
+            ? {
+                unsizedPrices: venue.unsizedPrices.filter((price) =>
+                  currencies.includes(price.currency!),
+                ),
+              }
+            : {}),
+        }));
+      return { ...seed.data, cities: metadata, venues };
+    };
+    if (full) {
+      const body = seed.packets.get(JSON.stringify([currencyScope, scope]), () =>
+        JSON.stringify(select()),
+      );
+      return c.body(body as Uint8Array<ArrayBuffer>, 200, {
+        'Content-Type': 'application/json; charset=utf-8',
+      });
+    }
+    const data = select();
     return c.json({
       ...data,
       venues: data.venues.map((venue) => {

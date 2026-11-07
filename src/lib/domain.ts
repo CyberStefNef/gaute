@@ -148,33 +148,45 @@ export function osloClock(date: Date, timeZone = 'Europe/Oslo') {
   };
   return clock.value;
 }
-// Unknown conditions are deliberately not treated as valid deals.
-export function eligible(offer: Offer, date: Date, regularOnly = false): boolean {
-  if (!(offer.price > 0 && offer.ml > 0)) return false;
-  if (!validPriceEstimate(offer.priceEstimate, offer.price)) return false;
-  if (!validVolumeEstimate(offer.volumeEstimate)) return false;
-  if (!validUndatedPrice(offer) || offer.sourceDateUnknown) return false;
+type Applicability = {
+  regular: boolean;
+  estimated: boolean;
+  /** Applies when no clock window is given. */
+  untimed: boolean;
+  timeZone: string;
+  schedule: ReturnType<typeof offerSchedule>;
+};
+// Everything except the clock depends only on the offer. Catalogue offers are
+// immutable and keep their identity, so whole-catalogue scans (each search,
+// filter change and minute tick) parse each condition once instead of running
+// dozens of regular expressions per offer per scan.
+const applicability = new WeakMap<Offer, Applicability | null>();
+function offerApplicability(offer: Offer): Applicability | null {
+  if (!(offer.price > 0 && offer.ml > 0)) return null;
+  if (!validPriceEstimate(offer.priceEstimate, offer.price)) return null;
+  if (!validVolumeEstimate(offer.volumeEstimate)) return null;
+  if (!validUndatedPrice(offer) || offer.sourceDateUnknown) return null;
   const c = offerConditionText(offer.condition);
-  if (unresolvedOfferApplicability(c)) return false;
-  if (/sold out|out of stock|slutsald|utsald|utsolgt|udsolgt/.test(c)) return false;
+  if (unresolvedOfferApplicability(c)) return null;
+  if (/sold out|out of stock|slutsald|utsald|utsolgt|udsolgt/.test(c)) return null;
   if (/historical|historic price|current price unconfirmed|historisk|tidigare pris/.test(c))
-    return false;
-  if (/take.?away|delivery|pick.?up|not ordinary dine.in/.test(c)) return false;
+    return null;
+  if (/take.?away|delivery|pick.?up|not ordinary dine.in/.test(c)) return null;
   if (
     /restaurant[- ]only|meal required|food purchase required|student|studerend|studiepris|medlem|vennepris|\b(?:members?|memberships?)\b|nightpay|loyalty|ticket|entry|admission|billet|entr[eé]|inngang|intrade|indgang|aldersgr|\bage\s*\d|\b\d{2}\+|years? old|private|privat|selskab|reserv|booking|gruppe|group|minimum|\bmin\.?\s*\d|season|sasong|sæson|saeson|selected dates?/.test(
       c,
     )
   )
-    return false;
+    return null;
   // Exceptions need applicability evidence beyond a weekly clock match.
-  if (hasOfferExceptions(c)) return false;
+  if (hasOfferExceptions(c)) return null;
   // A weekday/time match alone cannot resolve a seasonal or dated offer.
   if (
     /januar|februar|march|mars|marts|april|\bmay\b|\bmaj\b|\bmai\b|juni?|july|juli|august|september|october|oktober|november|december|desember|\b\d{4}[-/]\d{1,2}\b|\b\d{1,2}\/\d{1,2}\b/.test(
       c,
     )
   )
-    return false;
+    return null;
   // Older clients do not understand estimate metadata. The distinct condition
   // keeps inferred amounts out of their ordinary-price comparisons as well.
   const estimated = !!offer.priceEstimate;
@@ -182,24 +194,42 @@ export function eligible(offer: Offer, date: Date, regularOnly = false): boolean
     estimated &&
     (!/\bordinary service\b/.test(c) || /beer service unconfirmed|access unconfirmed/.test(c))
   )
-    return false;
+    return null;
   const regular = /alltid|ingen annen|utenom happy|ordinær|regular/.test(c);
-  if (regularOnly && !estimated && !regular) return false;
-  // Standalone offers have no city context. The fallback is CET/CEST, which
-  // also matches Hamburg/Berlin; EUR itself does not identify a time zone.
-  const clock = osloClock(
-    date,
-    offer.currency === 'SEK'
-      ? 'Europe/Stockholm'
-      : offer.currency === 'DKK'
-        ? 'Europe/Copenhagen'
-        : 'Europe/Oslo',
-  );
   const schedule = offerSchedule(c);
-  if (schedule.unresolved) return false;
-  if (estimated && regularOnly && schedule.windows.length) return false;
-  if (schedule.windows.length) return scheduleApplies(schedule, clock.day, clock.minute);
-  return regular || estimated || /hele apningstiden|til stengetid/.test(c);
+  if (schedule.unresolved) return null;
+  return {
+    regular,
+    estimated,
+    untimed: regular || estimated || /hele apningstiden|til stengetid/.test(c),
+    // Standalone offers have no city context. The fallback is CET/CEST, which
+    // also matches Hamburg/Berlin; EUR itself does not identify a time zone.
+    timeZone:
+      offer.currency === 'SEK'
+        ? 'Europe/Stockholm'
+        : offer.currency === 'DKK'
+          ? 'Europe/Copenhagen'
+          : 'Europe/Oslo',
+    schedule,
+  };
+}
+// Unknown conditions are deliberately not treated as valid deals.
+export function eligible(offer: Offer, date: Date, regularOnly = false): boolean {
+  let terms = applicability.get(offer);
+  if (terms === undefined) {
+    terms = offerApplicability(offer);
+    applicability.set(offer, terms);
+  }
+  if (!terms) return false;
+  if (regularOnly && !terms.estimated && !terms.regular) return false;
+  const { schedule } = terms;
+  if (terms.estimated && regularOnly && schedule.windows.length) return false;
+  if (schedule.windows.length) {
+    // Time-limited prices still follow the live clock on every evaluation.
+    const clock = osloClock(date, terms.timeZone);
+    return scheduleApplies(schedule, clock.day, clock.minute);
+  }
+  return terms.untimed;
 }
 // Menus suppress older observations. Explicit estimates stay visible as a
 // qualified fallback, without reviving the imported/guide records they replaced.

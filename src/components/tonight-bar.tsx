@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
-import { type ReactNode, useState } from 'react';
+import React, { type ReactNode, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Sortable from 'react-native-sortables';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
@@ -26,7 +26,9 @@ import { useCurrency } from '@/lib/currency-context';
 import { priceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from './price-estimate-note';
 
-export function TonightBar({
+// Rows re-render on their own store reads; a parent update with the same bar
+// entry (sync status, members, errors) skips the whole row.
+export const TonightBar = React.memo(function TonightBar({
   entry,
   first,
   last,
@@ -297,7 +299,7 @@ export function TonightBar({
       )}
     </Container>
   );
-}
+});
 
 function BarTitle({
   draggable,

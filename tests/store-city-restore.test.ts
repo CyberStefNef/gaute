@@ -1,4 +1,6 @@
 import { mountStore as mount } from './helpers/store-provider';
+import { catalogueServer } from './helpers/catalogue-server';
+import { cityCatalogueKey } from '../src/lib/catalogue-query';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as cities from '../src/lib/cities';
@@ -46,6 +48,14 @@ const packet: Catalogue = {
 const flush = async () => {
   for (let i = 0; i < 6; i++) await new Promise<void>((resolve) => setTimeout(resolve, 1));
 };
+/** Wait for asynchronous loading, bounded so a regression fails instead of hanging. */
+async function until(check: () => boolean, timeoutMs = 2000) {
+  const started = Date.now();
+  while (!check()) {
+    assert.ok(Date.now() - started < timeoutMs, 'condition not reached');
+    await new Promise<void>((resolve) => setTimeout(resolve, 2));
+  }
+}
 
 function setup(t: { after: (fn: () => void) => void }) {
   const previous = cities.CITY_IDS.map((id) => cities.CITIES[id]);
@@ -165,21 +175,26 @@ test('Provider cold boot installs future metadata before publishing cached venue
 test('prices prefetch while catalogue storage, city and group restoration are still pending', async (t) => {
   setup(t);
   const pending = new Promise<never>(() => {});
-  let requests = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
-    requests++;
-    return Response.json(packet);
-  });
+  const requests: string[] = [];
+  t.mock.method(
+    globalThis,
+    'fetch',
+    catalogueServer(
+      () => packet,
+      (cities) => void requests.push(cities),
+    ),
+  );
   const app = mount({
     autoFetch: true,
     sharedHydration: pending,
+    // Even the saved city and saved prices never answer.
     read: async (key) => (key === 'plan' ? null : pending),
   });
   t.after(app.close);
   assert.notEqual((app.query() as { enabled?: boolean }).enabled, false);
-  for (let i = 0; i < 30 && !app.value.catalogue.fetchedAt; i++) await flush();
-  assert.equal(requests, 1);
-  assert.equal(app.value.catalogue.venues[0].id, venue.id);
+  await until(() => app.value.catalogue.venues.some((row: Venue) => row.id === venue.id));
+  assert.equal(requests[0], 'oslo');
+  assert.equal(new Set(requests).size, requests.length, 'one request per city');
   assert.equal(app.value.ready, false, 'Only personal/group editing still depends on saved state');
   assert.throws(() => app.value.add(venue), /still loading/);
   assert.equal(
@@ -195,13 +210,18 @@ test('a late offline catalogue cannot replace a completed network prefetch', asy
     release = resolve;
   });
   const fresh = { ...packet, source: 'Fresh network', venues: [] };
-  t.mock.method(globalThis, 'fetch', async () => Response.json(fresh));
+  t.mock.method(
+    globalThis,
+    'fetch',
+    catalogueServer(() => fresh),
+  );
   const app = mount({
     autoFetch: true,
     read: async (key) => (key === 'catalogue' ? offline : null),
   });
   t.after(app.close);
-  for (let i = 0; i < 30 && app.value.catalogue.source !== fresh.source; i++) await flush();
+  // Every city has answered from the network before the old copy is read.
+  await until(() => app.value.catalogue.source === fresh.source && !app.value.partial);
   release(packet);
   await flush();
   assert.equal(app.value.catalogue.source, fresh.source);
@@ -253,7 +273,8 @@ test('Provider keeps a chosen new city when an earlier saved preference finishes
     read: async (key) => (key === 'catalogue' ? packet : key === 'city' ? savedCity : null),
   });
   t.after(app.close);
-  await flush();
+  // Saved prices (and their cities) restore even while the saved city is still unread.
+  await until(() => cities.isCityId(city.id));
   app.value.setCity(city.id);
   release('oslo');
   await flush();
@@ -298,18 +319,28 @@ test('adding a venue preserves an explicitly priced currency in personal and sha
 test('Provider refresh exposes successful fresh data and withholds stale data on failure', async (t) => {
   setup(t);
   for (const refreshError of [false, true]) {
-    const app = mount({ state: {}, refreshed: packet, refreshError });
-    assert.equal(
-      await app.value.refresh(),
-      refreshError ? undefined : packet,
-      'Data refresh is independent of plan hydration',
+    t.mock.method(
+      globalThis,
+      'fetch',
+      catalogueServer(
+        () => packet,
+        () => (refreshError ? Response.json({}, { status: 503 }) : undefined),
+      ),
     );
+    const app = mount({ state: {} });
+    const fresh = await app.value.refresh();
+    if (refreshError) assert.equal(fresh, undefined, 'stale data is not returned as fresh');
+    else
+      assert.deepEqual(
+        fresh?.venues.map((row: Venue) => row.id),
+        [venue.id],
+        'Data refresh is independent of plan hydration',
+      );
     await flush();
-    assert.equal(await app.value.refresh(), refreshError ? undefined : packet);
+    assert.equal((await app.value.refresh())?.venues.length, refreshError ? undefined : 1);
     app.close();
   }
 });
-
 test('Provider protects malformed saved city context from replacement during hydration', async (t) => {
   setup(t);
   const app = mount({ state: { plan: [{ ...beer, city: { invalid: true } }] } });
@@ -331,7 +362,11 @@ test('Provider loads new city data in memory when disk saving fails and leaves t
   const state = { catalogue: old };
   const app = mount({ state, failCatalogueWrites: true });
   t.after(app.close);
-  t.mock.method(globalThis, 'fetch', async () => Response.json(packet));
+  t.mock.method(
+    globalThis,
+    'fetch',
+    catalogueServer(() => packet),
+  );
   await flush();
   const loaded = await app.value.refresh();
   await flush();
@@ -482,25 +517,31 @@ test('personal plan persistence failure preserves disk and explicit restart prep
   assert.equal(restarted.value.plan[0].done, true);
 });
 
-test('catalogue refresh persists a validated packet that a cold offline boot restores', async (t) => {
+test('catalogue refresh persists validated city packets that a cold offline boot restores', async (t) => {
   setup(t);
   const state: Record<string, unknown> = {};
   const app = mount({ state });
   t.after(app.close);
-  t.mock.method(globalThis, 'fetch', async () => Response.json(packet));
+  t.mock.method(
+    globalThis,
+    'fetch',
+    catalogueServer(() => packet),
+  );
   await flush();
   await app.value.refresh();
-  await flush();
-  const savedPacket = { ...packet, beerTypes: [] };
-  assert.deepEqual(state.catalogue, savedPacket);
+  await until(() => !!state[cityCatalogueKey(city.id)]);
+  const saved = state[cityCatalogueKey(city.id)] as Catalogue & { etag?: string };
+  assert.deepEqual(saved.venues, [venue]);
+  assert.deepEqual(saved.cities, packet.cities);
+  assert.deepEqual((state[cityCatalogueKey('oslo')] as Catalogue).venues, []);
   app.close();
   t.mock.method(globalThis, 'fetch', async () => {
     throw Error('Offline');
   });
-  const restarted = mount({ state });
+  const restarted = mount({ state, autoFetch: true });
   t.after(restarted.close);
-  await flush();
-  assert.deepEqual(restarted.value.catalogue, savedPacket);
+  await until(() => restarted.value.catalogue.venues.length === 1);
+  assert.deepEqual(restarted.value.catalogue.venues, [venue]);
   assert.equal(restarted.value.cityVenues.length, 0);
   restarted.value.setCity(city.id);
   await flush();

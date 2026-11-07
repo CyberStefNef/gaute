@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Ellipsis, Plus } from 'lucide-react-native';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
+import Plus from 'lucide-react-native/icons/plus';
 import { useTranslation } from '@/lib/language';
 import { useSocialQuery } from '@/lib/social-context';
 import { useNow } from '@/lib/use-now';

@@ -1,15 +1,32 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CatalogueWriter, catalogueOptions, catalogueQueryKey } from './catalogue-query';
-import { clientCatalogueInBackground, emptyCatalogue } from './client-catalogue';
-import { installCatalogueCities } from './cities';
+import {
+  CityCatalogues,
+  catalogueOptions,
+  catalogueRequest,
+  publishCatalogue,
+  refreshCatalogue,
+} from './catalogue-query';
+import { emptyCatalogue } from './client-catalogue';
+import { findCityForVenue, type CityId } from './cities';
 import { readState, writeState } from './storage';
 import { PRICE_REFRESH_FAILED } from './copy';
 import type { Catalogue } from './domain';
 
-const OptionsContext = createContext<ReturnType<typeof catalogueOptions> | null>(null);
+type CatalogueRuntime = {
+  loader: CityCatalogues;
+  options: ReturnType<typeof catalogueOptions>;
+};
+const RuntimeContext = createContext<CatalogueRuntime | null>(null);
 const ApiBaseContext = createContext<string>('');
 export const useCatalogueApiBase = () => useContext(ApiBaseContext);
 const StorageErrorContext = createContext('');
@@ -17,20 +34,6 @@ const StorageErrorContext = createContext('');
 export function CatalogueProvider({ children }: { children: React.ReactNode }) {
   const client = useQueryClient();
   const [storageError, setStorageError] = useState('');
-  const [writer] = useState(
-    () =>
-      new CatalogueWriter(async (catalogue) => {
-        try {
-          await writeState('catalogue', catalogue);
-          setStorageError('');
-        } catch (error) {
-          setStorageError(
-            'Latest prices loaded, but could not be saved for offline use. Check available storage.',
-          );
-          throw error;
-        }
-      }),
-  );
   const base =
     Platform.OS === 'web' &&
     typeof window !== 'undefined' &&
@@ -38,42 +41,74 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
       !['localhost', '127.0.0.1'].includes(window.location.hostname))
       ? window.location.origin
       : Constants.expoConfig?.extra?.apiUrl;
-  const options = useMemo(() => catalogueOptions(base, writer.save), [base, writer]);
-  // Keep one app-wide observer alive independently of mounted route screens.
-  useQuery(options);
+  const runtime = useMemo(() => {
+    const loader = new CityCatalogues({
+      request: catalogueRequest(base),
+      read: readState,
+      write: writeState,
+      initialCity: () => readState<CityId>('city'),
+      saved: (error) =>
+        setStorageError(
+          error
+            ? 'Latest prices loaded, but could not be saved for offline use. Check available storage.'
+            : '',
+        ),
+    });
+    return { loader, options: catalogueOptions(loader) };
+  }, [base]);
   useEffect(() => {
-    const controller = new AbortController();
-    void readState('catalogue')
-      .then(async (value) => {
-        if (!value || controller.signal.aborted || client.getQueryData(catalogueQueryKey)) return;
-        const restored = await clientCatalogueInBackground(value, controller.signal);
-        if (controller.signal.aborted || client.getQueryData(catalogueQueryKey)) return;
-        installCatalogueCities(restored);
-        client.setQueryData(catalogueQueryKey, restored, { updatedAt: 0 });
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [client]);
+    const { loader } = runtime;
+    const stop = publishCatalogue(client, loader);
+    // Saved prices do not wait for the network or its offline pause.
+    void loader.restoreSaved().catch(() => {});
+    // The loader lives as long as the app; in-flight cities may still finish.
+    return stop;
+  }, [client, runtime]);
+  // Keep one app-wide observer alive independently of mounted route screens.
+  useQuery(runtime.options);
   return (
     <ApiBaseContext.Provider value={base}>
-      <OptionsContext.Provider value={options}>
+      <RuntimeContext.Provider value={runtime}>
         <StorageErrorContext.Provider value={storageError}>{children}</StorageErrorContext.Provider>
-      </OptionsContext.Provider>
+      </RuntimeContext.Provider>
     </ApiBaseContext.Provider>
   );
 }
 
-function useCatalogueOptions() {
-  const options = useContext(OptionsContext);
-  if (!options) throw new Error('CatalogueProvider is missing');
-  return options;
+function useCatalogueRuntime() {
+  const runtime = useContext(RuntimeContext);
+  if (!runtime) throw new Error('CatalogueProvider is missing');
+  return runtime;
 }
+
+/**
+ * Load this city first: the selected city never waits for other cities. Pass
+ * `undefined` while the selection is still a placeholder, e.g. before the saved
+ * city has been read, so a default city does not jump ahead of it.
+ */
+export function useCatalogueCityPriority(city: CityId | undefined) {
+  const { loader } = useCatalogueRuntime();
+  useEffect(() => {
+    if (city) loader.prioritize(city);
+  }, [loader, city]);
+}
+
+/** Load the city a venue link points at first, without changing the selection. */
+export function useCatalogueVenueCity(venueId: string | undefined) {
+  const { loader } = useCatalogueRuntime();
+  useEffect(() => {
+    if (!venueId) return;
+    const city = findCityForVenue({ id: venueId });
+    if (city) void loader.ensure(city.id);
+  }, [loader, venueId]);
+}
+
 const catalogueData = (catalogue: Catalogue) => catalogue;
 export function useCatalogueData<T = Catalogue>(
   select: (catalogue: Catalogue) => T = catalogueData as (catalogue: Catalogue) => T,
 ): T {
   const query = useQuery({
-    ...useCatalogueOptions(),
+    ...useCatalogueRuntime().options,
     refetchInterval: false,
     refetchOnMount: false,
     select,
@@ -83,26 +118,38 @@ export function useCatalogueData<T = Catalogue>(
 }
 
 export function useCatalogueStatus() {
+  const { loader, options } = useCatalogueRuntime();
   const query = useQuery({
-    ...useCatalogueOptions(),
+    ...options,
     refetchInterval: false,
     refetchOnMount: false,
   });
+  // Every published packet marks the query successful, which also clears its
+  // error. Failures and progress therefore come from the loader itself.
+  const status = useSyncExternalStore(loader.subscribeStatus, loader.getStatus);
   const storageError = useContext(StorageErrorContext);
   const { refetch } = query;
-  const refresh = React.useCallback(async () => {
-    const result = await refetch({ cancelRefetch: false });
-    return result.isSuccess ? result.data : undefined;
-  }, [refetch]);
+  const refresh = React.useCallback(
+    (city?: CityId) => refreshCatalogue(loader, () => refetch({ cancelRefetch: false }), city),
+    [refetch, loader],
+  );
+  const loaded = !!query.data?.fetchedAt;
+  const missing = loaded && status.missing.length > 0;
+  const partial = missing && (status.working || query.isFetching);
+  const priorityFailed = !!status.priority && status.failed.includes(status.priority);
   return {
     refresh,
     refreshing: query.isFetching,
+    /** Other cities are still loading; a missing match may still arrive. */
+    partial,
+    /** Some cities have no prices and nothing is loading them now (offline or failed). */
+    incomplete: missing && !partial,
     cataloguePaused: query.fetchStatus === 'paused',
     message:
       storageError ||
-      (query.isError
+      (priorityFailed || (query.isError && !status.prioritySynced)
         ? PRICE_REFRESH_FAILED
-        : query.dataUpdatedAt > 0
+        : status.prioritySynced
           ? 'Prices synced'
           : query.data
             ? 'Saved prices'

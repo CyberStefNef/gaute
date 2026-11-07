@@ -1,13 +1,19 @@
 import { canonicalVenueId } from './venue-id';
 import { useShallow } from 'zustand/react/shallow';
-import { useCatalogueData, useCatalogueStatus } from '@/lib/catalogue-provider';
+import {
+  useCatalogueData,
+  useCatalogueStatus,
+  useCatalogueVenueCity,
+} from '@/lib/catalogue-provider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './store';
+import { findCityForVenue } from './cities';
 import type { Catalogue, Venue } from './domain';
 
 // A link may name a venue published after this device saved its catalogue.
 export function useLinkedVenue(id: string | undefined) {
   const { ready } = useStore(useShallow((state) => ({ ready: state.ready })));
+  useCatalogueVenueCity(id && canonicalVenueId(id));
   const catalogue = useCatalogueData();
   const { refresh, cataloguePaused } = useCatalogueStatus();
   const attempted = useRef<string | undefined>(undefined);
@@ -44,7 +50,11 @@ export function useLinkedVenue(id: string | undefined) {
     const attempt = ++request.current;
     setResult({ id, status: 'loading' });
     try {
-      const latest = await refresh();
+      // Only the linked city's own failure makes this lookup fail; an older
+      // record without a city prefix may be anywhere, so then any failure counts.
+      const venueId = canonicalVenueId(id);
+      const city = findCityForVenue({ id: venueId })?.id;
+      const latest = await refresh(city && venueId.startsWith(city + '-') ? city : undefined);
       if (mounted.current && current.current === id && request.current === attempt)
         setResult({
           id,

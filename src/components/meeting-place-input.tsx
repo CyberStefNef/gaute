@@ -1,7 +1,7 @@
 import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { MapPin } from 'lucide-react-native';
+import MapPin from 'lucide-react-native/icons/map-pin';
 import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
 import { meetingPlaceMatches } from '@/lib/meeting-place';

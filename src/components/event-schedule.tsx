@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { FlatList, Modal, View } from 'react-native';
-import { CalendarDays, Clock, X } from 'lucide-react-native';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
+import Clock from 'lucide-react-native/icons/clock';
+import X from 'lucide-react-native/icons/x';
 import { useTranslation } from '@/lib/language';
 import { resolveSocialNight } from '@/lib/social-night';
 import { eventTimeChoices, shiftEventDate } from '@/lib/event-schedule';
