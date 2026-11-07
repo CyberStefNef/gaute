@@ -73,14 +73,22 @@ test('an unauthenticated caller cannot publish social activity', async (context)
   );
 });
 
-test('a friend invite is explicitly accepted once, bounded, revocable and cannot be claimed by another guest', async (context) => {
+test('a reusable friend invite connects multiple people independently, is idempotent and revocable', async (context) => {
   const { as, a, b, c, connect } = await database(context);
   const invite = await connect();
   assert.equal((await as(a, (model) => model.friends())).length, 1);
   assert.equal(await as(b, (model) => model.acceptFriendInvite(invite.inviteId, invite.token)), a);
   assert.equal((await as(a, (model) => model.inbox())).length, 1);
+  assert.equal(await as(c, (model) => model.acceptFriendInvite(invite.inviteId, invite.token)), a);
+  assert.equal((await as(a, (model) => model.friends())).length, 2);
+  assert.equal((await as(b, (model) => model.friends())).length, 1);
+  assert.equal((await as(c, (model) => model.friends())).length, 1);
+  assert.equal((await as(a, (model) => model.inbox())).length, 2);
+  await as(c, (model) => model.acceptFriendInvite(invite.inviteId, invite.token));
+  assert.equal((await as(a, (model) => model.inbox())).length, 2);
+  await as(a, (model) => model.revokeFriendInvite(invite.inviteId));
   await assert.rejects(
-    as(c, (model) => model.acceptFriendInvite(invite.inviteId, invite.token)),
+    as(b, (model) => model.acceptFriendInvite(invite.inviteId, invite.token)),
     /unavailable/,
   );
   const second = await as(a, (model) => model.createFriendInvite());
@@ -765,4 +773,15 @@ test('correcting group attendance withdraws the group projection without changin
   assert.equal(place!.visits, 2);
   assert.equal(place!.firstVisitAt, corrected.occurredAt - 60_000);
   assert.equal(place!.lastVisitAt, Date.now());
+});
+
+test('legacy claimed friend links are reusable and record each new acceptance', async (context) => {
+  const { t, as, a, b, c, connect } = await database(context);
+  const invite = await connect();
+  await t.run((ctx) => ctx.db.patch(invite.inviteId, { claimedBy: b, acceptedCount: undefined }));
+  await as(c, (model) => model.acceptFriendInvite(invite.inviteId, invite.token));
+  assert.equal((await as(a, (model) => model.friends())).length, 2);
+  assert.equal((await t.run((ctx) => ctx.db.get(invite.inviteId)))?.acceptedCount, 2);
+  await as(c, (model) => model.acceptFriendInvite(invite.inviteId, invite.token));
+  assert.equal((await t.run((ctx) => ctx.db.get(invite.inviteId)))?.acceptedCount, 2);
 });

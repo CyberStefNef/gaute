@@ -113,6 +113,47 @@ export async function registerSocialDevice(
   if (registration) await ctx.db.patch(registration._id, { deviceId, ownerId });
   else await ctx.db.insert('socialPushTokens', { token, deviceId, ownerId });
 }
+// Idempotent across a lost reply: replaying onboarding must not overwrite a
+// later category choice. Ordinary token registration also preserves this marker.
+export async function enableAllSocialNotifications(
+  ctx: MutationCtx,
+  ownerId: Id<'people'>,
+  actor: { sessionId: string; userId: string },
+  token: string,
+  language: string,
+) {
+  const devices = await ctx.db
+    .query('socialDevices')
+    .withIndex('session', (q) => q.eq('sessionId', actor.sessionId))
+    .take(21);
+  const own = devices.find((device) => device.ownerId === ownerId);
+  await registerSocialDevice(
+    ctx,
+    ownerId,
+    actor,
+    token,
+    language,
+    own?.allAlertsChosen ? own.enabled : true,
+  );
+  if (own?.allAlertsChosen) return;
+  const prefs = await ctx.db
+    .query('socialNotificationPreferences')
+    .withIndex('owner', (q) => q.eq('ownerId', ownerId))
+    .unique();
+  await saveNotificationPreferences(ctx, ownerId, {
+    alerts: { invitations: true, reminders: true, checkIns: true },
+    quiet: prefs?.quiet ?? defaultNotificationPreferences.quiet,
+  });
+  const device =
+    own ??
+    (
+      await ctx.db
+        .query('socialDevices')
+        .withIndex('session', (q) => q.eq('sessionId', actor.sessionId))
+        .take(21)
+    ).find((row) => row.ownerId === ownerId)!;
+  await ctx.db.patch(device._id, { allAlertsChosen: true });
+}
 const deliverRef = makeFunctionReference<'action'>('socialPushDelivery:deliver');
 export async function queueSocialPush(ctx: MutationCtx, inboxId: Id<'socialInbox'>) {
   const row = await ctx.db.get(inboxId);

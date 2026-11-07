@@ -71,7 +71,7 @@ export default function FriendInvite() {
             )}
             {error ? (
               <Text accessibilityRole="alert">
-                {t('Invite unavailable. It may have expired, been revoked or already been used.')}
+                {t('Invite unavailable. It may have expired or been revoked.')}
               </Text>
             ) : null}
           </SocialEntry>
