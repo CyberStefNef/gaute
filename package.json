@@ -40,7 +40,7 @@
     "maps:prepare": "node --import tsx scripts/prepare-maps.ts",
     "places:lookup": "node --import tsx scripts/lookup-google-places.ts",
     "appstore:build": "npx eas-cli@latest build --platform ios --profile production",
-    "appstore:submit": "npx eas-cli@latest submit --platform ios --profile production",
+    "appstore:submit": "node scripts/ios-release.mjs submit",
     "privacy:checkpoint": "node --import tsx scripts/privacy-checkpoint.mjs",
     "review:gallery": "node scripts/visual-review.mjs",
     "review:capture": "node scripts/visual-review.mjs capture",

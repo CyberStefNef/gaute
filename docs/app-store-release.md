@@ -16,7 +16,7 @@ The archive targets iPhone and iPad, requires iOS 16.4+, includes 17 privacy man
 
 Distribution signing and provisioning, the APNs key and the App Manager API key for submissions are configured in EAS remote credentials. Local backups are under ignored `credentials/apple/`; `credentials.json` and all private material must remain outside Git. OpenSSL exports intended for macOS Keychain use PKCS#12 legacy 3DES/SHA-1 packaging; the modern default package failed Keychain import. This is certificate-container compatibility, not a change to the app's cryptography.
 
-`GAUTE_APPLE_TEAM_ID` is configured in EAS production and GitHub repository variables. `GAUTE_IOS_RELEASED_RUNTIME` records the verified store archive runtime. Deploy the matching backend, privacy page and generated Apple app association before requesting review. A subsequent native fingerprint change requires a new binary; it cannot be sent to this binary through OTA.
+`GAUTE_APPLE_TEAM_ID` is configured in EAS production and GitHub repository variables. `store/apple/ios-releases.json` records each submitted version's build number and native runtime, as reported by EAS. On every main push CI reads the live App Store version from Apple's public lookup and warns when the prepared iOS runtime no longer matches it, so an update would not reach installed iPhones. Deploy the matching backend, privacy page and generated Apple app association before requesting review. A subsequent native fingerprint change requires a new binary; it cannot be sent to this binary through OTA.
 
 ## Versions
 
@@ -30,8 +30,7 @@ keep the OTA runtime. Version 0.2.0 is the social release; 0.1.0 build 4 was
 the first approved build. 0.2.0 build 7 ([EAS build e1240cab](https://expo.dev/accounts/stefnef/projects/gaute/builds/e1240cab-91e6-4397-abc3-a835fecbc291),
 runtime `130b1faa475892ebe79cf3197142a7adeacfbc6b`) was submitted for App Review
 on 6 November 2026 with automatic release; build 6 was superseded before review
-because it predates the friend/event invite app links. After release, set
-`GAUTE_IOS_RELEASED_RUNTIME` to that runtime.
+because it predates the friend/event invite app links.
 
 ## Release commands
 
@@ -39,6 +38,8 @@ because it predates the friend/event invite app links. After release, set
 npm run appstore:build
 npm run appstore:submit -- --id <successful-build-id>
 ```
+
+`appstore:submit` reads the build's version, build number and runtime from EAS, records them in `store/apple/ios-releases.json` and then runs EAS Submit. Commit the updated record with the release; nothing needs updating after Apple approves it.
 
 The submission profile supplies the existing App Store app ID and team ID. Its initial app-creation name and language are unused because `ascAppId` selects the existing app; App Store Connect controls the final English (U.K.) primary localization. EAS Submit uploads to App Store Connect; it does not itself submit an app for App Review or make it public.
 
