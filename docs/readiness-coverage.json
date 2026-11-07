@@ -707,6 +707,7 @@
         "scripts/browser/cdp.mjs",
         "scripts/browser/connection-regression.mjs",
         "scripts/browser/navigation-regression.mjs",
+        "scripts/browser/map-rendering-regression.mjs",
         "scripts/build-gaute.mjs",
         "scripts/build-web.mjs",
         "scripts/deploy/atomic-file.mjs",
