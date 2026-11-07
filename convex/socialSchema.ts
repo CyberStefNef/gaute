@@ -94,7 +94,9 @@ export const socialTables = {
     tokenHash: v.string(),
     expiresAt: v.number(),
     createdAt: v.number(),
+    // Retained for records created before reusable invitations.
     claimedBy: v.optional(v.id('people')),
+    acceptedCount: v.optional(v.number()),
     revokedAt: v.optional(v.number()),
   }).index('owner', ['ownerId', 'createdAt']),
   friendships: defineTable({

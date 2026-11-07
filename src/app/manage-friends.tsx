@@ -110,7 +110,7 @@ function FriendList() {
                   <>
                     <Text>{invitationMessage}</Text>
                     <Text className="text-sm text-muted-foreground">
-                      {t('Single-use invitation · expires in 7 days')}
+                      {t('Reusable invitation · expires in 7 days')}
                     </Text>
                     <View
                       accessible

@@ -673,6 +673,7 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
           [
             'socialNotifications:save',
             'socialNotifications:register',
+            'socialNotifications:enableAll',
             'socialNotifications:disable',
             'socialNotifications:forget',
             'identity:saveGroups',

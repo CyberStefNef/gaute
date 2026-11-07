@@ -499,10 +499,15 @@ test('local lifecycle notifications.promptDecision: failed dismissal saves no co
       },
     },
     '@/lib/notification-prompt': requireActual('../src/lib/notification-prompt.ts'),
+    'convex/server': { makeFunctionReference: (name: string) => name },
+    '@/lib/social-context': {
+      useSocial: () => ({ backend: {}, state: { status: 'active', personId: 'person' } }),
+    },
     '@/lib/native-release': { PLAY_TESTING_URL: 'https://example.invalid' },
     'expo-linking': { openURL: async () => {} },
     'react-native': {
       Platform: { OS: 'android' },
+      AppState: { addEventListener: () => ({ remove() {} }) },
       Alert: {
         alert: (_title: string, _message: string, buttons: { onPress: () => void }[]) =>
           alerts.push(buttons),
@@ -701,8 +706,7 @@ test('local lifecycle account.profileAndGroupData.delete: cancelling confirmatio
     press(view, 'Delete profile and group data');
     await settle();
     press(view, 'Permanently delete my data');
-    for (let i = 0; !committed && i < 50; i++) await settle();
-    assert.equal(committed, true);
+    await until(() => committed);
     try {
       await h.queue.presence(h.host.token, { scope: 'member', venueId: 'bar' }, h.friend);
     } catch (error) {
@@ -1208,3 +1212,73 @@ for (const action of [
     }
   });
 }
+
+test('first-open notification choice works before joining a group and persists all-alert registration without prompting again', async () => {
+  const storage = memory();
+  const alerts: { onPress: () => void }[][] = [];
+  const permissions: boolean[] = [];
+  const mutations: string[] = [];
+  const backend = {
+    mutation: async (name: string) => {
+      mutations.push(name);
+    },
+  };
+  const state = {
+    ready: true,
+    shared: false,
+    readonly: false,
+    pendingPushRegistration: false,
+    pushEnabled: false,
+    currentMemberId: undefined,
+    enablePush: async () => {
+      throw Error('No group exists yet');
+    },
+  };
+  const overrides = {
+    'zustand/react/shallow': { useShallow: (selector: unknown) => selector },
+    '@/lib/store': { useStore: (selector: (value: unknown) => unknown) => selector(state) },
+    '@/lib/social-context': {
+      useSocial: () => ({ backend, state: { status: 'active', personId: 'person' } }),
+    },
+    'convex/server': { makeFunctionReference: (name: string) => name },
+    '@/lib/notifications': {
+      supportsPush: true,
+      pushToken: async (request: boolean) => {
+        permissions.push(request);
+        return 'push';
+      },
+    },
+    '@/lib/notification-prompt': requireActual('../src/lib/notification-prompt.ts'),
+    'react-native': {
+      Platform: { OS: 'ios' },
+      AppState: { addEventListener: () => ({ remove() {} }) },
+      Alert: {
+        alert: (_title: string, _message: string, buttons: { onPress: () => void }[]) =>
+          alerts.push(buttons),
+      },
+    },
+  };
+  const create = () =>
+    mount('src/components/notification-prompt.tsx', 'NotificationPrompt', storage, overrides);
+  let prompt = create();
+  try {
+    await until(() => alerts.length === 1);
+    assert.deepEqual(permissions, [], 'No OS permission request before agreeing');
+    alerts[0][1].onPress();
+    await until(
+      () =>
+        (storage.values.allNotificationConsent as { socialPending: boolean })?.socialPending ===
+        false,
+    );
+    assert.deepEqual(permissions, [true]);
+    assert.deepEqual(mutations, ['socialNotifications:enableAll']);
+    prompt.close();
+    prompt = create();
+    await settle();
+    assert.equal(alerts.length, 1);
+    assert.deepEqual(permissions, [true]);
+    assert.deepEqual(mutations, ['socialNotifications:enableAll']);
+  } finally {
+    prompt.close();
+  }
+});

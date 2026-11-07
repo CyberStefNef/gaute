@@ -203,7 +203,7 @@ export async function exportPersonPage(
         createdAt: row.createdAt,
         expiresAt: row.expiresAt,
         revokedAt: row.revokedAt ?? null,
-        claimed: row.claimedBy !== undefined,
+        acceptances: row.acceptedCount ?? (row.claimedBy ? 1 : 0),
       })),
     };
   }

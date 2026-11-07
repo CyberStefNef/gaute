@@ -32,6 +32,7 @@ export const socialNotificationTables = {
     token: v.string(),
     language: v.string(),
     registrationRevision: v.optional(v.number()),
+    allAlertsChosen: v.optional(v.boolean()),
     enabled: v.boolean(),
     updatedAt: v.number(),
   })

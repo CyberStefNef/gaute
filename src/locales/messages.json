@@ -1417,7 +1417,7 @@
   "Link this evening? Event participants still need a group invitation.": "Koble til denne kvelden? Deltakerne trenger fortsatt en gruppeinvitasjon.",
   "After midnight, use the next calendar date.": "Etter midnatt bruker du neste kalenderdato.",
   "Each member receives their own invitation.": "Hvert medlem får sin egen invitasjon.",
-  "Single-use invitation · expires in 7 days": "Engangsinvitasjon · utløper om 7 dager",
+  "Reusable invitation · expires in 7 days": "Gjenbrukbar invitasjon · utløper om 7 dager",
   "Share your name and these visits with the author’s friends. You can withdraw approval later.": "Del navnet ditt og disse besøkene med forfatterens venner. Du kan trekke godkjenningen senere.",
   "Shared with your friends.": "Delt med vennene dine.",
   "Matching start and end times mute alerts all day.": "Like start- og sluttider demper varsler hele dagen.",
@@ -1766,5 +1766,8 @@
   "Earlier updates": "Tidligere oppdateringer",
   "Gaute is not responding · saved changes will retry": "Gaute svarer ikke · lagrede endringer prøves på nytt",
   "Still connecting to Gaute · saved changes will retry": "Kobler fortsatt til Gaute · lagrede endringer prøves på nytt",
-  "Could not connect to your Gaute account · saved changes remain on this device": "Kunne ikke koble til Gaute-kontoen din · lagrede endringer er fortsatt på denne enheten"
+  "Could not connect to your Gaute account · saved changes remain on this device": "Kunne ikke koble til Gaute-kontoen din · lagrede endringer er fortsatt på denne enheten",
+  "Invite unavailable. It may have expired or been revoked.": "Invitasjonen er utilgjengelig. Den kan ha utløpt eller blitt trukket tilbake.",
+  "Enable all notifications": "Aktiver alle varsler",
+  "Get notifications for friend invitations, event updates and reminders, friend check-ins and group activity, even when Gaute is closed. You can change each type in notification settings.": "Få varsler om venneinvitasjoner, arrangementsoppdateringer og påminnelser, venners innsjekkinger og gruppeaktivitet, også når Gaute er lukket. Du kan endre hver type i varselinnstillingene."
 }
