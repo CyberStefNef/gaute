@@ -68,6 +68,23 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
   let pendingEffects: (() => void)[] = [];
   const root = new Element();
   const resized: (() => void)[] = [];
+  const browserEvents = new Map<string, Set<() => void>>();
+  const resolutionListeners = new Set<() => void>();
+  const browser = {
+    devicePixelRatio: 1,
+    addEventListener(name: string, listener: () => void) {
+      if (!browserEvents.has(name)) browserEvents.set(name, new Set());
+      browserEvents.get(name)!.add(listener);
+    },
+    removeEventListener(name: string, listener: () => void) {
+      browserEvents.get(name)?.delete(listener);
+    },
+    matchMedia: () => ({
+      addEventListener: (_name: string, listener: () => void) => resolutionListeners.add(listener),
+      removeEventListener: (_name: string, listener: () => void) =>
+        resolutionListeners.delete(listener),
+    }),
+  };
   let resizes = 0,
     stateUpdates = 0;
   const mounted: { element: Element; removed: boolean; remove: () => void }[] = [];
@@ -76,6 +93,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
   const clusters: unknown[][] = [];
   const selected: string[] = [];
   const selectedCities: string[] = [];
+  const fits: unknown[][] = [];
   let dismissed = 0,
     interactions = 0;
   const restrictions = { dragRotate: 0, touchRotation: 0, touchPitch: 0, keyboardRotation: 0 };
@@ -89,6 +107,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
       map.zoom = view.zoom;
     },
     getZoom: () => map.zoom,
+    getPixelRatio: () => browser.devicePixelRatio,
     getMaxZoom: () => maxZoom,
     getCenter: () => ({ lng: 10.75, lat: 59.91 }),
     // The visible area follows the container like MapLibre's camera.
@@ -187,7 +206,9 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
         mounted.push(marker);
         return marker;
       },
-      fitWebBounds() {},
+      fitWebBounds(...args: unknown[]) {
+        fits.push(args);
+      },
       useWebMapStyle() {},
     },
     '@/lib/web-map-markers': { reconcileWebMarkers },
@@ -209,7 +230,12 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
       assert.ok(name in mocks, name);
       return mocks[name];
     },
-    document: { createElement: () => new Element() },
+    window: browser,
+    document: {
+      createElement: () => new Element(),
+      addEventListener: browser.addEventListener,
+      removeEventListener: browser.removeEventListener,
+    },
     ResizeObserver: class {
       constructor(callback: () => void) {
         resized.push(callback);
@@ -245,6 +271,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     clusters,
     selected,
     selectedCities,
+    fits,
     clickMap: () =>
       listeners.get('click')?.forEach((listener) => listener({ point: { x: 100, y: 100 } })),
     restrictions,
@@ -254,6 +281,13 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     root,
     resized: () => resized.forEach((callback) => callback()),
     resizes: () => resizes,
+    setPixelRatio: (ratio: number) => {
+      browser.devicePixelRatio = ratio;
+      [...resolutionListeners].forEach((listener) => listener());
+    },
+    browserEvent: (name: string) => browserEvents.get(name)?.forEach((listener) => listener()),
+    resolutionListeners: () => resolutionListeners.size,
+    dispose: () => slots.forEach((slot) => slot?.cleanup?.()),
     /** React state changes, e.g. a new viewport that redoes all marker work. */
     stateUpdates: () => stateUpdates,
     moveTo: (nextZoom: number) => {
@@ -282,6 +316,21 @@ test('city buttons zoom immediately before prices load, independently of the par
   assert.equal(h.flights[0].zoom, 12);
   assert.equal(h.dismissed(), 1);
   assert.equal(h.interactions(), 1);
+});
+
+test('continental zoom shows one city overview instead of scattering city names across countries', () => {
+  const h = harness([], 2);
+  assert.equal(h.markers().length, 1);
+  const overview = h.markers()[0];
+  assert.equal(overview.element.attributes['aria-label'], 'Explore cities');
+  overview.element.onclick!();
+  assert.equal(h.fits.length, 1);
+  assert.equal(h.fits[0][2], 6);
+  assert.equal(h.fits[0][3], true);
+  assert.equal(h.interactions(), 1);
+  h.moveTo(6);
+  assert.equal(overview.removed, true);
+  assert.equal(h.markers().length, cities.CITY_IDS.length, 'zooming in restores each city target');
 });
 
 test('supported base-map city labels zoom in, while ordinary map taps only dismiss the panel', () => {
@@ -451,6 +500,39 @@ test('a map hidden beneath a pushed screen keeps its size and returns without an
   assert.equal(h.resizes(), 1);
   assert.ok(h.stateUpdates() > settled, 'the new visible area reaches the markers');
   assert.ok(h.markers().length > 0);
+});
+
+test('display resolution changes resize the canvas once even when its CSS box stays the same', () => {
+  const h = harness(largeCluster().slice(0, 2));
+  h.setPixelRatio(2.625);
+  assert.equal(h.resizes(), 1);
+  assert.equal(h.resolutionListeners(), 1, 'the new resolution is watched');
+  h.browserEvent('resize');
+  h.resized();
+  h.browserEvent('pageshow');
+  assert.equal(h.resizes(), 1, 'duplicate browser events do no extra canvas work');
+  h.setPixelRatio(1);
+  assert.equal(h.resizes(), 2, 'a second resolution change is still observed');
+  h.dispose();
+  assert.equal(h.resolutionListeners(), 0);
+  h.browserEvent('resize');
+  h.setPixelRatio(2);
+  assert.equal(h.resizes(), 2, 'an unmounted map has no browser listeners');
+});
+
+test('a resolution change while hidden is applied when the page becomes visible', () => {
+  const h = harness(largeCluster().slice(0, 2));
+  h.root.clientWidth = 0;
+  h.root.clientHeight = 0;
+  h.setPixelRatio(3);
+  assert.equal(h.resizes(), 0, 'a hidden canvas keeps its last usable dimensions');
+  h.root.clientWidth = 390;
+  h.root.clientHeight = 700;
+  h.browserEvent('visibilitychange');
+  assert.equal(h.resizes(), 1, 'returning at the same CSS size applies the new resolution');
+  h.browserEvent('pageshow');
+  assert.equal(h.resizes(), 1);
+  h.dispose();
 });
 
 test('a camera event that ends at the same view does not start marker work again', () => {

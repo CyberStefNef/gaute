@@ -27,6 +27,7 @@
     "test:integration": "node tests/hosted.integration.mjs",
     "test:browser": "node scripts/browser/navigation-regression.mjs",
     "test:browser:connection": "node scripts/browser/connection-regression.mjs",
+    "test:browser:map": "node scripts/browser/map-rendering-regression.mjs",
     "analyze:web-bundle": "node scripts/browser/bundle-composition.cjs",
     "test:social-auth": "node scripts/validate-social-auth.mjs",
     "preview:native-auth": "node scripts/preview-native-auth.mjs",

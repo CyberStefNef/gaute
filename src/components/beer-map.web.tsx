@@ -246,23 +246,46 @@ export default function BeerMap({
     m.on('dragstart', interacted);
     // MapLibre's resize() always resets the canvas and emits a full camera move,
     // even for an unchanged size, so resize only when the size really changed.
-    let size = [element.clientWidth, element.clientHeight];
-    const observer = new ResizeObserver(() => {
+    let size = [element.clientWidth, element.clientHeight, m.getPixelRatio()];
+    const resize = () => {
       const width = element.clientWidth,
-        height = element.clientHeight;
+        height = element.clientHeight,
+        ratio = m.getPixelRatio();
       // On web a pushed screen hides the tabs with display:none. Resizing to
       // 0×0 would emit a degenerate camera move (viewport, city and marker
       // work for the whole catalogue) and redraw again on return. Keep the
       // last size; returning at that same size then needs no resize at all.
-      if (!width || !height || (width === size[0] && height === size[1])) return;
-      size = [width, height];
+      if (!width || !height || (width === size[0] && height === size[1] && ratio === size[2]))
+        return;
+      size = [width, height, ratio];
       m.resize();
-    });
+    };
+    const observer = new ResizeObserver(resize);
     observer.observe(root.current);
+    // A browser zoom/display change can change the drawing resolution without
+    // changing the CSS box. ResizeObserver alone never reports that change.
+    let resolution: MediaQueryList;
+    const watchResolution = () => {
+      resolution?.removeEventListener('change', resolutionChanged);
+      resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      resolution.addEventListener('change', resolutionChanged);
+    };
+    const resolutionChanged = () => {
+      watchResolution();
+      resize();
+    };
+    watchResolution();
+    window.addEventListener('resize', resize);
+    window.addEventListener('pageshow', resize);
+    document.addEventListener('visibilitychange', resize);
     return () => {
       for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown'])
         element.removeEventListener(event, interacted);
       observer.disconnect();
+      resolution.removeEventListener('change', resolutionChanged);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pageshow', resize);
+      document.removeEventListener('visibilitychange', resize);
       m.remove();
       markers.current.clear();
       map.current = null;
@@ -290,25 +313,32 @@ export default function BeerMap({
   useEffect(() => {
     if (!map.current) return;
     if (viewport.zoom < CITY_AGGREGATE_ZOOM) {
-      const specs = cityGroups.map(({ city: cityId, count }) => ({
-        id: 'city-' + cityId,
+      // At continental zoom these nearby cities cannot each have a 44px target
+      // without placing names hundreds of pixels from their actual locations.
+      const compact = viewport.zoom < 4 && cityGroups.length > 1;
+      const choices = compact ? [{ city: null, count: cityGroups.length }] : cityGroups;
+      const specs = choices.map(({ city: cityId, count }) => ({
+        id: 'city-' + (cityId ?? 'overview'),
         revision: JSON.stringify([
           count,
-          CITIES[cityId],
+          cityId ? CITIES[cityId] : citiesRevision,
           colors,
           money(count),
           t('barCount', { count }),
         ]),
         create: () => {
-          const city = CITIES[cityId],
+          const city = cityId ? CITIES[cityId] : undefined,
             button = document.createElement('button');
           button.type = 'button';
           const pill = document.createElement('span');
-          pill.textContent = city.localName + (count ? ' · ' + money(count) : '');
+          pill.textContent =
+            (city?.localName ?? t('Explore cities')) + (count ? ' · ' + money(count) : '');
           button.appendChild(pill);
           button.setAttribute(
             'aria-label',
-            city.localName + (count ? ', ' + t('barCount', { count }) : ''),
+            city
+              ? city.localName + (count ? ', ' + t('barCount', { count }) : '')
+              : t('Explore cities'),
           );
           Object.assign(button.style, {
             display: 'flex',
@@ -340,14 +370,35 @@ export default function BeerMap({
           });
 
           button.onclick = () => {
-            zoomToCity(cityId);
+            if (cityId) zoomToCity(cityId);
+            else {
+              interaction.current?.();
+              dismiss.current?.();
+              const [west, south, east, north] = supportedMapBounds();
+              fitWebBounds(
+                map.current!,
+                [
+                  [west, south],
+                  [east, north],
+                ],
+                6,
+                true,
+              );
+            }
           };
           const width = cityMarkerWidth(pill.textContent);
           button.style.width = width + 'px';
-          return addWebMarker(map.current!, button, city.center.latitude, city.center.longitude);
+          const [west, south, east, north] = supportedMapBounds();
+          return addWebMarker(
+            map.current!,
+            button,
+            city?.center.latitude ?? (south + north) / 2,
+            city?.center.longitude ?? (west + east) / 2,
+          );
         },
       }));
       markers.current = reconcileWebMarkers(markers.current, specs);
+      if (compact) return;
       const offsets = cityMarkerOffsets(
         cityGroups.map(({ city, count }) => ({
           id: 'city-' + city,
@@ -584,6 +635,7 @@ export default function BeerMap({
   }, [
     groups,
     cityGroups,
+    citiesRevision,
     viewport,
     selected,
     colors,
