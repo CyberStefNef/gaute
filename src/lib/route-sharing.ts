@@ -81,7 +81,6 @@ export function isRoutePlan(
     walk(p.walk) &&
     walk(p.direct) &&
     Array.isArray(p.stops) &&
-    p.stops.length <= 5 &&
     p.stops.every(
       (s) =>
         s?.venue &&
@@ -105,9 +104,8 @@ export function isRoutePlan(
         Number.isFinite(s.offer.ml) &&
         s.offer.ml > 0,
     ) &&
-    Number.isInteger(p.requestedStops) &&
+    Number.isSafeInteger(p.requestedStops) &&
     p.requestedStops >= 1 &&
-    p.requestedStops <= 5 &&
     Number.isFinite(p.maxExtraSeconds) &&
     p.maxExtraSeconds >= 0
   );
