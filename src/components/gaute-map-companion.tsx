@@ -229,7 +229,7 @@ export function GauteMapCompanion({
       <GestureDetector gesture={drag}>
         <View
           collapsable={false}
-          pointerEvents={visible ? 'box-none' : 'none'}
+          pointerEvents={visible ? 'auto' : 'none'}
           style={{ opacity: visible ? 1 : 0 }}
         >
           <GauteMapAvatar
