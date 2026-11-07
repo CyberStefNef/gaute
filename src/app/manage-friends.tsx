@@ -47,9 +47,7 @@ function FriendList() {
   const [link, setLink] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
-  const invitationMessage = t(
-    'Add me as a friend on Gaute! Open this link to accept my invitation.',
-  );
+  const invitationMessage = t('Add me as a friend on Gaute!');
   const invitationText = `${invitationMessage}\n\n${link}`;
   async function run(work: () => Promise<unknown>) {
     setBusy(true);

@@ -1,20 +1,20 @@
 import { Linking, Platform, Share } from 'react-native';
 import { nativeQueueLink } from './app-links';
 
-/** A URL must appear in exactly one share field; browsers combine text and URL. */
+/** Text-bearing shares use one text item; separate URL items can duplicate the link in receivers. */
 export async function shareLink(url: string, title?: string, message?: string) {
+  const text = message ? `${message}\n\n${url}` : url;
   if (Platform.OS === 'web') {
     if (typeof navigator === 'undefined' || !navigator.share) return false;
     await navigator.share({
-      url,
+      ...(message ? { text } : { url }),
       ...(title ? { title } : {}),
-      ...(message ? { text: message } : {}),
     });
   } else
     await Share.share(
-      Platform.OS === 'ios'
-        ? { url, ...(title ? { title } : {}), ...(message ? { message } : {}) }
-        : { message: message ? `${message}\n\n${url}` : url, ...(title ? { title } : {}) },
+      Platform.OS === 'ios' && !message
+        ? { url, ...(title ? { title } : {}) }
+        : { message: text, ...(title ? { title } : {}) },
     );
   return true;
 }
