@@ -47,6 +47,10 @@ function FriendList() {
   const [link, setLink] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const invitationMessage = t(
+    'Add me as a friend on Gaute! Open this link to accept my invitation.',
+  );
+  const invitationText = `${invitationMessage}\n\n${link}`;
   async function run(work: () => Promise<unknown>) {
     setBusy(true);
     setError('');
@@ -106,6 +110,7 @@ function FriendList() {
               <View className="gap-3">
                 {link ? (
                   <>
+                    <Text>{invitationMessage}</Text>
                     <Text className="text-sm text-muted-foreground">
                       {t('Single-use invitation · expires in 7 days')}
                     </Text>
@@ -122,8 +127,14 @@ function FriendList() {
                         variant="ghost"
                         onPress={() =>
                           void run(async () => {
-                            if (!(await shareLink(link, t('Join me on Gaute'))))
-                              await copyText(link);
+                            if (
+                              !(await shareLink(
+                                link,
+                                t('Friend invitation on Gaute'),
+                                invitationMessage,
+                              ))
+                            )
+                              await copyText(invitationText);
                           })
                         }
                       >
@@ -132,7 +143,7 @@ function FriendList() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onPress={() => void run(() => copyText(link))}
+                        onPress={() => void run(() => copyText(invitationText))}
                       >
                         <Text>{t('Copy invitation')}</Text>
                       </Button>
