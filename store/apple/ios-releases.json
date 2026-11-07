@@ -1,0 +1,10 @@
+{
+  "0.1.0": {
+    "build": "4",
+    "runtime": "201704cda915da4aae6c04780783fa50ce2d727a"
+  },
+  "0.2.0": {
+    "build": "7",
+    "runtime": "130b1faa475892ebe79cf3197142a7adeacfbc6b"
+  }
+}

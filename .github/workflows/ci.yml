@@ -79,7 +79,6 @@ jobs:
       EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
       GAUTE_APPLE_TEAM_ID: ${{ vars.GAUTE_APPLE_TEAM_ID }}
       GAUTE_APPLE_APP_ID_PREFIX: ${{ vars.GAUTE_APPLE_APP_ID_PREFIX }}
-      GAUTE_IOS_RELEASED_RUNTIME: ${{ vars.GAUTE_IOS_RELEASED_RUNTIME }}
       EXPO_PUBLIC_PRIVACY_EMAIL: ${{ vars.PUBLIC_PRIVACY_EMAIL }}
       GAUTE_ANDROID_ARCHITECTURES: arm64-v8a
       GAUTE_EXTERNAL_SIGNING: '1'
@@ -130,13 +129,20 @@ jobs:
           runtime=$(node -p "require('./.expo/ios-runtime.json').runtimeVersion")
           [[ "$runtime" =~ ^[a-f0-9]{40}$ ]]
           echo "GAUTE_IOS_RUNTIME_VERSION=$runtime" >> "$GITHUB_ENV"
-          if [[ -z "$GAUTE_IOS_RELEASED_RUNTIME" ]]; then
-            echo 'iOS OTA prepared; register the first signed store build runtime before assessing delivery to installed iPhones.' >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "$runtime" == "$GAUTE_IOS_RELEASED_RUNTIME" ]]; then
-            echo 'iOS: native runtime unchanged; this update is OTA-compatible with the registered store build.' >> "$GITHUB_STEP_SUMMARY"
+          # Compare with the runtime recorded for the version live on the App Store.
+          if ! released=$(node scripts/ios-release.mjs released); then
+            echo 'iOS: the App Store lookup failed; OTA compatibility with installed iPhones was not checked.' >> "$GITHUB_STEP_SUMMARY"
           else
-            echo '::warning::iOS native runtime changed. Existing iPhones keep their compatible bundle; a new store build is needed for this runtime.'
-            echo "iOS requires a new native store build: published $GAUTE_IOS_RELEASED_RUNTIME, prepared $runtime." >> "$GITHUB_STEP_SUMMARY"
+            live=$(node -p "JSON.parse(process.argv[1]).version ?? ''" "$released")
+            published=$(node -p "JSON.parse(process.argv[1]).runtime ?? ''" "$released")
+            if [[ -z "$published" ]]; then
+              echo "::warning::App Store version ${live:-unknown} has no runtime in store/apple/ios-releases.json; submit with npm run appstore:submit."
+            elif [[ "$runtime" == "$published" ]]; then
+              echo "iOS: native runtime unchanged; this update reaches App Store version $live over OTA." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::iOS native runtime changed. iPhones on App Store version $live keep their compatible bundle; a new store build is needed for this runtime."
+              echo "iOS requires a new native store build: App Store $live runs $published, prepared $runtime." >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
       - name: Read verified Play testing release
         if: github.ref == 'refs/heads/main'
