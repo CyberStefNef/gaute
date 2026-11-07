@@ -69,6 +69,10 @@ jobs:
           CONVEX_SITE_ORIGIN: http://127.0.0.1:3211
           INSTANCE_SECRET: '0000000000000000000000000000000000000000000000000000000000000001'
           DISABLE_BEACON: 'true'
+          # Match the production backend's admission limits on this small runner.
+          APPLICATION_MAX_CONCURRENT_MUTATIONS: '8'
+          APPLICATION_MAX_CONCURRENT_QUERIES: '8'
+          APPLICATION_MAX_CONCURRENT_NODE_ACTIONS: '4'
         options: --health-cmd "curl -f http://localhost:3210/version" --health-interval 5s --health-timeout 5s --health-retries 20
     outputs:
       runtime: ${{ steps.runtime.outputs.runtime }}

@@ -8,6 +8,7 @@ import { SocialModel } from '../convex/socialModel';
 import { ensurePerson } from '../convex/personIdentity';
 import { internal } from '../convex/_generated/api';
 import { exportPersonPage } from '../convex/personalData';
+import { groupPrivacyPolicy } from '../convex/groupPrivacyPolicy';
 import type { Id } from '../convex/_generated/dataModel';
 async function fixture(context: TestContext) {
   context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
@@ -614,4 +615,66 @@ test('group preparations are bound to their creator and capped per person', asyn
   );
   const created = await t.run((ctx) => new SharedQueue(ctx).create('Alice', first, a));
   assert.equal(created.token, first.token);
+});
+
+test('group snapshots read independent member policies concurrently and re-read privacy on the next request', async () => {
+  const ids = ['alice', 'bob'] as Id<'people'>[];
+  const links = ids.map((personId) => ({
+    personId,
+    memberId: personId,
+    publication: { fields: {}, counts: {} },
+  }));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const started: string[] = [];
+  let hidden = false;
+  const ctx = {
+    db: {
+      get: async (id: string) => {
+        started.push(id);
+        await gate;
+        return { _id: id };
+      },
+      query: (table: string) => {
+        const fields: Record<string, string> = {};
+        const query = {
+          withIndex: (_name: string, select: (index: unknown) => unknown) => {
+            const index = {
+              eq: (key: string, value: string) => {
+                fields[key] = value;
+                return index;
+              },
+            };
+            select(index);
+            return query;
+          },
+          take: async () => links,
+          unique: async () =>
+            table === 'socialPolicies' && fields.ownerId === 'bob' && hidden
+              ? { ghost: 'indefinite' }
+              : null,
+        };
+        return query;
+      },
+    },
+  };
+  const pending = groupPrivacyPolicy(ctx as any, 'group' as Id<'groups'>, 'alice');
+  try {
+    for (let turn = 0; turn < 4; turn++)
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.deepEqual(started.sort(), ids, 'A slow person read must not stall every other member');
+  } finally {
+    release();
+  }
+  const visible = await pending;
+  assert.equal(visible.allowed('bob'), true);
+  hidden = true;
+  const fresh = await groupPrivacyPolicy(ctx as any, 'group' as Id<'groups'>, 'alice');
+  assert.equal(
+    fresh.allowed('bob'),
+    false,
+    'The next snapshot must observe a newly enabled Ghost mode',
+  );
 });
