@@ -27,12 +27,19 @@ function TabSelection({
 export function TabActivity({ children }: { children: ReactNode }) {
   const selected = useContext(TabSelectedContext);
   // Web MapLibre owns its canvas in an effect. Keep that canvas through switches.
+  // Unselected web tabs stay laid out behind the selected one, so the map keeps
+  // its size; it skips its own work instead (see useTabSelected).
   if (Platform.OS === 'web') return children;
   return (
     <Activity mode={selected ? 'visible' : 'hidden'}>
       <View style={{ flex: 1 }}>{children}</View>
     </Activity>
   );
+}
+
+/** Whether this tab is the selected one; true outside tabs and beneath sheets. */
+export function useTabSelected() {
+  return useContext(TabSelectedContext);
 }
 
 export const tabScreenLayout: NonNullable<JSTabsProps['screenLayout']> = (props) => (

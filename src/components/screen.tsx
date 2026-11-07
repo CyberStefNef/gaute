@@ -17,7 +17,7 @@ import { Button } from './ui/button';
 import { Text } from './ui/text';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/language';
-import { useGauteSpot } from './gaute-spot';
+import { useGauteRouteSpot } from './gaute-spot';
 import { useGaute } from '@/lib/gaute-context';
 import { webAttributes } from '@/lib/web-attributes';
 
@@ -72,7 +72,7 @@ export function ScreenHeader({
   const navigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const spot = useGauteSpot(title);
+  const spot = useGauteRouteSpot(title);
   const path = usePathname();
   const params = useLocalSearchParams<{ mode?: string }>();
   return (

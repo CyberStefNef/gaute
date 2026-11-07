@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from '@/lib/language';
 import { cityForRoutePlace, venuePlace, type RoutePlace, type RoutePlan } from '@/lib/routes';
-import JourneyMap, { type JourneyMarker } from './journey-map';
+import type { JourneyMarker } from './journey-map';
+import { JourneyMap } from './lazy-maps';
 export type RouteMapProps = {
   start: RoutePlace;
   end: RoutePlace;

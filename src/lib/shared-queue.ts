@@ -45,6 +45,13 @@ import type { RoutePlan } from './routes';
 import { assertShareableRoute, hasGpsRouteEndpoint } from './route-privacy';
 import { safeSharedText, SHARED_CONTENT_ERROR } from './content-safety';
 export type SharedStatus = 'personal' | 'syncing' | 'synced' | 'offline';
+/**
+ * Whether this activation has reached the group service. `connecting` covers
+ * startup, identity restoration and the first subscription; only losing an
+ * established connection is `disconnected`. Notices must not call the first
+ * attempt an outage.
+ */
+export type SharedConnection = 'connecting' | 'connected' | 'disconnected';
 type GroupIdentity = Pick<
   SharedSession,
   | 'memberToken'
@@ -92,6 +99,7 @@ const defaults: SharedQueueDependencies = {
 export class SharedQueueSync {
   session: SharedSession | null = null;
   status: SharedStatus = 'personal';
+  connection: SharedConnection = 'connecting';
   error = '';
   private running = false;
   private retryTimer?: ReturnType<typeof setTimeout>;
@@ -458,6 +466,7 @@ export class SharedQueueSync {
     this.identities = groups as Record<string, RememberedGroup>;
     this.forgottenIdentities.clear();
     this.status = session ? 'offline' : 'personal';
+    this.connection = 'connecting';
     await this.deps.writeState('convexSession', null);
     if (this.deps.replaceGroups) await this.deps.replaceGroups(groups);
     else await this.deps.writeState('convexGroupIdentities', groups);
@@ -736,6 +745,7 @@ export class SharedQueueSync {
             : 'offline'
           : 'synced'
         : 'personal';
+      this.connection = 'connecting';
       this.error = '';
       this.failure = undefined;
       this.retryDelay = 1000;
@@ -886,6 +896,7 @@ export class SharedQueueSync {
       if (session.memberId) delete session.pendingCreate;
       await this.save();
       this.status = 'offline';
+      this.connection = 'connecting';
       if (this.unavailable) this.error = 'Open a new invite to reconnect to this group.';
       this.emit();
       this.connect();
@@ -903,11 +914,25 @@ export class SharedQueueSync {
   setActive(active: boolean) {
     if (this.active === active) return;
     this.active = active;
-    if (active) this.connect();
-    else {
+    if (active) {
+      // A new foreground activation opens a new socket; that is an attempt,
+      // not an outage, even when the previous activation was connected.
+      this.connection = 'connecting';
+      this.connect();
+    } else {
       this.stopLive();
       this.abortRequests();
     }
+  }
+  /**
+   * The device lost its network, so the live connection was paused. Report
+   * that instead of the last synced state; reconnecting starts a new attempt.
+   */
+  markOffline() {
+    if (!this.session || this.active || this.status === 'personal') return;
+    this.status = 'offline';
+    if (this.connection === 'connected') this.connection = 'disconnected';
+    this.emit();
   }
   private abortRequests() {
     this.activityVersion++;
@@ -930,12 +955,22 @@ export class SharedQueueSync {
       this.deleting ||
       this.transitioning ||
       this.session !== session ||
-      !session.outbox.length
+      this.failure?.session !== session ||
+      !this.failure.retryable
     )
       return;
     this.retryTimer = setTimeout(() => {
       this.retryTimer = undefined;
-      if (this.active && !this.deleting && this.session === session && session.outbox.length)
+      // Snapshot failures need recovery too: HTTP can fail while the socket
+      // stays open, even when there are no edits waiting to be sent.
+      if (
+        this.active &&
+        !this.deleting &&
+        !this.transitioning &&
+        this.session === session &&
+        this.failure?.session === session &&
+        this.failure.retryable
+      )
         void this.sync(true);
     }, this.retryDelay);
     this.retryDelay = Math.min(this.retryDelay * 2, 30000);
@@ -965,6 +1000,7 @@ export class SharedQueueSync {
       (snapshot) => {
         if (!current()) return;
         this.apply(s, snapshot, true);
+        this.connection = 'connected';
         if (!s.outbox.length) {
           this.clearRetry();
           this.failure = undefined;
@@ -988,8 +1024,12 @@ export class SharedQueueSync {
       },
       (connected) => {
         if (!current()) return;
-        if (connected) void this.sync(true);
-        else {
+        if (connected) {
+          this.connection = 'connected';
+          void this.sync(true);
+        } else {
+          // Before the first connection, the socket is still opening.
+          if (this.connection === 'connected') this.connection = 'disconnected';
           this.status = 'offline';
           this.emit();
         }
@@ -1853,22 +1893,31 @@ export class SharedQueueSync {
     await this.groupAction('routes', { action: 'remove', id });
   }
   operation(op: Omit<QueueOperation, 'id'>) {
+    this.operations([op]);
+  }
+  /**
+   * Queue edits made by one gesture together: one rendered update, one durable
+   * save and one sync for all of them, in order, instead of one per row.
+   */
+  private operations(ops: Omit<QueueOperation, 'id'>[]) {
     this.assertEditable();
-    if (!this.session) return;
+    if (!this.session || !ops.length) return;
     if (
       this.session.snapshot.metadata?.eveningClosedAt ||
       this.session.snapshot.metadata?.leftTonight
     )
       throw Error('Open Group to join an active evening before changing stops.');
-    const operation = {
-      ...op,
-      ...groupOperationPrivacy(),
-      eveningRevision: this.session.snapshot.metadata?.eveningRevision ?? 1,
-      participationRevision: this.session.snapshot.metadata?.participationRevision ?? 1,
-      id: this.session.installationId + '-' + unique(),
-    };
-    this.session.outbox.push(operation);
-    this.additions.set(operation.id, operation);
+    for (const op of ops) {
+      const operation = {
+        ...op,
+        ...groupOperationPrivacy(),
+        eveningRevision: this.session.snapshot.metadata?.eveningRevision ?? 1,
+        participationRevision: this.session.snapshot.metadata?.participationRevision ?? 1,
+        id: this.session.installationId + '-' + unique(),
+      };
+      this.session.outbox.push(operation);
+      this.additions.set(operation.id, operation);
+    }
     this.status = this.active ? 'syncing' : 'offline';
     this.emit();
     void this.save()
@@ -1958,9 +2007,15 @@ export class SharedQueueSync {
       .sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id));
     const ordered = reorderPlannedBar(items, venueId, beforeVenueId, done);
     if (ordered === items) return;
-    ordered.forEach((item, rank) => {
-      if (items.find((x) => x.id === item.id)?.rank !== rank) this.patch(item.id, { rank });
-    });
+    const ranks = new Map(items.map((item) => [item.id, item.rank]));
+    // Rank patches carry no notes, so they need none of patch()'s note checks.
+    this.operations(
+      ordered.flatMap((item, rank) =>
+        ranks.get(item.id) === rank
+          ? []
+          : [{ type: 'patch' as const, itemId: item.id, patch: { rank } }],
+      ),
+    );
   }
   async sync(automatic = false, review = false): Promise<void> {
     if (
@@ -2026,6 +2081,7 @@ export class SharedQueueSync {
         await this.renameMember(s.memberName || 'Friend');
       if (this.active && this.session === s) {
         this.status = 'synced';
+        this.connection = 'connected';
         this.error = '';
         this.failure = undefined;
         this.retryDelay = 1000;
@@ -2037,6 +2093,10 @@ export class SharedQueueSync {
           session: s,
           retryable: e instanceof GroupRequestError ? e.retryable : e instanceof TypeError,
         };
+        // A retryable failure after reaching the service is a lost connection.
+        // During startup it stays a connection attempt; retries continue.
+        if (this.failure.retryable && this.connection === 'connected')
+          this.connection = 'disconnected';
         this.status = 'offline';
         this.error =
           e instanceof TypeError

@@ -13,7 +13,13 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { startServer, createHostedApp, hostedConfig, type HostedConfig } from '../server/hosted';
+import {
+  startServer,
+  createHostedApp,
+  hostedConfig,
+  PacketCache,
+  type HostedConfig,
+} from '../server/hosted';
 import { APP_PATHS } from '../src/lib/navigation';
 import { BOOTSTRAP_CITIES } from '../src/lib/cities';
 import { clientCatalogue } from '../src/lib/client-catalogue';
@@ -164,6 +170,42 @@ test('catalogue exposes every city by default and supports explicit coverage fil
     app.close();
     f.cleanup();
   }
+});
+
+test('the packet cache bounds what it holds by encoded bytes, not by string length', () => {
+  // Non-Latin-1 text: three UTF-8 bytes per character, and a two-byte JS string.
+  const text = (n: number) => JSON.stringify({ name: 'Ølhall 東京'.repeat(n) });
+  const encoded = (n: number) => new TextEncoder().encode(text(n)).byteLength;
+  const one = encoded(100) + 'a'.length * 2;
+  const cache = new PacketCache(one * 2, 10);
+  let builds = 0;
+  const get = (key: string) =>
+    cache.get(key, () => {
+      builds++;
+      return text(100);
+    });
+  const body = get('a');
+  assert.equal(new TextDecoder().decode(body), text(100), 'the cached body is exact UTF-8');
+  assert.equal(cache.bytes, one, 'held bytes equal the encoded size');
+  get('b');
+  assert.equal(cache.bytes, one * 2);
+  assert.equal(get('a'), body, 'a hit returns the same bytes without building again');
+  assert.equal(builds, 2);
+  get('c');
+  assert.equal(cache.size, 2, 'the least recently used packet (b) is evicted');
+  assert.equal(cache.bytes, one * 2, 'eviction subtracts exactly what was added');
+  get('b');
+  assert.equal(builds, 4);
+  // A body larger than the whole bound is served but never retained.
+  const small = new PacketCache(10, 10);
+  assert.ok(small.get('x', () => text(100)).byteLength > 10);
+  assert.equal(small.size, 0);
+  assert.equal(small.bytes, 0);
+  // Many tiny packets (arbitrary city combinations) are bounded by count too.
+  const many = new PacketCache(1024 * 1024, 3);
+  for (const key of ['a', 'b', 'c', 'd', 'e']) many.get(key, () => '{}');
+  assert.equal(many.size, 3);
+  assert.equal(many.bytes, 3 * (2 + 2));
 });
 
 test('a running server and existing client discover a new city from atomic data publication', async () => {
@@ -629,12 +671,23 @@ test('full catalogue refreshes support conditional requests and invalidate after
     assert.equal(unchanged.headers.get('ETag'), etag);
     assert.equal(await unchanged.text(), '');
   }
-  assert.equal((await get(undefined, '"different"')).status, 200);
+  const refreshed = await get(undefined, '"different"');
+  assert.equal(refreshed.status, 200);
+  assert.match(refreshed.headers.get('Content-Type')!, /application\/json/);
+  // Encoded scope packets are reused, and identical to a fresh encoding.
+  assert.equal(await refreshed.text(), await (await get()).text());
   const subset = await get('?full=1&cities=oslo', etag);
   assert.equal(subset.status, 200, 'All-city validators cannot validate a subset');
   const subsetTag = subset.headers.get('ETag')!;
   assert.notEqual(subsetTag, etag);
   assert.equal((await get('?full=1&cities=oslo,oslo', subsetTag)).status, 304);
+  const osloOnly = await (await get('?full=1&cities=oslo')).json();
+  assert.ok(osloOnly.venues.length > 0);
+  assert.ok(osloOnly.venues.every((venue: { city: string }) => venue.city === 'oslo'));
+  assert.ok(
+    osloOnly.cities.some((city: { id: string }) => city.id === 'lund'),
+    'all city metadata',
+  );
   assert.equal((await get('?full=1&cities=unknown', '*')).status, 400);
   const projection = await get('?full=0&cities=all', etag);
   assert.equal(projection.status, 200);

@@ -91,6 +91,43 @@ test('network loading and failed result preparation never appear as a successful
   assert.equal(retries, 1);
 });
 
+test('an empty search over some cities offers Retry instead of claiming there is no match', () => {
+  let retries = 0,
+    resets = 0;
+  const props = {
+    catalogueLoaded: true,
+    fetching: false,
+    updating: false,
+    failed: false,
+    incomplete: true,
+    compact: true,
+    onRetry() {
+      retries++;
+    },
+    onReset() {
+      resets++;
+    },
+  };
+  const partial = nodes(BrowseResultsStatus(props));
+  assert.ok(partial.includes('Some cities’ prices couldn’t load'));
+  assert.ok(!partial.includes('No matching places or beers'));
+  assert.ok(!partial.includes('Loading prices…'), 'no spinner when nothing is loading');
+  const buttons = partial.filter((n) => n.type === 'Button');
+  assert.equal(buttons.length, 2);
+  for (const button of buttons) button.props.onPress();
+  assert.deepEqual([retries, resets], [1, 1]);
+  // Offline, Retry would only wait for the network; say so and keep Reset.
+  const offline = BrowseResultsStatus({ ...props, compact: false, offline: true });
+  assert.equal(offline.props.title, 'Some cities’ prices couldn’t load');
+  assert.equal(
+    offline.props.description,
+    'You’re offline. The other cities load when you reconnect.',
+  );
+  assert.equal(nodes(offline).filter((n) => n.type === 'Button').length, 1);
+  // Other cities still loading stays a loading state.
+  assert.ok(nodes(BrowseResultsStatus({ ...props, updating: true })).includes('Loading prices…'));
+});
+
 test('the actual map screen wires pending/error results to a compact non-scrolling notice and removes it when rows arrive', () => {
   let retries = 0,
     refreshes = 0;
@@ -121,6 +158,7 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
       useState: () => [clusterContentHeight, (height: number) => (clusterContentHeight = height)],
       useRef: () => ({ current: null }),
       memo: (component: unknown) => component,
+      Suspense: 'Suspense',
     },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { View: 'View', ScrollView: 'ScrollView', ActivityIndicator: 'Spinner' },
@@ -150,6 +188,10 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
     '@/lib/web-attributes': { webAttributes: () => ({}) },
     '@/lib/copy': { needsSyncNotice: () => false },
     './browse-results-status': { BrowseResultsStatus },
+    './lazy-feature': {
+      retryableLazy: () => Object.assign(() => null, { reset() {} }),
+      LazyFeatureBoundary: 'LazyFeatureBoundary',
+    },
   };
   const source = readFileSync('src/components/browse-screen.tsx', 'utf8');
   for (const match of source.matchAll(/from ['"]([^'"]+)['"]/g))

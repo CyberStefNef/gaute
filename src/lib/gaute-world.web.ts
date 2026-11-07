@@ -3,9 +3,9 @@ import { readDOMSurfaces } from '@gaute/companion-engine/web';
 
 export async function readGauteSurfaces(registry: SurfaceRegistry, scope: string) {
   const native = await registry.read(scope);
-  const root = [...document.querySelectorAll<HTMLElement>('[data-companion-scope]')].find(
-    (node) => node.dataset.companionScope === scope,
-  );
+  // Look up only this scope's root instead of collecting every scope in the
+  // document, which includes the retained DOM of screens hidden by the stack.
+  const root = document.querySelector<HTMLElement>(`[data-companion-scope="${CSS.escape(scope)}"]`);
   const dom = (root ? readDOMSurfaces(root) : []).filter(
     (candidate) =>
       !native.some(

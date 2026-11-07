@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import Plus from 'lucide-react-native/icons/plus';
@@ -15,6 +15,7 @@ import { EmptyNote, EmptyState, contentStyle } from './screen';
 import { GroupJourney } from './group-journey';
 import SavedRoutes from './saved-routes';
 import { plannedBars } from '@/lib/tonight';
+import { connectionProblem } from '@/lib/group-connection-toast';
 import { TonightBarList } from './tonight-bar-list';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useGauteSpot } from './gaute-spot';
@@ -47,6 +48,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
       shared: state.shared,
       sharedError: state.sharedError,
       sharedStatus: state.sharedStatus,
+      sharedConnection: state.sharedConnection,
       syncShared: state.syncShared,
     })),
   );
@@ -54,11 +56,23 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
   const scroll = useCompanionScroll('tonight', scrollableRef);
   const addSpot = useGauteSpot(t('Add a bar'), onExplore, 'tonight');
+  // Opening the group, a stale error beside a finished sync or an edit the
+  // person must fix is not a connection problem; the shared notice explains it.
+  const problem = connectionProblem({
+    status: s.sharedStatus,
+    connection: s.sharedConnection,
+    error: s.sharedError,
+  });
+  const connectionNeeded =
+    !!s.sharedError && typeof problem === 'string' && problem !== 'connecting';
   const [showDone, setShowDone] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const bars = plannedBars(s.plan);
-  const pending = bars.filter((p) => !p.done),
-    completed = bars.filter((p) => p.done);
+  // Sync status, members and errors re-render Tonight often; regroup the plan
+  // only when it changes so unchanged bar rows keep their props and skip work.
+  const { pending, completed } = useMemo(() => {
+    const bars = plannedBars(s.plan);
+    return { pending: bars.filter((p) => !p.done), completed: bars.filter((p) => p.done) };
+  }, [s.plan]);
   return (
     <View className="min-h-0 flex-1">
       <Animated.ScrollView
@@ -114,7 +128,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                           {s.groupName || t('Tonight’s group')}
                         </Text>
                         <Text className="text-left text-xs text-muted-foreground">
-                          {s.groupUnavailable || s.sharedError
+                          {s.groupUnavailable || connectionNeeded
                             ? t('Connection needed')
                             : s.groupMembers.length === 1
                               ? t('1 person')

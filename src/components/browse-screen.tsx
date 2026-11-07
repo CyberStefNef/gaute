@@ -8,10 +8,10 @@ import React from 'react';
 import { BrowseHeader } from './browse-header';
 import { BrowseVenueLink } from './browse-venue-link';
 import { TabActivity } from './tab-activity';
+import { HiddenScreenFreeze } from './hidden-screen-freeze';
 import { View, ScrollView, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from './ui/safe-area';
 import { CITY_AGGREGATE_ZOOM } from '@/lib/map-startup';
-import Tonight from './tonight';
 import { Card } from './ui/card';
 import { contentStyle } from './screen';
 import LocateFixed from 'lucide-react-native/icons/locate-fixed';
@@ -21,7 +21,8 @@ import { Text } from './ui/text';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Separator } from './ui/separator';
-import BeerMap from './beer-map';
+import { BeerMap } from './lazy-maps';
+import { LazyFeatureBoundary, retryableLazy } from './lazy-feature';
 import { MapLoadStatus } from './map-load-status';
 import { BrowseResultsStatus } from './browse-results-status';
 import { VenueCard } from './venue-card';
@@ -43,6 +44,9 @@ import { useBrowse } from '@/lib/browse-context';
 import type { AppTab } from '@/lib/navigation';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 const AnimatedPricesList = createAnimatedComponent(FlashList<VenueResult>);
+// Prices, Explore and Tonight share this screen. Load the sortable plan only when
+// its tab first renders, so Prices does not wait for it (maps: see lazy-maps).
+const Tonight = retryableLazy(() => import('./tonight'));
 // Search and sorting replace/reorder results; preserving an item anchor would
 // move the viewport as the order changes. Tab switches retain the mounted list.
 const resultScrollPosition = { disabled: true };
@@ -69,12 +73,20 @@ export const BrowseScreen = React.memo(function BrowseScreen({
       >
         <BrowseHeader tab={tab} />
         {tab === 'tonight' ? (
-          <TonightBrowseContent />
+          <HiddenScreenFreeze>
+            <TonightBrowseContent />
+          </HiddenScreenFreeze>
         ) : (
           <>
             {tab === 'map' && <BrowseVenueLink />}
             <BrowseLocationNotice />
-            {tab === 'map' ? <MapBrowseContent /> : <PricesBrowseContent />}
+            {tab === 'map' ? (
+              <MapBrowseContent />
+            ) : (
+              <HiddenScreenFreeze>
+                <PricesBrowseContent />
+              </HiddenScreenFreeze>
+            )}
           </>
         )}
       </SafeAreaView>
@@ -94,17 +106,24 @@ function TonightBrowseContent() {
   const ready = useStore((state) => state.ready);
   const selectTab = useBrowse((state) => state.selectTab);
   const { colors } = useAppTheme();
-  return ready ? (
-    <Tonight onExplore={() => selectTab('map')} />
-  ) : (
+  const loading = (
     <View className="flex-1 items-center justify-center">
       <ActivityIndicator color={colors.primary} />
     </View>
   );
+  return ready ? (
+    <LazyFeatureBoundary retry={Tonight.reset}>
+      <React.Suspense fallback={loading}>
+        <Tonight onExplore={() => selectTab('map')} />
+      </React.Suspense>
+    </LazyFeatureBoundary>
+  ) : (
+    loading
+  );
 }
 function useResultsStatus(compact = false) {
   const catalogue = useCatalogueData();
-  const { refresh, refreshing } = useCatalogueStatus();
+  const { refresh, refreshing, partial, incomplete, cataloguePaused } = useCatalogueStatus();
   const { resultsUpdating, resultsError, retryResults, resetFilters } = useBrowse(
     useShallow((state) => ({
       resultsUpdating: state.resultsUpdating,
@@ -118,10 +137,13 @@ function useResultsStatus(compact = false) {
       compact={compact}
       catalogueLoaded={!!catalogue.fetchedAt}
       fetching={refreshing}
-      updating={resultsUpdating}
+      // Other cities may still hold a match; do not call the search empty yet.
+      updating={resultsUpdating || partial}
       failed={resultsError !== undefined}
+      incomplete={incomplete}
+      offline={cataloguePaused}
       onRetry={() => {
-        if (!catalogue.fetchedAt) void refresh();
+        if (!catalogue.fetchedAt || incomplete) void refresh();
         retryResults();
       }}
       onReset={resetFilters}

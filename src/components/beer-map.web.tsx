@@ -25,7 +25,8 @@ import { Text, View } from 'react-native';
 import { useWebMapZoomControls } from './web-map-zoom-controls.web';
 import { GauteMapCompanion } from './gaute-map-companion.web';
 import type { MapProps } from './beer-map';
-import { perHalf } from '@/lib/domain';
+import { useTabSelected } from './tab-activity';
+import { perHalf, type Venue } from '@/lib/domain';
 import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
 import { offerTermsLabel } from '@/lib/offer-terms';
 import { CITIES, cityForVenue } from '@/lib/cities';
@@ -40,13 +41,20 @@ import {
   MAP_PLACE_HIT_SIZE,
   type Bounds,
 } from '@/lib/map-points';
+const NO_VENUES: Venue[] = [];
+/** The latest value, or the one from before `hold` began while it holds. */
+function useHeldWhile<T>(hold: boolean, value: T) {
+  const [held, setHeld] = useState(value);
+  if (!hold && held !== value) setHeld(value);
+  return hold ? held : value;
+}
 export default function BeerMap({
   initialView,
   onViewChange,
   onInteraction,
   onCitySelect,
-  points,
-  unpricedVenues = [],
+  points: livePoints,
+  unpricedVenues: liveUnpricedVenues = NO_VENUES,
   overview = 0,
   overviewCity,
   onRegionChange,
@@ -58,6 +66,12 @@ export default function BeerMap({
   target,
   onDismiss,
 }: MapProps) {
+  // An unselected tab stays mounted and laid out behind the selected one. Keep
+  // the points it last showed instead of relabelling and regrouping the whole
+  // catalogue each time another tab changes the shared results.
+  const hidden = !useTabSelected();
+  const points = useHeldWhile(hidden, livePoints);
+  const unpricedVenues = useHeldWhile(hidden, liveUnpricedVenues);
   const citiesRevision = useCitiesRevision();
   const { t, number: money, locale } = useTranslation();
   const mapPrice = useMemo(() => createMapPriceFormatter(locale), [locale]);
@@ -165,7 +179,9 @@ export default function BeerMap({
   }, []);
   useEffect(() => {
     if (!root.current) return;
-    const m = createWebMap(root.current, initialDark.current);
+    // This map follows its container itself (below) so it can ignore the
+    // 0×0 size of a tab hidden beneath a pushed stack screen.
+    const m = createWebMap(root.current, initialDark.current, { trackResize: false });
     // Match the north-up, flat screen space used by price-bubble collisions.
     m.dragRotate.disable();
     m.touchZoomRotate.disableRotation();
@@ -185,14 +201,24 @@ export default function BeerMap({
     }
     map.current = m;
     setWebMap(m);
+    let shown: number[] | undefined;
     const changed = () => {
       const b = m.getBounds(),
-        center = m.getCenter();
-      viewChange.current?.({ latitude: center.lat, longitude: center.lng, zoom: m.getZoom() });
-      setViewport({
-        zoom: m.getZoom(),
-        bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
-      });
+        center = m.getCenter(),
+        zoom = m.getZoom(),
+        bounds: [number, number, number, number] = [
+          b.getWest(),
+          b.getSouth(),
+          b.getEast(),
+          b.getNorth(),
+        ];
+      // A camera event that ends where it began (a resize to the same view)
+      // must not hand a new viewport to the whole marker pipeline.
+      const view = [zoom, ...bounds];
+      if (shown?.every((value, index) => value === view[index])) return;
+      shown = view;
+      viewChange.current?.({ latitude: center.lat, longitude: center.lng, zoom });
+      setViewport({ zoom, bounds });
       regionChange.current?.({ latitude: center.lat, longitude: center.lng });
     };
     m.on('moveend', changed);
@@ -218,7 +244,20 @@ export default function BeerMap({
     for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown'])
       element.addEventListener(event, interacted, { passive: true });
     m.on('dragstart', interacted);
-    const observer = new ResizeObserver(() => m.resize());
+    // MapLibre's resize() always resets the canvas and emits a full camera move,
+    // even for an unchanged size, so resize only when the size really changed.
+    let size = [element.clientWidth, element.clientHeight];
+    const observer = new ResizeObserver(() => {
+      const width = element.clientWidth,
+        height = element.clientHeight;
+      // On web a pushed screen hides the tabs with display:none. Resizing to
+      // 0×0 would emit a degenerate camera move (viewport, city and marker
+      // work for the whole catalogue) and redraw again on return. Keep the
+      // last size; returning at that same size then needs no resize at all.
+      if (!width || !height || (width === size[0] && height === size[1])) return;
+      size = [width, height];
+      m.resize();
+    });
     observer.observe(root.current);
     return () => {
       for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown'])

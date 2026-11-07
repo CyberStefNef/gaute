@@ -5,6 +5,7 @@ import { transformSync } from 'esbuild';
 import { createTranslator } from '../src/lib/i18n';
 import { planWhenLabel } from '../src/lib/event-display';
 import { plannedBars, beerCount, PERSONAL_COUNTER } from '../src/lib/tonight';
+import { connectionProblem } from '../src/lib/group-connection-toast';
 
 type Node = { type: any; props: any };
 function nodes(value: any): Node[] {
@@ -45,6 +46,8 @@ function harness(file: string, overrides = {}) {
   const mocks: Record<string, any> = {
     'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: {
+      memo: (component: unknown) => component,
+      useMemo: (create: () => unknown) => create(),
       useState: (initial: any) => {
         const key = index++;
         if (!(key in state)) state[key] = typeof initial === 'function' ? initial() : initial;
@@ -70,6 +73,7 @@ function harness(file: string, overrides = {}) {
     '@/lib/appearance': { useAppTheme: () => ({ colors: {} }) },
     '@/lib/store': { useStore: () => store },
     '@/lib/tonight': { plannedBars, beerCount, PERSONAL_COUNTER },
+    '@/lib/group-connection-toast': { connectionProblem },
     '@/lib/use-now': { useNow: () => new Date(Date.UTC(2026, 9, 26, 12)) },
     '@/lib/event-display': { planWhenLabel },
     '@/lib/gaute-context': { useGaute: () => ({ pageChanged: () => {} }) },
@@ -178,6 +182,36 @@ test('a created group keeps stop planning available before its first bar', () =>
   assert.ok(tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
   assert.ok(tree.some((n) => n.type === 'GroupJourney'));
   assert.ok(tree.some((n) => n.props.accessibilityLabel === 'Manage group'));
+});
+
+test('the group header says a connection is needed only for a real connection problem', () => {
+  const subtitle = (state: Record<string, unknown>) => {
+    const h = harness('src/components/tonight.tsx', {
+      shared: true,
+      groupMembers: [{ id: 'a' }, { id: 'b' }],
+      sharedStatus: 'offline',
+      sharedConnection: 'connecting',
+      sharedError: '',
+      ...state,
+    });
+    const header = h.render().find((n) => n.props.accessibilityLabel === 'Manage group')!;
+    return text(header);
+  };
+  // Opening a saved group and restoring the identity runtime.
+  assert.match(subtitle({}), /2 people/);
+  assert.match(
+    subtitle({ sharedError: 'Connecting to Gaute · saved changes will retry' }),
+    /2 people/,
+  );
+  // A finished sync with an error left behind, or an edit to fix, is not a connection problem.
+  assert.match(
+    subtitle({ sharedStatus: 'synced', sharedError: 'Session unavailable.' }),
+    /2 people/,
+  );
+  assert.match(subtitle({ sharedError: 'Notes can contain up to 2000 characters.' }), /2 people/);
+  // Requests that failed are.
+  assert.match(subtitle({ sharedError: 'Failed to fetch' }), /Connection needed/);
+  assert.match(subtitle({ sharedError: 'Unauthenticated' }), /Connection needed/);
 });
 
 test('ended and unavailable groups explain the state and offer a way back without stop controls', async () => {

@@ -77,7 +77,6 @@ function page(organizer = true, others = false) {
     },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { View: 'View' },
-    'lucide-react-native': {},
     'expo-router': { router: { push: () => {}, replace: () => {} } },
     'expo-clipboard': { setStringAsync: async () => {} },
     '@/lib/social-context': {
@@ -123,6 +122,8 @@ function page(organizer = true, others = false) {
   const module = { exports: {} as { EventDetails: (props: any) => Node } };
   new Function('require', 'module', 'exports', code)(
     (key: string) => {
+      if (key.startsWith('lucide-react-native/icons/'))
+        return { __esModule: true, default: 'Icon' };
       assert.ok(key in mocks, key);
       return mocks[key];
     },

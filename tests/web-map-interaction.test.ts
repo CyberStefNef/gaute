@@ -67,6 +67,9 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     dirty = false;
   let pendingEffects: (() => void)[] = [];
   const root = new Element();
+  const resized: (() => void)[] = [];
+  let resizes = 0,
+    stateUpdates = 0;
   const mounted: { element: Element; removed: boolean; remove: () => void }[] = [];
   const listeners = new Map<string, ((event?: any) => void)[]>();
   const flights: { center: [number, number]; zoom: number; duration: number }[] = [];
@@ -88,11 +91,12 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     getZoom: () => map.zoom,
     getMaxZoom: () => maxZoom,
     getCenter: () => ({ lng: 10.75, lat: 59.91 }),
+    // The visible area follows the container like MapLibre's camera.
     getBounds: () => ({
-      getWest: () => 10.7,
-      getSouth: () => 59.8,
-      getEast: () => 10.8,
-      getNorth: () => 60,
+      getWest: () => 10.75 - root.clientWidth / 7800,
+      getSouth: () => 59.91 - root.clientHeight / 7000,
+      getEast: () => 10.75 + root.clientWidth / 7800,
+      getNorth: () => 59.91 + root.clientHeight / 7000,
     }),
     getContainer: () => root,
     queryRenderedFeatures: (_point: unknown, _options: unknown): GeoJSON.Feature[] => [],
@@ -100,7 +104,13 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     on: (name: string, listener: (event?: any) => void) =>
       listeners.set(name, [...(listeners.get(name) ?? []), listener]),
     flyTo: (view: (typeof flights)[number]) => flights.push(view),
-    resize() {},
+    // MapLibre 5/6 resize() always resets the canvas and fires a full camera
+    // move, even when the container kept its size.
+    resize() {
+      resizes++;
+      for (const name of ['movestart', 'move', 'resize', 'moveend'])
+        listeners.get(name)?.forEach((listener) => listener());
+    },
     remove() {},
   };
   const props = {
@@ -129,6 +139,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
           if (!Object.is(next, slots[index])) {
             slots[index] = next;
             dirty = true;
+            stateUpdates++;
           }
         },
       ];
@@ -181,6 +192,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     },
     '@/lib/web-map-markers': { reconcileWebMarkers },
     './web-map-zoom-controls.web': { useWebMapZoomControls: () => null },
+    './tab-activity': { useTabSelected: () => tab.selected },
     './gaute-map-companion.web': { GauteMapCompanion: 'Companion' },
     '@/lib/domain': { perHalf },
     '@/lib/price-estimates': priceEstimates,
@@ -199,6 +211,9 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     },
     document: { createElement: () => new Element() },
     ResizeObserver: class {
+      constructor(callback: () => void) {
+        resized.push(callback);
+      }
       observe() {}
       disconnect() {}
     },
@@ -236,6 +251,11 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     dismissed: () => dismissed,
     interactions: () => interactions,
     markers: () => mounted.filter((marker) => !marker.removed),
+    root,
+    resized: () => resized.forEach((callback) => callback()),
+    resizes: () => resizes,
+    /** React state changes, e.g. a new viewport that redoes all marker work. */
+    stateUpdates: () => stateUpdates,
     moveTo: (nextZoom: number) => {
       map.zoom = nextZoom;
       listeners.get('moveend')?.forEach((listener) => listener());
@@ -243,6 +263,9 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     },
   };
 }
+
+// The Explore tab's selection, as tab-activity reports it to the web map.
+const tab = { selected: true };
 
 test('city buttons zoom immediately before prices load, independently of the parent callback', () => {
   const h = harness([], 6);
@@ -380,4 +403,61 @@ test('web map gestures preserve the flat north-up projection used for bubble col
   assert.equal(h.markers().length, 1, 'zoom navigation remains available');
   h.markers()[0].element.onclick!();
   assert.deepEqual(h.selected, ['venue']);
+});
+
+test('an unselected Explore tab keeps its markers while other tabs change the shared results', () => {
+  const points = largeCluster().slice(0, 2);
+  const h = harness(points);
+  const shown = h.markers();
+  assert.equal(shown.length, 1);
+  try {
+    tab.selected = false;
+    // Prices search narrows the shared results while the map tab is hidden.
+    h.props.points = [];
+    h.render();
+    assert.deepEqual(h.markers(), shown, 'the hidden map does no marker work');
+    tab.selected = true;
+    h.render();
+    assert.equal(h.markers().length, 0, 'returning to the map shows the current results');
+    assert.equal(shown[0].removed, true);
+  } finally {
+    tab.selected = true;
+  }
+});
+
+test('a map hidden beneath a pushed screen keeps its size and returns without any camera work', () => {
+  const h = harness(largeCluster().slice(0, 2));
+  const settled = h.stateUpdates();
+  // The observer's first report is the size the map was created with.
+  h.resized();
+  assert.equal(h.resizes(), 0, 'an unchanged size never resets the canvas');
+  // On web the stack hides the tabs with display:none: the container reports 0×0.
+  h.root.clientWidth = 0;
+  h.root.clientHeight = 0;
+  h.resized();
+  assert.equal(h.resizes(), 0, 'no degenerate camera move while hidden');
+  // Back on Explore at the same size: no resize, no viewport, no marker work.
+  h.root.clientWidth = 390;
+  h.root.clientHeight = 700;
+  h.resized();
+  h.render();
+  assert.equal(h.resizes(), 0);
+  assert.equal(h.stateUpdates(), settled, 'returning to the map does not re-render it');
+  // A real size change (rotation, a desktop window) still resizes and updates the view.
+  h.root.clientWidth = 844;
+  h.root.clientHeight = 390;
+  h.resized();
+  h.render();
+  assert.equal(h.resizes(), 1);
+  assert.ok(h.stateUpdates() > settled, 'the new visible area reaches the markers');
+  assert.ok(h.markers().length > 0);
+});
+
+test('a camera event that ends at the same view does not start marker work again', () => {
+  const h = harness(largeCluster().slice(0, 2));
+  const settled = h.stateUpdates();
+  h.moveTo(h.map.zoom);
+  assert.equal(h.stateUpdates(), settled);
+  h.moveTo(h.map.zoom + 1);
+  assert.ok(h.stateUpdates() > settled);
 });

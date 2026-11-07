@@ -1,7 +1,7 @@
 import { finishSteps, runSteps, sortSteps } from './cooperative-work';
 import { offerBeerId } from './beers';
 import { eligibleOffers, distanceKm, perHalf, type Offer, type Venue } from './domain';
-import { CITIES, CITY_IDS, cityForVenue, type CityId } from './cities';
+import { CITIES, CITY_IDS, cityForVenue, getCitiesRevision, type CityId } from './cities';
 import { offerForDisplay } from './price-display';
 import { visibleVenue } from './venue-access';
 import { approximatePosition, type Position } from './location-accuracy';
@@ -21,19 +21,48 @@ export function searchText(value: string) {
     .trim();
 }
 
-export function matchesSearch(value: string, query: string) {
-  const text = searchText(value);
-  return searchText(query)
+/** Compile a query once; `matches` takes text already passed through searchText. */
+export function searchMatcher(query: string) {
+  const words = searchText(query)
     .split(' ')
-    .every(
-      (word) =>
-        text.includes(word) ||
-        (word.length >= 4 && new RegExp('(?:^| )' + [...word].join(' ?') + '(?: |$)').test(text)),
-    );
+    .map((word) => ({
+      word,
+      // Long words also match when typed with or without inner spaces.
+      spaced:
+        word.length >= 4 ? new RegExp('(?:^| )' + [...word].join(' ?') + '(?: |$)') : undefined,
+    }));
+  return (text: string) =>
+    words.every(({ word, spaced }) => text.includes(word) || !!spaced?.test(text));
+}
+export function matchesSearch(value: string, query: string) {
+  return searchMatcher(query)(searchText(value));
 }
 export function venueSearchText(venue: Venue): string {
   const city = cityForVenue(venue);
   return `${venue.name} ${(venue.aliases || []).join(' ')} ${venue.address} ${city.name} ${city.localName} ${city.country} ${(city.aliases || []).join(' ')}`;
+}
+
+// Normalising text is the costliest part of matching. Venues and offers are
+// immutable and keep their identity across refreshes, so normalise each once.
+// City names belong to the venue text, so a metadata change invalidates it.
+const venueTexts = new WeakMap<Venue, { revision: number; text: string }>();
+function normalizedVenueText(venue: Venue) {
+  const revision = getCitiesRevision();
+  let entry = venueTexts.get(venue);
+  if (entry?.revision !== revision) {
+    entry = { revision, text: searchText(venueSearchText(venue)) };
+    venueTexts.set(venue, entry);
+  }
+  return entry.text;
+}
+const offerTexts = new WeakMap<Offer, string>();
+function normalizedOfferText(offer: Offer) {
+  let text = offerTexts.get(offer);
+  if (text === undefined) {
+    text = searchText(`${offer.beer} ${offer.menuBeer || ''}`);
+    offerTexts.set(offer, text);
+  }
+  return text;
 }
 
 export type VenueResult = {
@@ -106,13 +135,14 @@ function* searchSteps(
         ),
       )
     : undefined;
+  const matches = hasQuery ? searchMatcher(query) : undefined;
   const project = (venue: Venue): VenueResult[] => {
     if (!visibleVenue(venue, options.showRestrictedVenues)) return [];
     // A destination by itself selects that city, even when another city's
     // street address mentions it (for example Copenhagen's Oslo Plads).
     if (cityQuery && cityForVenue(venue).id !== cityQuery) return [];
-    const text = hasQuery ? venueSearchText(venue) : '';
-    const named = !hasQuery || matchesSearch(text, query);
+    const text = matches ? normalizedVenueText(venue) : '';
+    const named = !matches || matches(text);
     const offer = (date ? eligibleOffers(venue, date, regular) : [])
       .filter(
         (o) =>
@@ -122,7 +152,7 @@ function* searchSteps(
             ? options.priceAmount(perHalf(o), o.currency || cityForVenue(venue).currency)
             : perHalf(o)) <= max,
       )
-      .filter((o) => named || matchesSearch(`${text} ${o.beer} ${o.menuBeer || ''}`, query))
+      .filter((o) => named || matches!(`${text} ${normalizedOfferText(o)}`.trim()))
       .sort((a, b) => perHalf(a) - perHalf(b) || a.price - b.price)[0];
     // Every matching place remains discoverable, including an empty search or
     // nearby browse. A missing/filtered price never removes the venue itself.

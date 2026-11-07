@@ -34,7 +34,6 @@ test('twenty friends are searched in a bounded list without losing selections ou
     },
     '@rn-primitives/dialog': { Root: 'Dialog', Content: 'Content', Title: 'Title' },
     '@/lib/language': { useTranslation: () => ({ t: (s: string) => s }) },
-    'lucide-react-native': {},
     './button': { Button: 'Button' },
     './input': { Input: 'Input' },
     './text': { Text: 'Text' },
@@ -53,6 +52,8 @@ test('twenty friends are searched in a bounded list without losing selections ou
     }).code,
   )(
     (name: string) => {
+      if (name.startsWith('lucide-react-native/icons/'))
+        return { __esModule: true, default: 'Icon' };
       assert.ok(name in mocks, name);
       return mocks[name];
     },

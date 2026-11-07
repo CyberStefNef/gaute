@@ -805,6 +805,10 @@
   "Currency settings could not be saved. Try again.": "Kunne ikke lagre valutainnstillingene. Prøv igjen.",
   "Prices couldn’t load": "Kunne ikke laste prisene",
   "Check your connection and try again.": "Sjekk tilkoblingen og prøv igjen.",
+  "This part of Gaute couldn’t load": "Denne delen av Gaute kunne ikke lastes",
+  "Some cities’ prices couldn’t load": "Prisene for noen byer kunne ikke lastes",
+  "No match in the prices loaded so far. Try again to load the rest.": "Ingen treff i prisene som er lastet så langt. Prøv igjen for å laste resten.",
+  "You’re offline. The other cities load when you reconnect.": "Du er frakoblet. De andre byene lastes når du er tilkoblet igjen.",
   "This may take a moment.": "Dette kan ta litt tid.",
   "Account": "Konto",
   "Your profile": "Profilen din",
@@ -1757,5 +1761,8 @@
   "Plan reminder": "Påminnelse om plan",
   "Updated a plan": "Oppdaterte en plan",
   "View plan": "Se planen",
-  "Earlier updates": "Tidligere oppdateringer"
+  "Earlier updates": "Tidligere oppdateringer",
+  "Gaute is not responding · saved changes will retry": "Gaute svarer ikke · lagrede endringer prøves på nytt",
+  "Still connecting to Gaute · saved changes will retry": "Kobler fortsatt til Gaute · lagrede endringer prøves på nytt",
+  "Could not connect to your Gaute account · saved changes remain on this device": "Kunne ikke koble til Gaute-kontoen din · lagrede endringer er fortsatt på denne enheten"
 }

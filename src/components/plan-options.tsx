@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
-import { X } from 'lucide-react-native';
+import X from 'lucide-react-native/icons/x';
 import { useTranslation } from '@/lib/language';
 import { ModalSafeAreaProvider, SafeAreaView } from './ui/safe-area';
 import { Button } from './ui/button';

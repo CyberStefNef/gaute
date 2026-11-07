@@ -55,7 +55,6 @@ function harness(file: string, name: string, props: any, ghostMode = 'off') {
     'react-native': { View: 'View', FlatList: 'FlatList', Modal: 'Modal' },
     'expo-localization': { useCalendars: () => [{ firstWeekday: 2 }] },
     '@/lib/plan-calendar': { calendarDays },
-    'lucide-react-native': {},
     '@/lib/language': { useTranslation: () => createTranslator('en') },
     '@/lib/social-context': {
       useSocial: () => ({ backend: { mutation: async () => {} } }),
@@ -111,6 +110,8 @@ function harness(file: string, name: string, props: any, ghostMode = 'off') {
   const module = { exports: {} as Record<string, (props: any) => Node> };
   new Function('require', 'module', 'exports', code)(
     (key: string) => {
+      if (key.startsWith('lucide-react-native/icons/'))
+        return { __esModule: true, default: 'Icon' };
       assert.ok(key in mocks, key);
       return mocks[key];
     },

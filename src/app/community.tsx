@@ -8,7 +8,7 @@ import { socialMapPoints } from '@/lib/social-map-data';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
 import { ExpandableMap } from '@/components/expandable-map';
-import SocialMap from '@/components/social-map';
+import { SocialMap } from '@/components/lazy-maps';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { SettingsSection } from '@/components/settings-section';

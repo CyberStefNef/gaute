@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { View } from 'react-native';
-import { ChevronRight } from 'lucide-react-native';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { Button } from './button';
 import { Text } from './text';
 import { Icon } from './icon';

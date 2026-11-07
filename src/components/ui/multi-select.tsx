@@ -7,7 +7,9 @@ import {
   Platform,
   useWindowDimensions,
 } from 'react-native';
-import { Check, ChevronsUpDown, X } from 'lucide-react-native';
+import Check from 'lucide-react-native/icons/check';
+import ChevronsUpDown from 'lucide-react-native/icons/chevrons-up-down';
+import X from 'lucide-react-native/icons/x';
 import * as Dialog from '@rn-primitives/dialog';
 import { useTranslation } from '@/lib/language';
 import { Button } from './button';
