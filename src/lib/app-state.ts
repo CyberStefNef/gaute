@@ -6,7 +6,7 @@ import { PERSONAL_COUNTER, movePlannedBar, reorderPlannedBar } from './tonight';
 import { publicPlannedBeer } from './public-prices';
 import { validSavedPlan } from './restore-state';
 import { GROUP_ACCESS_RECOVERY } from './credential-storage';
-import type { SharedQueueSync, SharedStatus, SavedGroup } from './shared-queue';
+import type { SharedConnection, SharedQueueSync, SharedStatus, SavedGroup } from './shared-queue';
 import type {
   GroupMember,
   GroupNotification,
@@ -42,6 +42,8 @@ export type LocalActions = {
 
 export type AppState = LocalActions & {
   cityChosen: boolean;
+  /** The saved city has been read and applied, or there is none to wait for. */
+  cityResolved: boolean;
   city: CityId;
   setCity: (city: CityId, synchronized?: boolean) => void;
   flushCity: () => Promise<void>;
@@ -124,6 +126,7 @@ export type AppState = LocalActions & {
   discardEndedEveningEdits: () => Promise<void>;
   savedGroups: SavedGroup[];
   sharedStatus: SharedStatus;
+  sharedConnection: SharedConnection;
   shareUrl: string;
   pendingChanges: number;
   pendingOnlineActions: number;
@@ -225,6 +228,7 @@ export function sharedState(shared: SharedQueueSync) {
     sharedRoutes: shared.session?.snapshot.metadata?.routes ?? EMPTY_ROWS,
     savedGroups: shared.savedGroups,
     sharedStatus: shared.status,
+    sharedConnection: shared.connection,
     shareUrl: shared.shareUrl,
     pendingChanges: shared.pending,
     pendingOnlineActions: shared.pendingOnlineActions,
@@ -332,6 +336,7 @@ export function createAppStore(options: Options) {
     return {
       city: 'oslo',
       cityChosen: false,
+      cityResolved: false,
       plan: [],
       ready: false,
       message: '',

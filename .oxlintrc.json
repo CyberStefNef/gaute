@@ -98,7 +98,19 @@
     "react/error-boundaries": "error",
     "react/purity": "error",
     "react/set-state-in-render": "error",
-    "react/unsupported-syntax": "warn"
+    "react/unsupported-syntax": "warn",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "lucide-react-native",
+            "message": "Import each icon from 'lucide-react-native/icons/<name>'. The package root bundles every icon (over 2 MB of web JavaScript).",
+            "allowTypeImports": true
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {

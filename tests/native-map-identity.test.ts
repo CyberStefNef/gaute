@@ -78,7 +78,8 @@ function load(
     '@/lib/currency-context': {
       useCurrency: () => ({ price: (amount: number, currency: string) => ({ amount, currency }) }),
     },
-    './journey-map': { default: (props: object) => load('journey-map', mapStyle)(props) },
+    // Screens load maps through lazy-maps; the identity contract is the map view's own.
+    './lazy-maps': { JourneyMap: (props: object) => load('journey-map', mapStyle)(props) },
     './map-zoom-controls': { MapZoomControls: 'Zoom' },
     './gaute-map-companion': { GauteMapCompanion: 'Companion' },
     './map-marker-pool': { MapMarkerPool: 'MapMarkerPool' },

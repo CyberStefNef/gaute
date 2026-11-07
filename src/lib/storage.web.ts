@@ -13,6 +13,8 @@ import {
 const sessionStore = createStore('gaute-groups', 'sessions');
 const sessionKey = 'memberships';
 const catalogueStore = createStore('gaute-catalogue', 'cache');
+// Price packets are megabytes: keep them in IndexedDB, never in localStorage.
+const isCatalogueKey = (key: string) => key === 'catalogue' || key.startsWith('catalogue:');
 
 export async function readState<T>(key: string): Promise<T | null> {
   if (key === 'convexGroupIdentities') {
@@ -25,7 +27,7 @@ export async function readState<T>(key: string): Promise<T | null> {
     const saved = await readSessions();
     return (saved.active ? (saved.sessions[saved.active] ?? null) : null) as T | null;
   }
-  if (key === 'catalogue') return (await get<T>(key, catalogueStore)) ?? null;
+  if (isCatalogueKey(key)) return (await get<T>(key, catalogueStore)) ?? null;
   const saved = localStorage.getItem('pils:' + key);
   return saved ? JSON.parse(saved) : null;
 }
@@ -56,7 +58,7 @@ export async function writeState(key: string, value: unknown): Promise<void> {
       accepted: [],
       forgotten: [],
     });
-  } else if (key === 'catalogue') await set(key, value, catalogueStore);
+  } else if (isCatalogueKey(key)) await set(key, value, catalogueStore);
   else localStorage.setItem('pils:' + key, JSON.stringify(value));
 }
 

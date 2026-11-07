@@ -15,7 +15,13 @@ import {
   type City,
 } from '../src/lib/cities';
 import { clientCatalogue } from '../src/lib/client-catalogue';
-import { catalogueOptions, catalogueQueryKey } from '../src/lib/catalogue-query';
+import {
+  catalogueOptions,
+  catalogueQueryKey,
+  cityCatalogueKey,
+  publishCatalogue,
+} from '../src/lib/catalogue-query';
+import { catalogueServer, testCatalogueLoader } from './helpers/catalogue-server';
 import type { Catalogue, Venue } from '../src/lib/domain';
 
 // A destination absent from every compiled list in the app.
@@ -74,34 +80,45 @@ test('the same app query discovers a seventh server city and saves it for offlin
     source: 'Server catalogue',
     venues: [],
   };
-  let saved = '';
+  const saved = new Map<string, string>();
   const requests: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (url: string) => {
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
     assert.equal(new URL(url).searchParams.get('supportedCurrencies'), 'NOK,SEK,DKK,EUR');
-    requests.push(new URL(url).searchParams.get('cities')!);
-    return Response.json(response);
+    return catalogueServer(
+      () => response,
+      (cities) => void requests.push(cities),
+    )(url, init);
   });
-  // The options are constructed once, before the server adds its new city.
-  const options = catalogueOptions('https://gaute.beer', async (catalogue) => {
-    saved = JSON.stringify(catalogue);
+  // One loader, created before the server adds its new city.
+  const loader = testCatalogueLoader({
+    write: async (key, value) => void saved.set(key, JSON.stringify(value)),
   });
+  publishCatalogue(client, loader);
+  const options = catalogueOptions(loader);
   await client.fetchQuery(options);
+  await loader.settled();
   assert.equal(isCityId(newCity.id), false);
   response = packet();
   await client.invalidateQueries({ queryKey: catalogueQueryKey });
-  const downloaded = await client.fetchQuery(options);
-  assert.deepEqual(requests, ['all', 'all']);
+  await client.fetchQuery(options);
+  const downloaded = await loader.settled();
+  assert.equal(requests[0], 'oslo', 'the selected city is requested first');
+  assert.ok(requests.includes(newCity.id), 'the new city is discovered and loaded');
   assert.equal(CITY_IDS.length, 7);
   assert.equal(isCityId(newCity.id), true);
   assert.equal(CITIES[newCity.id].currency, 'SEK');
   assert.equal(cityAtPosition(newCity.center)?.id, newCity.id);
-  assert.equal(downloaded.venues[0].offers[0].currency, 'SEK');
+  const discovered = downloaded.venues.find((venue) => venue.id === newVenue.id)!;
+  assert.equal(discovered.offers[0].currency, 'SEK');
   assert.deepEqual(client.getQueryData(catalogueQueryKey), downloaded);
-  assert.deepEqual(JSON.parse(saved).cities.at(-1), newCity);
+  await new Promise((resolve) => setImmediate(resolve));
+  const record = JSON.parse(saved.get(cityCatalogueKey(newCity.id))!);
+  assert.deepEqual(record.cities.at(-1), newCity);
 
   // A later offline launch has only its bootstrap registry plus the saved packet.
   installCatalogueCities({});
-  const restored = clientCatalogue(JSON.parse(saved));
+  const { version: _v, city: _c, currencies: _cur, etag: _e, ...stored } = record;
+  const restored = clientCatalogue(stored);
   assert.equal(isCityId(newCity.id), false, 'Validation has no global registry side effects');
   assert.equal(restored.venues[0].offers[0].currency, 'SEK');
   installCatalogueCities(restored);
@@ -154,47 +171,62 @@ test('invalid new city packets leave offline storage, the query cache and active
   restoreRegistry(t);
   const client = new QueryClient();
   t.after(() => client.clear());
-  const previous = clientCatalogue({
-    fetchedAt: '2026-10-21T12:00:00Z',
-    source: 'Previous catalogue',
-    venues: [],
-  });
-  client.setQueryData(catalogueQueryKey, previous, { updatedAt: 0 });
   let writes = 0;
   let response = packet([{ ...newVenue, city: 'unregistered-city' }]);
-  t.mock.method(globalThis, 'fetch', async () => Response.json(response));
-  const options = {
-    ...catalogueOptions('https://gaute.beer', async () => {
+  t.mock.method(
+    globalThis,
+    'fetch',
+    catalogueServer(
+      () => response,
+      // The server would never send this; a corrupted packet must still be rejected.
+      (cities) => (cities === 'oslo' ? Response.json(response) : undefined),
+    ),
+  );
+  const loader = testCatalogueLoader({
+    write: async () => {
       writes++;
-    }),
-    retry: false,
-  };
+    },
+  });
+  publishCatalogue(client, loader);
+  const options = { ...catalogueOptions(loader), retry: false };
   const revision = getCitiesRevision();
   await assert.rejects(client.fetchQuery(options), /Invalid catalogue venue city/);
   response = { ...packet(), cities: [...packet().cities!, newCity] };
   await assert.rejects(client.fetchQuery(options), /Invalid catalogue cities/);
+  await loader.settled();
   assert.equal(writes, 0);
   assert.equal(isCityId(newCity.id), false);
   assert.equal(getCitiesRevision(), revision);
-  assert.deepEqual(client.getQueryData(catalogueQueryKey), previous);
+  assert.equal(client.getQueryData(catalogueQueryKey), undefined);
 });
 
 test('a failed offline write keeps the complete validated new city usable in the active query', async (t) => {
   restoreRegistry(t);
   const client = new QueryClient();
   t.after(() => client.clear());
-  t.mock.method(globalThis, 'fetch', async () => Response.json(packet()));
-  const downloaded = await client.fetchQuery({
-    ...catalogueOptions('https://gaute.beer', async () => {
+  t.mock.method(
+    globalThis,
+    'fetch',
+    catalogueServer(() => packet()),
+  );
+  const failures: unknown[] = [];
+  const loader = testCatalogueLoader({
+    write: async () => {
       throw new Error('Disk full');
-    }),
-    retry: false,
+    },
+    saved: (error) => void failures.push(error),
   });
+  publishCatalogue(client, loader);
+  await client.fetchQuery({ ...catalogueOptions(loader), retry: false });
+  const downloaded = await loader.settled();
   assert.equal(isCityId(newCity.id), true);
   assert.deepEqual(CITIES[newCity.id], newCity);
-  assert.equal(cityForVenue(downloaded.venues[0]).id, newCity.id);
-  assert.equal(downloaded.venues[0].offers[0].currency, newCity.currency);
+  const discovered = downloaded.venues.find((venue) => venue.id === newVenue.id)!;
+  assert.equal(cityForVenue(discovered).id, newCity.id);
+  assert.equal(discovered.offers[0].currency, newCity.currency);
   assert.equal(client.getQueryData(catalogueQueryKey), downloaded);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(failures.some((error) => error instanceof Error && /Disk full/.test(error.message)));
 });
 
 test('city metadata validates identifiers, bounds, labels, and time zones', () => {

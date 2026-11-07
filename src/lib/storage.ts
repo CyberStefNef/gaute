@@ -20,19 +20,21 @@ async function initialize() {
     })();
   await initialized;
 }
+// Price packets are large: parse and encode them cooperatively.
+const isCatalogueKey = (key: string) => key === 'catalogue' || key.startsWith('catalogue:');
 async function readRaw(key: string): Promise<unknown> {
   await initialize();
   const value = await storage.getItem(key);
   return value === null
     ? null
-    : key === 'catalogue'
+    : isCatalogueKey(key)
       ? parseJsonInBackground(value)
       : JSON.parse(value);
 }
 async function writeRaw(key: string, value: unknown) {
   await initialize();
   const encoded =
-    key === 'catalogue'
+    isCatalogueKey(key) && value
       ? await encodeJsonInBackground(value as Record<string, unknown>)
       : JSON.stringify(value);
   await storage.setItem(key, encoded);

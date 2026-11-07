@@ -11,7 +11,7 @@ import { FieldStatus } from '@/components/ui/field-status';
 import { SettingToggle } from '@/components/setting-toggle';
 import { TimeInput } from '@/components/time-input';
 import { Icon } from '@/components/ui/icon';
-import { X } from 'lucide-react-native';
+import X from 'lucide-react-native/icons/x';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import type { Doc } from '../../convex/_generated/dataModel';

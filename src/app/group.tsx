@@ -19,7 +19,7 @@ import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useAppTheme } from '@/lib/appearance';
-import { MoreHorizontal } from 'lucide-react-native';
+import MoreHorizontal from 'lucide-react-native/icons/ellipsis';
 import { Icon } from '@/components/ui/icon';
 import {
   DropdownMenu,

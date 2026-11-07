@@ -23,6 +23,8 @@ type Context = {
   state: GuestSessionState | null;
   busy: boolean;
   connect: () => Promise<SocialAuthRuntime | null>;
+  /** Connect again and report why it failed: the network/service or the session. */
+  reconnect: () => Promise<GuestSessionState>;
   requestDeletion: () => Promise<void>;
   identityRuntime: () => SocialAuthRuntime;
   transition: IdentityTransition | null;
@@ -50,7 +52,10 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
   const [busy, setBusy] = useState(false);
-  const connect = useCallback(async () => {
+  const open = useCallback(async (): Promise<{
+    runtime: SocialAuthRuntime | null;
+    state: GuestSessionState;
+  }> => {
     setBusy(true);
     try {
       runtime.current ||= createSocialAuth(BACKEND_URL);
@@ -63,17 +68,20 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
         runtime.current.close();
         if (next.status === 'unavailable' && next.reason === 'storage') runtime.current = null;
       }
-      return next.status === 'active' ? runtime.current : null;
+      return { runtime: next.status === 'active' ? runtime.current : null, state: next };
     } catch {
       runtime.current?.close();
       runtime.current = null;
-      setState({ status: 'unavailable', reason: 'storage' });
+      const failed = { status: 'unavailable', reason: 'storage' } as const;
+      setState(failed);
       setBackend(null);
-      return null;
+      return { runtime: null, state: failed };
     } finally {
       setBusy(false);
     }
   }, []);
+  const connect = useCallback(async () => (await open()).runtime, [open]);
+  const reconnect = useCallback(async () => (await open()).state, [open]);
   const identityRuntime = useCallback(() => {
     runtime.current ||= createSocialAuth(BACKEND_URL);
     return runtime.current;
@@ -153,6 +161,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       state,
       busy,
       connect,
+      reconnect,
       requestDeletion,
       identityRuntime,
       transition,
@@ -165,6 +174,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       state,
       busy,
       connect,
+      reconnect,
       requestDeletion,
       identityRuntime,
       transition,

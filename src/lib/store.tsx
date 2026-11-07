@@ -2,6 +2,7 @@ import React, { createContext, useContext, useCallback, useEffect, useRef, useSt
 import { AppState, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useStore as useZustandStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 import { useProfile } from './profile';
 import { useLocalUsage } from './local-usage';
 import { useAppTheme } from './appearance';
@@ -17,6 +18,7 @@ import { readState, writeState } from './storage';
 import { GROUP_ACCESS_RECOVERY } from './credential-storage';
 import { CITY_IDS, isCityId } from './cities';
 import { useCitiesRevision } from './use-cities-revision';
+import { useCatalogueCityPriority } from './catalogue-provider';
 import { publicPlannedBeer } from './public-prices';
 import { SharedQueueSync } from './shared-queue';
 import { useVenueVisibility } from './use-venue-visibility';
@@ -74,7 +76,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   });
   const planReadable = useRef(false);
   const planUnsaved = useRef(false);
-  const savedCity = useRef<unknown>(null);
+  /** The saved city setting; `undefined` until storage answers. */
+  const savedCity = useRef<unknown>(undefined);
+  const citiesSeen = useRef(false);
   const writes = useRef(Promise.resolve());
   const [shared] = useState(() => new SharedQueueSync(() => {}));
   // oxlint-disable-next-line react/refs -- The factory retains these callbacks for actions; it never reads the refs during render.
@@ -253,24 +257,55 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       favoritesError: favorites.error,
     });
   }, [store, favorites.places, favorites.ready, favorites.error]);
+  // Apply the saved city once it is read. Until then the store's default city is
+  // only a placeholder and must not decide which city's prices load first.
+  const applySavedCity = useCallback(() => {
+    const state = store.getState();
+    const saved = savedCity.current;
+    if (state.cityChosen) {
+      if (!state.cityResolved) store.setState({ cityResolved: true });
+      return;
+    }
+    if (isCityId(saved)) {
+      store.setState({ city: saved, cityResolved: true });
+      return;
+    }
+    if (!isCityId(state.city)) store.setState({ city: CITY_IDS[0] });
+    // A saved city this version does not list yet may arrive with the catalogue;
+    // the loader requests it first by itself. Anything else falls back now.
+    if (saved !== undefined && (typeof saved !== 'string' || citiesSeen.current))
+      store.setState({ cityResolved: true });
+  }, [store]);
   useEffect(() => {
     let active = true;
     void readState('city')
+      .then(
+        (value) => value,
+        () => null,
+      )
       .then((value) => {
         if (!active) return;
         savedCity.current = value;
-        if (!store.getState().cityChosen && isCityId(value)) store.setState({ city: value });
-      })
-      .catch(() => {});
+        applySavedCity();
+      });
     return () => {
       active = false;
     };
-  }, [store]);
+  }, [applySavedCity]);
   useEffect(() => {
-    if (!store.getState().cityChosen && isCityId(savedCity.current))
-      store.setState({ city: savedCity.current });
-    else if (!isCityId(store.getState().city)) store.setState({ city: CITY_IDS[0] });
-  }, [citiesRevision, store]);
+    // Coverage installed after the saved city was read settles an unknown city.
+    if (savedCity.current !== undefined) citiesSeen.current = true;
+    applySavedCity();
+  }, [citiesRevision, applySavedCity]);
+  const { city, cityChosen, cityResolved } = useZustandStore(
+    store,
+    useShallow((state) => ({
+      city: state.city,
+      cityChosen: state.cityChosen,
+      cityResolved: state.cityResolved,
+    })),
+  );
+  useCatalogueCityPriority(cityChosen || cityResolved ? city : undefined);
   useEffect(() => {
     shared.setListener((value) => {
       store.setState({
@@ -337,7 +372,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       browser
         ? document.visibilityState !== 'hidden' && navigator.onLine !== false
         : AppState.currentState == null || AppState.currentState === 'active';
-    const update = () => shared.setActive(foreground());
+    const update = () => {
+      shared.setActive(foreground());
+      // A hidden tab only pauses; a device without network is really offline.
+      if (browser && navigator.onLine === false) shared.markOffline();
+    };
     const online = () => {
       if (foreground()) shared.recover();
       update();

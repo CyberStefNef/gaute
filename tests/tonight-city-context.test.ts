@@ -51,6 +51,8 @@ function component() {
   const mocks: Record<string, unknown> = {
     'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: {
+      memo: (component: unknown) => component,
+      useMemo: (create: () => unknown) => create(),
       useState: (initial: unknown) => {
         const key = index++;
         if (!(key in state)) state[key] = initial;

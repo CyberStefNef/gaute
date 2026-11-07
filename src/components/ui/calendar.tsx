@@ -1,5 +1,6 @@
 import { View } from 'react-native';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { useCalendars } from 'expo-localization';
 import { useTranslation } from '@/lib/language';
 import { shiftEventDate } from '@/lib/event-schedule';

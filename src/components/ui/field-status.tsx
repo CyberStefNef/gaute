@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { Info } from 'lucide-react-native';
+import Info from 'lucide-react-native/icons/info';
 import { Icon } from './icon';
 import { Text } from './text';
 
