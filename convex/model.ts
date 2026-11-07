@@ -513,22 +513,20 @@ export class SharedQueue {
     viewerPerson?: Id<'people'>,
   ) {
     const me = access === 'edit' ? memberForHash(state, memberHash) : undefined;
-    const accepted = me
-      ? await this.ctx.db
-          .query('operations')
-          .withIndex('queueMember', (q) =>
-            q.eq('groupId', state.group._id).eq('memberId', me.id).eq('actionDigest', undefined),
-          )
-          .order('desc')
-          .take(100)
-      : [];
+    const [accepted, privacy] = await Promise.all([
+      me
+        ? this.ctx.db
+            .query('operations')
+            .withIndex('queueMember', (q) =>
+              q.eq('groupId', state.group._id).eq('memberId', me.id).eq('actionDigest', undefined),
+            )
+            .order('desc')
+            .take(100)
+        : [],
+      groupPrivacyPolicy(this.ctx, state.group._id, me?.id, viewerPerson),
+    ]);
     return clean({
-      ...project(
-        state,
-        memberHash,
-        access,
-        await groupPrivacyPolicy(this.ctx, state.group._id, me?.id, viewerPerson),
-      ),
+      ...project(state, memberHash, access, privacy),
       acceptedOperationIds: accepted.filter((op) => !op.actionDigest).map((op) => op.key),
     });
   }

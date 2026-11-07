@@ -25,6 +25,25 @@ test('first launch asks without a group; a saved decision prevents repeat prompt
     false,
   );
 });
+test('the all-alerts reset asks everyone who answered the earlier phone prompt once again', () => {
+  for (const pushEnabled of [false, true]) {
+    const user = { ...member, pushEnabled };
+    assert.equal(
+      shouldPromptForNotifications({
+        ...user,
+        seenVersion: 'phone-notifications-v1',
+      }),
+      true,
+    );
+    assert.equal(
+      shouldPromptForNotifications({
+        ...user,
+        seenVersion: notificationPromptVersion(true),
+      }),
+      false,
+    );
+  }
+});
 test('web never prompts and a phone decision survives restarts', () => {
   assert.equal(shouldPromptForNotifications({ ...member, supportsPush: false }), true);
   assert.equal(

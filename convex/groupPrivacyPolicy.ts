@@ -44,25 +44,34 @@ export async function groupPrivacyPolicy(
       cutoff: number;
     }
   >();
-  for (const link of links) {
-    if (people.has(link.personId)) continue;
-    const person = await ctx.db.get(link.personId);
-    const policy = await ctx.db
-      .query('socialPolicies')
-      .withIndex('owner', (q) => q.eq('ownerId', link.personId))
-      .unique();
-    const cutoff = viewer
-      ? await ctx.db
-          .query('personDisclosureCutoffs')
-          .withIndex('pair', (q) => q.eq('ownerId', link.personId).eq('viewerId', viewer))
-          .unique()
-      : null;
-    people.set(link.personId, {
-      person,
-      policy,
-      blocked: Boolean(viewer && (await blocked(ctx, viewer, link.personId))),
-      cutoff: cutoff?.shareRevision ?? -1,
-    });
+  // These reads belong to one transaction snapshot. Independent members and
+  // policy tables need not wait on one another; bound the fan-out for large groups.
+  const personIds = [...new Set(links.map((link) => link.personId))];
+  for (let offset = 0; offset < personIds.length; offset += 8) {
+    await Promise.all(
+      personIds.slice(offset, offset + 8).map(async (personId) => {
+        const [person, policy, cutoff, isBlocked] = await Promise.all([
+          ctx.db.get(personId),
+          ctx.db
+            .query('socialPolicies')
+            .withIndex('owner', (q) => q.eq('ownerId', personId))
+            .unique(),
+          viewer
+            ? ctx.db
+                .query('personDisclosureCutoffs')
+                .withIndex('pair', (q) => q.eq('ownerId', personId).eq('viewerId', viewer))
+                .unique()
+            : null,
+          viewer ? blocked(ctx, viewer, personId) : false,
+        ]);
+        people.set(personId, {
+          person,
+          policy,
+          blocked: isBlocked,
+          cutoff: cutoff?.shareRevision ?? -1,
+        });
+      }),
+    );
   }
   function identityVisible(memberId: string) {
     const link = byMember.get(memberId);

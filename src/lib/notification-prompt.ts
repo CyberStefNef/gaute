@@ -2,7 +2,7 @@
 // Each choice survives JS updates and restarts. Bump the feature version only
 // when another consent decision is needed, rather than on every app release.
 export function notificationPromptVersion(supportsPush: boolean) {
-  return supportsPush ? 'phone-notifications-v1' : 'phone-notifications-upgrade-v1';
+  return supportsPush ? 'phone-notifications-v2' : 'phone-notifications-upgrade-v1';
 }
 export function shouldPromptForNotifications(input: {
   web: boolean;
