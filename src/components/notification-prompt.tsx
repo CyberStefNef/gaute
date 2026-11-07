@@ -1,94 +1,108 @@
 import { useShallow } from 'zustand/react/shallow';
-import { useEffect, useRef } from 'react';
-import { Alert, Platform } from 'react-native';
-import * as Linking from 'expo-linking';
+import { useCallback, useEffect, useRef } from 'react';
+import { Alert, AppState, Platform } from 'react-native';
+import { makeFunctionReference } from 'convex/server';
 import { useStore } from '@/lib/store';
+import { useSocial } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
 import { readState, writeState } from '@/lib/storage';
 import { pushToken, supportsPush } from '@/lib/notifications';
-import { notificationPromptVersion, shouldPromptForNotifications } from '@/lib/notification-prompt';
-import { PLAY_TESTING_URL } from '@/lib/native-release';
+import {
+  allNotificationConsentKey,
+  type AllNotificationConsent,
+  completeNotificationSetup,
+  notificationPromptVersion,
+  shouldPromptForNotifications,
+} from '@/lib/notification-prompt';
 
 const storageKey = 'phoneNotificationPromptVersion';
 export function NotificationPrompt() {
   const store = useStore(
-      useShallow((state) => ({
-        enablePush: state.enablePush,
-        currentMemberId: state.currentMemberId,
-        pushEnabled: state.pushEnabled,
-        pendingPushRegistration: state.pendingPushRegistration,
-        readonly: state.readonly,
-        ready: state.ready,
-        shared: state.shared,
-      })),
-    ),
-    { t, language } = useTranslation();
-  const latest = useRef(store),
-    asked = useRef(false);
+    useShallow((state) => ({
+      enablePush: state.enablePush,
+      currentMemberId: state.currentMemberId,
+      pushEnabled: state.pushEnabled,
+      pushConsentId: state.pushConsentId,
+      pendingPushRegistration: state.pendingPushRegistration,
+      readonly: state.readonly,
+      ready: state.ready,
+      shared: state.shared,
+    })),
+  );
+  const { backend, state } = useSocial(),
+    { t, language } = useTranslation(),
+    personId = state?.status === 'active' ? state.personId : null;
+  const latest = useRef({ store, backend, personId, language }),
+    asked = useRef(false),
+    flight = useRef(Promise.resolve());
   useEffect(() => {
-    latest.current = store;
-  }, [store]);
+    latest.current = { store, backend, personId, language };
+  }, [store, backend, personId, language]);
+  const sync = useCallback((requestPermission: boolean) => {
+    const result = flight.current.then(() =>
+      completeNotificationSetup({
+        read: () => readState<AllNotificationConsent>(allNotificationConsentKey),
+        write: (value) => writeState(allNotificationConsentKey, value),
+        token: pushToken,
+        requestPermission,
+        current: () => {
+          const current = latest.current;
+          if (!current.backend || !current.personId) return null;
+          return {
+            personId: current.personId,
+            enableSocial: (token) =>
+              current.backend!.mutation(
+                makeFunctionReference<'mutation'>('socialNotifications:enableAll'),
+                {
+                  token,
+                  language: current.language,
+                },
+              ),
+            group: {
+              ...current.store,
+              enablePush: (token, consentId) =>
+                current.store.enablePush(token, current.language, consentId),
+            },
+          };
+        },
+      }),
+    );
+    flight.current = result.catch(() => {});
+    return result;
+  }, []);
   useEffect(() => {
     if (
-      !store.ready ||
-      !store.shared ||
-      store.readonly ||
-      store.pendingPushRegistration ||
       Platform.OS === 'web' ||
-      asked.current
+      !supportsPush ||
+      !store.ready ||
+      store.pendingPushRegistration ||
+      !backend ||
+      !personId
     )
       return;
     let active = true;
-    const version = notificationPromptVersion(supportsPush);
-    const save = () => writeState(storageKey, version).catch(() => {});
     void readState<string>(storageKey)
       .then((seenVersion) => {
         if (!active || asked.current) return;
-        if (store.pushEnabled) {
-          asked.current = true;
-          void save();
-          return;
-        }
-        if (
-          !shouldPromptForNotifications({
-            web: false,
-            shared: store.shared,
-            readonly: store.readonly,
-            pushEnabled: store.pushEnabled,
-            seenVersion,
-            supportsPush,
-          })
-        )
-          return;
+        if (!shouldPromptForNotifications({ web: false, seenVersion, supportsPush })) return;
         asked.current = true;
-        const memberId = store.currentMemberId;
+        const save = () => writeState(storageKey, notificationPromptVersion(supportsPush));
         Alert.alert(
           t('Phone notifications'),
           t(
-            supportsPush
-              ? 'Get a phone notification when friends check in or invite you to come here, even when Gaute is closed.'
-              : 'Update Gaute to receive phone notifications when friends check in or invite you to come here.',
+            'Get notifications for friend invitations, event updates and reminders, friend check-ins and group activity, even when Gaute is closed. You can change each type in notification settings.',
           ),
           [
-            { text: t('Not now'), style: 'cancel', onPress: () => void save() },
+            { text: t('Not now'), style: 'cancel', onPress: () => void save().catch(() => {}) },
             {
-              text: t(supportsPush ? 'Enable notifications' : 'Update app'),
+              text: t('Enable all notifications'),
               onPress: () =>
                 void (async () => {
-                  await save();
                   try {
-                    if (!supportsPush) {
-                      await Linking.openURL(PLAY_TESTING_URL);
-                      return;
-                    }
-                    const token = await pushToken(true);
-                    if (
-                      token &&
-                      latest.current.currentMemberId === memberId &&
-                      latest.current.shared &&
-                      !latest.current.readonly
-                    )
-                      await latest.current.enablePush(token, language);
+                    if (latest.current.personId !== personId) return;
+                    await writeState(allNotificationConsentKey, { personId, socialPending: true });
+                    await save();
+                    await sync(true);
                   } catch (error) {
                     Alert.alert(
                       t('Phone notifications'),
@@ -105,21 +119,35 @@ export function NotificationPrompt() {
           { cancelable: false },
         );
       })
-      .catch(() => {
-        /* Leave settings usable if local storage cannot be read. */
-      });
+      .catch(() => {});
     return () => {
       active = false;
+    };
+  }, [store.ready, store.pendingPushRegistration, backend, personId, t, sync]);
+  useEffect(() => {
+    if (Platform.OS === 'web' || !supportsPush || !store.ready) return;
+    let active = true;
+    const retry = () => {
+      if (active) void sync(false).catch(() => {});
+    };
+    retry();
+    const listener = AppState.addEventListener('change', (next) => {
+      if (next === 'active') retry();
+    });
+    return () => {
+      active = false;
+      listener.remove();
     };
   }, [
     store.ready,
     store.shared,
     store.readonly,
-    store.pushEnabled,
-    store.pendingPushRegistration,
     store.currentMemberId,
-    t,
-    language,
+    store.pushConsentId,
+    store.pendingPushRegistration,
+    backend,
+    personId,
+    sync,
   ]);
   return null;
 }

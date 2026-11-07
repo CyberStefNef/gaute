@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { sharedState } from '../src/lib/app-state';
+import * as promptPolicy from '../src/lib/notification-prompt';
 import { lifecycleHarness, lifecycleNextPushToken } from './lifecycle-boundary-fixture';
 
 type Element = { type: unknown; props: Record<string, any> };
@@ -43,6 +44,11 @@ function component(path: string, state: Record<string, unknown>, supportsPush = 
   new Function('require', 'module', 'exports', code)(
     (id: string) => {
       if (id === 'react') return react;
+      if (id === 'convex/server') return { makeFunctionReference: (name: string) => name };
+      if (id === '@/lib/social-context')
+        return {
+          useSocial: () => ({ backend: {}, state: { status: 'active', personId: 'person' } }),
+        };
       if (id === './social-notification-registration')
         return { SocialNotificationRegistration: () => null };
       if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
@@ -69,17 +75,15 @@ function component(path: string, state: Record<string, unknown>, supportsPush = 
       if (id === '@/lib/notifications') return notifications;
       if (id === '@/lib/storage')
         return {
-          readState: async () => {
-            calls.push('readPrompt');
+          readState: async (key: string) => {
+            calls.push(
+              key === promptPolicy.allNotificationConsentKey ? 'readConsent' : 'readPrompt',
+            );
             return null;
           },
           writeState: async () => {},
         };
-      if (id === '@/lib/notification-prompt')
-        return {
-          notificationPromptVersion: () => 'test',
-          shouldPromptForNotifications: () => true,
-        };
+      if (id === '@/lib/notification-prompt') return promptPolicy;
       if (id === '@/lib/native-release') return { PLAY_TESTING_URL: 'https://example.org' };
       if (id === '@/lib/notification-policy')
         return { NotificationPermissionError: class extends Error {} };
@@ -171,7 +175,7 @@ for (const pushEnabled of [false, true]) {
       assert.equal(view.exports[name]()?.props.enablePush, undefined);
       for (const effect of view.effects) effect();
       await turn();
-      assert.deepEqual(view.calls, [], path);
+      assert.deepEqual(view.calls, name === 'NotificationPrompt' ? ['readConsent'] : [], path);
     }
   });
 }
@@ -202,5 +206,5 @@ test('the observer and prompt harness executes enabled refresh and ordinary perm
   prompt.exports.NotificationPrompt();
   for (const effect of prompt.effects) effect();
   await turn();
-  assert.deepEqual(prompt.calls, ['readPrompt', 'alert']);
+  assert.deepEqual([...prompt.calls].sort(), ['alert', 'readConsent', 'readPrompt']);
 });

@@ -8,6 +8,7 @@ import { notificationAlerts, notificationQuiet } from './socialNotificationSchem
 import {
   defaultNotificationPreferences,
   registerSocialDevice,
+  enableAllSocialNotifications,
   saveNotificationPreferences,
   currentSocialPush,
 } from './socialNotificationModel';
@@ -48,6 +49,20 @@ export const register = mutation({
       args.token,
       args.language,
       true,
+    );
+  },
+});
+// The first-launch choice opts into every category atomically with registration.
+// Existing quiet hours remain in effect. Token refresh uses register, not this.
+export const enableAll = mutation({
+  args: { token: v.string(), language: v.string() },
+  handler: async (ctx, { token, language }) => {
+    await enableAllSocialNotifications(
+      ctx,
+      (await currentPerson(ctx))._id,
+      await identityActor(ctx),
+      token,
+      language,
     );
   },
 });

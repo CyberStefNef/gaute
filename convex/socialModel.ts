@@ -482,11 +482,8 @@ export class SocialModel {
       invite.tokenHash !== (await hash(token))
     )
       throw new ConvexError('Invite unavailable.');
-    if (invite.claimedBy && invite.claimedBy !== this.person._id)
-      throw new ConvexError('Invite unavailable.');
     if (!this.person.displayName) throw new ConvexError('Choose a display name before accepting.');
     await this.requireOther(invite.ownerId);
-    if (invite.claimedBy === this.person._id) return invite.ownerId;
     const relation = await friendship(this.ctx, this.person._id, invite.ownerId),
       now = Date.now();
     if (relation?.state !== 'accepted') {
@@ -518,15 +515,17 @@ export class SocialModel {
           acceptedAt: now,
           updatedAt: now,
         });
+      await this.writer.db.patch(inviteId, {
+        acceptedCount: (invite.acceptedCount ?? (invite.claimedBy ? 1 : 0)) + 1,
+      });
       await insertSocialInbox(this.writer, {
         recipientId: invite.ownerId,
         actorId: this.person._id,
-        sourceKey: `friend:${inviteId}`,
+        sourceKey: `friend:${inviteId}:${this.person._id}`,
         kind: 'friend-accepted',
         createdAt: now,
       });
     }
-    await this.writer.db.patch(inviteId, { claimedBy: this.person._id });
     return invite.ownerId;
   }
   async friends() {

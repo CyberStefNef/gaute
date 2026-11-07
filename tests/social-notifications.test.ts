@@ -9,6 +9,7 @@ import { ensurePerson } from '../convex/personIdentity';
 import { SocialModel } from '../convex/socialModel';
 import {
   currentSocialPush,
+  enableAllSocialNotifications,
   registerSocialDevice,
   saveNotificationPreferences,
   defaultNotificationPreferences,
@@ -310,4 +311,56 @@ test('a current invalid registration is disabled and stale attempt completions c
   await f.t.mutation(finishPush, { ...completion, attempt: 2 });
   assert.equal((await f.t.run((ctx) => ctx.db.get(job.deviceId)))?.enabled, false);
   assert.equal(await f.t.run((ctx) => ctx.db.get(job._id)), null);
+});
+
+test('first-launch all-alerts choice registers the device and every category; replay respects later opt-outs', async () => {
+  const f = await fixture();
+  const quiet = {
+    enabled: true,
+    startsMinute: 22 * 60,
+    endsMinute: 9 * 60,
+    timeZone: 'Europe/Oslo',
+  };
+  const actor = { userId: 'b', sessionId: 'first-launch' };
+  const token = 'ExpoPushToken[first_launch_device]';
+  await f.t.run(async (ctx) => {
+    await saveNotificationPreferences(ctx, f.b, {
+      alerts: { invitations: false, reminders: false, checkIns: false },
+      quiet,
+    });
+    await enableAllSocialNotifications(ctx, f.b, actor, token, 'en');
+    const prefs = await ctx.db
+      .query('socialNotificationPreferences')
+      .withIndex('owner', (q) => q.eq('ownerId', f.b))
+      .unique();
+    assert.deepEqual(prefs?.alerts, { invitations: true, reminders: true, checkIns: true });
+    assert.deepEqual(prefs?.quiet, quiet);
+    const device = await ctx.db
+      .query('socialDevices')
+      .withIndex('session', (q) => q.eq('sessionId', actor.sessionId))
+      .unique();
+    assert.equal(device?.enabled, true);
+    assert.equal(device?.allAlertsChosen, true);
+    await saveNotificationPreferences(ctx, f.b, {
+      alerts: { invitations: true, reminders: false, checkIns: false },
+      quiet,
+    });
+    await ctx.db.patch(device!._id, { enabled: false });
+  });
+  // The original success reply (or local completion save) may have been lost.
+  await f.t.run(async (ctx) => {
+    await enableAllSocialNotifications(ctx, f.b, actor, token, 'en');
+    const prefs = await ctx.db
+      .query('socialNotificationPreferences')
+      .withIndex('owner', (q) => q.eq('ownerId', f.b))
+      .unique();
+    assert.deepEqual(prefs?.alerts, { invitations: true, reminders: false, checkIns: false });
+    const device = await ctx.db
+      .query('socialDevices')
+      .withIndex('session', (q) => q.eq('sessionId', actor.sessionId))
+      .unique();
+    assert.equal(device?.enabled, false);
+    await registerSocialDevice(ctx, f.b, actor, token, 'nb', false);
+    assert.equal((await ctx.db.get(device!._id))?.allAlertsChosen, true);
+  });
 });
