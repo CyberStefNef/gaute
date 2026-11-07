@@ -729,9 +729,10 @@ export function GauteCompanion({
             overflow: 'hidden',
           }}
         >
+          {/* Android must hit this 48px view to register its pan gesture. */}
           <GestureDetector gesture={gesture}>
             <Animated.View
-              pointerEvents="box-none"
+              pointerEvents="auto"
               style={[{ position: 'absolute', top: 0, left: 0, width: 48, height: 48 }, hitStyle]}
             >
               <Pressable

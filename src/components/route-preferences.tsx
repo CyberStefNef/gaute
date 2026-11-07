@@ -15,7 +15,7 @@ import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
 import Minus from 'lucide-react-native/icons/minus';
 import Plus from 'lucide-react-native/icons/plus';
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { View } from 'react-native';
 
 export function RoutePreferences({
@@ -32,7 +32,7 @@ export function RoutePreferences({
   extra: number;
   spacing: number;
   exact: boolean;
-  onStopsChange: (value: number) => void;
+  onStopsChange: Dispatch<SetStateAction<number>>;
   onExtraChange: (value: number) => void;
   onSpacingChange: (value: number) => void;
   onExactChange: (value: boolean) => void;
@@ -52,20 +52,22 @@ export function RoutePreferences({
             className="h-11 w-11 rounded-r-none"
             disabled={stops <= 1}
             accessibilityLabel={t('Fewer beer stops')}
-            onPress={() => onStopsChange(stops - 1)}
+            onPress={() => onStopsChange((current) => Math.max(1, current - 1))}
           >
             <Minus size={16} color={colors.foreground} />
           </Button>
-          <Text accessibilityLiveRegion="polite" className="w-7 text-center text-sm font-semibold">
+          <Text
+            accessibilityLiveRegion="polite"
+            className="min-w-7 px-1 text-center text-sm font-semibold"
+          >
             {stops}
           </Text>
           <Button
             variant="ghost"
             size="icon"
             className="h-11 w-11 rounded-l-none"
-            disabled={stops >= 5}
             accessibilityLabel={t('More beer stops')}
-            onPress={() => onStopsChange(stops + 1)}
+            onPress={() => onStopsChange((current) => current + 1)}
           >
             <Plus size={16} color={colors.foreground} />
           </Button>

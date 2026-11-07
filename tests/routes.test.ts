@@ -365,3 +365,39 @@ test('dismissals are applied before the candidate limit so another pub can fill 
     ['pub-24'],
   );
 });
+
+test('planning, sharing and server validation retain eight stops instead of silently truncating to five', async () => {
+  const start = { id: 'start', name: 'Start', latitude: 59.91, longitude: 10.74 };
+  const end = { id: 'end', name: 'End', latitude: 59.91, longitude: 10.76 };
+  const venues = Array.from({ length: 8 }, (_, i) =>
+    venue('stop-' + i, 50 + i, 59.91, 10.741 + i * 0.001),
+  );
+  const plan = await planBeerRoute(
+    { start, end, venues, stopCount: 8, maxExtraMinutes: 30, minSpacingMeters: 0 },
+    {
+      walk: async (points) => ({
+        coordinates: points.map((p) => [p.longitude, p.latitude]),
+        distance: 2000,
+        duration: 1000,
+      }),
+      matrix: async (points) => ({
+        durations: points.map((_, i) => points.map((_, j) => (i === j ? 0 : 10))),
+        distances: points.map((_, i) => points.map((_, j) => (i === j ? 0 : 100))),
+      }),
+    },
+  );
+  assert.equal(plan.requestedStops, 8);
+  assert.equal(plan.stops.length, 8);
+  assert.equal(new Set(plan.stops.map((s) => s.venue.id)).size, 8);
+  const { isRoutePlan } = await import('../src/lib/route-sharing');
+  assert.equal(isRoutePlan(plan), true);
+  const { parseInput, routeSchema } = await import('../convex/validation');
+  const saved = parseInput(routeSchema, {
+    action: 'save',
+    id: 'eight-stops',
+    name: 'Eight stops',
+    plan,
+  });
+  assert.equal(saved.action, 'save');
+  if (saved.action === 'save') assert.equal(saved.plan.stops.length, 8);
+});

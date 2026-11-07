@@ -449,7 +449,7 @@ export function chooseStops(
   maxSeconds: number,
   minSpacingMeters = 500,
 ): number[] {
-  const count = Math.min(5, Math.max(0, Math.floor(wanted))),
+  const count = Math.min(candidates.length, Math.max(0, Math.floor(wanted))),
     end = candidates.length + 1;
   type State = { indices: number[]; mask: number; last: number; seconds: number; cost: number };
   let states: State[] = [{ indices: [], mask: 0, last: 0, seconds: 0, cost: 0 }],
@@ -524,7 +524,7 @@ export async function planBeerRoute(
   if (!city || !withinCity(end, city.id) || (end.city !== undefined && end.city !== city.id))
     throw new Error('Choose a start and destination in the same supported city.');
   if (distanceKm(start, end) < 0.03) throw new Error('Choose different start and end places.');
-  const requestedStops = Math.max(1, Math.min(5, Math.floor(options.stopCount))),
+  const requestedStops = Math.max(1, Math.floor(options.stopCount)),
     maxExtraSeconds = Math.max(0, Math.min(60, options.maxExtraMinutes)) * 60;
   const minSpacingMeters = Math.max(0, Math.min(2000, options.minSpacingMeters ?? 500)),
     mode = minSpacingMeters > 0 ? ('spread' as const) : ('cheapest' as const);
