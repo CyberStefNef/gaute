@@ -5,7 +5,7 @@ import { transformSync } from 'esbuild';
 
 const url = 'https://gaute.beer/friend-invite#id=test-invite&token=test-token';
 const title = 'Friend invitation on Gaute';
-const message = 'Add me as a friend on Gaute! Open this link to accept my invitation.';
+const message = 'Add me as a friend on Gaute!';
 
 function sharing(platform: string, supported = true) {
   const calls: Record<string, string>[] = [];
@@ -40,10 +40,8 @@ for (const platform of ['web', 'ios', 'android']) {
     assert.equal(await h.shareLink(url, title, message), true);
     assert.deepEqual(h.calls, [
       platform === 'web'
-        ? { url, title, text: message }
-        : platform === 'ios'
-          ? { url, title, message }
-          : { message: `${message}\n\n${url}`, title },
+        ? { title, text: `${message}\n\n${url}` }
+        : { message: `${message}\n\n${url}`, title },
     ]);
     assert.equal(JSON.stringify(h.calls[0]).split(url).length - 1, 1);
   });
