@@ -91,6 +91,24 @@
   }
 }
 
+/* Keep map geometry usable if the separate vendor stylesheet fails to load. */
+.maplibregl-map {
+  overflow: hidden;
+}
+.maplibregl-canvas,
+.maplibregl-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.maplibregl-canvas-container {
+  touch-action: none;
+}
+.maplibregl-ctrl-bottom-right {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
 .maplibregl-ctrl-attrib {
   font-size: 10px;
 }

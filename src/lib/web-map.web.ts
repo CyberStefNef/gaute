@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import {
   Map,
   Marker,
@@ -24,6 +24,39 @@ offlineMaps.subscribe(() => {
   }
 });
 
+function withWorldOverview(style: ReturnType<typeof createMapStyle>) {
+  const overview = style.sources.overview;
+  if (overview?.type !== 'vector' || !overview.url) return style;
+  // Regional extracts retain the world's z0 tile, but finer tiles stop at the
+  // extraction boundary. Keep its terrain underneath so zooming out never
+  // exposes a rectangular hole. Explicit tiles avoid inheriting regional bounds
+  // and maxzoom from the archive's TileJSON. This reuses the same offline file.
+  const source = '__world-overview';
+  return {
+    ...style,
+    sources: {
+      ...style.sources,
+      [source]: {
+        type: 'vector' as const,
+        tiles: [overview.url + '/{z}/{x}/{y}'],
+        minzoom: 0,
+        maxzoom: 0,
+      },
+    },
+    layers: [
+      ...style.layers.filter((layer) => layer.type === 'background'),
+      ...style.layers.flatMap((layer) =>
+        layer.type === 'fill' &&
+        layer.source === 'overview' &&
+        ['earth', 'landcover', 'water'].includes(layer['source-layer'] ?? '')
+          ? [{ ...layer, id: source + '-' + layer.id, source }]
+          : [],
+      ),
+      ...style.layers.filter((layer) => layer.type !== 'background'),
+    ],
+  };
+}
+
 export function createWebMap(
   container: HTMLElement,
   dark: boolean,
@@ -32,7 +65,7 @@ export function createWebMap(
   const map = new Map({
     container,
     trackResize,
-    style: createMapStyle(dark),
+    style: withWorldOverview(createMapStyle(dark)),
     center: [10.75, 59.91],
     zoom: 6,
     minZoom: 2,
@@ -44,7 +77,8 @@ export function createWebMap(
 }
 
 export function useWebMapStyle(map: RefObject<Map | null>, dark: boolean) {
-  const style = useOfflineMapStyle(dark);
+  const sharedStyle = useOfflineMapStyle(dark);
+  const style = useMemo(() => withWorldOverview(sharedStyle), [sharedStyle]);
   const applied = useRef(style);
   useEffect(() => {
     if (applied.current === style || !map.current) return;
@@ -63,6 +97,8 @@ export function addWebMarker(
   // MapLibre translates every marker from the same origin. Keep custom marker
   // contents out of normal document flow, including buttons with nested badges.
   element.style.position = 'absolute';
+  element.style.top = '0px';
+  element.style.left = '0px';
   element.style.zIndex = String(zIndex);
   element.addEventListener('click', (event) => event.stopPropagation());
   return new Marker({ element, subpixelPositioning: true })
