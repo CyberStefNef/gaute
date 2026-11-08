@@ -4,6 +4,7 @@ import { Agent } from 'undici';
 import { v } from 'convex/values';
 import { internalAction } from './_generated/server';
 import { internal } from './_generated/api';
+import { groupPushText } from './pushText';
 const args = { id: v.id('pushDeliveries') };
 export const deliver = internalAction({
   args,
@@ -19,11 +20,9 @@ export const deliver = internalAction({
       maxConcurrentRequests: 1,
     });
     try {
-      const nb = job.language === 'nb';
       const notification = {
         to: job.token,
-        title: nb ? 'Oppdatering fra gruppen' : 'Gaute group update',
-        body: nb ? 'Åpne Gaute for å se oppdateringen.' : 'Open Gaute to view the update.',
+        ...groupPushText(job.event, job.language, job.groupName),
         data: { groupId: job.groupKey, notificationId: job.event.id },
         sound: 'default' as const,
         channelId: 'group-activity',

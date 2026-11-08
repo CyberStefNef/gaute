@@ -7,6 +7,7 @@ import schema from '../convex/schema';
 import { internalAction } from '../convex/_generated/server';
 import { ensurePerson } from '../convex/personIdentity';
 import { SocialModel } from '../convex/socialModel';
+import { EventModel } from '../convex/eventModel';
 import {
   currentSocialPush,
   enableAllSocialNotifications,
@@ -363,4 +364,51 @@ test('first-launch all-alerts choice registers the device and every category; re
     await registerSocialDevice(ctx, f.b, actor, token, 'nb', false);
     assert.equal((await ctx.db.get(device!._id))?.allAlertsChosen, true);
   });
+});
+
+test('push display details use current authorized records and disappear after withdrawal', async () => {
+  const f = await fixture();
+  await f.t.run((ctx) =>
+    saveNotificationPreferences(ctx, f.b, {
+      ...defaultNotificationPreferences,
+      alerts: { invitations: true, reminders: true, checkIns: true },
+    }),
+  );
+  await f.checkIn('detailed-arrival');
+  const jobs = await f.jobs();
+  await f.t.run(async (ctx) => {
+    await ctx.db.patch(f.a, { displayName: 'Updated friend' });
+    const visit = (await ctx.db.query('visits').collect())[0];
+    await ctx.db.patch(visit._id, { venueName: 'Corrected place' });
+  });
+  const current = await f.t.run((ctx) => currentSocialPush(ctx, jobs[0]._id, async () => true));
+  assert.equal(current!.notification.body, 'Updated friend checked in at Corrected place.');
+  await f.t.run(async (ctx) => new SocialModel(ctx, (await ctx.db.get(f.a))!).setBlock(f.b, true));
+  assert.equal(await f.t.run((ctx) => currentSocialPush(ctx, jobs[0]._id, async () => true)), null);
+});
+
+test('event invitation previews include the authorized title, date and place, and removal revokes them', async () => {
+  const upcoming = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const f = await fixture();
+  const id = await f.t.run(async (ctx) =>
+    new EventModel(ctx, (await ctx.db.get(f.a))!).create(
+      'push-invite',
+      {
+        title: 'Friday beers',
+        note: 'Private note must never leave the app',
+        place: 'The Bar',
+        when: { kind: 'date', date: upcoming, timeZone: 'Europe/Oslo' },
+      },
+      [f.b],
+      false,
+    ),
+  );
+  const [job] = await f.jobs();
+  const current = await f.t.run((ctx) => currentSocialPush(ctx, job._id, async () => true));
+  assert.match(current!.notification.body, /Author invited you to «Friday beers»/);
+  assert.ok(current!.notification.body.includes(upcoming.slice(0, 4)));
+  assert.match(current!.notification.body, /The Bar/);
+  assert.doesNotMatch(JSON.stringify(current), /Private note/);
+  await f.t.run(async (ctx) => new EventModel(ctx, (await ctx.db.get(f.a))!).removeMember(id, f.b));
+  assert.equal(await f.t.run((ctx) => currentSocialPush(ctx, job._id, async () => true)), null);
 });
