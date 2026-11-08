@@ -5,6 +5,7 @@ import { transformSync } from 'esbuild';
 import { getFunctionName } from 'convex/server';
 import { v } from 'convex/values';
 import { internal } from '../convex/_generated/api';
+import { groupPushText } from '../convex/pushText';
 
 // Execute the production action, replacing only registration and external I/O.
 // This proves adapter decisions, not Expo transport or device delivery.
@@ -92,6 +93,7 @@ function adapter(
     'convex/values': { v },
     './_generated/server': { internalAction: (definition: unknown) => definition },
     './_generated/api': { internal },
+    './pushText': { groupPushText },
   };
   const module = {
     exports: {} as {
@@ -140,8 +142,8 @@ test('push adapter sends the bounded public event and persists its accepted tick
     [
       {
         to: job.token,
-        title: 'Gaute group update',
-        body: 'Open Gaute to view the update.',
+        title: 'Group check-in',
+        body: 'Ada checked in at The Bar.',
         data: { groupId: job.groupKey, notificationId: job.event.id },
         sound: 'default',
         channelId: 'group-activity',
@@ -183,8 +185,8 @@ test('push adapter localizes invitations and does not expose sender identity in 
   });
   await a.run();
   const [[notification]] = a.sent as Record<string, unknown>[][];
-  assert.equal(notification.title, 'Oppdatering fra gruppen');
-  assert.equal(notification.body, 'Åpne Gaute for å se oppdateringen.');
+  assert.equal(notification.title, 'Bli med gruppen');
+  assert.equal(notification.body, 'Ada inviterer deg til The Bar.');
   assert.equal(Object.hasOwn(notification.data as object, 'memberId'), false);
 });
 
