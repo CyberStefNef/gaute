@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { cheapest, eligible, type Offer, type Venue } from '../src/lib/domain';
-import type { Currency } from '../src/lib/cities';
 import { offerConditionText, offerSchedule, scheduleApplies } from '../src/lib/offer-schedule';
 import { publicOffer } from '../src/lib/public-prices';
 import { priceAvailabilityLabel } from '../src/lib/price-display';
@@ -371,40 +369,36 @@ test('evidence metadata cannot become weekly applicability or waive an actual re
   }
 });
 
-test('public projection preserves eligibility for every seed offer across a local week and DST boundaries', () => {
+test('public projection preserves synthetic schedule families across a local week and DST boundaries', () => {
   const snapshots = [
     ...Array.from({ length: 7 }, (_, day) => new Date(sunday + (day * 1440 + 1020) * 60000)),
     new Date('2026-03-29T01:00:00Z'),
     new Date('2026-10-25T01:00:00Z'),
   ];
+  const conditions = [
+    ...examples.map((example) => example.condition),
+    ...unsupported.map(([condition]) => condition),
+    'Regular price',
+    'Sold out',
+    'Student price',
+  ];
   let count = 0;
-  for (const city of ['oslo', 'alesund', 'gothenburg', 'malmo', 'lund', 'copenhagen']) {
-    const data = JSON.parse(readFileSync(`src/data/${city}.json`, 'utf8')) as
-      | Venue[]
-      | { venues: Venue[] };
-    for (const pub of Array.isArray(data) ? data : data.venues)
-      for (const raw of pub.offers) {
-        const currency = (
-          city === 'copenhagen'
-            ? 'DKK'
-            : ['gothenburg', 'malmo', 'lund'].includes(city)
-              ? 'SEK'
-              : 'NOK'
-        ) as Currency;
-        const price = { ...raw, currency };
-        const projected = publicOffer(price);
-        for (const date of snapshots)
-          for (const regularOnly of [false, true])
-            assert.equal(
-              eligible(projected, date, regularOnly),
-              eligible(price, date, regularOnly),
-              `${city}/${price.id} ${date.toISOString()} regular=${regularOnly}`,
-            );
-        count++;
-      }
-  }
-  assert.ok(
-    count > 10000,
-    'the full seed catalogue, including unpriced/qualified families, must be visited',
+  for (const condition of conditions)
+    for (const currency of ['NOK', 'SEK', 'DKK', 'EUR'] as const) {
+      const price = offer(condition, { currency }),
+        projected = publicOffer(price);
+      for (const date of snapshots)
+        for (const regularOnly of [false, true])
+          assert.equal(
+            eligible(projected, date, regularOnly),
+            eligible(price, date, regularOnly),
+            `${condition}/${currency}/${date.toISOString()}`,
+          );
+      count++;
+    }
+  assert.equal(
+    count,
+    conditions.length * 4,
+    'every generated supported and unsupported family is compared in every currency',
   );
 });

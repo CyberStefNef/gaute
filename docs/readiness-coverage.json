@@ -478,7 +478,6 @@
         "src/lib/catalogue-fields.ts",
         "src/lib/catalogue-provider.tsx",
         "src/lib/catalogue-query.ts",
-        "src/lib/catalogue.ts",
         "src/lib/cities.ts",
         "src/lib/client-catalogue.ts",
         "src/lib/use-cities-revision.ts",
@@ -504,14 +503,8 @@
       "title": "Pricing and catalogue evidence",
       "limits": "Calendar model and corpus projection consistency do not verify every human research statement or real opening hours.",
       "files": [
-        "src/data/alesund.json",
         "src/data/beer-aliases.json",
-        "src/data/copenhagen.json",
         "src/data/exchange-rates.json",
-        "src/data/gothenburg.json",
-        "src/data/lund.json",
-        "src/data/malmo.json",
-        "src/data/oslo.json",
         "src/lib/beers.ts",
         "src/lib/domain.ts",
         "src/lib/offer-schedule.ts",
@@ -1108,6 +1101,63 @@
           ]
         }
       ]
+    },
+    {
+      "id": "venue-contributions",
+      "title": "Server-managed venue contributions",
+      "limits": "SQLite and HTTP tests establish contributor permissions, conflicts and durable receipts. The compiled integration exercises a disposable Convex index. Neither establishes the truth of submitted research or a production write.",
+      "files": [
+        "server/hosted/catalogue-contributions.ts",
+        "server/hosted/contribution-api.ts",
+        "scripts/catalogue-contribution-worker.ts",
+        "scripts/catalogue-contributors.ts",
+        "scripts/catalogue-publisher-service.mjs",
+        "scripts/venue-contribution-schema.mjs",
+        "scripts/venue-contributor-client.mjs",
+        "scripts/venue-contributor.mjs",
+        "scripts/venue-contributor-mcp.mjs",
+        "scripts/deploy/gaute-catalogue-publisher.service",
+        "skills/gaute-venues/SKILL.md",
+        "server/hosted/catalogue-publisher.ts"
+      ],
+      "invariants": [
+        {
+          "id": "venue-contributions.authority",
+          "claim": "Contributor credentials cannot review, publish or read another contributor submission",
+          "required": true,
+          "evidence": [
+            {
+              "file": "tests/catalogue-contributions.test.ts",
+              "name": "^HTTP API enforces owner/reviewer permissions, input limits and no-store responses$",
+              "kind": "sqlite-hono-api"
+            }
+          ]
+        },
+        {
+          "id": "venue-contributions.publication",
+          "claim": "Publication preserves unrelated active data and recovers lost receipts without duplicate imports",
+          "required": true,
+          "evidence": [
+            {
+              "file": "tests/catalogue-contributions.test.ts",
+              "name": "^publication merges the active catalogue, handles lost receipts, and retries safely after index failure$",
+              "kind": "sqlite-filesystem-injected-convex-import"
+            }
+          ]
+        },
+        {
+          "id": "venue-contributions.conflicts",
+          "claim": "A stale approved edit cannot overwrite a newer venue or change the index",
+          "required": true,
+          "evidence": [
+            {
+              "file": "tests/catalogue-contributions.test.ts",
+              "name": "^a concurrent venue edit stops an approved publication before any index import$",
+              "kind": "sqlite-filesystem-conflict"
+            }
+          ]
+        }
+      ]
     }
   ],
   "entrypoints": [
@@ -1456,6 +1506,20 @@
     "convex/validation.ts#export:storedRouteSchema",
     "convex/venueIdentity.ts#export:venueById",
     "server/calendar/google.ts#get:retry-after",
+    "server/hosted/contribution-api.ts#get:/audit",
+    "server/hosted/contribution-api.ts#get:/cities",
+    "server/hosted/contribution-api.ts#get:/credentials",
+    "server/hosted/contribution-api.ts#get:/me",
+    "server/hosted/contribution-api.ts#get:/submissions",
+    "server/hosted/contribution-api.ts#get:/submissions/:id",
+    "server/hosted/contribution-api.ts#get:/venues",
+    "server/hosted/contribution-api.ts#get:/venues/:id",
+    "server/hosted/contribution-api.ts#post:/credentials",
+    "server/hosted/contribution-api.ts#post:/credentials/:id/revoke",
+    "server/hosted/contribution-api.ts#post:/submissions",
+    "server/hosted/contribution-api.ts#post:/submissions/:id/publish",
+    "server/hosted/contribution-api.ts#post:/submissions/:id/review",
+    "server/hosted/contribution-api.ts#post:/validate",
     "server/hosted/files.ts#get:accept",
     "server/hosted/files.ts#get:expo-platform",
     "server/hosted/files.ts#get:expo-runtime-version",

@@ -60,7 +60,7 @@ if (command === 'friends') {
   mkdirSync(path.dirname(stateFile), { recursive: true });
   writeFileSync(stateFile, JSON.stringify(people), { mode: 0o600 });
 } else if (command === 'activity') {
-  const venueIds = JSON.parse(readFileSync(path.join(root, 'src/data/catalogue.json')))
+  const venueIds = JSON.parse(readFileSync(path.join(root, 'output/synthetic-catalogue.json')))
     .venues.filter((venue) => venue.city === 'oslo' || /Oslo/.test(venue.address ?? ''))
     .slice(0, 3)
     .map((venue) => venue.id);

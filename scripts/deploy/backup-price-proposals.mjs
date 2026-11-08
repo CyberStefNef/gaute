@@ -2,16 +2,13 @@ import { existsSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, backup } from 'node:sqlite';
 
-const source = path.join(
-  process.env.GAUTE_DATA_DIR || '/var/lib/gaute/data',
-  'price-proposals.sqlite',
-);
-if (existsSync(source)) {
-  const directory = '/var/lib/gaute/backups/price-proposals';
+for (const name of ['price-proposals', 'catalogue-contributions']) {
+  const source = path.join(process.env.GAUTE_DATA_DIR || '/var/lib/gaute/data', name + '.sqlite');
+  if (!existsSync(source)) continue;
+  const directory = '/var/lib/gaute/backups/' + name;
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(source, { readOnly: true });
   try {
-    // SQLite backup includes committed WAL contents while the service stays online.
     await backup(db, path.join(directory, new Date().toISOString().slice(0, 10) + '.sqlite'));
   } finally {
     db.close();

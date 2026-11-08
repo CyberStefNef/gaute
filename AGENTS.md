@@ -52,3 +52,10 @@ with `npm run review:gallery -- feedback`; do not ask the user to copy it from
 the page. Keep the portable gallery as an offline fallback. Refresh affected
 states after UI changes; label missing, historical and stale evidence honestly.
 Do not include working invitation/transfer codes or private account artifacts.
+
+## Venue data contributions
+
+For adding/researching venues or correcting prices, read
+[skills/gaute-venues/SKILL.md](skills/gaute-venues/SKILL.md). Real catalogue data and
+drafts belong in the server contribution workflow, never in tracked JSON or PRs.
+Application tests use synthetic fixtures only.

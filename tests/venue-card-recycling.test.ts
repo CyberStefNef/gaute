@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { SurfaceRegistry } from '@gaute/companion-engine';
-import { bundledCatalogue } from '../src/lib/catalogue';
+import { syntheticCatalogue } from './fixtures/catalogue';
 
 // A recycler changes props on the same mounted component, including when its
 // geometry is identical. Committed semantics must invalidate old inspections.
@@ -69,7 +69,7 @@ test('recycled venue cards invalidate companion inspections after their actions 
       jsx: 'automatic',
     }).code,
   )((id: string) => mocks[id], module, module.exports);
-  const venues = bundledCatalogue.venues.filter((venue) => venue.offers.length).slice(0, 2);
+  const venues = syntheticCatalogue.venues.filter((venue) => venue.offers.length).slice(0, 2);
   assert.equal(venues.length, 2);
   const render = (venue: (typeof venues)[number]) => {
     cursor = 0;

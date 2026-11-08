@@ -552,3 +552,18 @@ test('unreadable or malformed active state fails closed, including with retireme
     }
   }
 });
+
+test('catalogue publication remains readable to the service under a private operator umask', async () => {
+  const f = fixture();
+  const previous = process.umask(0o077);
+  try {
+    const result = await publishCatalogue({ inputFile: f.inputFile, storeDir: f.storeDir });
+    const { statSync } = await import('node:fs');
+    assert.equal(statSync(result.directory).mode & 0o777, 0o755);
+    assert.equal(statSync(path.join(result.directory, 'catalogue.json')).mode & 0o777, 0o644);
+    assert.equal(statSync(path.join(result.directory, 'venues.json')).mode & 0o777, 0o644);
+  } finally {
+    process.umask(previous);
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});

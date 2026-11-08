@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bundledCatalogue, expansionVenues } from '../src/lib/catalogue';
+import { syntheticCatalogue } from './fixtures/catalogue';
 import { CITIES, CITY_IDS, cityForVenue, withinCity, type CityId } from '../src/lib/cities';
 import {
   publicationDate,
@@ -12,6 +12,7 @@ import { searchVenues } from '../src/lib/venue-search';
 import { eligible, type Offer, type PlannedBeer, type Venue } from '../src/lib/domain';
 import { routeFixture } from './route-fixture';
 
+const expansionVenues = syntheticCatalogue.venues.filter((venue) => venue.city !== 'oslo');
 const observed = new Date('2026-10-17T18:00:00Z');
 const beer: Offer = {
   id: 'beer',
@@ -33,15 +34,15 @@ const sample = (city: CityId, price: number): Venue => ({
   offers: [{ ...beer, price, currency: CITIES[city].currency }],
 });
 
-test('bundled research contains discoverable venues and comparable local-currency offers in every destination', () => {
-  const ids = bundledCatalogue.venues.map((venue) => venue.id);
+test('synthetic catalogue contains discoverable venues and comparable local-currency offers in every destination', () => {
+  const ids = syntheticCatalogue.venues.map((venue) => venue.id);
   assert.equal(
     new Set(ids).size,
     ids.length,
     'Expansion must not duplicate existing published IDs',
   );
   for (const city of CITY_IDS) {
-    const venues = bundledCatalogue.venues.filter((venue) => cityForVenue(venue).id === city);
+    const venues = syntheticCatalogue.venues.filter((venue) => cityForVenue(venue).id === city);
     assert.ok(venues.length > 0, `Missing ${city} catalogue`);
     assert.ok(
       venues.some((venue) => venue.offers.some((offer) => eligible(offer, observed, true))),
@@ -195,33 +196,19 @@ test('price sort groups destinations instead of ranking numeric kroner from diff
   assert.equal(result[0].offer?.currency, 'NOK');
 });
 
-test('Gothenburg pub names reported missing remain searchable and included in an unfiltered browse', () => {
-  const all = searchVenues(expansionVenues, { query: '', date: observed });
-  for (const [query, id] of [
-    ['Paddingtons', 'gothenburg-permit-34801412'],
-    ['oelkompaniet', 'gothenburg-permit-34803368'],
-    ['kingshead', 'gothenburg-permit-34801140'],
-    ['queens head', 'gothenburg-osm-node-2663748926'],
-    ['Bar Kino', 'gothenburg-permit-34807700'],
-    ['Kafé Magasinet', 'gothenburg-osm-node-3593342138'],
-    ['7an', 'gothenburg-olhallen-7an'],
-  ]) {
-    assert.ok(
-      searchVenues(expansionVenues, { query, date: observed }).some(
-        (result) => result.venue.id === id,
-      ),
-      query,
-    );
-    assert.ok(
-      all.some((result) => result.venue.id === id),
-      `${query} must remain visible without a price`,
-    );
-  }
-  const kings = expansionVenues.find((venue) => venue.id === 'gothenburg-permit-34801140')!;
-  const queens = expansionVenues.find((venue) => venue.id === 'gothenburg-osm-node-2663748926')!;
-  assert.notEqual(
-    kings.latitude,
-    queens.latitude,
-    'Distinct sister pubs retain their actual sourced map points',
+test('unpriced venues and explicit name aliases remain discoverable across downloads', () => {
+  const venues = structuredClone(expansionVenues.slice(0, 2));
+  venues[0].offers = [];
+  venues[0].name = 'Example Northern Pub';
+  venues[0].aliases = ['northern spelling'];
+  venues[1].name = 'Example Southern Pub';
+  venues[1].latitude = venues[0].latitude! + 0.001;
+  const all = searchVenues(venues, { query: '', date: observed });
+  assert.ok(all.some((row) => row.venue.id === venues[0].id));
+  assert.ok(
+    searchVenues(venues, { query: 'northern spelling', date: observed }).some(
+      (row) => row.venue.id === venues[0].id,
+    ),
   );
+  assert.notEqual(venues[0].latitude, venues[1].latitude);
 });

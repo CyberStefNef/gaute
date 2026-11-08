@@ -75,3 +75,9 @@ firebase-debug.log*
 
 # Local device test captures can contain private account state.
 /.agent-device/
+
+# Operational venue and price data must never be recommitted.
+/src/data/*.json
+!/src/data/beer-aliases.json
+!/src/data/exchange-rates.json
+!/src/data/venue-id-redirects.json

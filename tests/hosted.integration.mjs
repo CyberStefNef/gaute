@@ -12,7 +12,7 @@ const service = await startServer({
   port: 0,
   dataDir: root,
   webDir: path.resolve('artifacts/gaute-release/web'),
-  catalogueFile: path.resolve('src/data/catalogue.json'),
+  catalogueFile: path.resolve('output/synthetic-catalogue.json'),
   androidReleaseFile: path.join(root, 'play-release.json'),
   updatesDir: path.join(root, 'no-updates'),
 });
@@ -59,7 +59,7 @@ try {
   assert.equal(unchanged.status, 304);
   assert.equal(unchanged.headers.get('etag'), etag);
   assert.equal(await unchanged.text(), '');
-  const source = JSON.parse(readFileSync('src/data/catalogue.json', 'utf8'));
+  const source = JSON.parse(readFileSync('output/synthetic-catalogue.json', 'utf8'));
   assert.deepEqual(
     full.venues.map((venue) => ({ id: venue.id, offers: venue.offers.length })),
     source.venues.map((venue) => ({ id: venue.id, offers: venue.offers.length })),

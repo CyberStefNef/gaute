@@ -3,7 +3,7 @@ import { writeFileAtomic } from './deploy/atomic-file.mjs';
 import { matchPlace, type PlaceCandidate } from '../src/lib/google-place-match';
 
 // Usage: GOOGLE_PLACES_KEY_FILE=path node --import tsx scripts/lookup-google-places.ts
-//   [--limit N] [--city id] [--apply]
+//   --input /path/outside/checkout/catalogue.json [--limit N] [--city id] [--apply]
 // Answers are cached in ignored data/, so a rerun never pays for the same venue twice.
 type Row = {
   id: string;
@@ -14,7 +14,7 @@ type Row = {
   googlePlaceId?: string;
   googleMapsUrl?: string;
 };
-const CITIES = ['oslo', 'gothenburg', 'copenhagen', 'alesund', 'lund', 'malmo'];
+
 const CACHE = 'data/google-place-lookups.json';
 const option = (name: string) => {
   const index = process.argv.indexOf('--' + name);
@@ -76,12 +76,18 @@ let looked = 0,
   matched = 0,
   unmatched = 0;
 const samples: string[] = [];
-for (const city of CITIES.filter((id) => !onlyCity || id === onlyCity)) {
-  const file = `src/data/${city}.json`,
+const inputFile = option('input');
+if (!inputFile)
+  throw Error(
+    'Supply --input to an explicit external research catalogue; tracked venue catalogues are no longer supported.',
+  );
+for (const city of [onlyCity ?? '']) {
+  const file = inputFile,
     raw = readFileSync(file, 'utf8'),
     data = JSON.parse(raw) as Row[] | { venues: Row[] };
   for (const venue of rows(data)) {
     if (venue.googlePlaceId || venue.googleMapsUrl) continue;
+    if (onlyCity && !venue.id.startsWith(onlyCity + '-')) continue;
     if (venue.latitude === null || venue.longitude === null) continue;
     if (!apply && !cache[venue.id]) {
       if (looked >= limit) continue;
