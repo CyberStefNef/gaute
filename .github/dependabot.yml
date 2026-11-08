@@ -1,46 +1,13 @@
 version: 2
+# Keep automatic security fixes; ordinary version upgrades are deliberate changes.
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    # Expo/RN versions are a tested SDK set. Update them with `expo install`
-    # during a deliberate SDK/native review, rather than mixing newer releases.
-    ignore:
-      - dependency-name: '@shopify/flash-list'
-      - dependency-name: 'expo'
-      - dependency-name: 'expo-application'
-      - dependency-name: 'expo-build-properties'
-      - dependency-name: 'expo-camera'
-      - dependency-name: 'expo-clipboard'
-      - dependency-name: 'expo-constants'
-      - dependency-name: 'expo-dev-client'
-      - dependency-name: 'expo-file-system'
-      - dependency-name: 'expo-haptics'
-      - dependency-name: 'expo-linking'
-      - dependency-name: 'expo-localization'
-      - dependency-name: 'expo-location'
-      - dependency-name: 'expo-network'
-      - dependency-name: 'expo-notifications'
-      - dependency-name: 'expo-router'
-      - dependency-name: 'expo-secure-store'
-      - dependency-name: 'expo-splash-screen'
-      - dependency-name: 'expo-sqlite'
-      - dependency-name: 'expo-status-bar'
-      - dependency-name: 'expo-system-ui'
-      - dependency-name: 'expo-updates'
-      - dependency-name: 'expo-web-browser'
-      - dependency-name: 'react'
-      - dependency-name: 'react-dom'
-      - dependency-name: 'react-native'
-      - dependency-name: 'react-native-gesture-handler'
-      - dependency-name: 'react-native-reanimated'
-      - dependency-name: 'react-native-safe-area-context'
-      - dependency-name: 'react-native-screens'
-      - dependency-name: 'react-native-svg'
-      - dependency-name: 'react-native-web'
-      - dependency-name: 'react-native-worklets'
+    open-pull-requests-limit: 0
