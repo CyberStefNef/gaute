@@ -210,3 +210,52 @@ test('activation publishes both OTA platforms and rollback restores both after a
     assert.equal(existsSync(path.join(next, '.activated')), !failIos);
   }
 });
+
+test('deployment preserves existing identity keys with names-only CLI output and stops when listing fails', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'gaute-provision-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const start = workflow.indexOf('existing=$(');
+  const end = workflow.indexOf('# Validate what the backend', start);
+  assert.ok(start > 0 && end > start);
+  const provision = workflow.slice(start, end);
+  const calls = path.join(root, 'calls');
+  const names = ['BETTER_AUTH_SECRET', 'GAUTE_PRIVATE_DATA_KEYS', 'GAUTE_SOCIAL_WEB_ORIGIN'];
+  for (const [existing, fail, expected] of [
+    [names, false, []],
+    [[names[0], names[2]], false, [names[1]]],
+    [[], true, []],
+  ] as const) {
+    rmSync(calls, { force: true });
+    const result = spawnSync('bash', ['-seu'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        EXISTING: existing.join('\n'),
+        FAIL_LIST: String(fail),
+        CALLS: calls,
+        BETTER_AUTH_SECRET: 'synthetic-'.repeat(4),
+        GAUTE_PRIVATE_DATA_KEYS: JSON.stringify({
+          active: 'test',
+          keys: { test: Buffer.alloc(32, 1).toString('base64') },
+        }),
+        GAUTE_SOCIAL_WEB_ORIGIN: 'https://gaute.beer',
+      },
+      input: `set -o pipefail
+npx() {
+  if [[ "$*" == "convex env list --names-only" ]]; then
+    [[ "$FAIL_LIST" == false ]] || return 1
+    printf '%s\n' "$EXISTING"
+  elif [[ "$1 $2 $3" == "convex env set" ]]; then
+    printf '%s\n' "$4" >> "$CALLS"
+  else
+    return 19
+  fi
+}
+${provision}`,
+    });
+    assert.equal(result.status === 0, !fail, result.stderr);
+    const written = existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : [];
+    assert.deepEqual(written, expected);
+  }
+});

@@ -40,7 +40,7 @@ Android and browser maps use MapLibre. Styling uses Tailwind 4 with Uniwind; nat
 
 Pushes to `main` validate and deploy the website/API and signed OTA updates. Google Play testing is the Android release authority. Native AAB builds require an explicit manual request and changed native inputs; unchanged or already-uploaded runtimes are not rebuilt. Standalone release APKs are neither published nor served. See [deployment setup and rollback](docs/deployment.md).
 
-The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, the runner's OpenSSH with a pinned host fingerprint, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, systemd, Caddy, and a version-pinned self-hosted Convex container.
+The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, the runner's OpenSSH with a pinned host fingerprint, and `r0adkll/upload-google-play`. Action versions are pinned by commit. Dependabot opens security fixes; routine version upgrades are reviewed deliberately. The existing server uses Node 24, systemd, Caddy, and a version-pinned self-hosted Convex container.
 
 Local `npm run build` creates a credential-free web/server release in `artifacts/gaute-release/`. CI includes signed update assets; reviewed native changes use a separately requested Play AAB release. Convex deploys through its official CLI before application activation. Deployment preserves group data, server secrets, the separately curated production catalogue, and the current supported OTA runtime.
 

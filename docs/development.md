@@ -63,9 +63,9 @@ development client, not Expo Go.
 ## Dependency changes
 
 Use `npx expo install` for package changes. Expo/RN packages listed in the SDK's
-`bundledNativeModules.json` must move as a compatible set. Dependabot does not
-independently advance those versions; check `npx expo install --check` during a
-planned SDK update. A newer FlashList version is not automatically an SDK-supported
+`bundledNativeModules.json` must move as a compatible set. Dependabot opens
+security fixes only; routine version upgrades are deliberate changes. Check `npx expo install --check` during
+a planned SDK update. A newer FlashList version is not automatically an SDK-supported
 version. Other library/tooling PRs still require checks and owner review.
 
 The `glob` and `minimatch` overrides apply only to their vulnerable major-version
