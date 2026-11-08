@@ -14,6 +14,13 @@ npm run build
 npm run test:integration
 ```
 
+Push application changes to a feature branch and open a pull request into `main`.
+The protected branch requires approval from `@CyberStefNef`, passing GitHub Actions
+checks, an up-to-date branch and resolved review conversations. New commits dismiss
+previous approvals. Direct pushes, force pushes and deleting `main` are blocked
+for collaborators. The repository owner retains administrator access.
+This code review requirement is separate from automatic venue-data publication.
+
 Keep non-route code outside `src/app/`. Preserve platform-specific `.web.tsx` implementations, source provenance, and applied SQL migrations. Do not include local databases, generated native projects, credentials, private keys, or build outputs.
 
 Pull requests run validation and a credential-free web/server build. Merging to `main` deploys web/API and a signed OTA update only. Expo fingerprint changes are reported for review. Publishing a Google Play AAB testing release requires an explicit manual workflow request with `build_native=true` and a changed native runtime; the option defaults off and cannot force an unchanged-runtime binary. Review the differences for actual Android native changes before requesting a release. The current Play tester programme is the Android release authority; do not distribute standalone release APKs or restore legacy compatibility routes. Keep the fingerprint runtime policy in `app.config.ts`. Google Play production releases remain an explicit maintainer task.

@@ -676,6 +676,7 @@
         ".easignore",
         ".env.example",
         ".fingerprintignore",
+        ".github/CODEOWNERS",
         ".github/dependabot.yml",
         ".github/workflows/ci.yml",
         ".github/workflows/native-compatibility.yml",
