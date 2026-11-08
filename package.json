@@ -24,7 +24,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "build:web": "node scripts/build-web.mjs",
-    "test:integration": "node tests/hosted.integration.mjs && node tests/venue-contributions.integration.mjs",
+    "test:integration": "node scripts/local-integration.mjs",
     "test:browser": "node scripts/browser/navigation-regression.mjs",
     "test:browser:connection": "node scripts/browser/connection-regression.mjs",
     "test:browser:map": "node scripts/browser/map-rendering-regression.mjs",
@@ -50,15 +50,13 @@
     "review:serve": "node scripts/visual-review.mjs serve",
     "review:device": "node scripts/review-device.mjs",
     "review:seed": "node scripts/review-seed.mjs",
-    "check:review-map": "node scripts/readiness.mjs inventory",
-    "test:coverage": "node scripts/readiness.mjs tests",
-    "check:readiness": "node scripts/readiness.mjs report",
     "venues": "node scripts/venue-contributor.mjs",
     "venues:mcp": "node scripts/venue-contributor-mcp.mjs",
     "pretest:integration": "npm run data:assemble",
     "prereview:seed": "npm run data:assemble",
     "pretest:social-auth": "npm run data:assemble",
-    "pretest:calendar-sync": "npm run data:assemble"
+    "pretest:calendar-sync": "npm run data:assemble",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:unused && npm test"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.18",
@@ -110,7 +108,7 @@
     "hono": "^4.13.13",
     "idb-keyval": "^6.3.0",
     "lucide-react-native": "^1.59.0",
-    "maplibre-gl": "6.15.0",
+    "maplibre-gl": "6.16.0",
     "pmtiles": "4.5.0",
     "posthog-react-native": "^4.81.2",
     "react": "19.3.0",
@@ -134,7 +132,6 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
-    "@expo/env": "2.5.3",
     "@maplibre/maplibre-gl-style-spec": "26.2.1",
     "@protomaps/basemaps": "5.7.2",
     "@types/node": "^24",
@@ -144,7 +141,7 @@
     "esbuild": "0.28.2",
     "eslint-plugin-expo": "1.2.1",
     "knip": "^6.42.0",
-    "oxfmt": "0.73.0",
+    "oxfmt": "0.75.0",
     "oxlint": "1.88.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
@@ -155,6 +152,8 @@
     "better-auth": {
       "vitest": "4.1.9"
     },
+    "glob@>=9 <=14.0.1": "14.0.2",
+    "minimatch@>=7 <11.0.1": "11.0.1",
     "node-forge": "1.4.2",
     "xcode": {
       "uuid": "11.1.1"
@@ -164,6 +163,10 @@
     "node": ">=24.12.0 <25"
   },
   "packageManager": "npm@11.19.0",
+  "allowScripts": {
+    "esbuild@0.27.0": true,
+    "esbuild@0.28.2": true
+  },
   "expo": {
     "install": {
       "exclude": [
