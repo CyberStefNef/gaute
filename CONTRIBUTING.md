@@ -1,16 +1,11 @@
 # Contributing
 
-Use the Node version in `.node-version`, run `npm ci`, then `npm run preview` for an isolated local app. See [README](README.md) for the architecture and [AGENTS.md](AGENTS.md) for Expo API and native-generation requirements.
+Use the Node version in `.node-version`, run `npm ci`, then `npm run preview` for an isolated local app. See [local development](docs/development.md) for isolated backend setup, [README](README.md) for the architecture and [AGENTS.md](AGENTS.md) for Expo API and native-generation requirements.
 
 Before opening a pull request:
 
 ```bash
-npm run format
-npm run lint
-npm run typecheck
-npm run check:unused
-npm test
-npm run build
+npm run check
 npm run test:integration
 ```
 
@@ -29,7 +24,7 @@ Pull requests run validation and a credential-free web/server build. Merging to 
 
 The hosted Hono service serves the catalogue and releases. Shared group functions live in `convex/`, with Valibot domain validation and Convex argument envelopes. Keep membership, private rating projections, operation deduplication and round-payment versions enforced on the server. Convex owns transactions and subscriptions; device storage owns durable offline operations.
 
-Run `npx convex dev` and choose local development before `npm run preview`. Unit tests use `convex-test`; integration tests require an isolated Convex backend at `CONVEX_INTEGRATION_URL` (default `http://127.0.0.1:3210`). CI provisions and discards its own backend. Never point integration tests at production.
+Run `npx convex dev` and choose local development before `npm run preview`. Unit tests use `convex-test`; `npm run test:integration` builds and provisions its own disposable Docker backend. CI can supply its already-provisioned loopback backend. Never point integration tests at production.
 
 ## Venue and price contributions
 
