@@ -1,6 +1,7 @@
 import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
 import {
   CITY_AGGREGATE_ZOOM,
+  CITY_OVERVIEW_ZOOM,
   supportedMapBounds,
   cityNavigationMarkers,
   cityFromMapFeatures,
@@ -191,8 +192,11 @@ export default function BeerMap({
     return cityNavigationMarkers([...points.map((point) => point.venue), ...unpricedVenues]);
   }, [points, unpricedVenues, citiesRevision]);
   const [cityOffsets, setCityOffsets] = useState<Record<string, [number, number]>>({});
+  const compactCities = viewport.zoom < CITY_OVERVIEW_ZOOM && cityGroups.length > 1;
+  const cityChoices = compactCities ? [{ city: null, count: cityGroups.length }] : cityGroups;
+  const [west, south, east, north] = supportedMapBounds();
   useEffect(() => {
-    if (!mapReady || viewport.zoom >= CITY_AGGREGATE_ZOOM || !map.current) return;
+    if (!mapReady || compactCities || viewport.zoom >= CITY_AGGREGATE_ZOOM || !map.current) return;
     let active = true;
     const nativeMap = map.current;
     void Promise.all(
@@ -216,7 +220,7 @@ export default function BeerMap({
     return () => {
       active = false;
     };
-  }, [mapReady, viewport, cityGroups, mapSize, money]);
+  }, [mapReady, compactCities, viewport, cityGroups, mapSize, money]);
   const groups = useMemo(
     () =>
       viewport.zoom < CITY_AGGREGATE_ZOOM || !bounds
@@ -296,13 +300,20 @@ export default function BeerMap({
     onInteraction?.();
     onSelect(id);
   }
-  function cityLabel(id: CityId, count: number) {
-    return CITIES[id].localName + (count ? ' · ' + money(count) : '');
+  function cityLabel(id: CityId | null, count: number) {
+    return (id ? CITIES[id].localName : t('Explore cities')) + (count ? ' · ' + money(count) : '');
   }
-  function selectCity(id: CityId) {
+  function selectCity(id: CityId | null) {
     mapPressRevision.current++;
     onInteraction?.();
     onDismiss?.();
+    if (!id) {
+      camera.current?.fitBounds(supportedMapBounds(), {
+        padding: { top: 65, bottom: 65, left: 45, right: 45 },
+        duration: 650,
+      });
+      return;
+    }
     const view = cityMapView(id);
     camera.current?.flyTo({
       center: [view.longitude, view.latitude],
@@ -453,12 +464,16 @@ export default function BeerMap({
           )}
           <MapMarkerPool>
             {viewport.zoom < CITY_AGGREGATE_ZOOM &&
-              cityGroups.map(({ city: cityId, count }) => (
+              cityChoices.map(({ city: cityId, count }) => (
                 <Marker
-                  key={'city-' + cityId}
-                  id={'city-' + cityId}
-                  offset={cityOffsets[cityId] ?? [0, 0]}
-                  lngLat={[CITIES[cityId].center.longitude, CITIES[cityId].center.latitude]}
+                  key={'city-' + (cityId ?? 'overview')}
+                  id={'city-' + (cityId ?? 'overview')}
+                  offset={cityId ? (cityOffsets[cityId] ?? [0, 0]) : [0, 0]}
+                  lngLat={
+                    cityId
+                      ? [CITIES[cityId].center.longitude, CITIES[cityId].center.latitude]
+                      : [(west + east) / 2, (south + north) / 2]
+                  }
                   onPress={(event) => {
                     event.stopPropagation();
                     selectCity(cityId);
@@ -470,7 +485,9 @@ export default function BeerMap({
                     accessibilityRole="button"
                     onAccessibilityTap={() => selectCity(cityId)}
                     accessibilityLabel={
-                      CITIES[cityId].localName + (count ? ', ' + t('barCount', { count }) : '')
+                      cityId
+                        ? CITIES[cityId].localName + (count ? ', ' + t('barCount', { count }) : '')
+                        : t('Explore cities')
                     }
                     style={{
                       minHeight: 44,
