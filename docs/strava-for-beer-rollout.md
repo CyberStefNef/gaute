@@ -49,7 +49,7 @@ instances; they are test infrastructure, not a separate product implementation.
   MapLibre heatmap/circle/list rendering and transactional withdrawal invalidation.
   Publication defaults off; synthetic fixtures do not establish anonymity.
 - Person notification preferences, optional check-in alerts, DST-aware quiet
-  hours, device/session ownership, generic lockscreen content, final live-session
+  hours, device/session ownership, authorized detailed lockscreen previews, final live-session
   authorization, short freshness, deduplication, receipts/retry and persistent
   inbox. Push defaults off until native/provider delivery checks pass.
 - Authenticated owner-only export/data requests and durable deletion receipts,
