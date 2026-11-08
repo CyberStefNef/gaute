@@ -143,25 +143,28 @@ The server's protected `/etc/gaute/convex.env` contains the instance identity an
 
 The backend currently uses the Functional Source License with an Apache 2.0 future grant. The JavaScript SDK uses Apache 2.0. See upstream licenses when redistributing infrastructure.
 
-## Verification evidence and stopping rule
+## Verification
 
-`npm run check:review-map` checks complete, nonoverlapping ownership of production inputs in [readiness-coverage.json](readiness-coverage.json), named test references and discovered entrypoints. Convex runtime exports include aliases and re-exports; HTTP and controller discovery covers literal route registrations and declared public methods, so dynamically composed behavior still requires review. This is an inventory check. [readiness-lifecycle.json](readiness-lifecycle.json) records each action's failure boundaries, named evidence and justified non-applicability; omitted evidence stays uncovered. A mapped file or a clean review does not establish execution coverage.
+Run `npm run check` for lint, formatting, types, unused code and unit tests.
+Run `npm run test:integration` with Docker running to build the release and test it
+against a disposable local backend. Neither command needs production credentials.
 
-Run `node scripts/readiness.mjs static`, `npm run test:coverage`, `node scripts/readiness.mjs build`, then `backend` and `integration` against an explicitly configured disposable loopback Convex instance. The latter require `CONVEX_SELF_HOSTED_URL` and its local `CONVEX_SELF_HOSTED_ADMIN_KEY`. CI uses `build-signed` for the existing signed main-release preparation. Integration seeds known identities, votes, receipts and durable work before export, then verifies authenticated data, deduplication and schedule recovery after import. Restore fixture credentials are local mode-0600 files and are excluded from uploaded evidence.
+CI runs the same commands, exports Android and iOS JavaScript, and checks native
+compatibility. On main it signs the OTA bundles and uploads the checksummed release
+for deployment. Native binaries still require an explicit manual release request.
+Integration tests also export and restore the database, then verify authenticated
+data, deduplication and scheduled work recovery. Temporary restore credentials and
+archives are private files and are deleted after the test.
 
-Evidence is written to ignored `artifacts/readiness/`. Each phase records the complete repository digest and rejects changes during execution. Reuse requires matching production inputs, plus all tests for the test phase or integration helpers for integration; static checks and closure reviews require the complete digest. Documentation-only edits therefore retain unaffected build evidence while reopening static checks and review. Test evidence includes actual named outcomes and observed V8 coverage; missing, cancelled, skipped, stale or unmatched required tests cannot pass. Unobserved modules remain explicit. V8/tsx attribution and custom VM harnesses have limits; observed lines and representative assertions do not prove every path. Export artifacts are JavaScript bundles, not signed native binaries. Integration enforces convergence, while logged p95 has no implied acceptance threshold.
-
-Test and build receipts also bind the effective environment, SDK-selected development/production dotenv files and referenced native/signing configuration files. The installed Expo SDK's environment parser resolves precedence and interpolation. A local HMAC key prevents receipts from exposing private configuration; `artifacts/readiness/environment-key` is mode 0600 and must never be uploaded. Reporting never recreates a missing key. Missing, changed or non-private keys invalidate reusable proofs. Environment/configuration changes during execution also fail verification. Build evidence hashes the actual release and native export files, including assets; a checksum manifest alone cannot validate changed output bytes.
-
-`npm run check:readiness` writes the combined report and exits nonzero while closure is incomplete. `--report-only` emits diagnostics for CI without converting missing evidence into a pass. Current browser/native/live/production acceptance remains unverified; this tool cannot promote it through an acknowledgement. Collect the listed device/session/runtime/artifact evidence before a release decision. The reported iPhone long-session slowdown remains open until measured on the affected release setup.
-
-Freeze the tree for closure. Require the complete invariant/failure matrix and actual external acceptance, rerun affected phases after changes, and obtain two independent reviews against that same digest: one attacks the behavioral contract, the other audits evidence and missing coverage. Fix every substantiated defect and reopen its affected invariants. Stop the automated loop only when required assertions and receipts pass; report external acceptance as outstanding whenever it has not been executed. A clean broad review or a larger test count is insufficient.
+Browser regression commands and device checks are described in
+[development.md](development.md). Passing automated checks does not establish
+physical-device performance or replace review of a native release.
 
 ## Downloadable map data
 
 Map data is independent of application releases and remains outside Git, APKs, OTA assets, and web shell caches. The static `gaute-maps` service serves `/var/lib/gaute/maps` read-only through the managed Caddy `/maps/*` route. Install `scripts/deploy/maps.compose.yml` at `/opt/gaute/maps/compose.yml` and run `sudo docker compose -p gaute-maps -f /opt/gaute/maps/compose.yml up -d`. The service uses the existing Docker network and has bounded CPU/memory.
 
-The manual **Publish downloadable maps** workflow uses the official Protomaps extraction binary, verifies its GitHub release digest, extracts configured city bounds, and publishes immutable versioned files before atomically replacing `manifest.json`. Its optional `catalogue_url` selects staged upcoming catalogue/city metadata for a new city; otherwise it reads the currently published catalogue. It reuses the existing deployment secrets and SCP/SSH actions. Run it on `main`; normal main pushes do not regenerate maps. Regional extraction avoids downloading or processing a full planet on the server or developer PC.
+The manual **Publish downloadable maps** workflow uses the official Protomaps extraction binary, verifies its GitHub release digest, extracts configured city bounds, and publishes immutable versioned files before atomically replacing `manifest.json`. Its optional `catalogue_url` selects staged upcoming catalogue/city metadata for a new city; otherwise it reads the currently published catalogue. It reuses the existing deployment secrets and OpenSSH transport. Run it on `main`; normal main pushes do not regenerate maps. Regional extraction avoids downloading or processing a full planet on the server or developer PC.
 
 For local preparation, set `GAUTE_MAP_SOURCE` to a dated Protomaps v4 build URL, `GAUTE_MAP_VERSION` to a new immutable identifier, `GAUTE_MAP_CATALOGUE` to the staged upcoming catalogue path/URL for a new city, and optionally `PMTILES_BIN` to the official CLI path, then run `npm run maps:prepare`. `GAUTE_MAP_CITIES` also accepts a JSON city-array/metadata path or URL. Output defaults to ignored `data/maps`. Fonts, sprites, and their license notices are published and downloaded separately from application bundles. Do not replace the bytes behind an already-published versioned URL. Older installed maps remain usable while a replacement downloads.
 

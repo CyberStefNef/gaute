@@ -8,11 +8,14 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
+  rmSync,
   openSync,
   readFileSync,
   realpathSync,
 } from 'node:fs';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 export function integrationTarget(env) {
@@ -69,6 +72,27 @@ function command(binary, args, env, fd) {
   if (result.error || result.status !== 0)
     throw Error(`${binary} ${args[0]} failed. Inspect the private integration log.`);
 }
+function setupBackend(env) {
+  if (!integrationTarget(env)) throw Error('Backend setup requires an explicit disposable target.');
+  const key = () => randomBytes(32).toString('base64');
+  for (const [name, value] of Object.entries({
+    BETTER_AUTH_SECRET: key(),
+    GAUTE_SOCIAL_WEB_ORIGIN: env.CONVEX_INTEGRATION_SITE_URL || 'http://127.0.0.1:3211',
+    GAUTE_PRIVATE_DATA_KEYS: JSON.stringify({ active: 'ci', keys: { ci: key() } }),
+    GAUTE_AUTH_RATE_LIMIT: '0',
+  })) {
+    // Capture CLI output so generated secrets never reach a public CI log.
+    const result = spawnSync('npx', ['convex', 'env', 'set', name, value], {
+      cwd: root,
+      env,
+      stdio: 'pipe',
+      timeout: 60_000,
+    });
+    if (result.error || result.status !== 0)
+      throw Error(`Could not configure local backend ${name}.`);
+  }
+  command('npx', ['convex', 'deploy', '--yes', '--typecheck', 'disable'], env);
+}
 async function freePort() {
   const server = createServer();
   await new Promise((resolve, reject) => {
@@ -84,9 +108,26 @@ function tests(env, fd) {
     throw Error('Build the compiled release before testing an explicitly supplied backend.');
   for (const file of ['tests/hosted.integration.mjs', 'tests/venue-contributions.integration.mjs'])
     command(process.execPath, [file], env, fd);
+  const temporary = mkdtempSync(path.join(tmpdir(), 'gaute-restore-'));
+  chmodSync(temporary, 0o700);
+  const fixture = path.join(temporary, 'fixture.json'),
+    archive = path.join(temporary, 'database.zip');
+  try {
+    command(process.execPath, ['tests/restore.integration.mjs', 'seed', fixture], env, fd);
+    command('npx', ['convex', 'export', '--path', archive, '--include-file-storage'], env, fd);
+    command('npx', ['convex', 'import', '--yes', '--replace-all', archive], env, fd);
+    command(process.execPath, ['tests/restore.integration.mjs', 'verify', fixture], env, fd);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
 }
 async function main() {
   const explicit = integrationTarget(process.env);
+  if (process.argv.includes('--setup')) {
+    if (!explicit) throw Error('Backend setup requires an explicit disposable target.');
+    setupBackend(explicit);
+    return;
+  }
   if (explicit) {
     tests(explicit);
     return;
@@ -183,7 +224,7 @@ async function main() {
       CONVEX_INTEGRATION_SITE_URL: site,
     });
     console.log('Deploying functions to the disposable local backend.');
-    command(process.execPath, ['scripts/readiness.mjs', 'backend'], env, fd);
+    setupBackend(env);
     console.log('Testing the compiled server, GitHub contributions and real Convex index.');
     tests(env, fd);
     console.log('Isolated integration passed. Backend removed; log: ' + log);

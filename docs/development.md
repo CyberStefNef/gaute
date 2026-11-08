@@ -24,10 +24,11 @@ npm run check
 npm run test:integration
 ```
 
-`check` runs formatting, lint, TypeScript, unused-code/inventory checks and unit
+`check` runs formatting, lint, TypeScript, unused-code checks and unit
 tests. Integration builds a fresh release, starts the pinned Convex image on
 random loopback ports, creates disposable authentication keys, deploys the actual
-functions and tests the compiled HTTP server and contribution publisher. It then
+functions and tests the compiled HTTP server, contribution publisher and database
+backup/restore. It then
 removes only the container it created. It does not connect to another developer's
 backend on port 3210. Private diagnostic logs stay under ignored `output/`.
 

@@ -67,32 +67,28 @@ jobs:
           NODE
       - run: npm run maps:prepare
       - name: Upload maps
-        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          source: data/maps/*
-          target: /opt/gaute/maps/upload-${{ github.run_id }}
-          strip_components: 2
-      - name: Publish manifest after uploading immutable files
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
-          UPLOAD: /opt/gaute/maps/upload-${{ github.run_id }}
-          VERSION: ${{ env.GAUTE_MAP_VERSION }}
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          envs: UPLOAD,VERSION
-          script: |
-            set -eu
-            mkdir -p /var/lib/gaute/maps/releases
-            test ! -e "/var/lib/gaute/maps/releases/$VERSION"
-            mv "$UPLOAD/releases/$VERSION" /var/lib/gaute/maps/releases/
-            cp "$UPLOAD/manifest.json" /var/lib/gaute/maps/manifest.tmp
-            mv /var/lib/gaute/maps/manifest.tmp /var/lib/gaute/maps/manifest.json
-            rm -rf "$UPLOAD"
-            curl --fail --silent --show-error https://gaute.beer/maps/manifest.json > /dev/null
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: node scripts/deploy/ssh.mjs upload --source data/maps/ --target /opt/gaute/maps/upload-${{ github.run_id }}
+      - name: Publish manifest after uploading immutable files
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec <<'REMOTE'
+          set -eu
+          UPLOAD='/opt/gaute/maps/upload-${{ github.run_id }}'
+          VERSION='${{ env.GAUTE_MAP_VERSION }}'
+          mkdir -p /var/lib/gaute/maps/releases
+          test ! -e "/var/lib/gaute/maps/releases/$VERSION"
+          mv "$UPLOAD/releases/$VERSION" /var/lib/gaute/maps/releases/
+          cp "$UPLOAD/manifest.json" /var/lib/gaute/maps/manifest.tmp
+          mv /var/lib/gaute/maps/manifest.tmp /var/lib/gaute/maps/manifest.json
+          rm -rf "$UPLOAD"
+          curl --fail --silent --show-error https://gaute.beer/maps/manifest.json > /dev/null
+          REMOTE
