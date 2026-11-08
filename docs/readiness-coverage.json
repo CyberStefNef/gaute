@@ -1118,12 +1118,13 @@
         "scripts/venue-contributor-mcp.mjs",
         "scripts/deploy/gaute-catalogue-publisher.service",
         "skills/gaute-venues/SKILL.md",
-        "server/hosted/catalogue-publisher.ts"
+        "server/hosted/catalogue-publisher.ts",
+        "server/hosted/github-contributor.ts"
       ],
       "invariants": [
         {
           "id": "venue-contributions.authority",
-          "claim": "Contributor credentials cannot review, publish or read another contributor submission",
+          "claim": "Legacy contributor credentials cannot review or publish; current GitHub writers can publish only their own validated requests",
           "required": true,
           "evidence": [
             {
@@ -1154,6 +1155,18 @@
               "file": "tests/catalogue-contributions.test.ts",
               "name": "^a concurrent venue edit stops an approved publication before any index import$",
               "kind": "sqlite-filesystem-conflict"
+            }
+          ]
+        },
+        {
+          "id": "venue-contributions.github",
+          "claim": "Current GitHub writers publish automatically, while removed access is denied and GitHub credentials are never stored",
+          "required": true,
+          "evidence": [
+            {
+              "file": "tests/catalogue-contributions.test.ts",
+              "name": "^current GitHub writers publish automatically without issued credentials or human review$",
+              "kind": "sqlite-hono-github-authorization"
             }
           ]
         }
@@ -1514,6 +1527,7 @@
     "server/hosted/contribution-api.ts#get:/submissions/:id",
     "server/hosted/contribution-api.ts#get:/venues",
     "server/hosted/contribution-api.ts#get:/venues/:id",
+    "server/hosted/contribution-api.ts#get:actor",
     "server/hosted/contribution-api.ts#post:/credentials",
     "server/hosted/contribution-api.ts#post:/credentials/:id/revoke",
     "server/hosted/contribution-api.ts#post:/submissions",
@@ -1523,6 +1537,7 @@
     "server/hosted/files.ts#get:accept",
     "server/hosted/files.ts#get:expo-platform",
     "server/hosted/files.ts#get:expo-runtime-version",
+    "server/hosted/github-contributor.ts#get:x-ratelimit-remaining",
     "server/hosted/index.ts#all:*",
     "server/hosted/index.ts#all:/catalogue",
     "server/hosted/index.ts#all:/health",

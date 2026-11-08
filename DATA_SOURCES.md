@@ -37,8 +37,10 @@ with stable IDs. Canonical beer identity does not establish price evidence.
 
 ## Publication
 
-Use the [contributor API, CLI or MCP workflow](docs/venue-contributions.md). Changes
-require independent review. Publication merges with the latest live catalogue,
+Use the [contributor API, CLI or MCP workflow](docs/venue-contributions.md).
+GitHub repository writers publish validated changes directly, without a maintainer
+approval step. Contributors must inspect the evidence before submitting.
+Publication merges with the latest live catalogue,
 checks revision conflicts, and retains immutable versions for recovery. New cities
 or expanded bounds require downloadable map coverage before activation. Preserve
 supported currencies and the complete current city registry.

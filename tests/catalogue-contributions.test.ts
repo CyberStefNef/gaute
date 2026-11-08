@@ -292,6 +292,136 @@ test('updates preserve unchanged legacy evidence without fabricating a new obser
   );
 });
 
+test('current GitHub writers publish automatically without issued credentials or human review', async (t) => {
+  const f = fixture(t);
+  const token = 'gho_' + 'x'.repeat(36);
+  let canWrite = true,
+    imports = 0;
+  const githubFetch = (async (url: any) =>
+    Response.json(
+      String(url).endsWith('/user')
+        ? { id: 123, login: 'example-writer', type: 'User' }
+        : { id: 1424537051, full_name: 'CyberStefNef/gaute', permissions: { push: canWrite } },
+    )) as typeof fetch;
+  const api = contributionAPI({
+    store: () => f.store,
+    catalogue: () => f.catalogue,
+    githubFetch,
+    publish: async (id, actorId) => {
+      const actor = f.store.authenticateActor(actorId),
+        row = f.store.get(actor, id);
+      assert.equal(actor.role, 'publisher');
+      if (row.status !== 'published') {
+        assert.equal(row.status, 'approved');
+        imports++;
+        return f.store.recordPublished(actor, id);
+      }
+      return row;
+    },
+  });
+  const call = (route: string, body?: unknown) =>
+    api.request('http://localhost' + route, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': 'github-request-1',
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  assert.equal((await call('/me')).status, 200);
+  assert.equal((await call('/credentials')).status, 403);
+  const response = await call('/submissions', f.submission);
+  assert.equal(response.status, 201);
+  const row = await response.json();
+  assert.equal(row.status, 'published');
+  assert.equal((await (await call('/submissions', f.submission)).json()).id, row.id);
+  assert.equal(imports, 1);
+  assert.equal(
+    (await call('/submissions/' + row.id + '/review', { decision: 'approve', note: 'Unnecessary' }))
+      .status,
+    403,
+  );
+  const serialized =
+    JSON.stringify(f.store.db.prepare('SELECT * FROM contributors').all()) +
+    JSON.stringify(f.store.db.prepare('SELECT * FROM github_contributors').all());
+  assert.ok(!serialized.includes(token));
+  const bound = f.store.githubActor({ id: 123, login: 'renamed-writer' });
+  assert.equal(bound.id, row.owner_id);
+  assert.notEqual(f.store.githubActor({ id: 124, login: 'other-writer' }).id, bound.id);
+  assert.equal(f.store.list(f.store.githubActor({ id: 124, login: 'other-writer' })).length, 0);
+  canWrite = false;
+  assert.equal((await call('/me')).status, 403);
+  assert.equal((await call('/submissions', f.submission)).status, 403);
+  assert.equal(imports, 1);
+  f.store.db.prepare('UPDATE contributors SET expires_at=0 WHERE id=?').run(bound.id);
+  assert.throws(() => f.store.publisher(bound), /expired/);
+});
+
+test('automatic GitHub publication resumes an interrupted request and serializes concurrent changes', async (t) => {
+  const f = fixture(t),
+    token = 'gho_' + 'x'.repeat(36);
+  let fail = true,
+    active = 0,
+    maximum = 0;
+  const api = contributionAPI({
+    store: () => f.store,
+    catalogue: () => f.catalogue,
+    githubFetch: (async (url: any) =>
+      Response.json(
+        String(url).endsWith('/user')
+          ? { id: 123, login: 'example-writer', type: 'User' }
+          : { id: 1424537051, full_name: 'CyberStefNef/gaute', permissions: { push: true } },
+      )) as typeof fetch,
+    publish: async (id, actorId) => {
+      if (fail) {
+        fail = false;
+        throw Error('Simulated publisher interruption');
+      }
+      active++;
+      maximum = Math.max(maximum, active);
+      try {
+        await new Promise((r) => setTimeout(r, 20));
+        return f.store.recordPublished(f.store.authenticateActor(actorId), id);
+      } finally {
+        active--;
+      }
+    },
+  });
+  const call = (key: string, input: unknown) =>
+    api.request('http://localhost/submissions', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': key,
+      },
+      body: JSON.stringify(input),
+    });
+  assert.equal((await call('interrupted-request', f.submission)).status, 503);
+  const pending = f.store.db.prepare('SELECT id,status FROM contributions').get()!;
+  assert.equal(pending.status, 'approved');
+  const response = await call('interrupted-request', f.submission);
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).id, pending.id);
+  const others = await Promise.all(
+    [1, 2].map((n) =>
+      call('parallel-request-' + n, {
+        ...f.submission,
+        venue: {
+          ...f.submission.venue,
+          id: 'oslo-parallel-' + n,
+          name: 'Parallel synthetic ' + n,
+          address: 'Synthetic street ' + n,
+        },
+      }),
+    ),
+  );
+  assert.ok(others.every((r) => r.status === 201));
+  assert.equal(maximum, 1);
+  assert.equal(f.store.db.prepare('SELECT count(*) AS n FROM contributions').get()!.n, 3);
+});
+
 test('an unchanged submission retry keeps its receipt after the live legacy evidence changes', (t) => {
   const f = fixture(t),
     current = structuredClone(f.catalogue.venues[0]);

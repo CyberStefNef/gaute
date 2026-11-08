@@ -34,7 +34,11 @@ export function revision(value: unknown): string {
     .digest('hex');
 }
 const tokenHash = (value: string) => createHash('sha256').update(value).digest('hex');
-export type Contributor = { id: string; name: string; role: 'contributor' | 'reviewer' };
+export type Contributor = {
+  id: string;
+  name: string;
+  role: 'contributor' | 'reviewer' | 'publisher';
+};
 export type Submission = {
   operation: 'add' | 'update';
   venue: Venue;
@@ -278,6 +282,7 @@ export class CatalogueContributions {
       CREATE INDEX IF NOT EXISTS contribution_status ON contributions(status,created_at);
       CREATE INDEX IF NOT EXISTS contribution_owner_status ON contributions(owner_id,status,created_at);
       CREATE TABLE IF NOT EXISTS contribution_audit(id INTEGER PRIMARY KEY,actor_id TEXT NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL,created_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS github_contributors(github_id INTEGER PRIMARY KEY,contributor_id TEXT NOT NULL UNIQUE,login TEXT NOT NULL);
     `);
     for (const suffix of ['', '-wal', '-shm']) {
       const file = path.join(dataDir, 'catalogue-contributions.sqlite' + suffix);
@@ -301,6 +306,64 @@ export class CatalogueContributions {
     if (!row) fail('Credential expired or revoked.', 401);
     return row as unknown as Contributor;
   }
+  githubActor(user: { id: number; login: string }): Contributor {
+    return this.transaction(() => {
+      const bound = this.db
+        .prepare('SELECT contributor_id,login FROM github_contributors WHERE github_id=?')
+        .get(user.id);
+      const expires = Date.now() + 5 * 60_000;
+      if (bound) {
+        const id = String(bound.contributor_id);
+        const row = this.db.prepare('SELECT revoked_at FROM contributors WHERE id=?').get(id);
+        if (!row || row.revoked_at !== null)
+          fail('This GitHub contributor has been disabled.', 403);
+        this.db
+          .prepare("UPDATE contributors SET name=?,role='publisher',expires_at=? WHERE id=?")
+          .run(user.login, expires, id);
+        this.db
+          .prepare('UPDATE github_contributors SET login=? WHERE github_id=?')
+          .run(user.login, user.id);
+        if (bound.login !== user.login) this.audit(id, 'github-login-renamed', String(user.id));
+        return this.authenticateActor(id);
+      }
+      const id = randomUUID();
+      // No reusable Gaute credential is issued for a GitHub identity.
+      this.db
+        .prepare("INSERT INTO contributors VALUES(?,?,'publisher',?,?,?,NULL)")
+        .run(id, user.login, 'github:' + user.id, Date.now(), expires);
+      this.db.prepare('INSERT INTO github_contributors VALUES(?,?,?)').run(user.id, id, user.login);
+      this.audit(id, 'github-connected', String(user.id));
+      return this.authenticateActor(id);
+    });
+  }
+  publisher(actor: Contributor) {
+    if (actor.role === 'reviewer') return;
+    const binding = this.db
+      .prepare('SELECT github_id FROM github_contributors WHERE contributor_id=?')
+      .get(actor.id);
+    if (actor.role !== 'publisher' || !binding) fail('Publication permission required.', 403);
+    this.authenticateActor(actor.id);
+  }
+  authorizeGithubPublication(actor: Contributor, id: string) {
+    if (actor.role !== 'publisher') fail('GitHub publication permission required.', 403);
+    this.publisher(actor);
+    return this.transaction(() => {
+      const row = this.get(actor, id);
+      if (row.status === 'pending') {
+        this.db
+          .prepare(
+            "UPDATE contributions SET status='approved',reviewer_id=?,review_note=? WHERE id=? AND status='pending'",
+          )
+          .run(actor.id, 'Automatically authorized by current GitHub repository write access.', id);
+        this.audit(actor.id, 'github-publication-authorized', id);
+      } else if (!['approved', 'publishing', 'published'].includes(row.status))
+        fail(
+          'Submission cannot be published. Reconcile the conflict and submit a new request.',
+          409,
+        );
+      return this.get(actor, id);
+    });
+  }
   transaction<T>(action: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -318,7 +381,7 @@ export class CatalogueContributions {
       .run(actor, action, target, Date.now());
   }
   recordPublished(actor: Contributor, id: string, recovered = false) {
-    this.reviewer(actor);
+    this.publisher(actor);
     return this.transaction(() => {
       this.db
         .prepare(

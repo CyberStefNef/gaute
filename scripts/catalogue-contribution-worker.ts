@@ -33,7 +33,7 @@ export async function publishContribution(options: {
       )
       .get(options.actorId, Date.now()) as any;
     if (!actor) throw new ContributionError('Reviewer credential expired or revoked.', 401);
-    store.reviewer(actor);
+    store.publisher(actor);
     const row = store.get(actor, options.id);
     if (row.status === 'published') return row;
     if (!['approved', 'publishing'].includes(String(row.status)))

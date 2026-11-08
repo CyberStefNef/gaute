@@ -5,15 +5,40 @@ import {
   ContributionError,
   applySubmission,
   revision,
+  type Contributor,
 } from './catalogue-contributions';
+import { githubWriter } from './github-contributor';
 import type { Catalogue } from '../../src/lib/domain';
 
 export function contributionAPI(options: {
   store: () => CatalogueContributions;
   catalogue: () => Catalogue;
   publish?: (id: string, actorId: string) => Promise<unknown>;
+  githubFetch?: typeof fetch;
 }) {
-  const api = new Hono();
+  const api = new Hono<{ Variables: { actor: Contributor } }>();
+  let queued = 0,
+    tail = Promise.resolve();
+  async function publish(id: string, user: Contributor) {
+    if (!options.publish)
+      throw new ContributionError('Publication is not configured on this server.', 503);
+    if (queued >= 8)
+      throw new ContributionError(
+        'Publication queue is busy. Retry with the same request key or submission ID.',
+        429,
+      );
+    queued++;
+    const task = tail.then(() => options.publish!(id, user.id));
+    tail = task.then(
+      () => {},
+      () => {},
+    );
+    try {
+      return await task;
+    } finally {
+      queued--;
+    }
+  }
   api.use(
     '*',
     bodyLimit({
@@ -34,11 +59,20 @@ export function contributionAPI(options: {
   );
   api.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
-    options.store().authenticate(c.req.header('Authorization'));
+    const authorization = c.req.header('Authorization');
+    const token = authorization?.match(/^Bearer ([A-Za-z0-9_]+)$/)?.[1];
+    if (!token)
+      throw new ContributionError(
+        'Sign in with GitHub CLI: gh auth login --hostname github.com',
+        401,
+      );
+    const user = /^[a-f0-9]{64}$/.test(token)
+      ? options.store().authenticate(authorization)
+      : options.store().githubActor(await githubWriter(token, options.githubFetch));
+    c.set('actor', user);
     await next();
   });
-  const actor = (header: string | undefined) => options.store().authenticate(header);
-  api.get('/me', (c) => c.json(actor(c.req.header('Authorization'))));
+  api.get('/me', (c) => c.json(c.get('actor')));
   api.get('/cities', (c) => c.json(options.catalogue().cities));
   api.get('/venues', (c) => {
     const city = c.req.query('city'),
@@ -81,65 +115,44 @@ export function contributionAPI(options: {
       afterRevision: revision(venue),
     });
   });
-  api.post('/submissions', async (c) =>
-    c.json(
-      options
-        .store()
-        .submit(
-          actor(c.req.header('Authorization')),
-          options.catalogue(),
-          await c.req.json(),
-          c.req.header('Idempotency-Key') ?? '',
-        ),
-      201,
-    ),
-  );
+  api.post('/submissions', async (c) => {
+    const user = c.get('actor');
+    if (user.role === 'publisher' && !options.publish)
+      throw new ContributionError('Publication is not configured on this server.', 503);
+    const row = options
+      .store()
+      .submit(user, options.catalogue(), await c.req.json(), c.req.header('Idempotency-Key') ?? '');
+    if (user.role !== 'publisher') return c.json(row, 201);
+    options.store().authorizeGithubPublication(user, row.id);
+    return c.json(await publish(row.id, user), 201);
+  });
   api.get('/submissions', (c) =>
-    c.json(options.store().list(actor(c.req.header('Authorization')), c.req.query('status'))),
+    c.json(options.store().list(c.get('actor'), c.req.query('status'))),
   );
   api.get('/submissions/:id', (c) =>
-    c.json(options.store().get(actor(c.req.header('Authorization')), c.req.param('id'))),
+    c.json(options.store().get(c.get('actor'), c.req.param('id'))),
   );
   api.post('/submissions/:id/review', async (c) => {
     const value = await c.req.json();
     return c.json(
-      options
-        .store()
-        .review(
-          actor(c.req.header('Authorization')),
-          c.req.param('id'),
-          value?.decision,
-          value?.note,
-        ),
+      options.store().review(c.get('actor'), c.req.param('id'), value?.decision, value?.note),
     );
   });
-  let publishing = false;
   api.post('/submissions/:id/publish', async (c) => {
-    const user = actor(c.req.header('Authorization'));
-    options.store().reviewer(user);
-    options.store().get(user, c.req.param('id'));
-    if (!options.publish)
-      throw new ContributionError('Publication is not configured on this server.', 503);
-    if (publishing)
-      throw new ContributionError(
-        'A publication is running. Retry with the same submission ID.',
-        409,
-      );
-    publishing = true;
-    try {
-      return c.json(await options.publish(c.req.param('id'), user.id));
-    } finally {
-      publishing = false;
-    }
+    const user = c.get('actor');
+    options.store().publisher(user);
+    const row = options.store().get(user, c.req.param('id'));
+    if (user.role === 'publisher') options.store().authorizeGithubPublication(user, row.id);
+    return c.json(await publish(row.id, user));
   });
   api.post('/credentials', async (c) => {
-    const user = actor(c.req.header('Authorization'));
+    const user = c.get('actor');
     options.store().reviewer(user);
     const value = await c.req.json();
     return c.json(options.store().issue(user.id, value?.name, value?.role), 201);
   });
   api.get('/credentials', (c) => {
-    const user = actor(c.req.header('Authorization'));
+    const user = c.get('actor');
     options.store().reviewer(user);
     return c.json(
       options
@@ -151,7 +164,7 @@ export function contributionAPI(options: {
     );
   });
   api.get('/audit', (c) => {
-    options.store().reviewer(actor(c.req.header('Authorization')));
+    options.store().reviewer(c.get('actor'));
     return c.json(
       options
         .store()
@@ -160,7 +173,7 @@ export function contributionAPI(options: {
     );
   });
   api.post('/credentials/:id/revoke', (c) => {
-    options.store().revoke(actor(c.req.header('Authorization')), c.req.param('id'));
+    options.store().revoke(c.get('actor'), c.req.param('id'));
     return c.json({ revoked: true });
   });
   return api;

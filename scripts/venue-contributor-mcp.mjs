@@ -1,5 +1,5 @@
 // Dependency-free MCP stdio adapter (2025-11-25). All domain validation and
-// authorisation lives in the API. This adapter cannot approve or publish.
+// authorisation lives in the API. GitHub-authorized submissions publish there.
 import { contributorClient, contributorTools } from './venue-contributor-client.mjs';
 let phase = 'new',
   buffer = '',
@@ -32,7 +32,7 @@ async function handle(message) {
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'gaute-venues', version: '1.0.0' },
         instructions:
-          'Research evidence and check duplicates. Save drafts for review; publication requires a separate reviewer.',
+          "Research evidence and check duplicates. GitHub repository writers can submit validated venue changes for automatic publication. Submission changes live data; act only on the user's authorized venue task and inspect its returned status.",
       };
     } else if (phase !== 'ready')
       throw Object.assign(Error('Initialize the session first'), { code: -32600 });

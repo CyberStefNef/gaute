@@ -82,6 +82,50 @@ test('MCP stdio negotiates tools without writing logs or exposing publication ca
   assert.equal(replies[2].error.code, -32602);
   assert.deepEqual(replies[3].result, {});
 });
+test('GitHub contributor clients use the existing login without a Gaute credential and never leak it to another origin', async () => {
+  let reads = 0;
+  const token = 'gho_' + 'g'.repeat(36);
+  const requests: any[] = [];
+  const client = contributorClient(
+    {},
+    async (url: any, init: any) => {
+      requests.push({ url: String(url), init });
+      return Response.json({ role: 'publisher' });
+    },
+    () => {
+      reads++;
+      return token;
+    },
+  );
+  assert.equal((await client.request('/me')).role, 'publisher');
+  assert.equal(requests[0].init.headers.Authorization, 'Bearer ' + token);
+  assert.equal(requests[0].url, 'https://gaute.beer/api/catalogue/contributions/me');
+  const untrusted = contributorClient(
+    { GAUTE_CATALOGUE_URL: 'https://untrusted.invalid' },
+    async () => {
+      throw Error('Should not fetch');
+    },
+    () => {
+      reads++;
+      return token;
+    },
+  );
+  await assert.rejects(() => untrusted.request('/me'), /restricted/);
+  assert.equal(reads, 1);
+  const failed = contributorClient(
+    {},
+    async () => {
+      throw Error('Should not fetch');
+    },
+    () => {
+      throw Error(token);
+    },
+  );
+  await assert.rejects(
+    () => failed.request('/me'),
+    (error: any) => /gh auth login/.test(error.message) && !error.message.includes(token),
+  );
+});
 test('MCP rejects use before initialization and malformed input with JSON-RPC errors', () => {
   const child = spawnSync(process.execPath, ['scripts/venue-contributor-mcp.mjs'], {
     input: 'not-json\n' + JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\n',
