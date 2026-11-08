@@ -1,6 +1,6 @@
 ---
 name: gaute-venues
-description: Research and submit additions or corrections to Gaute's server-managed venue and beer-price catalogue using the contributor CLI or MCP. Use for catalogue contributions, not application code or server administration.
+description: Research and publish additions or corrections to Gaute's server-managed venue and beer-price catalogue using the contributor CLI or MCP. Use for catalogue contributions, not application code or server administration.
 ---
 
 # Gaute venue contributions
@@ -9,7 +9,9 @@ Read `docs/venue-contributions.md` for commands, schema and status handling, and
 `DATA_SOURCES.md` for evidence rules. Those files are relative to the repo root.
 
 Use `npm run venues -- ...` or the Gaute contributor MCP tools. Authentication
-comes from `GAUTE_CONTRIBUTOR_TOKEN_FILE`, a private file outside the checkout.
+uses the active GitHub CLI login (`gh auth login --hostname github.com`). Current
+write access to `CyberStefNef/gaute` grants automatic publication; no maintainer
+invitation or approval is needed.
 Do not request SSH access or store real venues, prices, drafts or tokens in Git.
 
 1. Discover published cities, search existing venues, and reconcile identity,
@@ -23,13 +25,16 @@ Do not request SSH access or store real venues, prices, drafts or tokens in Git.
    valid. Unknown serving volumes belong in `unsizedPrices`; historical/unknown
    dates retain their qualifications. Retrieval does not establish a new price.
 4. Prepare a small add/update outside the checkout, validate it, inspect the
-   before/after result and submit a draft when the user's request authorizes it.
+   before/after result and submit when the user's task authorizes publication.
+   GitHub submissions change live data automatically; research/validation requests
+   alone do not authorise submission.
    Record the returned submission ID and stable request key. Retry unchanged
    requests with the same key after transport failures; do not create duplicates.
-5. Report submission/review/publication status accurately. Submission and approval
-   are not publication. On a conflict, reread the current venue, reconcile the
-   user's intended changes, and submit a fresh draft. Stop automatic retries on
+5. Report the returned publication status accurately. A saved request or interrupted
+   response does not prove publication. On a conflict, reread the current venue,
+   reconcile the user's intended changes, and submit a new request. Stop automatic retries on
    validation, permission, identity or conflicting-evidence errors.
 
-The MCP adapter cannot approve or publish. A separate authorised reviewer uses
-its own credential and the reviewer workflow; self-approval is forbidden.
+The MCP `submit_venue` tool publishes for authorised GitHub writers. The same
+evidence, duplicate and revision checks apply as in the CLI. If an explicit legacy
+Gaute credential is configured, its older draft/reviewer rules still apply.

@@ -49,6 +49,14 @@ writeFileSync(
 );
 let publisher, service;
 let publisherErrors = '';
+let githubAllowed = true;
+const githubToken = 'gho_' + 'g'.repeat(36);
+const githubFetch = async (url) =>
+  Response.json(
+    String(url).endsWith('/user')
+      ? { id: 123, login: 'synthetic-writer', type: 'User' }
+      : { id: 1424537051, full_name: 'CyberStefNef/gaute', permissions: { push: githubAllowed } },
+  );
 try {
   const tokenFiles = {};
   for (const role of ['contributor', 'reviewer']) {
@@ -95,16 +103,19 @@ try {
     assert.ok(i < 200, 'Publisher did not listen');
     await new Promise((r) => setTimeout(r, 50));
   }
-  service = await startServer({
-    host: '127.0.0.1',
-    port: 0,
-    dataDir: root,
-    webDir: path.resolve('artifacts/gaute-release/web'),
-    catalogueFile: path.join(active, 'catalogue.json'),
-    androidReleaseFile: path.join(root, 'none'),
-    updatesDir: path.join(root, 'none-updates'),
-    contributionPublisherSocket: socket,
-  });
+  service = await startServer(
+    {
+      host: '127.0.0.1',
+      port: 0,
+      dataDir: root,
+      webDir: path.resolve('artifacts/gaute-release/web'),
+      catalogueFile: path.join(active, 'catalogue.json'),
+      androidReleaseFile: path.join(root, 'none'),
+      updatesDir: path.join(root, 'none-updates'),
+      contributionPublisherSocket: socket,
+    },
+    { githubFetch },
+  );
   const base = 'http://127.0.0.1:' + service.server.address().port;
   const request = (endpoint, role = 'contributor', body) =>
     fetch(base + '/api/catalogue/contributions' + endpoint, {
@@ -177,8 +188,57 @@ try {
     !existsSync('artifacts/gaute-release/src/data/catalogue.json'),
     'Application release contains no catalogue seed',
   );
+  const githubRequest = (endpoint, body) =>
+    fetch(base + '/api/catalogue/contributions' + endpoint, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {
+        Authorization: 'Bearer ' + githubToken,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': 'github-publication-integration',
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const automatic = {
+    ...input,
+    venue: {
+      ...input.venue,
+      id: 'oslo-github-publication-integration',
+      name: 'Fabricated GitHub-only venue',
+      address: 'Another synthetic integration street',
+    },
+  };
+  const automaticResponse = await githubRequest('/submissions', automatic);
+  assert.equal(
+    automaticResponse.status,
+    201,
+    (await automaticResponse.clone().text()) + ' ' + publisherErrors,
+  );
+  const automaticRow = await automaticResponse.json();
+  assert.equal(
+    automaticRow.status,
+    'published',
+    'GitHub writer must need neither a credential invitation nor a manual review',
+  );
+  const automaticText = readFileSync(path.join(active, 'catalogue.json'), 'utf8');
+  assert.equal(JSON.parse(automaticText).venues.length, catalogue.venues.length + 2);
+  const replay = await githubRequest('/submissions', automatic);
+  assert.equal(replay.status, 201, await replay.clone().text());
+  assert.equal((await replay.json()).id, automaticRow.id);
+  assert.equal(readFileSync(path.join(active, 'catalogue.json'), 'utf8'), automaticText);
+  const updatedIndex = JSON.parse(
+    execFileSync(
+      'node_modules/.bin/convex',
+      ['data', 'venues', '--limit', '10000', '--format', 'json'],
+      { env: process.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    ),
+  );
+  assert.ok(updatedIndex.some((v) => v.key === automatic.venue.id));
+  githubAllowed = false;
+  assert.equal((await githubRequest('/me')).status, 403);
+  assert.equal((await githubRequest('/submissions', automatic)).status, 403);
+  assert.equal(readFileSync(path.join(active, 'catalogue.json'), 'utf8'), automaticText);
   console.log(
-    'Compiled contributor API, isolated publication service, real Convex index and idempotent replay passed',
+    'Compiled contributor API, automatic GitHub publication, access revocation, real Convex index and idempotent replay passed',
   );
 } finally {
   if (service) await service.close();
