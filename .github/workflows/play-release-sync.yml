@@ -26,14 +26,15 @@ jobs:
           node-version-file: .node-version
       - name: Collect known Play candidates
         id: candidates
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          capture_stdout: true
-          script: /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs collect
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec --output stdout <<'REMOTE'
+          /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs collect
+          REMOTE
       - name: Verify actual Play testing availability
         env:
           GAUTE_PLAY_CANDIDATES_OUTPUT: ${{ steps.candidates.outputs.stdout }}
@@ -43,24 +44,22 @@ jobs:
           mkdir -p artifacts/gaute-play-sync
           node scripts/sync-play-release.mjs --candidates "$RUNNER_TEMP/play-candidates.json" --output artifacts/gaute-play-sync/play-release.json
       - name: Stage verified availability metadata
-        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          source: artifacts/gaute-play-sync/play-release.json
-          strip_components: 2
-          target: /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: node scripts/deploy/ssh.mjs upload --source artifacts/gaute-play-sync/play-release.json --target /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Activate verified availability metadata
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          script: |
-            set -eu
-            /usr/bin/flock --wait 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs activate /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
-            rm /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
-            rmdir /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec <<'REMOTE'
+          set -eu
+          /usr/bin/flock --wait 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs activate /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
+          rm /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
+          rmdir /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
+          REMOTE
