@@ -1,3 +1,5 @@
+import { socialPushText } from './pushText';
+import { eventMembership } from './eventPolicy';
 import { ConvexError } from 'convex/values';
 import { makeFunctionReference } from 'convex/server';
 import type { MutationCtx, QueryCtx } from './_generated/server';
@@ -273,7 +275,31 @@ export async function currentSocialPush(
     (job.submittedToken === undefined || job.submittedRegistrationRevision === undefined)
   )
     return null;
+  // Resolve display fields only after all current permission/session checks.
+  const actor = await ctx.db.get(inbox.actorId);
+  const visit = inbox.visitId ? await ctx.db.get(inbox.visitId) : null;
+  const event = inbox.eventId ? await ctx.db.get(inbox.eventId) : null;
+  const venue = event?.venueId
+    ? await ctx.db
+        .query('venues')
+        .withIndex('key', (q) => q.eq('key', event.venueId!))
+        .unique()
+    : null;
+  const member =
+    event && inbox.kind === 'event-response'
+      ? await eventMembership(ctx, event._id, inbox.actorId)
+      : null;
   return {
+    notification: socialPushText(
+      {
+        kind: inbox.kind,
+        actor: actor?.displayName ?? '',
+        venue: visit?.venueName ?? venue?.name,
+        event: event ?? undefined,
+        response: member?.response,
+      },
+      device.language,
+    ),
     token: job.ticketId ? job.submittedToken! : device.token,
     registrationRevision: job.ticketId
       ? job.submittedRegistrationRevision!

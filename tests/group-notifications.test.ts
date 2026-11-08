@@ -97,3 +97,37 @@ test('restored deliveries recreate missing schedules once and preserve the recei
   await t.mutation(internal.push.recover, {});
   assert.equal((await t.run((ctx) => ctx.db.get(job._id)))?.scheduledJob, restored.scheduledJob);
 });
+
+test('group push claims refresh names and venue details instead of replaying their queued snapshots', async () => {
+  const { queue, t, seedVenue } = database();
+  await seedVenue('bar', 'Old venue');
+  const host = await queue.create('Old name'),
+    friend = await queue.member(host.token, { name: 'Friend' });
+  await queue.notifications(
+    host.token,
+    { action: 'subscribe', pushToken: pushA },
+    { memberToken: friend.memberToken },
+  );
+  await queue.presence(
+    host.token,
+    { scope: 'member', venueId: 'bar' },
+    { memberToken: host.memberToken },
+  );
+  const [job] = await t.run((ctx) => ctx.db.query('pushDeliveries').collect());
+  await t.run(async (ctx) => {
+    const member = await ctx.db
+      .query('members')
+      .withIndex('groupKey', (q) => q.eq('groupId', job.groupId).eq('key', host.memberId))
+      .unique();
+    await ctx.db.patch(member!._id, { value: { ...member!.value, name: 'Current name' } });
+    const venue = await ctx.db
+      .query('venues')
+      .withIndex('key', (q) => q.eq('key', 'bar'))
+      .unique();
+    await ctx.db.patch(venue!._id, { name: 'Current venue' });
+  });
+  const claimed = await t.mutation(internal.push.claim, { id: job._id });
+  assert.equal(claimed!.event.memberName, 'Current name');
+  assert.equal(claimed!.event.venueName, 'Current venue');
+  assert.equal(job.event.memberName, 'Old name');
+});
