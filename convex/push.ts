@@ -81,7 +81,30 @@ export const claim = internalMutation({
     const deliveryAttempt = crypto.randomUUID(),
       leaseUntil = now + 60000;
     await ctx.db.patch(id, { deliveryAttempt, leaseUntil });
-    return { ...job, deliveryAttempt, leaseUntil };
+    const group = (await ctx.db.get(job.groupId))!;
+    const sender = await ctx.db
+      .query('members')
+      .withIndex('groupKey', (q) => q.eq('groupId', job.groupId).eq('key', job.event.memberId))
+      .unique();
+    const event = await ctx.db
+      .query('notifications')
+      .withIndex('groupKey', (q) => q.eq('groupId', job.groupId).eq('key', job.event.id))
+      .unique();
+    const venue = await ctx.db
+      .query('venues')
+      .withIndex('key', (q) => q.eq('key', event!.value.venueId))
+      .unique();
+    return {
+      ...job,
+      deliveryAttempt,
+      leaseUntil,
+      groupName: group.metadata.name,
+      event: {
+        ...event!.value,
+        memberName: sender!.value.name,
+        venueName: venue?.name ?? event!.value.venueName,
+      },
+    };
   },
 });
 export const finish = internalMutation({

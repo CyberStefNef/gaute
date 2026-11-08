@@ -27,17 +27,13 @@ export const deliver = internalAction({
         maxConcurrentRequests: 1,
       });
     try {
-      // Current authorization is checked immediately before submission. Payloads
-      // contain no actor, venue, event title or reusable link. Opening always reads
-      // the authenticated inbox again, including after removal or session revocation.
-      const nb = job.language === 'nb';
+      // Claim resolves current, authorized display details. Taps still reload the inbox.
       const result = job.ticketId
         ? await expo.getPushNotificationReceiptsAsync([job.ticketId])
         : await expo.sendPushNotificationsAsync([
             {
               to: job.token,
-              title: nb ? 'Oppdatering fra Gaute' : 'Gaute update',
-              body: nb ? 'Åpne Gaute for å se oppdateringen.' : 'Open Gaute to view the update.',
+              ...job.notification,
               data: { socialInbox: true },
               channelId: 'social-activity',
               sound: 'default',

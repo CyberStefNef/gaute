@@ -50,6 +50,7 @@ import type * as privateEnvelope from "../privateEnvelope.js";
 import type * as privateSync from "../privateSync.js";
 import type * as push from "../push.js";
 import type * as pushDelivery from "../pushDelivery.js";
+import type * as pushText from "../pushText.js";
 import type * as queueProjection from "../queueProjection.js";
 import type * as queueState from "../queueState.js";
 import type * as retention from "../retention.js";
@@ -119,6 +120,7 @@ declare const fullApi: ApiFromModules<{
   privateSync: typeof privateSync;
   push: typeof push;
   pushDelivery: typeof pushDelivery;
+  pushText: typeof pushText;
   queueProjection: typeof queueProjection;
   queueState: typeof queueState;
   retention: typeof retention;
