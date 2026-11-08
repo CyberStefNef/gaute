@@ -95,6 +95,14 @@ test('deployment output capture preserves multiline metadata and upload stages o
   const scp = f.calls.find((x) => x.binary === 'scp');
   assert.ok(scp.args.includes(f.root + '/.'));
   assert.equal(scp.args.at(-1), 'deployer@example.invalid:/opt/gaute/releases/github-1-1-test/');
+  deploymentSSH(
+    ['upload', '--source', f.root, '--target', '/opt/gaute/maps/upload-123'],
+    '',
+    f.env,
+    f.run as any,
+  );
+  const mapUpload = f.calls.filter((x) => x.binary === 'scp').at(-1);
+  assert.equal(mapUpload.args.at(-1), 'deployer@example.invalid:/opt/gaute/maps/upload-123/');
   assert.throws(
     () =>
       deploymentSSH(

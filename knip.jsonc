@@ -14,7 +14,6 @@
         "scripts/catalogue-publisher-service.mjs!",
         "scripts/review-price-proposals.ts!",
         "scripts/deploy/backup-price-proposals.mjs!",
-        "scripts/readiness-events.mjs!",
         "scripts/with-*.cjs",
         "convex/**/*.{ts,js}!",
         // Separate phase 0 Convex project, loaded by test:social-auth.
