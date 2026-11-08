@@ -1,6 +1,7 @@
 import { cityMarkerOffsets, cityMarkerWidth } from '@/lib/city-marker-layout';
 import {
   CITY_AGGREGATE_ZOOM,
+  CITY_OVERVIEW_ZOOM,
   supportedMapBounds,
   cityNavigationMarkers,
   cityFromMapFeatures,
@@ -315,7 +316,7 @@ export default function BeerMap({
     if (viewport.zoom < CITY_AGGREGATE_ZOOM) {
       // At continental zoom these nearby cities cannot each have a 44px target
       // without placing names hundreds of pixels from their actual locations.
-      const compact = viewport.zoom < 4 && cityGroups.length > 1;
+      const compact = viewport.zoom < CITY_OVERVIEW_ZOOM && cityGroups.length > 1;
       const choices = compact ? [{ city: null, count: cityGroups.length }] : cityGroups;
       const specs = choices.map(({ city: cityId, count }) => ({
         id: 'city-' + (cityId ?? 'overview'),
