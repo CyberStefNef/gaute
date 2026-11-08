@@ -1,24 +1,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { syntheticCatalogue } from './fixtures/catalogue';
 import { cheapest, eligible, type Venue } from '../src/lib/domain';
 import { publicOffer } from '../src/lib/public-prices';
 import { priceAvailabilityLabel } from '../src/lib/price-display';
 import { searchVenues } from '../src/lib/venue-search';
 import { offerBeerId } from '../src/lib/beers';
 
+// Fabricated scenarios preserve the former behavioural regression boundaries,
+// without binding application tests to production venue IDs or tariffs.
 function venue(city: string, id: string): Venue {
-  const data = JSON.parse(readFileSync(`src/data/${city}.json`, 'utf8')) as Venue[];
-  const found = data.find((record) => record.id === id);
-  assert.ok(found, id);
-  return found;
+  const base = structuredClone(
+    syntheticCatalogue.venues.find((v) => v.city === city && v.offers.length)!,
+  );
+  const conditions: Record<string, string[]> = {
+    'example-tuesday': ['Regular price; Tuesday 13:00-20:15'],
+    'example-wed-sun': ['Regular price; Wednesday-Sunday all day'],
+    'example-split-start': ['Monday-Friday 14-23', 'Saturday-Sunday 11-23'],
+    'example-holiday': ['Regular price; excluding holidays'],
+    'example-events': ['Regular price; except event days'],
+    'example-split-week': ['Monday-Thursday 16-18 and Friday 15-18'],
+    'example-takeaway': ['Takeaway50cl can preorder, Friday-Saturday 12-16'],
+  };
+  base.id = id;
+  base.name = 'Fabricated schedule example';
+  base.offers = (conditions[id] ?? ['Regular price']).map((condition, index) => ({
+    ...base.offers[0],
+    id: id + (id === 'example-split-start' ? (index ? '-weekend' : '-weekday') : '-offer'),
+    price: id === 'example-tuesday' ? 75 : id === 'example-wed-sun' ? 72 : 99,
+    ml: 500,
+    sourcePublishedAt: '2026-10-17',
+    condition,
+  }));
+  if (id === 'example-split-start')
+    base.offers.push(...base.offers.map((o) => ({ ...o, id: o.id.replace('example-', 'other-') })));
+  return base;
 }
 
-test('Järntorget’s photographed regular price stays comparable after public normalization', () => {
-  const pub = venue('gothenburg', 'gothenburg-bishops-jarntorget');
+test('A fabricated photographed regular price stays comparable after public normalization', () => {
+  const pub = venue('gothenburg', 'example-photo');
   const price = pub.offers[0];
   assert.equal(price.sourcePublishedAt, '2026-10-17');
-  assert.equal(price.price, 89);
+  assert.equal(price.price, 99);
   assert.equal(price.ml, 500);
   const projected = { ...pub, offers: pub.offers.map(publicOffer) };
   for (const date of [
@@ -39,7 +62,7 @@ test('Järntorget’s photographed regular price stays comparable after public n
 
 for (const [id, expectedPrice, windows] of [
   [
-    'gothenburg-permit-34800693',
+    'example-tuesday',
     75,
     [
       ['2026-10-26T18:00:00+01:00', false],
@@ -51,7 +74,7 @@ for (const [id, expectedPrice, windows] of [
     ],
   ],
   [
-    'gothenburg-permit-34800598',
+    'example-wed-sun',
     72,
     [
       ['2026-10-26T18:00:00+01:00', false],
@@ -90,9 +113,9 @@ for (const [id, expectedPrice, windows] of [
 test('regular operator menu prices keep evidence dates in research metadata, not applicability', () => {
   const date = new Date('2026-10-30T18:00:00+01:00');
   for (const [city, id, prefix] of [
-    ['gothenburg', 'gothenburg-permit-34800774', 'gothenburg-permit-34800774-bars-first20261021-'],
-    ['copenhagen', 'copenhagen-discovery-the-globe', 'copenhagen-discovery-the-globe-deep5-'],
-    ['copenhagen', 'copenhagen-licence-11896', 'copenhagen-licence-11896-r31-'],
+    ['gothenburg', 'example-menu-a', 'example-menu-a-'],
+    ['copenhagen', 'example-menu-b', 'example-menu-b-'],
+    ['copenhagen', 'example-menu-c', 'example-menu-c-'],
   ]) {
     const pub = venue(city, id);
     const prices = pub.offers.filter((price) => price.id.startsWith(prefix));
@@ -105,8 +128,8 @@ test('regular operator menu prices keep evidence dates in research metadata, not
   }
 });
 
-test('Spazio’s weekday and weekend starts use the independently published local times', () => {
-  const pub = venue('malmo', 'malmo-permit-12808640');
+test('A fabricated branch’s weekday and weekend starts use the independently published local times', () => {
+  const pub = venue('malmo', 'example-split-start');
   const projected = { ...pub, offers: pub.offers.map(publicOffer) };
   for (const [local, available, weekend] of [
     ['2026-10-30T13:59:59+01:00', false, false],
@@ -133,8 +156,8 @@ test('Spazio’s weekday and weekend starts use the independently published loca
 });
 
 for (const [city, id] of [
-  ['lund', 'lund-permit-12811710'],
-  ['malmo', 'malmo-permit-12800560'],
+  ['lund', 'example-holiday'],
+  ['malmo', 'example-events'],
 ]) {
   test(`${id} unresolved holiday and event exclusions never become automatic prices`, () => {
     const pub = venue(city, id);
@@ -156,8 +179,8 @@ for (const [city, id] of [
   });
 }
 
-test('Caleo’s separate Monday–Thursday and Friday windows remain paired with their days', () => {
-  const pub = venue('gothenburg', 'gothenburg-permit-34801230');
+test('A fabricated menu’s separate Monday–Thursday and Friday windows remain paired with their days', () => {
+  const pub = venue('gothenburg', 'example-split-week');
   const projected = { ...pub, offers: pub.offers.map(publicOffer) };
   for (const [local, available] of [
     ['2026-10-26T15:59:59+01:00', false],
@@ -179,8 +202,8 @@ test('Caleo’s separate Monday–Thursday and Friday windows remain paired with
   }
 });
 
-test('Taphouse’s timed takeaway preorder discount stays outside onsite price comparisons', () => {
-  const pub = venue('copenhagen', 'copenhagen-taphouse');
+test('A fabricated menu’s timed takeaway preorder discount stays outside onsite price comparisons', () => {
+  const pub = venue('copenhagen', 'example-takeaway');
   const offers = pub.offers.filter((offer) =>
     offer.condition.startsWith('Takeaway50cl can preorder'),
   );

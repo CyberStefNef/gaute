@@ -1,13 +1,9 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { splitNativeExport } from './split-native-export.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const includeNative = process.argv.includes('--native');
-execFileSync(process.execPath, ['--import', 'tsx', 'scripts/assemble-catalogue.ts'], {
-  cwd: root,
-  stdio: 'inherit',
-});
 const result = spawnSync(
   'npx',
   [

@@ -1,12 +1,7 @@
+import { canonicalBeerCatalogue } from './helpers/canonical-catalogue';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  beerOptions,
-  canonicalBeerCatalogue,
-  matchesBeerQuery,
-  offerBeerId,
-  resolveBeer,
-} from '../src/lib/beers';
+import { beerOptions, matchesBeerQuery, offerBeerId, resolveBeer } from '../src/lib/beers';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import { searchVenues } from '../src/lib/venue-search';
 import type { Catalogue, Offer, Venue } from '../src/lib/domain';

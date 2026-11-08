@@ -353,12 +353,8 @@ test('the prepared shell serves the exact versioned map worker with no HTTP cach
   const directory = mkdtempSync(path.join(os.tmpdir(), 'gaute-worker-cache-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const web = path.join(directory, 'web');
-  for (const folder of ['src/data', 'web/_expo', 'web/assets', 'web/brand'])
+  for (const folder of ['web/_expo', 'web/assets', 'web/brand'])
     mkdirSync(path.join(directory, folder), { recursive: true });
-  writeFileSync(
-    path.join(directory, 'src/data/catalogue.json'),
-    JSON.stringify({ fetchedAt: '2026-10-29T12:00:00Z', source: 'Fixture', venues: [] }),
-  );
   for (const file of [
     'manifest.webmanifest',
     'favicon.ico',

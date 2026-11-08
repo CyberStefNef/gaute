@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { bundledCatalogue } from '../src/lib/catalogue';
+import { syntheticCatalogue } from '../tests/fixtures/catalogue';
 import { hostedConfig, startServer } from '../server/hosted';
 
 // Keep the web export, API catalogue and shared plans in a local preview folder.
@@ -19,7 +19,7 @@ async function main() {
       '<!doctype html><title>Gaute preview</title><p>Web export skipped for this session.</p>',
     );
   } else exportWeb(web);
-  writeFileSync(path.join(root, 'catalogue.json'), JSON.stringify(bundledCatalogue));
+  writeFileSync(path.join(root, 'catalogue.json'), JSON.stringify(syntheticCatalogue));
   const config = hostedConfig({
     ...process.env,
     GAUTE_HOST: '0.0.0.0',

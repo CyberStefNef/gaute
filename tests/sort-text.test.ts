@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compareText } from '../src/lib/sort-text';
-import { canonicalBeerCatalogue, beerOptions } from '../src/lib/beers';
+import { beerOptions } from '../src/lib/beers';
+import { canonicalBeerCatalogue } from './helpers/canonical-catalogue';
 import { searchVenues } from '../src/lib/venue-search';
 import { groupMapPoints } from '../src/lib/map-points';
 import type { Catalogue } from '../src/lib/domain';

@@ -78,10 +78,6 @@ export function offerBeerId(offer: Pick<Offer, 'beer' | 'beerTypeId'>): string |
 
 // Normalize both old cached payloads and new imports. Keep original menu text
 // alongside the canonical label; never rewrite price, serving or evidence facts.
-export function canonicalBeerCatalogue(catalogue: Catalogue): Catalogue {
-  return finishSteps(canonicalBeerSteps(catalogue));
-}
-
 export function* canonicalBeerSteps(catalogue: Catalogue): Generator<void, Catalogue> {
   const types = new Map<string, BeerType>();
   const resolvedLabels = new Map<string, BeerType | null>();

@@ -57,6 +57,9 @@ rollback() {
     fi
   done <<< "$runtime_plan"
   sudo -n systemctl restart gaute.service
+  if systemctl cat gaute-catalogue-publisher.service >/dev/null 2>&1; then
+    sudo -n systemctl restart gaute-catalogue-publisher.service
+  fi
   echo 'Deployment failed; restored the previous application and update manifests.' >&2
   exit 1
 }
@@ -67,6 +70,9 @@ printf '%s\n' 'GAUTE_PLAY_RELEASE_FILE=/var/lib/gaute/play-release.json' | sudo 
 sudo -n ln -sfn "$release_dir" /opt/gaute/.current-next
 sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current
 sudo -n systemctl restart gaute.service
+if systemctl cat gaute-catalogue-publisher.service >/dev/null 2>&1; then
+  sudo -n systemctl restart gaute-catalogue-publisher.service
+fi
 curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused --retry-all-errors --max-time 5 http://172.19.0.1:4790/health
 # Content-addressed assets arrive before each platform’s current manifest.
 cp -an updates/assets/. /var/lib/gaute/updates/assets/
