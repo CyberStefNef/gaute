@@ -460,6 +460,44 @@ test('VoiceOver can activate city, price, place, target and shared-premises map 
   );
 });
 
+test('native continental zoom aggregates cities and both touch and accessibility reveal the city overview', () => {
+  for (const zoom of [0, 2, mapStartup.CITY_OVERVIEW_ZOOM - 0.01]) {
+    const tree = load('beer-map')({
+      points: [],
+      initialView: { latitude: 59, longitude: 10, zoom },
+      onSelect() {},
+    });
+    const cityMarkers = markers(tree).filter((marker) => marker.props.id.startsWith('city-'));
+    assert.equal(cityMarkers.length, 1);
+    assert.equal(cityMarkers[0].props.id, 'city-overview');
+    assert.deepEqual(cityMarkers[0].props.offset, [0, 0]);
+    const fits: any[] = [];
+    find(tree, 'Camera')[0].props.ref.current = { fitBounds: (...args: any[]) => fits.push(args) };
+    let stopped = false;
+    cityMarkers[0].props.onPress({
+      stopPropagation() {
+        stopped = true;
+      },
+    });
+    assert.equal(stopped, true);
+    const button = find(cityMarkers[0], 'View').find(
+      (view) => view.props.accessibilityRole === 'button',
+    )!;
+    assert.equal(button.props.accessibilityLabel, 'Explore cities');
+    button.props.onAccessibilityTap();
+    assert.equal(fits.length, 2);
+    assert.deepEqual(fits[0][0], mapStartup.supportedMapBounds());
+    assert.equal(fits[0][1].duration, 650);
+    const expanded = load('beer-map')({
+      points: [],
+      initialView: { latitude: 59, longitude: 10, zoom: mapStartup.CITY_OVERVIEW_ZOOM },
+      onSelect() {},
+    });
+    assert.equal(markers(expanded).length, cities.CITY_IDS.length);
+    assert.ok(markers(expanded).every((marker) => marker.props.id !== 'city-overview'));
+  }
+});
+
 test('native city markers fly directly to their city before any price results are ready', () => {
   const moves: any[] = [];
   const citiesSelected: string[] = [];

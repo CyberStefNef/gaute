@@ -12,6 +12,7 @@ import type { Venue } from './domain';
 export type MapView = { latitude: number; longitude: number; zoom: number };
 export type MapFocus = { latitude: number; longitude: number; zoom?: number };
 export const CITY_AGGREGATE_ZOOM = 8;
+export const CITY_OVERVIEW_ZOOM = 4;
 export function supportedMapBounds(
   cities: readonly City[] = CITY_IDS.map((id) => CITIES[id]),
 ): [number, number, number, number] {
