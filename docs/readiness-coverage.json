@@ -732,7 +732,9 @@
         "scripts/with-ios-permissions.cjs",
         "scripts/with-optional-camera.cjs",
         "scripts/with-release-signing.cjs",
-        "tsconfig.json"
+        "tsconfig.json",
+        "scripts/deploy/ssh.mjs",
+        "scripts/local-integration.mjs"
       ],
       "invariants": [
         {

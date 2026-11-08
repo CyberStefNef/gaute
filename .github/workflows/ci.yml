@@ -151,25 +151,25 @@ jobs:
       - name: Read verified Play testing release
         if: github.ref == 'refs/heads/main'
         id: published
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          capture_stdout: true
-          script: |
-            set -eu
-            /usr/local/bin/node - "${{ steps.runtime.outputs.runtime }}" <<'NODE'
-            const { readFileSync, existsSync } = require('node:fs');
-            const fingerprint = process.argv[2];
-            if (!/^[a-f0-9]{40}$/.test(fingerprint)) throw Error('Invalid native fingerprint');
-            const published = JSON.parse(readFileSync('/var/lib/gaute/play-release.json', 'utf8'));
-            const candidateFile = '/var/lib/gaute/play-candidates/' + fingerprint + '.json';
-            const candidate = existsSync(candidateFile) ? JSON.parse(readFileSync(candidateFile, 'utf8')) : null;
-            console.log('GAUTE_PLAY_RELEASE=' + JSON.stringify(published));
-            console.log('GAUTE_PLAY_CANDIDATE=' + JSON.stringify(candidate));
-            NODE
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec --output stdout <<'REMOTE'
+          set -eu
+          /usr/local/bin/node - "${{ steps.runtime.outputs.runtime }}" <<'NODE'
+          const { readFileSync, existsSync } = require('node:fs');
+          const fingerprint = process.argv[2];
+          if (!/^[a-f0-9]{40}$/.test(fingerprint)) throw Error('Invalid native fingerprint');
+          const published = JSON.parse(readFileSync('/var/lib/gaute/play-release.json', 'utf8'));
+          const candidateFile = '/var/lib/gaute/play-candidates/' + fingerprint + '.json';
+          const candidate = existsSync(candidateFile) ? JSON.parse(readFileSync(candidateFile, 'utf8')) : null;
+          console.log('GAUTE_PLAY_RELEASE=' + JSON.stringify(published));
+          console.log('GAUTE_PLAY_CANDIDATE=' + JSON.stringify(candidate));
+          NODE
+          REMOTE
       - name: Decide whether a binary is needed
         if: github.ref == 'refs/heads/main'
         id: native
@@ -270,24 +270,22 @@ jobs:
           name: gaute-${{ github.sha }}
           path: artifacts/gaute-release/
       - name: Upload release to server
-        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          source: artifacts/gaute-release/
-          strip_components: 2
-          target: /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: node scripts/deploy/ssh.mjs upload --source artifacts/gaute-release/ --target /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
       - name: Activate and check release
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          command_timeout: 5m
-          script: bash /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}/scripts/deploy/install-release.sh /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec <<'REMOTE'
+          bash /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}/scripts/deploy/install-release.sh /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
+          REMOTE
       - name: Check public website and Play release metadata
         run: |
           curl --fail --retry 5 --retry-delay 2 https://gaute.beer/health
@@ -328,25 +326,25 @@ jobs:
           persist-credentials: false
       - name: Read verified Play testing release
         id: published
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          capture_stdout: true
-          script: |
-            set -eu
-            /usr/local/bin/node - "${{ needs.check.outputs.runtime }}" <<'NODE'
-            const { readFileSync, existsSync } = require('node:fs');
-            const fingerprint = process.argv[2];
-            if (!/^[a-f0-9]{40}$/.test(fingerprint)) throw Error('Invalid native fingerprint');
-            const published = JSON.parse(readFileSync('/var/lib/gaute/play-release.json', 'utf8'));
-            const candidateFile = '/var/lib/gaute/play-candidates/' + fingerprint + '.json';
-            const candidate = existsSync(candidateFile) ? JSON.parse(readFileSync(candidateFile, 'utf8')) : null;
-            console.log('GAUTE_PLAY_RELEASE=' + JSON.stringify(published));
-            console.log('GAUTE_PLAY_CANDIDATE=' + JSON.stringify(candidate));
-            NODE
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec --output stdout <<'REMOTE'
+          set -eu
+          /usr/local/bin/node - "${{ needs.check.outputs.runtime }}" <<'NODE'
+          const { readFileSync, existsSync } = require('node:fs');
+          const fingerprint = process.argv[2];
+          if (!/^[a-f0-9]{40}$/.test(fingerprint)) throw Error('Invalid native fingerprint');
+          const published = JSON.parse(readFileSync('/var/lib/gaute/play-release.json', 'utf8'));
+          const candidateFile = '/var/lib/gaute/play-candidates/' + fingerprint + '.json';
+          const candidate = existsSync(candidateFile) ? JSON.parse(readFileSync(candidateFile, 'utf8')) : null;
+          console.log('GAUTE_PLAY_RELEASE=' + JSON.stringify(published));
+          console.log('GAUTE_PLAY_CANDIDATE=' + JSON.stringify(candidate));
+          NODE
+          REMOTE
       - name: Decide whether a binary is needed
         id: native
         env:
@@ -393,7 +391,7 @@ jobs:
           restore-keys: |
             native-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}-
             native-gradle-v1-${{ runner.os }}-${{ runner.arch }}-
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         if: steps.native.outputs.publish == 'true'
         with:
           cache-provider: external
@@ -505,25 +503,23 @@ jobs:
           changesNotSentForReview: 'false'
       - name: Stage uploaded Play candidate metadata
         if: steps.native.outputs.publish == 'true'
-        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          source: artifacts/gaute-play/candidate.json
-          strip_components: 2
-          target: /var/lib/gaute/play-candidate-staging/github-${{ github.run_id }}-${{ github.run_attempt }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: node scripts/deploy/ssh.mjs upload --source artifacts/gaute-play/candidate.json --target /var/lib/gaute/play-candidate-staging/github-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Register uploaded Play candidate
         if: steps.native.outputs.publish == 'true'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          script: |
-            flock -w 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs register /var/lib/gaute/play-candidate-staging/github-${{ github.run_id }}-${{ github.run_attempt }}/candidate.json
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec <<'REMOTE'
+          flock -w 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs register /var/lib/gaute/play-candidate-staging/github-${{ github.run_id }}-${{ github.run_attempt }}/candidate.json
+          REMOTE
       - name: Remove temporary Firebase configuration
         if: always()
         run: rm -f .expo/google-services.json

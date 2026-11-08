@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Called by appleboy/ssh-action after appleboy/scp-action stages the release.
+# Called by GitHub Actions after the verified OpenSSH transport stages the release.
 set -euo pipefail
 release_dir=${1:?Pass the staged release directory}
 [[ "$release_dir" =~ ^/opt/gaute/releases/github-[0-9]+-[0-9]+-[a-f0-9]{40}$ ]] || { echo 'Invalid release directory' >&2; exit 1; }
