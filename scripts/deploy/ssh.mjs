@@ -46,7 +46,7 @@ export function deploymentSSH(args, input, env = process.env, run = spawnSync) {
   const execute = (binary, argv, options = {}) => {
     const result = run(binary, argv, {
       encoding: 'utf8',
-      timeout: 300_000,
+      timeout: 600_000,
       maxBuffer: 16 * 1024 * 1024,
       ...options,
     });
@@ -129,7 +129,7 @@ export function deploymentSSH(args, input, env = process.env, run = spawnSync) {
       const source = path.resolve(rest[1]),
         target = rest[3];
       if (
-        !/^\/(?:opt\/gaute\/releases|var\/lib\/gaute\/(?:play-candidate-staging|play-sync))\/github-[A-Za-z0-9-]+$/.test(
+        !/^\/(?:opt\/gaute\/maps\/upload-[0-9]+|(?:opt\/gaute\/releases|var\/lib\/gaute\/(?:play-candidate-staging|play-sync))\/github-[A-Za-z0-9-]+)$/.test(
           target,
         )
       )

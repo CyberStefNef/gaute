@@ -36,24 +36,7 @@ jobs:
           # Use the SDK's bundled versions so unrelated upstream patch releases
           # do not change the compatibility gate for this locked native runtime.
           EXPO_OFFLINE: '1'
-      - run: node scripts/readiness.mjs static
-      - run: npm run test:coverage
-      - name: Report verification gaps without promoting external acceptance
-        if: always()
-        run: node scripts/readiness.mjs report --report-only
-      - name: Preserve unit verification evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: readiness-unit-${{ github.sha }}
-          path: |
-            artifacts/readiness/static.json
-            artifacts/readiness/tests.json
-            artifacts/readiness/tests.log
-            artifacts/readiness/tests.jsonl
-            artifacts/readiness/coverage.lcov
-            artifacts/readiness/report.json
-          if-no-files-found: warn
+      - run: npm run check
   check:
     concurrency:
       group: check-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'latest' }}
@@ -101,9 +84,12 @@ jobs:
           echo "::add-mask::$admin"
           echo "CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210" >> "$GITHUB_ENV"
           echo "CONVEX_SELF_HOSTED_ADMIN_KEY=$admin" >> "$GITHUB_ENV"
-          CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$admin" node scripts/readiness.mjs backend
-      - run: node scripts/readiness.mjs build
+          CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$admin" node scripts/local-integration.mjs --setup
+      - name: Build web/API and both native JavaScript bundles
         if: github.ref != 'refs/heads/main'
+        run: |
+          npm run build:web -- --native
+          npm run build -- --skip-web
         env:
           EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
       - name: Prepare production configuration
@@ -187,20 +173,11 @@ jobs:
           umask 077
           printf '%s' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update-key.pem"
           export GAUTE_UPDATE_KEY="$RUNNER_TEMP/update-key.pem"
-          node scripts/readiness.mjs build-signed
+          npm run build:web -- --native
+          npm run update:publish -- --skip-export
+          npm run build -- --skip-web
       - name: Verify compiled integration and authenticated restore recovery
-        run: node scripts/readiness.mjs integration
-      - name: Preserve release verification evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: readiness-release-${{ github.sha }}
-          path: |
-            artifacts/readiness/backend.json
-            artifacts/readiness/build.json
-            artifacts/readiness/build-artifacts.json
-            artifacts/readiness/integration.json
-          if-no-files-found: warn
+        run: npm run test:integration
       - name: Preserve web/API and signed update artifact
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

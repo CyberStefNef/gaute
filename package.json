@@ -50,16 +50,13 @@
     "review:serve": "node scripts/visual-review.mjs serve",
     "review:device": "node scripts/review-device.mjs",
     "review:seed": "node scripts/review-seed.mjs",
-    "check:review-map": "node scripts/readiness.mjs inventory",
-    "test:coverage": "node scripts/readiness.mjs tests",
-    "check:readiness": "node scripts/readiness.mjs report",
     "venues": "node scripts/venue-contributor.mjs",
     "venues:mcp": "node scripts/venue-contributor-mcp.mjs",
     "pretest:integration": "npm run data:assemble",
     "prereview:seed": "npm run data:assemble",
     "pretest:social-auth": "npm run data:assemble",
     "pretest:calendar-sync": "npm run data:assemble",
-    "check": "node scripts/readiness.mjs static && npm test"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:unused && npm test"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.18",
@@ -135,7 +132,6 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
-    "@expo/env": "2.5.3",
     "@maplibre/maplibre-gl-style-spec": "26.2.1",
     "@protomaps/basemaps": "5.7.2",
     "@types/node": "^24",
