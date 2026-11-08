@@ -87,7 +87,7 @@ test('both CI reads transport pretty Play records and pending candidates as sing
   writeFileSync(path.join(root, 'play-release.json'), JSON.stringify(published, null, 2));
   const scripts = [
     ...workflow.matchAll(
-      /            \/usr\/local\/bin\/node - "[^\n]+" <<'NODE'\n([\s\S]*?)            NODE/g,
+      /          \/usr\/local\/bin\/node - "[^\n]+" <<'NODE'\n([\s\S]*?)          NODE/g,
     ),
   ];
   assert.equal(scripts.length, 2, 'Preflight and serialized release checks must both be exercised');
@@ -95,7 +95,7 @@ test('both CI reads transport pretty Play records and pending candidates as sing
     const run = () =>
       spawnSync(process.execPath, ['-', fingerprint], {
         encoding: 'utf8',
-        input: source.replace(/^ {12}/gm, '').replaceAll('/var/lib/gaute', root),
+        input: source.replace(/^ {10}/gm, '').replaceAll('/var/lib/gaute', root),
       });
     writeFileSync(candidate, JSON.stringify(pending, null, 2));
     const result = run();

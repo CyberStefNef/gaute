@@ -1,6 +1,6 @@
 # Gaute
 
-A beer map and evening planner for Android and the web at [gaute.beer](https://gaute.beer). Explore researched venues, compare beer prices, plan a walk, and share a group evening with private ratings and offline beer counters. The interface supports English and Norwegian Bokmål; venue currencies remain NOK, SEK, or DKK.
+A beer map and evening planner for iOS, Android and the web at [gaute.beer](https://gaute.beer). Explore researched venues, compare beer prices, plan a walk, and share a group evening with private ratings and offline beer counters. The interface supports English and Norwegian Bokmål; venue currencies are NOK, SEK, DKK and EUR.
 
 ## Development
 
@@ -8,18 +8,16 @@ Use Node 24 (see `.node-version`) and npm:
 
 ```bash
 npm ci
-npm run web
+npm run preview
 ```
 
-`npx convex dev` starts a local shared backend after selecting local development. `npm run preview` serves the web preview and local catalogue API at `http://localhost:4791`, with shared plans using Convex at `http://127.0.0.1:3210`. Preview web/catalogue files live under ignored `output/preview/`; Convex manages its own local database and files. No production deployment or signing credentials are required.
+Open `http://localhost:4791` for the actual app with synthetic local venue data.
+For backend/social setup, hot reload and native development, see the
+[development guide](docs/development.md). Full integration needs Docker and starts
+its own disposable backend; no production account, SSH key or signing key is needed.
 
 ```bash
-npm run lint
-npm run format:check
-npm run typecheck
-npm run check:unused
-npm test
-npm run build
+npm run check
 npm run test:integration
 ```
 
@@ -42,7 +40,7 @@ Android and browser maps use MapLibre. Styling uses Tailwind 4 with Uniwind; nat
 
 Pushes to `main` validate and deploy the website/API and signed OTA updates. Google Play testing is the Android release authority. Native AAB builds require an explicit manual request and changed native inputs; unchanged or already-uploaded runtimes are not rebuilt. Standalone release APKs are neither published nor served. See [deployment setup and rollback](docs/deployment.md).
 
-The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, Appleboy's SCP/SSH actions, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, systemd, Caddy, and a version-pinned self-hosted Convex container.
+The workflow uses GitHub's setup/artifact actions, Gradle's setup action, `ilharp/sign-android-release`, the runner's OpenSSH with a pinned host fingerprint, and `r0adkll/upload-google-play`. Action versions are pinned by commit and updated through Dependabot. The existing server uses Node 24, systemd, Caddy, and a version-pinned self-hosted Convex container.
 
 Local `npm run build` creates a credential-free web/server release in `artifacts/gaute-release/`. CI includes signed update assets; reviewed native changes use a separately requested Play AAB release. Convex deploys through its official CLI before application activation. Deployment preserves group data, server secrets, the separately curated production catalogue, and the current supported OTA runtime.
 
