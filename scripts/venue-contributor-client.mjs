@@ -1,8 +1,13 @@
 import { submissionSchema } from './venue-contribution-schema.mjs';
 import { readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
-/** @param {Record<string,string|undefined>} env */
-export function contributorClient(env = process.env, fetcher = fetch) {
+/**
+ * @param {Record<string,string|undefined>} env
+ * @param {typeof fetch} fetcher
+ * @param {(() => string) | undefined} [githubToken]
+ */
+export function contributorClient(env = process.env, fetcher = fetch, githubToken = undefined) {
   const base = new URL(env.GAUTE_CATALOGUE_URL || 'https://gaute.beer');
   if (
     base.username ||
@@ -20,8 +25,31 @@ export function contributorClient(env = process.env, fetcher = fetch) {
     );
   const tokenFile = env.GAUTE_CONTRIBUTOR_TOKEN_FILE;
   function credential() {
-    if (!tokenFile)
-      throw Error('Set GAUTE_CONTRIBUTOR_TOKEN_FILE to your private contributor credential file.');
+    if (!tokenFile) {
+      if (base.origin !== 'https://gaute.beer' && env.GAUTE_GITHUB_AUTH_ORIGIN !== base.origin)
+        throw Error(
+          'Automatic GitHub login is restricted to https://gaute.beer. For a trusted alternate deployment, explicitly set GAUTE_GITHUB_AUTH_ORIGIN to its exact origin.',
+        );
+      let token;
+      try {
+        token = githubToken
+          ? githubToken()
+          : env.GH_TOKEN ||
+            env.GITHUB_TOKEN ||
+            execFileSync('gh', ['auth', 'token', '--hostname', 'github.com'], {
+              encoding: 'utf8',
+              timeout: 15000,
+              stdio: ['ignore', 'pipe', 'ignore'],
+              env: { ...process.env, ...env },
+            });
+      } catch {
+        throw Error('Sign in with GitHub CLI first: gh auth login --hostname github.com');
+      }
+      token = String(token).trim();
+      if (!/^[A-Za-z0-9_]{20,255}$/.test(token))
+        throw Error('No valid GitHub login. Run gh auth login --hostname github.com');
+      return token;
+    }
     const info = statSync(tokenFile);
     if (!info.isFile() || info.mode & 0o077)
       throw Error('Contributor credential file must be private (chmod 600).');
@@ -33,7 +61,11 @@ export function contributorClient(env = process.env, fetcher = fetch) {
     const response = await fetcher(new URL('/api/catalogue/contributions' + path, base), {
       method,
       redirect: 'error',
-      signal: AbortSignal.timeout(method === 'POST' && path.endsWith('/publish') ? 180000 : 30000),
+      signal: AbortSignal.timeout(
+        method === 'POST' && (path.endsWith('/publish') || path === '/submissions')
+          ? 180000
+          : 30000,
+      ),
       headers: {
         Authorization: 'Bearer ' + credential(),
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -96,7 +128,7 @@ export const contributorTools = [
   ],
   [
     'submit_venue',
-    'Save a draft for human review. Does not publish. Reuse requestKey when retrying the same content.',
+    'Validate and publish a venue using current GitHub repository write access. Reuse requestKey when retrying identical content. Legacy contributor credentials save a draft instead.',
     { submission: submissionSchema, requestKey: { type: 'string', minLength: 8, maxLength: 80 } },
     ['submission', 'requestKey'],
   ],
@@ -123,7 +155,7 @@ export const contributorTools = [
   inputSchema: { type: 'object', properties, required, additionalProperties: false },
   annotations: {
     readOnlyHint: !['submit_venue'].includes(name),
-    destructiveHint: false,
+    destructiveHint: name === 'submit_venue',
     idempotentHint: true,
     openWorldHint: true,
   },

@@ -121,7 +121,11 @@ export class PacketCache {
   }
 }
 
-export function createHostedApp(config: HostedConfig = hostedConfig()) {
+type HostedDependencies = { githubFetch?: typeof fetch };
+export function createHostedApp(
+  config: HostedConfig = hostedConfig(),
+  dependencies: HostedDependencies = {},
+) {
   type LoadedCatalogue = {
     stamp: string;
     text: string;
@@ -192,6 +196,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     '/catalogue/contributions',
     contributionAPI({
       store: contributionStore,
+      githubFetch: dependencies.githubFetch,
       catalogue: () => loadCatalogue().data,
       ...(config.contributionPublisherSocket
         ? {
@@ -463,8 +468,11 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     },
   };
 }
-export async function startServer(config: HostedConfig = hostedConfig()) {
-  const app = createHostedApp(config),
+export async function startServer(
+  config: HostedConfig = hostedConfig(),
+  dependencies: HostedDependencies = {},
+) {
+  const app = createHostedApp(config, dependencies),
     server = createServer(getRequestListener(app.fetch, { overrideGlobalObjects: false }));
   server.requestTimeout = 30000;
   server.headersTimeout = 15000;

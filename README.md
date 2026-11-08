@@ -55,7 +55,7 @@ npm run data:assemble
 npm run preview
 ```
 
-Real venue/price data lives on the server. Use the [contributor workflow](docs/venue-contributions.md) to submit and review changes without SSH. `npm run data:assemble` generates only fabricated local data under ignored `output/synthetic-catalogue.json`; it is never included in production builds.
+Real venue/price data lives on the server. Repository writers use their existing GitHub login and the [contributor workflow](docs/venue-contributions.md) to publish validated changes without SSH or maintainer approval. `npm run data:assemble` generates only fabricated local data under ignored `output/synthetic-catalogue.json`; it is never included in production builds.
 
 `GAUTE_CATALOGUE_FILE=/absolute/path/catalogue.json npm run server` starts the Node API with an explicitly supplied persistent catalogue. Catalogue publication is separate from application deployment: the production catalogue remains selected by `GAUTE_CATALOGUE_FILE` and is preserved by application deployments.
 

@@ -28,6 +28,7 @@ Run `npx convex dev` and choose local development before `npm run preview`. Unit
 
 Real catalogue data is maintained on the server, not in Git. Use the authenticated
 [contributor workflow](docs/venue-contributions.md) and
-[agent skill](skills/gaute-venues/SKILL.md). Contributors need no SSH credentials.
+[agent skill](skills/gaute-venues/SKILL.md). Current repository writers use their existing GitHub CLI login; valid submissions
+publish automatically without maintainer approval or SSH credentials.
 Local previews and integration tests use fabricated records. Production builds
 contain no catalogue seed; set `GAUTE_CATALOGUE_FILE` to persistent server data.
