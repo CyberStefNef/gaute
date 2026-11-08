@@ -3,6 +3,7 @@ import { groupApi } from './group-harness';
 import assert from 'node:assert/strict';
 import { database } from './convex-fixture';
 import { internal } from '../convex/_generated/api';
+import { groupPushText } from '../convex/pushText';
 import { routeFixture } from './route-fixture';
 
 const pushToken = 'ExpoPushToken[server-closure-test]';
@@ -77,6 +78,7 @@ async function invokeDelivery(
     'convex/values': { v },
     './_generated/server': { internalAction: (value: unknown) => value },
     './_generated/api': { internal },
+    './pushText': { groupPushText },
   };
   const module = {
     exports: {} as { deliver: { handler: (ctx: unknown, input: unknown) => Promise<void> } },
