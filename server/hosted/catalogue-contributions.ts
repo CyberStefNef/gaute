@@ -390,8 +390,7 @@ export class CatalogueContributions {
   submit(actor: Contributor, catalogue: Catalogue, value: unknown, requestKey: string) {
     if (typeof requestKey !== 'string' || !/^[a-zA-Z0-9_-]{8,80}$/.test(requestKey))
       fail('Supply a stable Idempotency-Key (8–80 characters).');
-    const payload = validateSubmission(catalogue, value),
-      digest = revision(payload);
+    const digest = revision(value);
     return this.transaction(() => {
       const existing = this.db
         .prepare('SELECT id,digest FROM contributions WHERE owner_id=? AND request_key=?')
@@ -401,6 +400,9 @@ export class CatalogueContributions {
           fail('Idempotency key was already used for different content.', 409);
         return this.get(actor, String(existing.id));
       }
+      // A retry returns its immutable receipt even if live data has changed
+      // enough that the original legacy observations would now fail validation.
+      const payload = validateSubmission(catalogue, value);
       applySubmission(catalogue, payload);
       const count = this.db
         .prepare(

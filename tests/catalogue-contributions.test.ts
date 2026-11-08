@@ -292,6 +292,33 @@ test('updates preserve unchanged legacy evidence without fabricating a new obser
   );
 });
 
+test('an unchanged submission retry keeps its receipt after the live legacy evidence changes', (t) => {
+  const f = fixture(t),
+    current = structuredClone(f.catalogue.venues[0]);
+  current.offers[0] = { ...current.offers[0], sourceKind: 'imported' };
+  delete current.offers[0].source;
+  const catalogue = { ...f.catalogue, venues: [current] };
+  const draft = {
+    ...f.submission,
+    operation: 'update' as const,
+    expectedRevision: revision(current),
+    venue: { ...current, name: 'Corrected branch' },
+  };
+  const receipt = f.store.submit(f.contributor, catalogue, draft, 'legacy-retry');
+  const newer = {
+    ...catalogue,
+    venues: [
+      { ...current, offers: [{ ...current.offers[0], price: current.offers[0].price + 1 }] },
+    ],
+  };
+  assert.throws(() => applySubmission(newer, draft), /source URL/);
+  assert.equal(f.store.submit(f.contributor, newer, draft, 'legacy-retry').id, receipt.id);
+  assert.throws(
+    () => f.store.submit(f.contributor, newer, { ...draft, evidence: [] }, 'legacy-retry'),
+    /different content/,
+  );
+});
+
 test('a concurrent venue edit stops an approved publication before any index import', async (t) => {
   const f = fixture(t),
     active = path.join(f.root, 'active'),
