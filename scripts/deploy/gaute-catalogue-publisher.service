@@ -1,0 +1,31 @@
+[Unit]
+Description=Gaute reviewed catalogue publication worker
+After=network-online.target gaute.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=deployer
+EnvironmentFile=-/etc/gaute/gaute.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=HOME=/var/lib/gaute/publisher-home
+WorkingDirectory=/opt/gaute/current
+RuntimeDirectory=gaute-catalogue-publisher
+RuntimeDirectoryMode=0750
+ExecStart=/usr/local/bin/node /opt/gaute/current/scripts/catalogue-publisher-service.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5min
+KillMode=mixed
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/gaute /run/gaute-catalogue-publisher
+MemoryMax=512M
+CPUQuota=100%
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

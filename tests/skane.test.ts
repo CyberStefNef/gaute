@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bundledCatalogue } from '../src/lib/catalogue';
+import { syntheticCatalogue } from './fixtures/catalogue';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import { CITIES, cityAtPosition, cityForVenue, withinCity } from '../src/lib/cities';
 import { localPlaces, CITY_PLACES } from '../src/lib/routes';
@@ -9,7 +9,7 @@ import { searchVenues } from '../src/lib/venue-search';
 import { cheapest, eligible, type Venue } from '../src/lib/domain';
 
 test('Lund and Malmö retain their currency and routes after download', () => {
-  const restored = clientCatalogue(JSON.parse(JSON.stringify(bundledCatalogue)));
+  const restored = clientCatalogue(JSON.parse(JSON.stringify(syntheticCatalogue)));
   for (const city of ['lund', 'malmo'] as const) {
     assert.equal(CITIES[city].currency, 'SEK');
     assert.equal(CITIES[city].timeZone, 'Europe/Stockholm');
@@ -56,84 +56,71 @@ test('overlapping Skåne bounds preserve venue ownership and choose the nearby c
   assert.deepEqual(cityAggregates([{ ...venue('lund'), latitude: 40, longitude: 10 }]), []);
 });
 
-test('new venue prices keep branch differences and unsized evidence without transferring tariffs', () => {
-  const lund = bundledCatalogue.venues.find((venue) => venue.id === 'lund-permit-12811440')!;
-  const malmo = bundledCatalogue.venues.find((venue) => venue.id === 'malmo-permit-12800280')!;
-  const peroni = (venue: Venue) => venue.offers.find((offer) => /Peroni/.test(offer.beer))!;
-  assert.equal(peroni(lund).price, 77);
-  assert.equal(peroni(malmo).price, 79);
-  assert.equal(peroni(lund).ml, 330);
-  const staket = bundledCatalogue.venues.find((venue) => venue.id === 'lund-permit-12811392')!;
-  assert.ok(staket.unsizedPrices?.some((price) => /Peroni/.test(price.beer)));
-  assert.equal(
-    staket.offers.some((offer) => /Peroni/.test(offer.beer)),
-    false,
+const example = (city: 'lund' | 'malmo'): Venue =>
+  structuredClone(
+    syntheticCatalogue.venues.find((venue) => venue.city === city && venue.offers.length)!,
   );
-  const smaland = bundledCatalogue.venues.find((venue) => venue.name === 'Smålands Nation')!;
-  assert.equal(smaland.access?.type, 'event-admission');
-  const lundsNation = bundledCatalogue.venues.find((venue) => venue.name === 'Lunds Nation')!;
-  assert.equal(lundsNation.access?.type, 'members-and-guests');
-  assert.equal(
-    bundledCatalogue.venues.some((venue) => venue.city === 'malmo' && venue.name === 'Kockeriet'),
-    false,
-  );
-});
 
-test('reviewed prices survive downloads without turning uncertain service into a public regular tariff', () => {
-  const restored = clientCatalogue(JSON.parse(JSON.stringify(bundledCatalogue)));
-  const at = (id: string) => restored.venues.find((venue) => venue.id === id)!;
-  const weekday = new Date('2026-10-21T15:30:00Z');
-  const weekend = new Date('2026-10-24T15:30:00Z');
-  for (const id of ['lund-permit-12810510', 'malmo-permit-12801610']) {
-    const offer = cheapest(at(id), weekday, true);
-    assert.ok(offer, id);
-    assert.equal(offer.sourceKind, 'menu');
-    assert.equal(offer.currency, 'SEK');
-  }
-  const unknownDays = at('malmo-permit-12808240').offers.filter((offer) =>
-    /service days are not published/i.test(offer.condition),
-  );
-  assert.ok(unknownDays.length, 'An after-work amount without service days stays qualified');
-  const hotelOnly = at('malmo-permit-12804390').offers.filter((offer) =>
-    /Nilssons/.test(offer.condition),
-  );
-  assert.ok(hotelOnly.length, 'Hotel restaurant quotes retain their component restriction');
-  for (const offer of [...unknownDays, ...hotelOnly]) {
-    assert.equal(eligible(offer, weekday), false, offer.condition);
-    assert.equal(eligible(offer, weekend), false, offer.condition);
-  }
+test('branch prices and unsized observations remain separate after download', () => {
+  const left = example('lund'),
+    right = example('malmo');
+  left.offers[0].price = 73;
+  right.offers[0].price = 83;
+  left.offers[0].ml = 330;
+  const unsized = {
+    ...left.offers[0],
+    id: 'unsized-example',
+    source: 'https://example.invalid/menu',
+  };
+  const { ml: _ml, ...quote } = unsized;
+  right.unsizedPrices = [quote];
+  const result = clientCatalogue({ ...syntheticCatalogue, venues: [left, right] });
+  assert.equal(result.venues[0].offers[0].price, 73);
+  assert.equal(result.venues[1].offers[0].price, 83);
+  assert.equal(result.venues[0].offers[0].ml, 330);
+  assert.equal(result.venues[1].unsizedPrices?.length, 1);
 });
-
-test('deeper menu evidence preserves sizes, service days and relocated premises', () => {
-  const restored = clientCatalogue(JSON.parse(JSON.stringify(bundledCatalogue)));
-  const at = (id: string) => restored.venues.find((venue) => venue.id === id)!;
-  const johnScotts = at('lund-permit-12811150');
-  assert.equal(
-    johnScotts.offers.length,
-    0,
-    'A guide size cannot fill a newer unsized operator quote',
+test('uncertain days and component-restricted quotes never become ordinary public prices', () => {
+  const venue = example('malmo');
+  venue.offers = ['After work, service days are not published', 'Only with restaurant meal'].map(
+    (condition, index) => ({ ...venue.offers[0], id: `uncertain-${index}`, condition }),
   );
-  assert.ok(johnScotts.unsizedPrices?.some((price) => price.price === 59));
-  const segevang = at('malmo-permit-32002821');
-  const mondayMenu = segevang.offers.find((offer) => /Monday/.test(offer.condition))!;
-  const thursdayMenu = segevang.offers.find((offer) => /Thursday/.test(offer.condition))!;
-  const wednesday = new Date('2026-10-21T17:30:00Z');
-  const friday = new Date('2026-10-23T17:30:00Z');
-  const sunday = new Date('2026-10-25T17:30:00Z');
-  assert.equal(eligible(mondayMenu, wednesday), true);
-  assert.equal(eligible(mondayMenu, friday), false);
-  assert.equal(eligible(thursdayMenu, wednesday), false);
-  assert.equal(eligible(thursdayMenu, friday), true);
-  assert.equal(eligible(thursdayMenu, sunday), false);
-  for (const id of ['malmo-permit-12800330', 'malmo-permit-12800580', 'malmo-permit-12802860'])
-    for (const offer of at(id).offers) {
-      assert.equal(eligible(offer, wednesday), false, offer.condition);
-      assert.equal(eligible(offer, sunday), false, offer.condition);
-    }
-  assert.equal(at('malmo-permit-12807690'), undefined, 'Old MARVIN premises have closed');
-  assert.match(at('malmo-permit-12807750').address, /Erik Dahlbergsgatan 7/);
-  const inkonst = at('malmo-permit-12806140');
-  assert.equal(inkonst.access?.type, 'event-admission');
-  assert.equal(cheapest(inkonst, wednesday, true), undefined);
-  assert.equal(at('malmo-permit-12805410').availability?.status, 'temporarily-closed');
+  const restored = clientCatalogue({ ...syntheticCatalogue, venues: [venue] }).venues[0];
+  for (const offer of restored.offers)
+    for (const date of ['2026-10-21T15:30Z', '2026-10-24T15:30Z'])
+      assert.equal(eligible(offer, new Date(date)), false);
+});
+test('weekly service windows, restricted admission and closure survive remote catalogue validation', () => {
+  const venue = example('malmo');
+  venue.offers = [
+    { ...venue.offers[0], id: 'mon-thu', condition: 'Monday-Thursday 16-20' },
+    { ...venue.offers[0], id: 'thu-sat', condition: 'Thursday-Saturday 16-20' },
+  ];
+  const restored = clientCatalogue({ ...syntheticCatalogue, venues: [venue] }).venues[0];
+  assert.equal(eligible(restored.offers[0], new Date('2026-10-21T17:30Z')), true);
+  assert.equal(eligible(restored.offers[0], new Date('2026-10-23T17:30Z')), false);
+  assert.equal(eligible(restored.offers[1], new Date('2026-10-23T17:30Z')), true);
+  assert.equal(eligible(restored.offers[1], new Date('2026-10-25T17:30Z')), false);
+  const restricted = {
+    ...venue,
+    access: {
+      type: 'event-admission' as const,
+      source: 'https://example.invalid/access',
+      checkedAt: '2026-10-21',
+      notes: 'Ticket required',
+    },
+  };
+  assert.equal(cheapest(restricted, new Date('2026-10-21T17:30Z'), true), undefined);
+  const closed = {
+    ...venue,
+    availability: {
+      status: 'temporarily-closed' as const,
+      source: 'https://example.invalid/closure',
+      checkedAt: '2026-10-21',
+    },
+  };
+  assert.equal(
+    clientCatalogue({ ...syntheticCatalogue, venues: [closed] }).venues[0].availability?.status,
+    'temporarily-closed',
+  );
 });

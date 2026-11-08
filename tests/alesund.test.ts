@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { operationsSchema, parseInput } from '../convex/validation';
 import { publicPages } from '../scripts/web-public';
 import { resolveBeer } from '../src/lib/beers';
-import { bundledCatalogue } from '../src/lib/catalogue';
+import { syntheticCatalogue } from './fixtures/catalogue';
 import { CITIES, cityAtPosition, cityForVenue, isCityId } from '../src/lib/cities';
 import { clientCatalogue } from '../src/lib/client-catalogue';
 import type { Catalogue, Venue } from '../src/lib/domain';
@@ -94,29 +94,30 @@ test('public venue pages identify Ålesund and display literal NOK servings', ()
   assert.equal(schema.geo.longitude, venue.longitude);
 });
 
-test('reviewed menu identities retain source context and serving formats through catalogue downloads', () => {
-  const downloaded = clientCatalogue(bundledCatalogue);
-  for (const [venueId, suffix, identity, format] of [
-    ['alesund-oconnors', '-menu-18', 'frydenlund-juicy-ipa', 'draught'],
-    ['alesund-oconnors', '-menu-15', 'beer-e-c-dahls-weissbier', 'draught'],
-    ['alesund-oconnors', '-menu-26', 'beer-brewdog-gluten-free-punk-ipa', 'can'],
-    ['alesund-egon-alesund', '-menu-brooklyn-east-india', 'brooklyn-east-ipa', 'bottle'],
-    ['alesund-egon-alesund', '-menu-erdinger-weissbier', 'beer-erdinger-weissbier', 'bottle'],
-    ['alesund-egon-moa', '-menu-guinness', 'guinness', 'packaged beer'],
-  ]) {
-    const offer = downloaded.venues
-      .find((venue) => venue.id === venueId)!
-      .offers.find((offer) => offer.id === venueId + suffix)!;
-    assert.equal(offer.beerTypeId, identity, offer.id);
-    assert.ok(offer.condition.includes(format), offer.id);
-    assert.equal(
-      offer.menuBeer,
-      bundledCatalogue.venues
-        .find((venue) => venue.id === venueId)!
-        .offers.find((original) => original.id === offer.id)!.menuBeer,
-    );
-  }
+test('menu identities retain source context and serving formats through catalogue downloads', () => {
+  const input = structuredClone(syntheticCatalogue);
+  const venue = input.venues.find((venue) => venue.city === 'alesund')!;
+  venue.offers = ['draught', 'bottle', 'can'].map((format, index) => ({
+    ...venue.offers[0],
+    id: `synthetic-format-${index}`,
+    beer: 'Guinness',
+    beerTypeId: 'guinness',
+    menuBeer: `Guinness (${format})`,
+    condition: `Regular price, ${format}`,
+  }));
+  const downloaded = clientCatalogue(input).venues.find((value) => value.id === venue.id)!;
+  assert.deepEqual(
+    downloaded.offers.map((offer) => offer.beerTypeId),
+    ['guinness', 'guinness', 'guinness'],
+  );
+  assert.deepEqual(
+    downloaded.offers.map((offer) => offer.menuBeer),
+    venue.offers.map((offer) => offer.menuBeer),
+  );
+  assert.deepEqual(
+    downloaded.offers.map((offer) => offer.condition),
+    venue.offers.map((offer) => offer.condition),
+  );
   assert.equal(resolveBeer('Juicy IPA'), null);
   assert.equal(resolveBeer('Bayer'), null);
-  assert.notEqual(resolveBeer('Weissbier')?.id, 'beer-e-c-dahls-weissbier');
 });

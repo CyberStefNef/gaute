@@ -24,7 +24,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "build:web": "node scripts/build-web.mjs",
-    "test:integration": "node tests/hosted.integration.mjs",
+    "test:integration": "node tests/hosted.integration.mjs && node tests/venue-contributions.integration.mjs",
     "test:browser": "node scripts/browser/navigation-regression.mjs",
     "test:browser:connection": "node scripts/browser/connection-regression.mjs",
     "test:browser:map": "node scripts/browser/map-rendering-regression.mjs",
@@ -36,7 +36,6 @@
     "test:google-calendar": "node --import tsx scripts/validate-google-calendar.mjs",
     "server": "node --import tsx server/hosted/index.ts",
     "pretest": "npm run data:assemble",
-    "preserver": "npm run data:assemble",
     "check:unused": "knip && knip --production --include exports",
     "companion:sprite": "node --import tsx scripts/generate-gaute-map-sprite.ts",
     "maps:bubbles": "node --import tsx scripts/generate-map-bubble-images.ts",
@@ -53,7 +52,13 @@
     "review:seed": "node scripts/review-seed.mjs",
     "check:review-map": "node scripts/readiness.mjs inventory",
     "test:coverage": "node scripts/readiness.mjs tests",
-    "check:readiness": "node scripts/readiness.mjs report"
+    "check:readiness": "node scripts/readiness.mjs report",
+    "venues": "node scripts/venue-contributor.mjs",
+    "venues:mcp": "node scripts/venue-contributor-mcp.mjs",
+    "pretest:integration": "npm run data:assemble",
+    "prereview:seed": "npm run data:assemble",
+    "pretest:social-auth": "npm run data:assemble",
+    "pretest:calendar-sync": "npm run data:assemble"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.18",

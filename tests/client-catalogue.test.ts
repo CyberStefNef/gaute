@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clientCatalogue, emptyCatalogue } from '../src/lib/client-catalogue';
-import { bundledCatalogue } from '../src/lib/catalogue';
+import { syntheticCatalogue } from './fixtures/catalogue';
 import type { Catalogue, Venue } from '../src/lib/domain';
 
 const venue: Venue = {
@@ -56,12 +56,12 @@ test('server corrections and removals replace the cache without resurrecting bun
   assert.deepEqual(clientCatalogue(response([])).venues, []);
 });
 
-test('the full research catalogue passes client validation without losing venues or offers', () => {
-  const catalogue = clientCatalogue(bundledCatalogue);
-  assert.equal(catalogue.venues.length, bundledCatalogue.venues.length);
+test('the synthetic catalogue passes client validation without losing venues or offers', () => {
+  const catalogue = clientCatalogue(syntheticCatalogue);
+  assert.equal(catalogue.venues.length, syntheticCatalogue.venues.length);
   assert.equal(
     catalogue.venues.reduce((sum, v) => sum + v.offers.length, 0),
-    bundledCatalogue.venues.reduce((sum, v) => sum + v.offers.length, 0),
+    syntheticCatalogue.venues.reduce((sum, v) => sum + v.offers.length, 0),
   );
 });
 

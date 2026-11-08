@@ -843,9 +843,9 @@ try {
       JSON.stringify([
         { key: 'validation:venue', name: 'Synthetic application venue' },
         ...(applicationPreview
-          ? JSON.parse(readFileSync(path.join(root, 'src/data/catalogue.json'), 'utf8')).venues.map(
-              (venue) => ({ key: venue.id, name: venue.name }),
-            )
+          ? JSON.parse(
+              readFileSync(path.join(root, 'output/synthetic-catalogue.json'), 'utf8'),
+            ).venues.map((venue) => ({ key: venue.id, name: venue.name }))
           : []),
       ]),
     );

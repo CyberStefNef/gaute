@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { publicPages, publicSitemap, serviceWorkerSource } from './web-public';
-import { clientCatalogue } from '../src/lib/client-catalogue';
+import { emptyCatalogue } from '../src/lib/client-catalogue';
 import { appleAppAssociation } from './apple-app-links.cjs';
 
 async function main() {
@@ -19,7 +19,7 @@ async function main() {
   // The hosted API renders venue metadata from live catalogue data. Retain the
   // untouched Expo shell so prices and direct links never depend on a code build.
   await writeFile(path.join(root, '.app-template.html'), template);
-  const catalogue = clientCatalogue(JSON.parse(await readFile('src/data/catalogue.json', 'utf8')));
+  const catalogue = { ...emptyCatalogue, fetchedAt: '2026-01-01T00:00:00Z' };
   const pages = publicPages(template, catalogue);
   for (const [route, html] of pages) {
     const file = path.join(root, route === '/' ? 'index.html' : route.slice(1) + '.html');

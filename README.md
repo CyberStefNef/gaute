@@ -34,8 +34,8 @@ Android and browser maps use MapLibre. Styling uses Tailwind 4 with Uniwind; nat
 - `server/hosted/`: Hono on Node for the catalogue, website, Play release metadata, and signed Expo updates.
 - `convex/`: shared groups, transactional mutations, live subscriptions, private ratings, routes, payments, push deliveries, and Valibot domain validation.
 - `src/lib/group-client.ts`: the Convex client; `shared-queue.ts` persists optimistic offline edits and device credentials.
-- `src/data/`: reviewed city catalogues, beer aliases, and exchange rates.
-- `public/`: web shell and install metadata; `scripts/prepare-web.ts` produces public venue pages.
+- `src/data/`: beer taxonomy, venue ID redirects and exchange rates; no venue/price catalogue.
+- `public/`: web shell and install metadata; the hosted server renders venue pages from live data.
 - `tests/`: unit tests and integration tests against the compiled server and an isolated Convex deployment.
 
 ## Deployment
@@ -55,8 +55,8 @@ npm run data:assemble
 npm run preview
 ```
 
-Edit the reviewed city JSON files and beer aliases under `src/data/`, then run `npm run data:assemble`. This generates the ignored API export `src/data/catalogue.json`; tests and web builds generate it automatically. The original city files remain the source of truth.
+Real venue/price data lives on the server. Use the [contributor workflow](docs/venue-contributions.md) to submit and review changes without SSH. `npm run data:assemble` generates only fabricated local data under ignored `output/synthetic-catalogue.json`; it is never included in production builds.
 
-`npm run server` starts the supported Node API with local data. Catalogue publication is separate from application deployment: the production catalogue remains selected by `GAUTE_CATALOGUE_FILE` and is preserved by application deployments.
+`GAUTE_CATALOGUE_FILE=/absolute/path/catalogue.json npm run server` starts the Node API with an explicitly supplied persistent catalogue. Catalogue publication is separate from application deployment: the production catalogue remains selected by `GAUTE_CATALOGUE_FILE` and is preserved by application deployments.
 
 Cloud PostHog analytics and on-device statistics have separate opt-ins. Cloud analytics defaults off; see [analytics](docs/analytics.md). Release credentials and private keys stay outside the repository and in GitHub Actions secrets.

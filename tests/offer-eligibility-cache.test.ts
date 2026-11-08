@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { eligible, type Offer } from '../src/lib/domain';
-import { bundledCatalogue } from '../src/lib/catalogue';
+import { syntheticCatalogue } from './fixtures/catalogue';
 
 // 2026-11-06 is a Friday; Oslo is UTC+1 in November.
 const oslo = (hour: number, minute = 0) => new Date(Date.UTC(2026, 10, 6, hour - 1, minute));
 
 function regularOffer(): Offer {
-  const offer = bundledCatalogue.venues
+  const offer = syntheticCatalogue.venues
     .flatMap((venue) => venue.offers)
     .find(
       (candidate) =>

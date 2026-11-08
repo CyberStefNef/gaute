@@ -1,10 +1,12 @@
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { getRequestListener } from '@hono/node-server';
 import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
 import { PriceProposals } from './price-proposals';
+import { CatalogueContributions, ContributionError } from './catalogue-contributions';
+import { contributionAPI } from './contribution-api';
 import type { Position } from '../../src/lib/location-accuracy';
 import type { PriceProposalInput } from '../../src/lib/price-proposals';
 import { readFileSync, statSync } from 'node:fs';
@@ -38,6 +40,7 @@ export type HostedConfig = {
   catalogueFile: string;
   androidReleaseFile: string;
   updatesDir: string;
+  contributionPublisherSocket?: string;
 };
 function absolute(value: string | undefined, fallback: string, name: string) {
   const result = value || fallback;
@@ -56,7 +59,7 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
     webDir: absolute(env.GAUTE_WEB_DIR, path.join(project, 'web-build'), 'GAUTE_WEB_DIR'),
     catalogueFile: absolute(
       env.GAUTE_CATALOGUE_FILE,
-      path.join(project, 'src/data/catalogue.json'),
+      path.join(dataDir, 'catalogue.json'),
       'GAUTE_CATALOGUE_FILE',
     ),
     androidReleaseFile: absolute(
@@ -65,6 +68,15 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
       'GAUTE_PLAY_RELEASE_FILE',
     ),
     updatesDir: absolute(env.GAUTE_UPDATES_DIR, path.join(dataDir, 'updates'), 'GAUTE_UPDATES_DIR'),
+    ...(env.GAUTE_CONTRIBUTIONS_SOCKET
+      ? {
+          contributionPublisherSocket: absolute(
+            env.GAUTE_CONTRIBUTIONS_SOCKET,
+            '',
+            'GAUTE_CONTRIBUTIONS_SOCKET',
+          ),
+        }
+      : {}),
   };
 }
 /**
@@ -139,6 +151,8 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   loadCatalogue();
   let proposals: PriceProposals | undefined;
   const proposalStore = () => (proposals ??= new PriceProposals(config.dataDir));
+  let contributions: CatalogueContributions | undefined;
+  const contributionStore = () => (contributions ??= new CatalogueContributions(config.dataDir));
   let template: string | undefined;
   function appTemplate() {
     if (template === undefined) {
@@ -166,7 +180,7 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
   const corsOptions = {
     origin: '*',
     allowMethods: ['GET', 'POST', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'If-None-Match'],
+    allowHeaders: ['Content-Type', 'If-None-Match', 'Authorization', 'Idempotency-Key'],
     exposeHeaders: ['ETag'],
   };
   const api = new Hono();
@@ -174,6 +188,52 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     c.header('Cache-Control', 'no-store');
     await next();
   });
+  api.route(
+    '/catalogue/contributions',
+    contributionAPI({
+      store: contributionStore,
+      catalogue: () => loadCatalogue().data,
+      ...(config.contributionPublisherSocket
+        ? {
+            publish: async (id: string, actorId: string) => {
+              await new Promise<void>((resolve, reject) => {
+                const request = httpRequest(
+                  {
+                    socketPath: config.contributionPublisherSocket,
+                    path: '/publish',
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                  },
+                  (response) => {
+                    response.resume();
+                    response.on('end', () =>
+                      response.statusCode === 200
+                        ? resolve()
+                        : reject(
+                            new ContributionError(
+                              'Publication did not complete. Check the submission status before retrying.',
+                              response.statusCode === 409 ? 409 : 503,
+                            ),
+                          ),
+                    );
+                  },
+                );
+                request.on('error', () =>
+                  reject(
+                    new ContributionError(
+                      'Catalogue publisher unavailable. Retry the same submission later.',
+                      503,
+                    ),
+                  ),
+                );
+                request.end(JSON.stringify({ id, actorId }));
+              });
+              return contributionStore().get(contributionStore().authenticateActor(actorId), id);
+            },
+          }
+        : {}),
+    }),
+  );
   api.get('/catalogue', (c) => {
     const seed = loadCatalogue();
     const requested = c.req.query('cities');
@@ -394,7 +454,14 @@ export function createHostedApp(config: HostedConfig = hostedConfig()) {
     }
     return c.text('Not found', 404);
   });
-  return { config, fetch: app.fetch, close: () => proposals?.close() };
+  return {
+    config,
+    fetch: app.fetch,
+    close: () => {
+      proposals?.close();
+      contributions?.close();
+    },
+  };
 }
 export async function startServer(config: HostedConfig = hostedConfig()) {
   const app = createHostedApp(config),
