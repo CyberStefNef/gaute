@@ -3,6 +3,7 @@ import { makeFunctionReference } from 'convex/server';
 import {
   action,
   internalMutation,
+  internalQuery,
   query,
   type MutationCtx,
   type QueryCtx,
@@ -482,45 +483,67 @@ export const endNow = internalMutation({
 });
 
 /**
+ * The session an operation may run game code in, and the version it runs: the
+ * named session, or (when opening) tonight's unfinished one. Captured before the
+ * operation so a failure is charged to that session and version only.
+ */
+export const pinned = internalQuery({
+  args: { ...group, ...owner, sessionId: v.optional(v.id('gameSessions')) },
+  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId }) => {
+    const { roster } = await membership(ctx, token, memberToken, expectedPersonId);
+    const session = sessionId ? await ctx.db.get(sessionId) : await tonightSession(ctx, roster);
+    return session && session.groupId === roster.groupId && session.status !== 'ended'
+      ? { sessionId: session._id, game: session.game, hash: session.bundleHash }
+      : null;
+  },
+});
+
+/**
  * Records a hard failure: the operation aborted outside the sandbox's own limits
- * (usually Convex's time limit), so its mutation rolled back. Tonight's game ends,
- * and a version that fails repeatedly is suspended until a new one is published.
+ * (usually Convex's time limit), so its mutation rolled back. The session it ran
+ * in ends, and a version that fails repeatedly is suspended until a new one is
+ * published.
  */
 export const failed = internalMutation({
-  args: group,
-  handler: async (ctx, { token, memberToken }) => {
-    const { roster } = await membership(ctx, token, memberToken);
-    const session = await tonightSession(ctx, roster);
-    if (!session || session.status === 'ended') return;
-    const turn = new Turn(ctx, session);
-    turn.end('failed');
-    await turn.commit();
+  args: {
+    ...group,
+    ...owner,
+    sessionId: v.id('gameSessions'),
+    game: v.string(),
+    hash: v.string(),
+  },
+  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId, game, hash }) => {
+    const { roster } = await membership(ctx, token, memberToken, expectedPersonId);
+    // The version is charged even when its session was ended or replaced since.
+    const session = await ctx.db.get(sessionId);
+    if (session && (session.groupId !== roster.groupId || session.game !== game)) return;
+    if (session && session.status !== 'ended' && session.bundleHash === hash) {
+      const turn = new Turn(ctx, session);
+      turn.end('failed');
+      await turn.commit();
+    }
     const now = Date.now();
     const row = await ctx.db
       .query('gameFailures')
-      .withIndex('slug', (q) => q.eq('slug', session.game))
+      .withIndex('slug', (q) => q.eq('slug', game))
       .unique();
     const failedAt = [
-      ...(row?.hash === session.bundleHash ? row.failedAt : []).filter(
-        (at) => at > now - FAILURE_WINDOW_MS,
-      ),
+      ...(row?.hash === hash ? row.failedAt : []).filter((at) => at > now - FAILURE_WINDOW_MS),
       now,
     ];
-    const suspend = row?.hash === session.bundleHash && row.suspendedAt !== undefined;
-    const record = {
-      slug: session.game,
-      hash: session.bundleHash,
-      failedAt,
-      ...(suspend || failedAt.length >= FAILURE_LIMIT
-        ? { suspendedAt: row?.suspendedAt ?? now }
-        : {}),
-    };
+    const suspendedAt =
+      row?.hash === hash && row.suspendedAt !== undefined
+        ? row.suspendedAt
+        : failedAt.length >= FAILURE_LIMIT
+          ? now
+          : undefined;
+    const record = { slug: game, hash, failedAt, ...(suspendedAt ? { suspendedAt } : {}) };
     if (row) await ctx.db.replace(row._id, record);
     else await ctx.db.insert('gameFailures', record);
-    console.error(`Game ${session.game} failed hard (${failedAt.length} in the last hour).`);
-    if (record.suspendedAt === now) {
-      console.error(`Game ${session.game} is suspended until a new version is published.`);
-      await endGameSessions(ctx, session.game, 'failed');
+    console.error(`Game ${game} failed hard (${failedAt.length} in the last hour).`);
+    if (suspendedAt === now) {
+      console.error(`Game ${game} is suspended until a new version is published.`);
+      await endGameSessions(ctx, game, 'failed');
     }
   },
 });
@@ -529,13 +552,24 @@ export const failed = internalMutation({
 const conflict = (error: unknown) =>
   error instanceof Error && /changed while this mutation was being run/.test(error.message);
 
-const failedRef = makeFunctionReference<'mutation', { token: string; memberToken: string }>(
-  'games:failed',
-);
+type Credentials = ObjectType<typeof group> & {
+  expectedPersonId?: Id<'people'>;
+  sessionId?: Id<'gameSessions'>;
+};
+const pinnedRef = makeFunctionReference<
+  'query',
+  Credentials,
+  { sessionId: Id<'gameSessions'>; game: string; hash: string } | null
+>('games:pinned');
+const failedRef = makeFunctionReference<
+  'mutation',
+  Credentials & { sessionId: Id<'gameSessions'>; game: string; hash: string }
+>('games:failed');
 
 /**
  * A client operation: an action that runs the named internal mutation and records
- * a hard failure. Usage: `guarded<Result>('actNow')(args)`.
+ * a hard failure against the session and version it ran. Usage:
+ * `guarded<Result>('actNow')(args)`.
  */
 const guarded =
   <Result>(name: string) =>
@@ -544,12 +578,21 @@ const guarded =
     return action({
       args: { ...args, ...owner },
       handler: async (ctx, input): Promise<Result> => {
+        const { token, memberToken, expectedPersonId, sessionId } = input as Credentials;
+        const credentials = {
+          token,
+          memberToken,
+          ...(expectedPersonId ? { expectedPersonId } : {}),
+        };
+        const target = await ctx.runQuery(pinnedRef, {
+          ...credentials,
+          ...(sessionId ? { sessionId } : {}),
+        });
         try {
           return await ctx.runMutation(run, input);
         } catch (error) {
-          if (error instanceof ConvexError || conflict(error)) throw error;
-          const { token, memberToken } = input as ObjectType<typeof group>;
-          await ctx.runMutation(failedRef, { token, memberToken });
+          if (error instanceof ConvexError || conflict(error) || !target) throw error;
+          await ctx.runMutation(failedRef, { ...credentials, ...target });
           throw new ConvexError('This game stopped working.');
         }
       },

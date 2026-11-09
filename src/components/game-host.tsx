@@ -109,14 +109,18 @@ export function GameHost({
     if (ready.current) send({ gaute: PROTOCOL, type: 'theme', theme });
   }, [theme, send]);
   const load = `${attempt}:${html}`;
+  const shown = shownFor === load;
+  const failed = failedFor === load && !shown;
   // A new load starts over: it must announce itself before it gets state.
   useEffect(() => {
     ready.current = false;
-    const timer = setTimeout(() => setFailedFor((failed) => failed ?? load), START_TIMEOUT_MS);
-    return () => clearTimeout(timer);
   }, [load]);
-  const shown = shownFor === load;
-  const failed = failedFor === load && !shown;
+  // Each load that has not drawn by the deadline fails on its own.
+  useEffect(() => {
+    if (shown) return;
+    const timer = setTimeout(() => setFailedFor(load), START_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [load, shown]);
   const recent = useRef<number[]>([]);
   const onMessage = useCallback(
     (raw: unknown) => {

@@ -167,7 +167,15 @@ async function groupFixture(context: TestContext) {
           ...base,
           ...args,
         }) as Promise<any>,
-      failed: () => client.mutation(makeFunctionReference<'mutation'>('games:failed'), base),
+      /** What the guarded action captures before an operation. */
+      pinned: (sessionId?: string) =>
+        client.query(makeFunctionReference<'query'>('games:pinned'), {
+          ...base,
+          ...(sessionId ? { sessionId } : {}),
+        }) as Promise<{ sessionId: string; game: string; hash: string } | null>,
+      /** What the guarded action records when the mutation aborted at Convex's limit. */
+      failed: (target: { sessionId: string; game: string; hash: string }) =>
+        client.mutation(makeFunctionReference<'mutation'>('games:failed'), { ...base, ...target }),
     };
   };
   return { t, queue, host, tokens, as, publish };
@@ -319,8 +327,7 @@ test('a version that keeps failing hard is suspended until a new one is publishe
     const sessionId = await alice.call('open', { game: 'secret-word', locale: 'en' });
     for (const player of [bob, carol]) await player.call('join', { sessionId });
     await alice.call('start', { sessionId });
-    // What the guarded action records when the mutation aborted at Convex's limit.
-    await bob.failed();
+    await bob.failed((await bob.pinned(sessionId))!);
     const ended = await carol.current();
     assert.equal(ended.status, 'ended');
     assert.equal(ended.endedReason, 'failed');
@@ -338,6 +345,26 @@ test('a version that keeps failing hard is suspended until a new one is publishe
     ['secret-word'],
   );
   await alice.call('open', { game: 'secret-word', locale: 'en' });
+});
+
+test('a late failure report never ends the game that replaced the failed one', async (context) => {
+  const { t, as } = await groupFixture(context);
+  const [alice, bob, carol] = [as('Alice'), as('Bob'), as('Carol')];
+  const first = await alice.call('open', { game: 'secret-word', locale: 'en' });
+  for (const player of [bob, carol]) await player.call('join', { sessionId: first });
+  await alice.call('start', { sessionId: first });
+  // Bob's action aborted; before its report arrives the host starts over.
+  const target = (await bob.pinned(first))!;
+  await alice.call('end', { sessionId: first });
+  const second = await alice.call('open', { game: 'secret-word', locale: 'en' });
+  await bob.failed(target);
+  const now = await alice.current();
+  assert.equal(now.id, second);
+  assert.equal(now.status, 'lobby');
+  const failures = await t.run((ctx) => ctx.db.query('gameFailures').collect());
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].hash, target.hash);
+  assert.equal(failures[0].failedAt.length, 1);
 });
 
 test('published games come from the catalogue: updates end running games, and removals and blocks unpublish', async (context) => {

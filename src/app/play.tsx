@@ -133,13 +133,22 @@ function LocalPlay() {
   };
 
   const viewer = current?.mode === 'pass' && current.turn ? current.turn : null;
-  // Actions run one at a time, each on the state the previous one left, so a double
-  // tap cannot apply two moves to the same state.
+  // Actions run one at a time. Each belongs to the moment it was sent: if an earlier
+  // action moved the game on, or the phone changed hands, it is refused instead of
+  // being played by whoever holds the phone now.
   const actions = useRef<Promise<unknown>>(Promise.resolve());
   const perform = useCallback(
-    async (action: string, payload: Json) => {
+    async (origin: LocalGame | undefined, action: string, payload: Json) => {
       const game = kept;
-      if (!game || game.status !== 'playing') return { ok: false as const, reason: 'Game over' };
+      if (!game || game.status !== 'playing') return { ok: false as const, reason: t('Game over') };
+      if (
+        !origin ||
+        origin.seed !== game.seed ||
+        origin.version !== game.version ||
+        origin.holder !== game.holder ||
+        (game.mode === 'pass' && game.turn !== null && game.holder !== game.turn)
+      )
+        return { ok: false as const, reason: t('The game moved on. Try again.') };
       // The game was ended or restarted while its rules were running.
       const stale = () => kept?.seed !== game.seed || kept.version !== game.version;
       const outcome = await run({
@@ -152,10 +161,10 @@ function LocalPlay() {
         payload,
         seed: (game.seed + game.version * 7919) | 0,
       });
-      if (stale()) return { ok: false as const, reason: 'Game over' };
+      if (stale()) return { ok: false as const, reason: t('Game over') };
       if (outcome === 'failed') {
         setLocal({ ...game, status: 'ended', endedReason: 'failed' });
-        return { ok: false as const, reason: 'This game stopped working.' };
+        return { ok: false as const, reason: t('This game stopped working.') };
       }
       if (!outcome.ok) return outcome;
       if ('unsupported' in outcome) return { ok: true as const };
@@ -173,11 +182,12 @@ function LocalPlay() {
       });
       return { ok: true as const };
     },
-    [run, setLocal],
+    [run, setLocal, t],
   );
   const act = useCallback(
     (action: string, payload: Json) => {
-      const result = actions.current.then(() => perform(action, payload));
+      const origin = kept;
+      const result = actions.current.then(() => perform(origin, action, payload));
       actions.current = result.catch(() => {});
       return result;
     },
