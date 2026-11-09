@@ -14,7 +14,14 @@ export const gameTables = {
     description: v.string(),
     players: v.object({ min: v.number(), max: v.number() }),
     modes: v.array(mode),
-    translations: v.record(v.string(), v.object({ name: v.string(), description: v.string() })),
+    /** Short steps for the game's page. */
+    howToPlay: v.array(v.string()),
+    /** A square SVG checked by @gaute/games-sdk/icon. */
+    icon: v.string(),
+    translations: v.record(
+      v.string(),
+      v.object({ name: v.string(), description: v.string(), howToPlay: v.array(v.string()) }),
+    ),
     hash: v.string(),
   }).index('slug', ['slug']),
   gameBundleCode: defineTable({

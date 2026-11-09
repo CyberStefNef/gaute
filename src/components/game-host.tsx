@@ -15,9 +15,10 @@ import type { Json } from '@gaute/games-sdk/logic';
 import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
 import { gameDocument } from '@gaute/games-sdk/document';
-import { EmptyNote } from './screen';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
+import { GameLoading, GameNotice } from './game-parts';
 import { GameFrame } from './game-frame';
 import type { GameFrameHandle } from './game-frame-props';
 
@@ -185,23 +186,34 @@ export function GameHost({
   );
   if (failed)
     return (
-      <View className="min-h-0 flex-1 gap-3 px-4">
-        <EmptyNote>{t('This game could not start.')}</EmptyNote>
+      <GameNotice
+        icon={CircleAlert}
+        title={t('This game could not start.')}
+        description={t('Try again, or pick another game.')}
+      >
         <Button variant="outline" onPress={() => setAttempt((value) => value + 1)}>
           <Text>{t('Try again')}</Text>
         </Button>
-      </View>
+      </GameNotice>
     );
   return (
-    <View className="min-h-0 flex-1" style={{ opacity: shown ? 1 : 0 }}>
-      <GameFrame
-        key={load}
-        ref={frame}
-        html={html}
-        label={label}
-        background={colors.background}
-        onMessage={onMessage}
-      />
+    <View className="min-h-0 flex-1">
+      {/* The page stays hidden until it has drawn; the spinner shows meanwhile. */}
+      {shown ? null : (
+        <View className="absolute inset-0">
+          <GameLoading label={t('Loading the game…')} />
+        </View>
+      )}
+      <View className="min-h-0 flex-1" style={{ opacity: shown ? 1 : 0 }}>
+        <GameFrame
+          key={load}
+          ref={frame}
+          html={html}
+          label={label}
+          background={colors.background}
+          onMessage={onMessage}
+        />
+      </View>
     </View>
   );
 }

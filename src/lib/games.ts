@@ -5,9 +5,9 @@ export type CatalogueGame = FunctionReturnType<typeof api.games.catalogue>[numbe
 
 /** English source copy for each play mode; translate with t(). */
 export const MODE_LABELS = {
-  phones: 'Everyone on their own phone',
-  pass: 'Pass one phone around',
-  shared: 'One phone for everyone',
+  phones: 'Own phones',
+  pass: 'Pass around',
+  shared: 'One phone',
 } as const;
 
 /** English source copy for why a game ended; translate with t(). */

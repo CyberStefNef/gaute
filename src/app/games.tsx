@@ -1,22 +1,32 @@
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { useShallow } from 'zustand/react/shallow';
 import type { FunctionReturnType } from 'convex/server';
 import type { Json } from '@gaute/games-sdk/logic';
 import type { Snapshot } from '@gaute/games-sdk/protocol';
-import { EmptyNote, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import Download from 'lucide-react-native/icons/download';
+import WifiOff from 'lucide-react-native/icons/wifi-off';
+import { EmptyState, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { FieldStatus } from '@/components/ui/field-status';
 import { GameHost, gameError } from '@/components/game-host';
 import { gameFrameAvailable } from '@/components/game-frame';
 import { GameMenu } from '@/components/game-menu';
-import { useSocial, useSocialQuery } from '@/lib/social-context';
-import { useStore } from '@/lib/store';
+import {
+  GameCard,
+  GameCardPlaceholder,
+  GameLoading,
+  GameNotice,
+  MODE_ICONS,
+} from '@/components/game-parts';
+import { useSocialQuery } from '@/lib/social-context';
+import { useGameGroup } from '@/lib/use-game-group';
 import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
-import { MODE_LABELS, endMessage, type CatalogueGame } from '@/lib/games';
+import { endMessage, type CatalogueGame } from '@/lib/games';
 import { useGameText } from '@/lib/use-game-text';
 import { api } from '../../convex/_generated/api';
 
@@ -32,37 +42,20 @@ function GamesUnavailable() {
   return (
     <Screen>
       <ScreenHeader title={t('Games')} fallback="/tonight" />
-      <ScreenScroll>
-        <EmptyNote>{t('Install the latest Gaute app to play games.')}</EmptyNote>
-      </ScreenScroll>
+      <GameNotice
+        icon={Download}
+        title={t('Update Gaute to play')}
+        description={t('Games need the latest version of the app.')}
+      />
     </Screen>
   );
 }
 
 function GamesHub() {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const navigation = useAppNavigation();
   const text = useGameText();
-  const { backend } = useSocial();
-  const s = useStore(
-    useShallow((state) => ({
-      shared: state.shared,
-      readonly: state.readonly,
-      groupClosed: state.groupClosed,
-      leftTonight: state.leftTonight,
-      groupUnavailable: state.groupUnavailable,
-      currentGroupProof: state.currentGroupProof,
-    })),
-  );
-  const inGroup =
-    s.shared && !s.readonly && !s.groupClosed && !s.leftTonight && !s.groupUnavailable;
-  let proof: { token: string; memberToken: string } | null = null;
-  if (inGroup)
-    try {
-      proof = s.currentGroupProof();
-    } catch {
-      proof = null;
-    }
+  const { backend, proof } = useGameGroup();
   const catalogue = useSocialQuery(api.games.catalogue, {});
   const current = useSocialQuery(
     api.games.current,
@@ -156,13 +149,17 @@ function GamesHub() {
             // The version this game started with was replaced or withdrawn; the
             // server ends it, and the reason shows below.
             <View className="min-h-0 flex-1" />
+          ) : bundle.error ? (
+            <GameNotice
+              icon={WifiOff}
+              title={t('Connection needed')}
+              description={t('The game continues when you are back online.')}
+            />
           ) : (
-            <View className="px-4">
-              <EmptyNote>{t(bundle.error ? 'Connection needed' : 'Loading the game…')}</EmptyNote>
-            </View>
+            <GameLoading label={t('Loading the game…')} />
           )}
           {ended || error ? (
-            <View className="gap-2 px-4 pb-4">
+            <View className="gap-3 border-t border-border px-4 pt-3 pb-4">
               {ended ? <FieldStatus description={t(endMessage(session.endedReason))} /> : null}
               {error ? <FieldStatus error description={t(error)} /> : null}
               {ended ? (
@@ -203,64 +200,26 @@ function GamesHub() {
             />
           ) : null}
           {error ? <FieldStatus error description={t(error)} /> : null}
-          {catalogue.error ? <FieldStatus error description={t('Connection needed')} /> : null}
+          {catalogue.error && !catalogue.data ? (
+            <EmptyState
+              icon={<Icon as={WifiOff} size={24} className="text-secondary-foreground" />}
+              title={t('Connection needed')}
+              description={t('Games load when you are online.')}
+            />
+          ) : null}
           {!catalogue.data && !catalogue.error ? (
-            <EmptyNote>{t('Loading games…')}</EmptyNote>
+            <>
+              <GameCardPlaceholder />
+              <GameCardPlaceholder />
+            </>
           ) : null}
-          {!inGroup ? (
-            <Text className="text-sm text-muted-foreground">
-              {t('Play on one phone now, or join tonight’s group to play on everyone’s phones.')}
-            </Text>
-          ) : null}
-          {games.map((game) => {
-            const local = game.modes.some((mode) => mode !== 'phones');
-            const online = game.modes.includes('phones') && inGroup && !lobby;
-            return (
-              <Card key={game.slug} className="gap-3 px-4 py-4">
-                <Text className="text-lg font-semibold">{text(game).name}</Text>
-                <Text className="text-sm">{text(game).description}</Text>
-                <Text className="text-sm text-muted-foreground">
-                  {t('%{min}–%{max} players', { min: game.players.min, max: game.players.max })}
-                  {' · '}
-                  {game.modes.map((mode) => t(MODE_LABELS[mode])).join(' · ')}
-                </Text>
-                {online ? (
-                  <Text className="text-xs text-muted-foreground">
-                    {t('Players who join see your name in the group.')}
-                  </Text>
-                ) : null}
-                <View className="flex-row flex-wrap gap-2">
-                  {online ? (
-                    <Button
-                      disabled={busy || !backend}
-                      onPress={() =>
-                        call(async () => {
-                          await backend!.action(api.games.open, {
-                            ...proof!,
-                            game: game.slug,
-                            locale: language,
-                          });
-                          setBrowsing(false);
-                        })
-                      }
-                    >
-                      <Text>{t('Play with the group')}</Text>
-                    </Button>
-                  ) : null}
-                  {local ? (
-                    <Button
-                      variant={online ? 'outline' : 'default'}
-                      onPress={() =>
-                        navigation.open({ pathname: '/play', params: { game: game.slug } })
-                      }
-                    >
-                      <Text>{t('Play on this phone')}</Text>
-                    </Button>
-                  ) : null}
-                </View>
-              </Card>
-            );
-          })}
+          {games.map((game) => (
+            <GameCard
+              key={game.slug}
+              game={game}
+              onOpen={() => navigation.open({ pathname: '/game', params: { game: game.slug } })}
+            />
+          ))}
         </View>
       </ScreenScroll>
     </Screen>
@@ -288,59 +247,72 @@ function Lobby({
   const text = useGameText();
   const players = session.players.filter((player) => !player.left);
   const min = game?.players.min ?? 2;
+  const max = game?.players.max ?? 0;
   const joined = Boolean(session.you);
+  const name = game ? text(game).name : t('Games');
   if (session.status === 'playing')
     return (
-      <Card className="gap-2 px-4 py-4">
-        <Text className="text-lg font-semibold">{t('A game is in progress')}</Text>
-        <Text className="text-sm text-muted-foreground">{t('You can join the next game.')}</Text>
+      <Card className="gap-1 px-4 py-4">
+        <Text className="text-lg font-semibold">{name}</Text>
+        <Text className="text-sm text-muted-foreground">
+          {t('In progress. You can join the next game.')}
+        </Text>
       </Card>
     );
   return (
-    <Card className="gap-3 px-4 py-4">
-      <Text className="text-lg font-semibold">{game ? text(game).name : t('Games')}</Text>
-      <Text className="text-sm text-muted-foreground">
-        {t('Players (%{count}/%{max})', { count: players.length, max: game?.players.max ?? 0 })}
-      </Text>
-      <View className="gap-1">
-        {players.map((player) => (
-          <Text key={player.handle}>
-            {player.name ?? t('Player')}
-            {player.host ? ' · ' + t('Host') : ''}
+    <Card className="gap-4 px-4 py-4">
+      <View className="flex-row items-center justify-between gap-3">
+        <Text className="min-w-0 flex-1 text-lg font-semibold">{name}</Text>
+        <Badge variant="secondary">
+          <Icon as={MODE_ICONS.phones} size={12} className="text-secondary-foreground" />
+          <Text>
+            {players.length}/{max}
           </Text>
+        </Badge>
+      </View>
+      <View className="flex-row flex-wrap gap-1.5">
+        {players.map((player) => (
+          <Badge key={player.handle} variant={player.you ? 'default' : 'outline'}>
+            <Text>
+              {player.name ?? t('Player')}
+              {player.host ? ' · ' + t('Host') : ''}
+            </Text>
+          </Badge>
         ))}
       </View>
-      {session.canJoin ? (
-        <Text className="text-xs text-muted-foreground">
-          {t('Joining shows your group name to the other players.')}
-        </Text>
-      ) : null}
       {session.host && players.length < min ? (
         <Text className="text-sm text-muted-foreground">
-          {t('Needs at least %{count} players', { count: min })}
+          {t('Waiting for at least %{count} players', { count: min })}
         </Text>
       ) : null}
-      <View className="flex-row flex-wrap gap-2">
+      <View className="gap-2">
         {session.canJoin ? (
-          <Button disabled={busy} onPress={onJoin}>
-            <Text>{t('Join game')}</Text>
-          </Button>
+          <>
+            <Button disabled={busy} onPress={onJoin}>
+              <Text>{t('Join game')}</Text>
+            </Button>
+            <Text className="text-center text-xs text-muted-foreground">
+              {t('Joining shows your group name to the other players.')}
+            </Text>
+          </>
         ) : null}
         {session.host ? (
           <Button disabled={busy || players.length < min} onPress={onStart}>
             <Text>{t('Start game')}</Text>
           </Button>
         ) : null}
-        {joined ? (
-          <Button variant="outline" disabled={busy} onPress={onLeave}>
-            <Text>{t('Leave game')}</Text>
-          </Button>
-        ) : null}
-        {session.host ? (
-          <Button variant="outline" disabled={busy} onPress={onEnd}>
-            <Text>{t('End game')}</Text>
-          </Button>
-        ) : null}
+        <View className="flex-row gap-2">
+          {joined && !session.host ? (
+            <Button className="flex-1" variant="outline" disabled={busy} onPress={onLeave}>
+              <Text>{t('Leave game')}</Text>
+            </Button>
+          ) : null}
+          {session.host ? (
+            <Button className="flex-1" variant="outline" disabled={busy} onPress={onEnd}>
+              <Text>{t('Cancel game')}</Text>
+            </Button>
+          ) : null}
+        </View>
       </View>
     </Card>
   );

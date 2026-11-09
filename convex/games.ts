@@ -229,12 +229,14 @@ export const catalogue = query({
     return (await ctx.db.query('gameBundles').collect())
       .filter((game) => !blocked.has(game.slug) && !suspended.has(`${game.slug}:${game.hash}`))
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map(({ slug, name, description, players, modes, translations }) => ({
+      .map(({ slug, name, description, players, modes, howToPlay, icon, translations }) => ({
         slug,
         name,
         description,
         players,
         modes,
+        howToPlay,
+        icon,
         translations,
       }));
   },

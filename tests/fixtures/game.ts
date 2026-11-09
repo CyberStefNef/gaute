@@ -30,6 +30,8 @@ export function fixtureGame(overrides: Partial<CatalogueGame> = {}): CatalogueGa
     description: 'A synthetic hidden-role game for tests.',
     players: { min: 3, max: 8 },
     modes: ['phones'] as CatalogueGame['modes'],
+    howToPlay: ['Find the player without the word.'],
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#6A0DAD"/></svg>',
     translations: {},
     logic: fixtureLogic,
     client: { script: 'document.body.textContent = "fixture";', style: '' },

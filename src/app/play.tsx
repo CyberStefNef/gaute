@@ -1,12 +1,19 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import Trash from 'lucide-react-native/icons/trash';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import Download from 'lucide-react-native/icons/download';
+import Plus from 'lucide-react-native/icons/plus';
+import Smartphone from 'lucide-react-native/icons/smartphone';
+import WifiOff from 'lucide-react-native/icons/wifi-off';
+import X from 'lucide-react-native/icons/x';
 import type { Json, Mode } from '@gaute/games-sdk/logic';
 import type { Snapshot } from '@gaute/games-sdk/protocol';
 import { SHARED_VIEW, type RuntimeOutcome, type RuntimeRequest } from '@gaute/games-sdk/runtime';
-import { EmptyNote, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
@@ -14,6 +21,7 @@ import { FieldStatus } from '@/components/ui/field-status';
 import { GameHost } from '@/components/game-host';
 import { gameFrameAvailable } from '@/components/game-frame';
 import { GameMenu } from '@/components/game-menu';
+import { GameLoading, GameNotice, MODE_ICONS } from '@/components/game-parts';
 import { GameRules, GameRulesFailure, type GameRulesHandle } from '@/components/game-rules';
 import { useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
@@ -55,9 +63,11 @@ function GamesUnavailable() {
   return (
     <Screen>
       <ScreenHeader title={t('Games')} fallback="/tonight" />
-      <ScreenScroll>
-        <EmptyNote>{t('Install the latest Gaute app to play games.')}</EmptyNote>
-      </ScreenScroll>
+      <GameNotice
+        icon={Download}
+        title={t('Update Gaute to play')}
+        description={t('Games need the latest version of the app.')}
+      />
     </Screen>
   );
 }
@@ -219,9 +229,11 @@ function LocalPlay() {
     return (
       <Screen>
         <ScreenHeader title={t('Games')} fallback="/games" />
-        <ScreenScroll>
-          <EmptyNote>{t('This game is not available.')}</EmptyNote>
-        </ScreenScroll>
+        <GameNotice
+          icon={CircleAlert}
+          title={t('This game is not available.')}
+          description={t('It may have been removed. Pick another game.')}
+        />
       </Screen>
     );
 
@@ -240,14 +252,17 @@ function LocalPlay() {
         <View className="min-h-0 w-full max-w-[760px] flex-1 self-center">
           {rulesFrame}
           {gate ? (
-            <View className="flex-1 items-center justify-center gap-4 px-6">
-              <Text className="text-center text-2xl font-semibold">
-                {t('Pass the phone to %{name}', { name: holderName })}
-              </Text>
-              <Text className="text-center text-sm text-muted-foreground">
-                {t('Only %{name} should look at the next screen.', { name: holderName })}
-              </Text>
-              <Button onPress={() => setLocal({ ...current, holder: current.turn })}>
+            <View className="flex-1 justify-between px-5 pt-8 pb-5">
+              <View className="flex-1 items-center justify-center gap-3">
+                <View className="mb-2 size-16 items-center justify-center rounded-full bg-secondary">
+                  <Icon as={Smartphone} size={28} className="text-secondary-foreground" />
+                </View>
+                <Text className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+                  {t('Pass the phone to')}
+                </Text>
+                <Text className="text-center text-4xl font-bold">{holderName}</Text>
+              </View>
+              <Button size="lg" onPress={() => setLocal({ ...current, holder: current.turn })}>
                 <Text>{t('I am %{name}', { name: holderName })}</Text>
               </Button>
             </View>
@@ -261,19 +276,25 @@ function LocalPlay() {
             />
           )}
           {current.status === 'ended' ? (
-            <View className="gap-2 px-4 pb-4">
+            <View className="gap-3 border-t border-border px-4 pt-3 pb-4">
               <FieldStatus description={t(endMessage(current.endedReason))} />
-              <Button
-                disabled={busy}
-                onPress={() =>
-                  void start(
-                    current.players.map((p) => p.name),
-                    current.mode,
-                  )
-                }
-              >
-                <Text>{t('Play again')}</Text>
-              </Button>
+              <View className="flex-row gap-2">
+                <Button className="flex-1" variant="outline" onPress={() => setLocal(undefined)}>
+                  <Text>{t('Change players')}</Text>
+                </Button>
+                <Button
+                  className="flex-1"
+                  disabled={busy}
+                  onPress={() =>
+                    void start(
+                      current.players.map((p) => p.name),
+                      current.mode,
+                    )
+                  }
+                >
+                  <Text>{t('Play again')}</Text>
+                </Button>
+              </View>
             </View>
           ) : null}
         </View>
@@ -281,91 +302,117 @@ function LocalPlay() {
     );
   }
 
-  const trimmed = rows.map((name) => name.trim());
-  const valid =
-    trimmed.length >= min &&
-    trimmed.length <= max &&
-    trimmed.every((name) => name.length > 0 && name.length <= NAME_LIMIT) &&
-    new Set(trimmed.map((name) => name.toLocaleLowerCase())).size === trimmed.length;
+  // An empty name plays as "Player 2"; names must differ so turns are clear.
+  const named = rows.map(
+    (name, index) => name.trim() || t('Player %{number}', { number: index + 1 }),
+  );
+  const duplicate = new Set(named.map((name) => name.toLocaleLowerCase())).size !== named.length;
+  const valid = named.length >= min && named.length <= max && !duplicate;
+  const loading = !game || !bundle.data;
   return (
     <Screen>
       <ScreenHeader title={title} fallback="/games" />
-      <ScreenScroll keyboardShouldPersistTaps="handled">
-        {rulesFrame}
-        <View className="gap-4">
-          {!game || !bundle.data ? (
-            <EmptyNote>
-              {t(catalogue.error || bundle.error ? 'Connection needed' : 'Loading the game…')}
-            </EmptyNote>
-          ) : (
-            <>
-              <Text className="text-sm">{text(game).description}</Text>
-              {modes.length > 1 ? (
-                <View className="flex-row flex-wrap gap-2">
-                  {modes.map((option) => (
-                    <Button
-                      key={option}
-                      variant={option === chosenMode ? 'default' : 'outline'}
-                      accessibilityState={{ selected: option === chosenMode }}
-                      onPress={() => setMode(option)}
-                    >
-                      <Text>{t(MODE_LABELS[option])}</Text>
-                    </Button>
-                  ))}
-                </View>
-              ) : chosenMode ? (
-                <Text className="text-sm text-muted-foreground">{t(MODE_LABELS[chosenMode])}</Text>
-              ) : null}
-              <View className="gap-2">
-                <Text className="font-medium">
-                  {t('Players (%{count}/%{max})', { count: rows.length, max })}
-                </Text>
-                {rows.map((name, index) => (
-                  <View key={index} className="flex-row items-center gap-2">
-                    <Input
-                      className="min-w-0 flex-1"
-                      value={name}
-                      maxLength={NAME_LIMIT}
-                      placeholder={t('Player %{number}', { number: index + 1 })}
-                      accessibilityLabel={t('Player %{number}', { number: index + 1 })}
-                      autoCapitalize="words"
-                      autoCorrect={false}
-                      onChangeText={(value) =>
-                        setNames(rows.map((row, i) => (i === index ? value : row)))
-                      }
-                    />
-                    {rows.length > min ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        accessibilityLabel={t('Remove player %{number}', { number: index + 1 })}
-                        onPress={() => setNames(rows.filter((_, i) => i !== index))}
-                      >
-                        <Icon as={Trash} size={18} />
-                      </Button>
-                    ) : null}
-                  </View>
+      {rulesFrame}
+      {loading ? (
+        catalogue.error || bundle.error ? (
+          <GameNotice
+            icon={WifiOff}
+            title={t('Connection needed')}
+            description={t('Games load when you are online.')}
+          />
+        ) : (
+          <GameLoading label={t('Loading the game…')} />
+        )
+      ) : (
+        <ScreenScroll keyboardShouldPersistTaps="handled">
+          <View className="gap-6">
+            {modes.length > 1 ? (
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={chosenMode}
+                accessibilityLabel={t('How to play')}
+                className="w-full"
+                onValueChange={(next) => {
+                  if (next) setMode(next as LocalMode);
+                }}
+              >
+                {modes.map((option, index) => (
+                  <ToggleGroupItem
+                    key={option}
+                    value={option}
+                    isFirst={index === 0}
+                    isLast={index === modes.length - 1}
+                    className="min-h-12 flex-1 px-2"
+                  >
+                    <Icon as={MODE_ICONS[option]} size={16} />
+                    <Text>{t(MODE_LABELS[option])}</Text>
+                  </ToggleGroupItem>
                 ))}
-                {rows.length < max ? (
-                  <Button variant="outline" onPress={() => setNames([...rows, ''])}>
-                    <Text>{t('Add player')}</Text>
-                  </Button>
-                ) : null}
-                <Text className="text-xs text-muted-foreground">
-                  {t('Names stay on this phone and are not saved.')}
-                </Text>
+              </ToggleGroup>
+            ) : null}
+            <View className="gap-2">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-base font-semibold">{t('Players')}</Text>
+                <Badge variant="secondary">
+                  <Text>
+                    {rows.length}/{max}
+                  </Text>
+                </Badge>
               </View>
-              {error ? <FieldStatus error description={t(error)} /> : null}
+              {rows.map((name, index) => (
+                <View key={index} className="flex-row items-center gap-1">
+                  <Input
+                    className="min-w-0 flex-1"
+                    value={name}
+                    maxLength={NAME_LIMIT}
+                    placeholder={t('Player %{number}', { number: index + 1 })}
+                    accessibilityLabel={t('Player %{number}', { number: index + 1 })}
+                    autoCapitalize="words"
+                    autoCorrect={false}
+                    returnKeyType={index === rows.length - 1 ? 'done' : 'next'}
+                    onChangeText={(value) =>
+                      setNames(rows.map((row, i) => (i === index ? value : row)))
+                    }
+                  />
+                  {rows.length > min ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      accessibilityLabel={t('Remove player %{number}', { number: index + 1 })}
+                      onPress={() => setNames(rows.filter((_, i) => i !== index))}
+                    >
+                      <Icon as={X} size={18} className="text-muted-foreground" />
+                    </Button>
+                  ) : null}
+                </View>
+              ))}
+              {rows.length < max ? (
+                <Button variant="ghost" onPress={() => setNames([...rows, ''])}>
+                  <Icon as={Plus} size={16} />
+                  <Text>{t('Add player')}</Text>
+                </Button>
+              ) : null}
+              {duplicate ? (
+                <FieldStatus error description={t('Give everyone a different name.')} />
+              ) : null}
+            </View>
+            {error ? <FieldStatus error description={t(error)} /> : null}
+            <View className="gap-2">
               <Button
+                size="lg"
                 disabled={busy || !valid || !chosenMode}
-                onPress={() => void start(trimmed, chosenMode!)}
+                onPress={() => void start(named, chosenMode!)}
               >
                 <Text>{t('Start game')}</Text>
               </Button>
-            </>
-          )}
-        </View>
-      </ScreenScroll>
+              <Text className="text-center text-xs text-muted-foreground">
+                {t('Names stay on this phone.')}
+              </Text>
+            </View>
+          </View>
+        </ScreenScroll>
+      )}
     </Screen>
   );
 }
