@@ -16,7 +16,6 @@ import { useAppTheme } from '@/lib/appearance';
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
 import { useNow } from '@/lib/use-now';
@@ -25,8 +24,10 @@ import { SocialEntry } from './social-entry';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Text } from './ui/text';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export function SocialHub() {
+  const navigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   return (
@@ -35,7 +36,7 @@ export function SocialHub() {
         <Text accessibilityRole="header" className="min-w-0 flex-1 text-lg font-semibold">
           {t('Plans')}
         </Text>
-        <Button variant="ghost" size="sm" onPress={() => router.push('/ask-friends')}>
+        <Button variant="ghost" size="sm" onPress={() => navigation.open('/ask-friends')}>
           <Plus size={16} color={colors.primary} />
           <Text>{t('New plan')}</Text>
         </Button>
@@ -48,14 +49,14 @@ export function SocialHub() {
           <DropdownMenuContent>
             <DropdownMenuItem
               accessibilityLabel={t('Invitations and updates')}
-              onPress={() => router.push('/social-inbox')}
+              onPress={() => navigation.open('/social-inbox')}
             >
               <Inbox size={20} color={colors.primary} />
               <Text>{t('Inbox')}</Text>
             </DropdownMenuItem>
             <DropdownMenuItem
               accessibilityLabel={t('Calendar')}
-              onPress={() => router.push('/calendar')}
+              onPress={() => navigation.open('/calendar')}
             >
               <CalendarDays size={20} color={colors.primary} />
               <Text>{t('Calendar')}</Text>
@@ -71,6 +72,7 @@ export function SocialHub() {
   );
 }
 function PlanningHub() {
+  const navigation = useAppNavigation();
   const { t, locale } = useTranslation();
   const { colors } = useAppTheme();
   const upcoming = useSocialQuery(api.events.upcoming, {});
@@ -91,7 +93,7 @@ function PlanningHub() {
             key={event.id}
             variant="ghost"
             className="justify-between rounded-none border-b border-border px-0 py-3"
-            onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
+            onPress={() => navigation.open({ pathname: '/event/[id]', params: { id: event.id } })}
           >
             <View className="min-w-0 flex-1 gap-1">
               <Text className="text-left font-semibold">{event.title}</Text>
@@ -112,6 +114,7 @@ function PlanningHub() {
 }
 
 function GroupEventInvitations() {
+  const navigation = useAppNavigation();
   const store = useStore(
       useShallow((state) => ({
         currentGroupProof: state.currentGroupProof,
@@ -151,7 +154,7 @@ function GroupEventInvitations() {
                   id: invite.id,
                   confirm: true,
                 })
-                .then((id) => router.push({ pathname: '/event/[id]', params: { id } }))
+                .then((id) => navigation.open({ pathname: '/event/[id]', params: { id } }))
                 .catch((value) => setError(value.message))
                 .finally(() => setBusy(false));
             }}

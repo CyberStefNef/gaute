@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { BACKEND_URL } from '@/lib/backend-url';
 import { useEffect, useState } from 'react';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { makeFunctionReference } from 'convex/server';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { Card } from '@/components/ui/card';
@@ -16,6 +16,7 @@ import { useIdentityRestoration } from '@/lib/use-identity-restoration';
 import { readIdentityArchive } from '@/lib/identity-local-state';
 import { readState, writeState } from '@/lib/storage';
 import type { VisitOperation } from '@/lib/social-visit-journal';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 const origin = BACKEND_URL;
 const scope = new URL(origin).origin,
   key = `identityMergeClient:${scope}`;
@@ -27,6 +28,7 @@ type SavedMerge = {
   targetName: string;
 };
 export default function IdentityMerge() {
+  const navigation = useAppNavigation();
   const { source } = useLocalSearchParams<{ source?: string }>();
   const social = useSocial(),
     { identityRuntime } = social,
@@ -139,7 +141,10 @@ export default function IdentityMerge() {
             {t('Permanently combine these profiles. You can switch between them instead.')}
           </Text>
           {!source && !saved && (
-            <Button variant="outline" onPress={() => router.replace('/identity-settings')}>
+            <Button
+              variant="outline"
+              onPress={() => navigation.open('/identity-settings', 'replace')}
+            >
               <Text>{t('Your profiles')}</Text>
             </Button>
           )}
@@ -257,7 +262,7 @@ export default function IdentityMerge() {
                       await restore(saved.targetId, saved.targetName);
                       await writeState(key, null);
                       setSaved(null);
-                      router.replace('/identity-settings');
+                      navigation.open('/identity-settings', 'replace');
                     })
                   }
                 >

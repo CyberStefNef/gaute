@@ -77,7 +77,7 @@ function page(organizer = true, others = false) {
     },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { View: 'View' },
-    'expo-router': { router: { push: () => {}, replace: () => {} } },
+    '@/lib/use-app-navigation': { useAppNavigation: () => ({ open: () => {} }) },
     'expo-clipboard': { setStringAsync: async () => {} },
     '@/lib/social-context': {
       useSocial: () => ({

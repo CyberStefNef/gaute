@@ -1,7 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { copyText } from '@/lib/clipboard';
 import { BACKEND_URL } from '@/lib/backend-url';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ConvexHttpClient } from 'convex/browser';
@@ -31,12 +30,14 @@ import {
 } from '@/lib/merged-group-drafts';
 import type { SharedSession } from '@/lib/shared-protocol';
 import { type IdentityTransition } from '@/lib/identity-transition';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 const ref = (name: string) => makeFunctionReference<'query'>(name);
 const mutation = (name: string) => makeFunctionReference<'mutation'>(name);
 const origin = BACKEND_URL;
 const sourceOfferKey = `identitySession:${new URL(origin).origin}:source-offer`;
 type Offer = { id: string; token: string; expiresAt: number; mode: 'transfer' | 'sync' };
 export default function IdentitySettings() {
+  const navigation = useAppNavigation();
   const social = useSocial(),
     store = useStore(
       useShallow((state) => ({
@@ -567,7 +568,7 @@ export default function IdentitySettings() {
                               setGroupDrafts((rows) =>
                                 rows.filter((row) => row.sourceId !== draft.sourceId),
                               );
-                              router.push('/(tabs)/tonight');
+                              navigation.open('/tonight');
                             })
                           }
                         >
@@ -619,7 +620,7 @@ export default function IdentitySettings() {
                           variant="outline"
                           disabled={busy}
                           onPress={() =>
-                            router.push({
+                            navigation.open({
                               pathname: '/identity-merge',
                               params: { source: select.id },
                             })
