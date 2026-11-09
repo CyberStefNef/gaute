@@ -1,7 +1,7 @@
 import { useCatalogueData } from '@/lib/catalogue-provider';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { EmptyNote, EmptyState, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
 import { ExpandableMap } from '@/components/expandable-map';
@@ -19,7 +19,9 @@ import { useSocial, useSocialQuery, useVisitJournal } from '@/lib/social-context
 import { journalVisits } from '@/lib/social-visit-journal';
 import { socialMapPoints } from '@/lib/social-map-data';
 import { api } from '../../convex/_generated/api';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 export default function SocialMapPage() {
+  const navigation = useAppNavigation();
   const { mode } = useLocalSearchParams<{ mode?: string }>(),
     { t } = useTranslation();
   const mine = mode === 'mine';
@@ -34,7 +36,7 @@ export default function SocialMapPage() {
               size="icon"
               variant="ghost"
               accessibilityLabel={t('Visit history')}
-              onPress={() => router.push('/social-history')}
+              onPress={() => navigation.open('/social-history')}
             >
               <Icon as={History} size={22} />
             </Button>
@@ -50,10 +52,12 @@ export default function SocialMapPage() {
     </Screen>
   );
 }
-function openPlace(id: string) {
-  router.push({ pathname: '/venue/[id]', params: { id } });
+function useOpenPlace() {
+  const { open } = useAppNavigation();
+  return useCallback((id: string) => open({ pathname: '/venue/[id]', params: { id } }), [open]);
 }
 function FriendsMap() {
+  const openPlace = useOpenPlace();
   const { t, locale } = useTranslation(),
     catalogue = useCatalogueData(),
     { height } = useWindowDimensions(),
@@ -122,6 +126,8 @@ function FriendsMap() {
   );
 }
 function MyPlaces() {
+  const openPlace = useOpenPlace();
+  const navigation = useAppNavigation();
   const { t, locale } = useTranslation(),
     catalogue = useCatalogueData(),
     favoritePlaces = useStore((state) => state.favoritePlaces);
@@ -166,7 +172,7 @@ function MyPlaces() {
           description={t('Favourite a bar or check in, and it appears here.')}
           icon={<Icon as={MapPin} size={24} className="text-primary" />}
         >
-          <Button onPress={() => router.navigate('/explore')}>
+          <Button onPress={() => navigation.open('/explore')}>
             <Text>{t('Find a bar')}</Text>
           </Button>
         </EmptyState>
@@ -203,6 +209,7 @@ function MyPlaces() {
 }
 
 function FavouritePlaces() {
+  const openPlace = useOpenPlace();
   const { t } = useTranslation(),
     catalogue = useCatalogueData(),
     favoritePlaces = useStore((state) => state.favoritePlaces),

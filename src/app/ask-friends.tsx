@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/lib/store';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { Text } from '@/components/ui/text';
@@ -12,8 +12,10 @@ import { SocialEntry } from '@/components/social-entry';
 import { EventForm } from '@/components/event-form';
 import { resolveSocialNight } from '@/lib/social-night';
 import { api } from '../../convex/_generated/api';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export default function AskFriends() {
+  const navigation = useAppNavigation();
   const { backend } = useSocial(),
     { t } = useTranslation();
   const { venueId, personId } = useLocalSearchParams<{ venueId?: string; personId?: string }>();
@@ -88,7 +90,7 @@ export default function AskFriends() {
                           invitees,
                           ghostExceptionConfirmed,
                         });
-                  router.replace({ pathname: '/event/[id]', params: { id } });
+                  navigation.open({ pathname: '/event/[id]', params: { id } }, 'replace');
                 } finally {
                   setBusy(false);
                 }

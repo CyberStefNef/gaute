@@ -3,7 +3,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { uniqueId } from '@/lib/unique-id';
 import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useSocial, useSocialQuery, useSocialPrivacy, useVisitJournal } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
@@ -19,6 +18,7 @@ import { api } from '../../convex/_generated/api';
 import type { VisitInput } from '@/lib/social-visit-journal';
 import { journalVisits } from '@/lib/social-visit-journal';
 import { useStore } from '@/lib/store';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export function SocialCheckIn({ venueId }: { venueId: string }) {
   return (
@@ -31,6 +31,7 @@ export function SocialCheckIn({ venueId }: { venueId: string }) {
   );
 }
 function CheckIn({ venueId }: { venueId: string }) {
+  const navigation = useAppNavigation();
   const { backend, privacyBackend } = useSocial(),
     { t, locale } = useTranslation();
   const ghost = useSocialQuery(api.social.ghost, {}),
@@ -242,13 +243,13 @@ function CheckIn({ venueId }: { venueId: string }) {
         </Button>
       ) : null}
       <View className="flex-row flex-wrap gap-2">
-        <Button size="sm" variant="ghost" onPress={() => router.push('/social-history')}>
+        <Button size="sm" variant="ghost" onPress={() => navigation.open('/social-history')}>
           <Text>{t('Visit history')}</Text>
         </Button>
         <Button
           size="sm"
           variant="outline"
-          onPress={() => router.push({ pathname: '/ask-friends', params: { venueId } })}
+          onPress={() => navigation.open({ pathname: '/ask-friends', params: { venueId } })}
         >
           <Text>{t('Invite friends here')}</Text>
         </Button>

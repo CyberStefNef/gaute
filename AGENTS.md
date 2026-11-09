@@ -1,4 +1,4 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+Gaute is an Expo/React Native app for Android, iOS and web. The hosted Hono server lives in `server/hosted/` and the Convex backend in `convex/`. Every client change must work on all three platforms; platform-specific code goes in `.web.*` or `.native.*` files.
 
 ## Use the existing stack
 
@@ -12,7 +12,7 @@ component system only when the user explicitly requests or approves that change.
 A feature request alone is not approval. If approval is missing, explain the unmet
 requirement and the proposed change, then wait.
 
-## Expo has changed — do not trust your training data
+## Expo APIs change every SDK release
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
 

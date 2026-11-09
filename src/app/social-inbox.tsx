@@ -3,7 +3,6 @@ import { Icon } from '@/components/ui/icon';
 import { activityTime } from '@/lib/activity-time';
 import { useNow } from '@/lib/use-now';
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
 import { EmptyNote, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
@@ -12,8 +11,10 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { MenuListItem } from '@/components/ui/menu-list';
 import { api } from '../../convex/_generated/api';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export default function SocialInbox() {
+  const navigation = useAppNavigation();
   const { t } = useTranslation();
   return (
     <Screen>
@@ -25,7 +26,7 @@ export default function SocialInbox() {
             variant="ghost"
             size="icon"
             accessibilityLabel={t('Friends notification settings')}
-            onPress={() => router.push('/social-notifications')}
+            onPress={() => navigation.open('/social-notifications')}
           >
             <Icon as={Settings} size={20} />
           </Button>
@@ -40,6 +41,7 @@ export default function SocialInbox() {
   );
 }
 function Inbox() {
+  const navigation = useAppNavigation();
   const { backend } = useSocial(),
     { t, locale } = useTranslation();
   const now = useNow();
@@ -84,10 +86,10 @@ function Inbox() {
               .mutation(api.social.readInbox, { id: item.id })
               .catch((value) => setError(value.message));
             if (item.eventId)
-              router.push({ pathname: '/event/[id]', params: { id: item.eventId } });
+              navigation.open({ pathname: '/event/[id]', params: { id: item.eventId } });
             else if (item.venueId)
-              router.push({ pathname: '/venue/[id]', params: { id: item.venueId } });
-            else router.push('/friends');
+              navigation.open({ pathname: '/venue/[id]', params: { id: item.venueId } });
+            else navigation.open('/friends');
           }}
         />
       ))}

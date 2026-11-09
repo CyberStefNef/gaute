@@ -1,6 +1,5 @@
 import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { makeFunctionReference } from 'convex/server';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
@@ -14,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { SettingsSection } from '@/components/settings-section';
 import { MenuListItem } from '@/components/ui/menu-list';
 import type { readCommunityPage } from '../../convex/communityModel';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 const query = (name: string) => makeFunctionReference<'query'>(name);
 type Page = Awaited<ReturnType<typeof readCommunityPage>>;
 export default function Community() {
@@ -30,6 +30,7 @@ export default function Community() {
   );
 }
 function CommunityMap() {
+  const navigation = useAppNavigation();
   const { backend } = useSocial(),
     catalogue = useCatalogueData(),
     { t } = useTranslation();
@@ -57,7 +58,7 @@ function CommunityMap() {
     })),
     catalogue.venues,
   );
-  const open = (id: string) => router.push({ pathname: '/venue/[id]', params: { id } });
+  const open = (id: string) => navigation.open({ pathname: '/venue/[id]', params: { id } });
   async function consent(enabled: boolean) {
     if (!backend || busy) return;
     setBusy(true);
