@@ -98,7 +98,7 @@ creator bundle ──review──► Gaute game catalogue (served through Convex
 
 phone/web client                         Convex
 ┌──────────────────────────┐   act()    ┌────────────────────────────────────┐
-│ sandboxed WebView/iframe │──bridge──► │ games.act mutation                 │
+│ sandboxed WebView/iframe │──bridge──► │ games.act action → actNow mutation │
 │   client.js renders view │            │   QuickJS sandbox runs logic.js    │
 │                          │ ◄──query── │   writes state + one view per      │
 └──────────────────────────┘            │   player (transactional)           │
@@ -113,6 +113,16 @@ writes one `views` row per player. Clients subscribe to their own view row with
 an ordinary Convex query. Concurrent actions are serialized by Convex's
 optimistic concurrency, and a failed or rejected action changes nothing.
 
+Clients do not call these mutations directly. Each operation (`open`, `join`,
+`start`, `act`, `leave`, `end`) is a Convex action that runs one internal
+mutation (`openNow`, …). A game that hits Convex's own time or memory limit
+aborts the mutation and rolls back everything, including any record of the
+attempt. The action survives that and calls `failed`, which ends tonight's game
+as `failed` and records the failure for that version in `gameFailures`. Three
+hard failures of one version within an hour suspend it: it leaves the catalogue
+and every running session ends, until a new version is published. Write
+conflicts that Convex could not resolve are not counted.
+
 The server is authoritative by default because party games need hidden
 information (roles, hands, secret words). Rune's model, which runs the same logic
 on every client with rollback, cannot keep per-player secrets. Gaute games are
@@ -121,7 +131,7 @@ mode with client prediction can be added later without changing the contract.
 
 ### Client: sandboxed rendering
 
-The app writes each game page itself (`src/lib/game-document.ts`) from the
+The app writes each game page itself (`gameDocument` from `@gaute/games-sdk/document`) from the
 reviewed bundle it received from Convex, with a CSP meta tag before any game
 code: no network, frames, workers, forms or external resources. Because the page
 is inline and cannot reach the network, no separate games origin is needed.
@@ -131,9 +141,14 @@ is inline and cannot reach the network, no separate games origin is needed.
   access, new windows and location are off. A crashed web process reloads. Do
   not use Expo DOM components for this: they are meant for the app's own trusted
   code, and the default `@expo/dom-webview` does not have full parity.
-- Web (`game-frame.web.tsx`): `<iframe sandbox="allow-scripts">` without
+- Web (`game-frame.web.tsx`): `<iframe sandbox="allow-scripts" srcdoc>` without
   `allow-same-origin`, so the page runs in an opaque origin, as in Discord
-  Activities. Only messages from that frame are accepted.
+  Activities. Only messages from that frame are accepted. A sandboxed frame may
+  still navigate itself, which would carry its views and player names to any
+  address, and the page's own CSP cannot stop that. The hosted server therefore
+  sends `Content-Security-Policy: frame-src 'none'` with every page
+  (`server/hosted/files.ts`): the `srcdoc` page still loads, and any navigation
+  of the frame is blocked (verified in Chromium).
 - Games feel native without a Gaute UI system: creators keep full freedom (any
   framework, canvas or WebGL), and the platform makes the page indistinguishable
   from the app around it:
@@ -156,9 +171,15 @@ is inline and cannot reach the network, no separate games origin is needed.
 ### Bridge
 
 One versioned protocol (`@gaute/games-sdk/protocol`). The game sends `ready`,
-`shown` (first render done), `act` and `haptic`; the app answers with `init`
-(locale, theme tokens, snapshot), `update`, `theme` and `result`. The app validates every message and treats it as
-untrusted, and also limits a page to ten actions a second. Games receive session-scoped player
+`shown` (first render done), `act`, `haptic` and `failed` (an uncaught error
+before the first render, reported by the page itself); the app answers with
+`init` (locale, theme tokens, snapshot), `update`, `theme` and `result`. The app
+validates every message and treats it as untrusted, and also limits a page to ten
+actions a second. Messages from a game are limited to 64 KB; messages from the
+app, which carry a view of up to 64 KB plus players, theme and escaping, to 1 MB.
+On phones both arrive as strings, on the web as objects; the limits are the same.
+A page that reports `failed`, or has not drawn within 10 seconds, is replaced by
+"This game could not start." with **Try again**. Games receive session-scoped player
 handles, never profile IDs, tokens or location. The bridge exposes Gaute features
 (players, turns, results) and no native device APIs
 (App Store 4.7.2).
@@ -232,11 +253,15 @@ runs no upload service or review queue.
 5. `gameCatalogue.sync` (Convex Node action, every 10 minutes) fetches the
    catalogue and signature, verifies them against the public key built into Gaute,
    validates every entry again and imports changed games one at a time. Games that
-   left the catalogue are removed. `GAUTE_GAMES_BLOCKED` (comma-separated slugs)
-   withholds games immediately in an emergency.
+   left the catalogue are removed and their sessions end as `removed`.
+   `GAUTE_GAMES_BLOCKED` (comma-separated slugs) withholds games immediately in an
+   emergency: blocked games are never listed, served or run, and the next sync
+   imports the same catalogue again under the changed list, so blocking and
+   unblocking need no new publication.
 
-Every version is identified by its content hash and pinned by each session; a new
-version ends running sessions of the old one as `updated`. Takedown is a revert in
+Every version is identified by its content hash and pinned by each session.
+Importing a new version ends running sessions of the old one at once as
+`updated`; lobbies, which have no state yet, move to the new version. Takedown is a revert in
 the games repository (or the block list). Player reports reuse the existing
 moderation flow and lead to such a revert.
 
@@ -307,9 +332,13 @@ Server runtime, as built:
 - `convex/gameSandbox.ts`: one fresh QuickJS runtime per call with the limits
   above, seeded randomness, no `Date`, and output size checks. Logic failures
   raise `GameFailure` and end the session as `failed`.
-- `convex/games.ts`: `catalogue` and `bundle` (published games from the database),
-  `current`, `open`, `join`, `start`, `act`, `leave`, `end` and the internal
-  `sweep`. Group sessions always run in `phones` mode.
+- `convex/games.ts`: `catalogue` and `bundle` (playable games from the database),
+  `current`, the actions `open`, `join`, `start`, `act`, `leave`, `end` (each
+  running its internal `…Now` mutation), the internal `failed` and `sweep`.
+  Group sessions always run in `phones` mode.
+- `convex/gameModel.ts`: `findGame` and `findGameCode` return only playable
+  versions (published, not blocked, not suspended); `endGameSessions` ends or
+  moves a game's sessions when its version changes or it is withdrawn.
 - App: Tonight's **Play a game** opens `/games` (catalogue, group lobby and
   own-phone play). **Play on this phone** opens `/play?game=…` (names, mode,
   pass gate and local play). `GameHost` connects a frame to a snapshot;
@@ -321,17 +350,23 @@ Session rules:
   replaces finished or abandoned ones. Only members taking part tonight can
   open, join or act, through their own linked group membership.
 - Opening or joining shares the member's group name with the other players. The
-  sharing pause and suspensions apply. Names are hidden from a viewer who
+  sharing pause and account suspensions apply to opening, joining, starting and
+  every action; leaving and ending stay available. The app sends these through
+  the same privacy gate as sharing mutations. Names are hidden from a viewer who
   blocked, or was blocked by, that member, as in group snapshots.
 - Logic receives handles (`p1`, `p2`), never member or account IDs. Clients get
   the roster, their own handle and only their own view row.
 - Members who leave tonight or the group leave the game at the next game
   mutation; the game's `playerLeft` runs, or the game ends below its minimum.
-- A changed official bundle ends running sessions as `updated`.
+- A new version ends running sessions as `updated` when it is imported; a
+  withdrawn game ends them as `removed`; a suspended one as `failed`.
 - Rate limit: 10 actions per player per second. Payloads are limited to 16 KB.
-- Retention: finished sessions are deleted after an hour, idle sessions after 12
-  hours (15-minute cron). Member data deletion removes every session the member
-  played in. Both tables are in the administrative restore set.
+- Retention: finished sessions are deleted after an hour and any session idle for
+  12 hours (15-minute cron), each found through its own index so long-running
+  games never hold back expired ones. Member data deletion removes every session
+  the member played in. All game tables are in the administrative restore set.
+- Local play (pass and shared) runs actions one at a time on the latest state,
+  and drops a reply for a game that was ended or restarted meanwhile.
 
 ## Approved dependencies
 

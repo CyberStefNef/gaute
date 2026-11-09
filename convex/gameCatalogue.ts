@@ -3,6 +3,7 @@ import { createHash, createPublicKey, verify } from 'node:crypto';
 import { internalAction } from './_generated/server';
 import { internal } from './_generated/api';
 import { parseCatalogue } from './gameCatalogueParse';
+import { blockedList } from './gameModel';
 
 // Games are published by github.com/CyberStefNef/gaute-games: pull requests are
 // checked and reviewed there, and CI signs the merged catalogue with a key held
@@ -46,7 +47,9 @@ export const sync = internalAction({
       throw Error('The games catalogue signature does not verify; nothing was imported.');
     const digest = createHash('sha256').update(body).digest('hex');
     const current = await ctx.runQuery(internal.gameCatalogueStore.state, {});
-    if (current?.digest === digest) {
+    // The same catalogue is imported again when the block list changed, so a block
+    // or an unblock takes effect without a new publication.
+    if (current?.digest === digest && current.blocked === blockedList()) {
       await ctx.runMutation(internal.gameCatalogueStore.checked, {});
       return { imported: false, reason: 'unchanged' };
     }

@@ -1,17 +1,35 @@
-import { ConvexError, v } from 'convex/values';
-import { internalMutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
+import { ConvexError, v, type ObjectType, type PropertyValidators } from 'convex/values';
+import { makeFunctionReference } from 'convex/server';
+import {
+  action,
+  internalMutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
-import { ownerMutation as mutation } from './ownerMutation';
 import { currentPerson } from './people';
 import { SharedQueue } from './model';
 import { QueueError } from './error';
 import { assertPersonMayShare } from './sharingPolicy';
 import { groupPrivacyPolicy } from './groupPrivacyPolicy';
 import { GameFailure, runGame } from './gameSandbox';
-import { deleteGameSession, findGame, findGameCode } from './gameModel';
+import {
+  FAILURE_LIMIT,
+  FAILURE_WINDOW_MS,
+  blockedGames,
+  deleteGameSession,
+  endGameSessions,
+  findGame,
+  findGameCode,
+} from './gameModel';
 
 // Group games for tonight's evening. Logic runs server-side in the sandbox; each
 // player reads only their own view. See docs/games-platform.md.
+//
+// Clients call actions, each of which runs one internal mutation. A game that hits
+// Convex's hard time or memory limit aborts the whole mutation, rolling back any
+// record of it; the action survives and records the failure in a mutation of its own.
 const PAYLOAD_BYTES = 16 * 1024;
 const ACTIONS_PER_SECOND = 10;
 const ENDED_RETENTION_MS = 3600000;
@@ -22,9 +40,18 @@ type Session = Doc<'gameSessions'>;
 type EndReason = NonNullable<Session['endedReason']>;
 const group = { token: v.string(), memberToken: v.string() };
 const inSession = { ...group, sessionId: v.id('gameSessions') };
+// Binds an operation to the profile that started it, like ownerMutation.
+const owner = { expectedPersonId: v.optional(v.id('people')) };
 
-async function membership(ctx: QueryCtx | MutationCtx, token: string, memberToken: string) {
+async function membership(
+  ctx: QueryCtx | MutationCtx,
+  token: string,
+  memberToken: string,
+  expectedPersonId?: Id<'people'>,
+) {
   const person = await currentPerson(ctx);
+  if (expectedPersonId !== undefined && person._id !== expectedPersonId)
+    throw new ConvexError('Identity changed. Reconnect explicitly.');
   let roster: Roster;
   try {
     roster = await new SharedQueue(ctx).gameRoster(token, memberToken);
@@ -80,15 +107,20 @@ class Turn {
     const next = active(this.session)[0];
     if (next) this.session.hostMemberId = next.memberId;
   }
-  /** The pinned version's metadata, or null once it was updated or unpublished. */
+  /** The pinned version's metadata, or null once it was updated or withdrawn. */
   async game() {
     const game = await findGame(this.ctx, this.session.game);
     return game?.hash === this.session.bundleHash ? game : null;
   }
+  /** Ends a game whose pinned version is gone: replaced, or withdrawn altogether. */
+  async gone() {
+    const game = await findGame(this.ctx, this.session.game);
+    this.end(game ? 'updated' : 'removed');
+  }
   async run(request: Parameters<typeof runGame>[1]) {
     const code = await findGameCode(this.ctx, this.session.game, this.session.bundleHash);
     if (!code) {
-      this.end('updated');
+      await this.gone();
       return null;
     }
     try {
@@ -119,8 +151,12 @@ class Turn {
       if (this.session.status !== 'playing') continue;
       const game = await this.game();
       const remaining = active(this.session).map((p) => p.handle);
-      if (!game || remaining.length < game.players.min) {
-        this.end(game ? 'players' : 'updated');
+      if (!game) {
+        await this.gone();
+        continue;
+      }
+      if (remaining.length < game.players.min) {
+        this.end('players');
         continue;
       }
       const outcome = await this.run({
@@ -182,8 +218,15 @@ class Turn {
 /** Published games (from github.com/CyberStefNef/gaute-games), without their code. */
 export const catalogue = query({
   args: {},
-  handler: async (ctx) =>
-    (await ctx.db.query('gameBundles').collect())
+  handler: async (ctx) => {
+    const blocked = blockedGames();
+    const suspended = new Set(
+      (await ctx.db.query('gameFailures').collect())
+        .filter((row) => row.suspendedAt !== undefined)
+        .map((row) => `${row.slug}:${row.hash}`),
+    );
+    return (await ctx.db.query('gameBundles').collect())
+      .filter((game) => !blocked.has(game.slug) && !suspended.has(`${game.slug}:${game.hash}`))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map(({ slug, name, description, players, modes, translations }) => ({
         slug,
@@ -192,7 +235,8 @@ export const catalogue = query({
         players,
         modes,
         translations,
-      })),
+      }));
+  },
 });
 
 /**
@@ -202,10 +246,7 @@ export const catalogue = query({
 export const bundle = query({
   args: { game: v.string() },
   handler: async (ctx, { game: slug }) => {
-    const code = await ctx.db
-      .query('gameBundleCode')
-      .withIndex('slug', (q) => q.eq('slug', slug))
-      .unique();
+    const code = await findGameCode(ctx, slug);
     return code ? { hash: code.hash, logic: code.logic, client: code.client } : null;
   },
 });
@@ -234,6 +275,8 @@ export const current = query({
       game: session.game,
       bundle: session.bundleHash,
       status: session.status,
+      // Whether the game began; a lobby that ended never had a view.
+      started: session.state !== undefined,
       version: session.version,
       endedReason: session.endedReason ?? null,
       result: session.result === undefined ? null : (JSON.parse(session.result) as unknown),
@@ -261,11 +304,11 @@ export const current = query({
   },
 });
 
-/** Opens a lobby for tonight. Joining a game shares your group name with its players. */
-export const open = mutation({
-  args: { ...group, game: v.string(), locale: v.string() },
-  handler: async (ctx, { token, memberToken, game: slug, locale }) => {
-    const { person, roster, me } = await membership(ctx, token, memberToken);
+/** Opens a lobby for tonight. */
+export const openNow = internalMutation({
+  args: { ...group, ...owner, game: v.string(), locale: v.string() },
+  handler: async (ctx, { token, memberToken, expectedPersonId, game: slug, locale }) => {
+    const { person, roster, me } = await membership(ctx, token, memberToken, expectedPersonId);
     assertPersonMayShare(person);
     if (!me.playing) throw new ConvexError('Join tonight to play.');
     const game = await findGame(ctx, slug);
@@ -303,10 +346,10 @@ export const open = mutation({
   },
 });
 
-export const join = mutation({
-  args: inSession,
-  handler: async (ctx, { token, memberToken, sessionId }) => {
-    const { person, roster, me } = await membership(ctx, token, memberToken);
+export const joinNow = internalMutation({
+  args: { ...inSession, ...owner },
+  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId }) => {
+    const { person, roster, me } = await membership(ctx, token, memberToken, expectedPersonId);
     assertPersonMayShare(person);
     if (!me.playing) throw new ConvexError('Join tonight to play.');
     const turn = new Turn(ctx, await sessionFor(ctx, roster, sessionId));
@@ -332,10 +375,11 @@ export const join = mutation({
   },
 });
 
-export const start = mutation({
-  args: inSession,
-  handler: async (ctx, { token, memberToken, sessionId }) => {
-    const { roster } = await membership(ctx, token, memberToken);
+export const startNow = internalMutation({
+  args: { ...inSession, ...owner },
+  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId }) => {
+    const { person, roster } = await membership(ctx, token, memberToken, expectedPersonId);
+    assertPersonMayShare(person);
     const turn = new Turn(ctx, await sessionFor(ctx, roster, sessionId));
     await turn.reconcile(roster);
     const session = turn.session;
@@ -359,11 +403,11 @@ export const start = mutation({
   },
 });
 
-/** One player action. A rejected action returns its reason and changes nothing. */
-export const act = mutation({
-  args: { ...inSession, action: v.string(), payload: v.optional(v.any()) },
-  handler: async (ctx, { token, memberToken, sessionId, action, payload }) => {
-    const { roster } = await membership(ctx, token, memberToken);
+export const actNow = internalMutation({
+  args: { ...inSession, ...owner, action: v.string(), payload: v.optional(v.any()) },
+  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId, action, payload }) => {
+    const { person, roster } = await membership(ctx, token, memberToken, expectedPersonId);
+    assertPersonMayShare(person);
     if (!/^[A-Za-z][\w-]{0,63}$/.test(action)) throw new ConvexError('Unknown action.');
     let encoded: string | undefined;
     try {
@@ -407,10 +451,10 @@ export const act = mutation({
   },
 });
 
-export const leave = mutation({
-  args: inSession,
-  handler: async (ctx, { token, memberToken, sessionId }) => {
-    const { roster } = await membership(ctx, token, memberToken);
+export const leaveNow = internalMutation({
+  args: { ...inSession, ...owner },
+  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId }) => {
+    const { roster } = await membership(ctx, token, memberToken, expectedPersonId);
     const turn = new Turn(ctx, await sessionFor(ctx, roster, sessionId));
     await turn.leave([roster.memberId]);
     await turn.reconcile(roster);
@@ -419,11 +463,10 @@ export const leave = mutation({
   },
 });
 
-/** The host ends the game for everyone. Hosting passes on when the host leaves. */
-export const end = mutation({
-  args: inSession,
-  handler: async (ctx, { token, memberToken, sessionId }) => {
-    const { roster } = await membership(ctx, token, memberToken);
+export const endNow = internalMutation({
+  args: { ...inSession, ...owner },
+  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId }) => {
+    const { roster } = await membership(ctx, token, memberToken, expectedPersonId);
     const turn = new Turn(ctx, await sessionFor(ctx, roster, sessionId));
     await turn.reconcile(roster);
     const session = turn.session;
@@ -438,16 +481,121 @@ export const end = mutation({
   },
 });
 
-/** Deletes finished games after an hour and idle ones after twelve hours. */
+/**
+ * Records a hard failure: the operation aborted outside the sandbox's own limits
+ * (usually Convex's time limit), so its mutation rolled back. Tonight's game ends,
+ * and a version that fails repeatedly is suspended until a new one is published.
+ */
+export const failed = internalMutation({
+  args: group,
+  handler: async (ctx, { token, memberToken }) => {
+    const { roster } = await membership(ctx, token, memberToken);
+    const session = await tonightSession(ctx, roster);
+    if (!session || session.status === 'ended') return;
+    const turn = new Turn(ctx, session);
+    turn.end('failed');
+    await turn.commit();
+    const now = Date.now();
+    const row = await ctx.db
+      .query('gameFailures')
+      .withIndex('slug', (q) => q.eq('slug', session.game))
+      .unique();
+    const failedAt = [
+      ...(row?.hash === session.bundleHash ? row.failedAt : []).filter(
+        (at) => at > now - FAILURE_WINDOW_MS,
+      ),
+      now,
+    ];
+    const suspend = row?.hash === session.bundleHash && row.suspendedAt !== undefined;
+    const record = {
+      slug: session.game,
+      hash: session.bundleHash,
+      failedAt,
+      ...(suspend || failedAt.length >= FAILURE_LIMIT
+        ? { suspendedAt: row?.suspendedAt ?? now }
+        : {}),
+    };
+    if (row) await ctx.db.replace(row._id, record);
+    else await ctx.db.insert('gameFailures', record);
+    console.error(`Game ${session.game} failed hard (${failedAt.length} in the last hour).`);
+    if (record.suspendedAt === now) {
+      console.error(`Game ${session.game} is suspended until a new version is published.`);
+      await endGameSessions(ctx, session.game, 'failed');
+    }
+  },
+});
+
+// Convex retries write conflicts; one that still fails is not the game's fault.
+const conflict = (error: unknown) =>
+  error instanceof Error && /changed while this mutation was being run/.test(error.message);
+
+const failedRef = makeFunctionReference<'mutation', { token: string; memberToken: string }>(
+  'games:failed',
+);
+
+/**
+ * A client operation: an action that runs the named internal mutation and records
+ * a hard failure. Usage: `guarded<Result>('actNow')(args)`.
+ */
+const guarded =
+  <Result>(name: string) =>
+  <Args extends typeof group & PropertyValidators>(args: Args) => {
+    const run = makeFunctionReference<'mutation', Record<string, unknown>, Result>(`games:${name}`);
+    return action({
+      args: { ...args, ...owner },
+      handler: async (ctx, input): Promise<Result> => {
+        try {
+          return await ctx.runMutation(run, input);
+        } catch (error) {
+          if (error instanceof ConvexError || conflict(error)) throw error;
+          const { token, memberToken } = input as ObjectType<typeof group>;
+          await ctx.runMutation(failedRef, { token, memberToken });
+          throw new ConvexError('This game stopped working.');
+        }
+      },
+    });
+  };
+
+/** Opens a lobby for tonight. Joining a game shares your group name with its players. */
+export const open = guarded<Id<'gameSessions'>>('openNow')({
+  ...group,
+  game: v.string(),
+  locale: v.string(),
+});
+export const join = guarded<null>('joinNow')(inSession);
+export const start = guarded<null>('startNow')(inSession);
+/** One player action. A rejected action returns its reason and changes nothing. */
+export const act = guarded<{ ok: true } | { ok: false; reason: string }>('actNow')({
+  ...inSession,
+  action: v.string(),
+  payload: v.optional(v.any()),
+});
+export const leave = guarded<null>('leaveNow')(inSession);
+/** The host ends the game for everyone. Hosting passes on when the host leaves. */
+export const end = guarded<null>('endNow')(inSession);
+
+/** Deletes finished games after an hour and any game idle for twelve hours. */
 export const sweep = internalMutation({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    for (const session of await ctx.db
-      .query('gameSessions')
-      .withIndex('updated', (q) => q.lt('updatedAt', now - ENDED_RETENTION_MS))
-      .take(50))
-      if (session.status === 'ended' || session.updatedAt < now - IDLE_RETENTION_MS)
+    const expired = [
+      ...(await ctx.db
+        .query('gameSessions')
+        .withIndex('status', (q) =>
+          q.eq('status', 'ended').lt('updatedAt', now - ENDED_RETENTION_MS),
+        )
+        .take(50)),
+      ...(await ctx.db
+        .query('gameSessions')
+        .withIndex('updated', (q) => q.lt('updatedAt', now - IDLE_RETENTION_MS))
+        .take(50)),
+    ];
+    const done = new Set<string>();
+    for (const session of expired)
+      if (!done.has(session._id)) {
+        done.add(session._id);
         await deleteGameSession(ctx, session);
+      }
   },
 });

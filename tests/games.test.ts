@@ -163,10 +163,11 @@ async function groupFixture(context: TestContext) {
       current: () =>
         client.query(makeFunctionReference<'query'>('games:current'), base) as Promise<any>,
       call: (fn: string, args: Record<string, unknown> = {}) =>
-        client.mutation(makeFunctionReference<'mutation'>(`games:${fn}`), {
+        client.action(makeFunctionReference<'action'>(`games:${fn}`), {
           ...base,
           ...args,
         }) as Promise<any>,
+      failed: () => client.mutation(makeFunctionReference<'mutation'>('games:failed'), base),
     };
   };
   return { t, queue, host, tokens, as, publish };
@@ -266,9 +267,77 @@ test('deleting a member removes the games they played, and finished games are sw
 
   const next = await alice.call('open', { game: 'secret-word', locale: 'en' });
   await alice.call('end', { sessionId: next });
-  await t.run((ctx) => ctx.db.patch(next, { updatedAt: Date.now() - 2 * 3600000 }));
+  // Many older, still-active games must not keep a finished one from being swept.
+  const retained = await t.run(async (ctx) => {
+    const session = (await ctx.db.get(next as Id<'gameSessions'>))!;
+    const { _id, _creationTime, ...fields } = session;
+    const ids = [];
+    for (let i = 0; i < 60; i++)
+      ids.push(
+        await ctx.db.insert('gameSessions', {
+          ...fields,
+          status: 'lobby',
+          endedReason: undefined,
+          updatedAt: Date.now() - 3 * 3600000 - i,
+        }),
+      );
+    await ctx.db.patch(next, { updatedAt: Date.now() - 2 * 3600000 });
+    return ids;
+  });
   await t.mutation(makeFunctionReference<'mutation'>('games:sweep'), {});
-  assert.equal((await t.run((ctx) => ctx.db.query('gameSessions').collect())).length, 0);
+  const left = await t.run((ctx) => ctx.db.query('gameSessions').collect());
+  assert.equal(left.length, retained.length);
+  assert.ok(left.every((session) => session.status === 'lobby'));
+});
+
+test('paused sharing and suspended accounts cannot start games or play', async (context) => {
+  const { t, as } = await groupFixture(context);
+  const [alice, bob, carol] = [as('Alice'), as('Bob'), as('Carol')];
+  const sessionId = await alice.call('open', { game: 'secret-word', locale: 'en' });
+  for (const player of [bob, carol]) await player.call('join', { sessionId });
+  withEnv(context, { GAUTE_SHARING_PAUSED: '1' });
+  await assert.rejects(alice.call('start', { sessionId }), /Sharing is temporarily unavailable/);
+  withEnv(context, { GAUTE_SHARING_PAUSED: undefined });
+  await alice.call('start', { sessionId });
+  await t.run(async (ctx) => {
+    const binding = await ctx.db
+      .query('personAuthBindings')
+      .withIndex('authUser', (q) => q.eq('authUserId', 'Bob'))
+      .unique();
+    await ctx.db.patch(binding!.personId, { suspendedAt: Date.now() });
+  });
+  await assert.rejects(bob.call('act', { sessionId, action: 'startVote' }), /Sharing is suspended/);
+  assert.equal((await bob.current()).view.phase, 'clues');
+});
+
+test('a version that keeps failing hard is suspended until a new one is published', async (context) => {
+  const { t, as, publish } = await groupFixture(context);
+  const [alice, bob, carol] = [as('Alice'), as('Bob'), as('Carol')];
+  const catalogue = () =>
+    t.query(makeFunctionReference<'query'>('games:catalogue'), {}) as Promise<{ slug: string }[]>;
+  for (let failure = 1; failure <= 3; failure++) {
+    const sessionId = await alice.call('open', { game: 'secret-word', locale: 'en' });
+    for (const player of [bob, carol]) await player.call('join', { sessionId });
+    await alice.call('start', { sessionId });
+    // What the guarded action records when the mutation aborted at Convex's limit.
+    await bob.failed();
+    const ended = await carol.current();
+    assert.equal(ended.status, 'ended');
+    assert.equal(ended.endedReason, 'failed');
+    assert.equal((await catalogue()).length, failure < 3 ? 1 : 0);
+  }
+  await assert.rejects(alice.call('open', { game: 'secret-word', locale: 'en' }), /not available/);
+  assert.equal(
+    await t.query(makeFunctionReference<'query'>('games:bundle'), { game: 'secret-word' }),
+    null,
+  );
+  // A new version is playable again.
+  await publish(fixtureGame({ version: 2, logic: fixtureGame().logic + '\n;' }));
+  assert.deepEqual(
+    (await catalogue()).map((game) => game.slug),
+    ['secret-word'],
+  );
+  await alice.call('open', { game: 'secret-word', locale: 'en' });
 });
 
 test('published games come from the catalogue: updates end running games, and removals and blocks unpublish', async (context) => {
@@ -297,19 +366,42 @@ test('published games come from the catalogue: updates end running games, and re
     (await catalogue()).find((game) => game.slug === 'secret-word')?.description,
     'A renamed synthetic hidden-role game.',
   );
-  // New code replaces the version; the running game ends instead of mixing versions.
+  // New code replaces the version: the running game ends at once instead of mixing
+  // versions, while an open lobby moves to the new version.
   await publish(fixtureGame({ version: 2, logic: fixtureGame().logic + '\n;' }));
+  assert.equal((await alice.current()).endedReason, 'updated');
   assert.deepEqual(await bob.call('act', { sessionId, action: 'startVote' }), {
+    ok: false,
+    reason: 'This game is not running for you.',
+  });
+  const lobby = await alice.call('open', { game: 'secret-word', locale: 'en' });
+  await bob.call('join', { sessionId: lobby });
+  await publish(fixtureGame({ version: 3, logic: fixtureGame().logic + '\n;;' }));
+  assert.equal((await alice.current()).status, 'lobby');
+  await carol.call('join', { sessionId: lobby });
+  await alice.call('start', { sessionId: lobby });
+  assert.equal((await bob.current()).status, 'playing');
+
+  // A block applies at once, before the next catalogue import; a running game ends
+  // at its next action (or when the next import ends it).
+  withEnv(context, { GAUTE_GAMES_BLOCKED: 'secret-word' });
+  assert.deepEqual(await catalogue(), []);
+  assert.deepEqual(await bob.call('act', { sessionId: lobby, action: 'startVote' }), {
     ok: false,
     reason: 'This game has ended.',
   });
-  assert.equal((await alice.current()).endedReason, 'updated');
+  assert.equal((await alice.current()).endedReason, 'removed');
+  await publish(fixtureGame());
+  assert.deepEqual(await catalogue(), []);
+  withEnv(context, { GAUTE_GAMES_BLOCKED: undefined });
+  await publish(fixtureGame());
+  assert.deepEqual(
+    (await catalogue()).map((game) => game.slug),
+    ['secret-word'],
+  );
 
-  // Unpublished games disappear, and a blocked game is never imported.
+  // Unpublished games disappear.
   await publish(fixtureGame(), []);
   assert.deepEqual(await catalogue(), []);
   await assert.rejects(alice.call('open', { game: 'secret-word', locale: 'en' }), /not available/);
-  withEnv(context, { GAUTE_GAMES_BLOCKED: 'secret-word' });
-  await publish(fixtureGame());
-  assert.deepEqual(await catalogue(), []);
 });

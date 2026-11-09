@@ -23,13 +23,23 @@ export const gameTables = {
     logic: v.string(),
     client: v.object({ script: v.string(), style: v.string() }),
   }).index('slug', ['slug']),
-  // The last imported catalogue: its SHA-256 digest and source commit.
+  // The last imported catalogue: its SHA-256 digest, source commit and the block
+  // list it was imported under (a changed list re-imports the same catalogue).
   gameCatalogue: defineTable({
     digest: v.string(),
     commit: v.string(),
+    blocked: v.optional(v.string()),
     changedAt: v.number(),
     checkedAt: v.number(),
   }),
+  // Hard failures (time or memory limits that end the whole mutation) of one game
+  // version. Repeated failures suspend that version until a new one is published.
+  gameFailures: defineTable({
+    slug: v.string(),
+    hash: v.string(),
+    failedAt: v.array(v.number()),
+    suspendedAt: v.optional(v.number()),
+  }).index('slug', ['slug']),
   // Game sessions belong to one evening of one group. They hold pseudonymous member
   // IDs and session handles only; display names are resolved when read. Finished and
   // idle sessions are deleted (see games.sweep), and a member's data deletion removes
@@ -62,12 +72,15 @@ export const gameTables = {
         v.literal('host'),
         v.literal('players'),
         v.literal('updated'),
+        v.literal('removed'),
         v.literal('failed'),
       ),
     ),
     updatedAt: v.number(),
   })
     .index('group', ['groupId', 'updatedAt'])
+    .index('game', ['game', 'status'])
+    .index('status', ['status', 'updatedAt'])
     .index('updated', ['updatedAt']),
   gameViews: defineTable({
     sessionId: v.id('gameSessions'),

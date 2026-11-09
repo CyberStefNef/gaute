@@ -1,16 +1,8 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery } from './_generated/server';
+import { blockedGames, blockedList, endGameSessions } from './gameModel';
 
 // Stores the catalogue that gameCatalogue.sync fetched, verified and parsed.
-
-/** Slugs withheld in an emergency, without waiting for a catalogue change. */
-export const blockedGames = () =>
-  new Set(
-    (process.env.GAUTE_GAMES_BLOCKED ?? '')
-      .split(',')
-      .map((slug) => slug.trim())
-      .filter(Boolean),
-  );
 
 export const state = internalQuery({
   args: {},
@@ -54,34 +46,40 @@ export const importGame = internalMutation({
       const { _id, _creationTime, ...stored } = existing;
       if (JSON.stringify(stored) !== JSON.stringify(meta)) await ctx.db.replace(_id, meta);
     }
-    // Code is replaced only for a new version; sessions pinned to the old hash end.
-    if (existing?.hash === game.hash) return;
     const code = await ctx.db
       .query('gameBundleCode')
       .withIndex('slug', (q) => q.eq('slug', game.slug))
       .unique();
+    if (code?.hash === game.hash) return;
+    // A new version replaces the code; games running the old one end now.
     const row = { slug: game.slug, hash: game.hash, logic, client };
     if (code) await ctx.db.replace(code._id, row);
     else await ctx.db.insert('gameBundleCode', row);
+    await endGameSessions(ctx, game.slug, 'updated', game.hash);
   },
 });
 
 /**
- * Removes games that are no longer published (or are blocked) and records the
- * catalogue. Running sessions of a removed or changed game end at their next action.
+ * Removes games that are no longer published (or are blocked), ends their
+ * sessions, and records the catalogue with the block list it was imported under.
  */
 export const finish = internalMutation({
   args: { digest: v.string(), commit: v.string(), slugs: v.array(v.string()) },
   handler: async (ctx, { digest, commit, slugs }) => {
     const keep = new Set(slugs);
     const blocked = blockedGames();
+    const removed = new Set<string>();
     for (const table of ['gameBundles', 'gameBundleCode'] as const)
       for (const row of await ctx.db.query(table).collect())
-        if (!keep.has(row.slug) || blocked.has(row.slug)) await ctx.db.delete(row._id);
+        if (!keep.has(row.slug) || blocked.has(row.slug)) {
+          await ctx.db.delete(row._id);
+          removed.add(row.slug);
+        }
+    for (const slug of removed) await endGameSessions(ctx, slug, 'removed');
     const now = Date.now();
+    const record = { digest, commit, blocked: blockedList(), changedAt: now, checkedAt: now };
     const current = await ctx.db.query('gameCatalogue').first();
-    if (current)
-      await ctx.db.replace(current._id, { digest, commit, changedAt: now, checkedAt: now });
-    else await ctx.db.insert('gameCatalogue', { digest, commit, changedAt: now, checkedAt: now });
+    if (current) await ctx.db.replace(current._id, record);
+    else await ctx.db.insert('gameCatalogue', record);
   },
 });

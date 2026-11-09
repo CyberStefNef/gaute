@@ -16,6 +16,7 @@ export const END_REASONS: Record<string, string> = {
   host: 'The host ended the game.',
   players: 'Too few players are left.',
   updated: 'This game was updated. Start it again.',
+  removed: 'This game is no longer available.',
   failed: 'This game stopped working.',
 };
 

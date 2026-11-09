@@ -133,10 +133,15 @@ function LocalPlay() {
   };
 
   const viewer = current?.mode === 'pass' && current.turn ? current.turn : null;
-  const act = useCallback(
+  // Actions run one at a time, each on the state the previous one left, so a double
+  // tap cannot apply two moves to the same state.
+  const actions = useRef<Promise<unknown>>(Promise.resolve());
+  const perform = useCallback(
     async (action: string, payload: Json) => {
       const game = kept;
       if (!game || game.status !== 'playing') return { ok: false as const, reason: 'Game over' };
+      // The game was ended or restarted while its rules were running.
+      const stale = () => kept?.seed !== game.seed || kept.version !== game.version;
       const outcome = await run({
         op: 'action',
         mode: game.mode,
@@ -147,6 +152,7 @@ function LocalPlay() {
         payload,
         seed: (game.seed + game.version * 7919) | 0,
       });
+      if (stale()) return { ok: false as const, reason: 'Game over' };
       if (outcome === 'failed') {
         setLocal({ ...game, status: 'ended', endedReason: 'failed' });
         return { ok: false as const, reason: 'This game stopped working.' };
@@ -168,6 +174,14 @@ function LocalPlay() {
       return { ok: true as const };
     },
     [run, setLocal],
+  );
+  const act = useCallback(
+    (action: string, payload: Json) => {
+      const result = actions.current.then(() => perform(action, payload));
+      actions.current = result.catch(() => {});
+      return result;
+    },
+    [perform],
   );
   const snapshot = useMemo<Snapshot | null>(() => {
     if (!current) return null;

@@ -15,10 +15,16 @@ import type { Json } from '@gaute/games-sdk/logic';
 import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
 import { gameDocument } from '@gaute/games-sdk/document';
+import { EmptyNote } from './screen';
+import { Button } from './ui/button';
+import { Text } from './ui/text';
 import { GameFrame } from './game-frame';
 import type { GameFrameHandle } from './game-frame-props';
 
 type ActResult = { ok: true } | { ok: false; reason: string };
+
+// A page that has not drawn its first state by then is treated as failed.
+const START_TIMEOUT_MS = 10000;
 
 /** Turns a failed request into a sentence the game can show. */
 export function gameError(error: unknown) {
@@ -69,8 +75,11 @@ export function GameHost({
   const { language, t } = useTranslation();
   const frame = useRef<GameFrameHandle>(null);
   const ready = useRef(false);
-  // The document that has drawn its first state; a new document starts hidden.
+  // Each load of the page: a new document or a retry starts hidden, and is shown
+  // once it has drawn its first state, or replaced by an error if it never does.
+  const [attempt, setAttempt] = useState(0);
   const [shownFor, setShownFor] = useState<string>();
+  const [failedFor, setFailedFor] = useState<string>();
   const theme = useMemo<Theme>(
     () => ({
       dark: isDark,
@@ -99,10 +108,15 @@ export function GameHost({
   useEffect(() => {
     if (ready.current) send({ gaute: PROTOCOL, type: 'theme', theme });
   }, [theme, send]);
-  // A new document starts over: it must announce itself before it gets state.
+  const load = `${attempt}:${html}`;
+  // A new load starts over: it must announce itself before it gets state.
   useEffect(() => {
     ready.current = false;
-  }, [html]);
+    const timer = setTimeout(() => setFailedFor((failed) => failed ?? load), START_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [load]);
+  const shown = shownFor === load;
+  const failed = failedFor === load && !shown;
   const recent = useRef<number[]>([]);
   const onMessage = useCallback(
     (raw: unknown) => {
@@ -128,7 +142,12 @@ export function GameHost({
         return;
       }
       if (message.type === 'shown') {
-        setShownFor(html);
+        setShownFor(load);
+        return;
+      }
+      // A crash before the first render; later errors are the game's to handle.
+      if (message.type === 'failed') {
+        if (shownFor !== load) setFailedFor(load);
         return;
       }
       // The server enforces its own limits; these keep a runaway page in check.
@@ -158,12 +177,21 @@ export function GameHost({
           }),
         );
     },
-    [act, html, send, t],
+    [act, load, send, shownFor, t],
   );
+  if (failed)
+    return (
+      <View className="min-h-0 flex-1 gap-3 px-4">
+        <EmptyNote>{t('This game could not start.')}</EmptyNote>
+        <Button variant="outline" onPress={() => setAttempt((value) => value + 1)}>
+          <Text>{t('Try again')}</Text>
+        </Button>
+      </View>
+    );
   return (
-    <View className="min-h-0 flex-1" style={{ opacity: shownFor === html ? 1 : 0 }}>
+    <View className="min-h-0 flex-1" style={{ opacity: shown ? 1 : 0 }}>
       <GameFrame
-        key={html}
+        key={load}
         ref={frame}
         html={html}
         label={label}

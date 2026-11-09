@@ -70,7 +70,7 @@ function GamesHub() {
     Boolean(proof),
   );
   const session = proof ? current.data : null;
-  const playing = Boolean(session?.you && session.status !== 'lobby');
+  const playing = Boolean(session?.you && session.started);
   const bundle = useSocialQuery(api.games.bundle, { game: session?.game ?? '' }, playing);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -89,7 +89,7 @@ function GamesHub() {
   const act = useCallback(
     async (action: string, payload: Json) => {
       if (!backend || !proofToken || !proofMember || !sessionId) throw Error('Connection needed');
-      return backend.mutation(api.games.act, {
+      return backend.action(api.games.act, {
         token: proofToken,
         memberToken: proofMember,
         sessionId,
@@ -101,7 +101,7 @@ function GamesHub() {
   );
   const snapshot = useMemo<Snapshot | null>(
     () =>
-      session?.you && session.status !== 'lobby'
+      session?.you && session.started
         ? {
             mode: 'phones',
             status: session.status === 'ended' ? 'ended' : 'playing',
@@ -130,7 +130,7 @@ function GamesHub() {
     const title = game ? text(game).name : t('Games');
     const ended = session.status === 'ended';
     const run = (fn: typeof api.games.leave | typeof api.games.end) =>
-      call(() => backend!.mutation(fn, { ...proof!, sessionId: session.id }));
+      call(() => backend!.action(fn, { ...proof!, sessionId: session.id }));
     return (
       <Screen>
         <ScreenHeader
@@ -152,6 +152,10 @@ function GamesHub() {
         <View className="min-h-0 w-full max-w-[760px] flex-1 self-center">
           {bundle.data && bundle.data.hash === session.bundle ? (
             <GameHost snapshot={snapshot} client={bundle.data.client} label={title} act={act} />
+          ) : bundle.data !== undefined ? (
+            // The version this game started with was replaced or withdrawn; the
+            // server ends it, and the reason shows below.
+            <View className="min-h-0 flex-1" />
           ) : (
             <View className="px-4">
               <EmptyNote>{t(bundle.error ? 'Connection needed' : 'Loading the game…')}</EmptyNote>
@@ -185,16 +189,16 @@ function GamesHub() {
               game={gameOf(lobby.game)}
               busy={busy || !backend}
               onJoin={() =>
-                call(() => backend!.mutation(api.games.join, { ...proof!, sessionId: lobby.id }))
+                call(() => backend!.action(api.games.join, { ...proof!, sessionId: lobby.id }))
               }
               onLeave={() =>
-                call(() => backend!.mutation(api.games.leave, { ...proof!, sessionId: lobby.id }))
+                call(() => backend!.action(api.games.leave, { ...proof!, sessionId: lobby.id }))
               }
               onStart={() =>
-                call(() => backend!.mutation(api.games.start, { ...proof!, sessionId: lobby.id }))
+                call(() => backend!.action(api.games.start, { ...proof!, sessionId: lobby.id }))
               }
               onEnd={() =>
-                call(() => backend!.mutation(api.games.end, { ...proof!, sessionId: lobby.id }))
+                call(() => backend!.action(api.games.end, { ...proof!, sessionId: lobby.id }))
               }
             />
           ) : null}
@@ -231,7 +235,7 @@ function GamesHub() {
                       disabled={busy || !backend}
                       onPress={() =>
                         call(async () => {
-                          await backend!.mutation(api.games.open, {
+                          await backend!.action(api.games.open, {
                             ...proof!,
                             game: game.slug,
                             locale: language,
