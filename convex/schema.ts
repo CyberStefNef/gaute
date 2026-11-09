@@ -9,6 +9,7 @@ import { privacyLedgerTables } from './privacyLedger';
 import { socialNotificationTables } from './socialNotificationSchema';
 import { communityTables } from './communitySchema';
 import { identityTables } from './identitySchema';
+import { gameTables } from './gameSchema';
 
 // Payloads are validated by the shared Valibot domain schemas before insertion.
 // Separate records bound document sizes and keep private fields server-side.
@@ -27,6 +28,7 @@ export default defineSchema({
   ...socialNotificationTables,
   ...privacyLedgerTables,
   ...retentionTables,
+  ...gameTables,
   groupCreations: defineTable({
     key: v.string(),
     adminHash: v.string(),

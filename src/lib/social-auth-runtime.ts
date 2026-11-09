@@ -296,6 +296,64 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
     await visits?.flush();
     if (!visits) await privacy?.flush();
   }
+  /** Sharing operations wait until privacy changes have reached the server. */
+  async function assertMaySend(name: string, fields: Record<string, unknown>) {
+    const restriction =
+      (name === 'community:consent' && fields.enabled === false) ||
+      [
+        'socialNotifications:save',
+        'socialNotifications:register',
+        'socialNotifications:enableAll',
+        'socialNotifications:disable',
+        'socialNotifications:forget',
+        'identity:saveGroups',
+        'identity:offer',
+        'identity:claim',
+        'identity:approve',
+        'identity:cancel',
+        'identity:renameSession',
+        'identity:revokeSession',
+        'privateSync:write',
+        'social:leave',
+        'social:finishVisit',
+        'social:stopIntent',
+        'social:finishIntent',
+        'social:removeFriend',
+        'social:setMute',
+        'socialSafety:report',
+        'socialSafety:reportEvent',
+        'personalData:request',
+        'social:withdrawVisit',
+        'social:restrictVisit',
+        'social:readInbox',
+        'groupPrivacy:declineFriendInvitation',
+        'social:revokeFriendInvite',
+        'events:leave',
+        'events:cancel',
+        'events:setReminder',
+        'events:removeMember',
+        'events:revokeInvite',
+        'calendarAuth:disconnect',
+        'calendarAuth:cancel',
+        'games:leave',
+        'games:end',
+      ].includes(name) ||
+      (name === 'groupPrivacy:perform' && reducesDisclosure(fields.method, fields.input)) ||
+      (name === 'social:setBlock' && fields.blocked === true) ||
+      (name === 'events:respond' && fields.response === 'none') ||
+      (name === 'events:edit' && fields.state === 'cancelled') ||
+      (name === 'social:checkIn' && fields.audience === 'private');
+    if (!restriction) {
+      await ensureGroups();
+      if (!privacy) throw Error('Privacy is loading.');
+      try {
+        await privacy.assertCanShare();
+        await visits?.assertCanShare();
+      } catch {
+        throw new ConvexError('Waiting for connection to apply privacy changes');
+      }
+    }
+  }
   return {
     registerPrivateSyncStop(stop: () => Promise<void>) {
       return syncDrains.register(stop);
@@ -667,60 +725,7 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
       const operationOwner = expectedPerson;
       try {
         const name = getFunctionName(ref);
-        const fields = args as Record<string, unknown>;
-        const restriction =
-          (name === 'community:consent' && fields.enabled === false) ||
-          [
-            'socialNotifications:save',
-            'socialNotifications:register',
-            'socialNotifications:enableAll',
-            'socialNotifications:disable',
-            'socialNotifications:forget',
-            'identity:saveGroups',
-            'identity:offer',
-            'identity:claim',
-            'identity:approve',
-            'identity:cancel',
-            'identity:renameSession',
-            'identity:revokeSession',
-            'privateSync:write',
-            'social:leave',
-            'social:finishVisit',
-            'social:stopIntent',
-            'social:finishIntent',
-            'social:removeFriend',
-            'social:setMute',
-            'socialSafety:report',
-            'socialSafety:reportEvent',
-            'personalData:request',
-            'social:withdrawVisit',
-            'social:restrictVisit',
-            'social:readInbox',
-            'groupPrivacy:declineFriendInvitation',
-            'social:revokeFriendInvite',
-            'events:leave',
-            'events:cancel',
-            'events:setReminder',
-            'events:removeMember',
-            'events:revokeInvite',
-            'calendarAuth:disconnect',
-            'calendarAuth:cancel',
-          ].includes(name) ||
-          (name === 'groupPrivacy:perform' && reducesDisclosure(fields.method, fields.input)) ||
-          (name === 'social:setBlock' && fields.blocked === true) ||
-          (name === 'events:respond' && fields.response === 'none') ||
-          (name === 'events:edit' && fields.state === 'cancelled') ||
-          (name === 'social:checkIn' && fields.audience === 'private');
-        if (!restriction) {
-          await ensureGroups();
-          if (!privacy) throw Error('Privacy is loading.');
-          try {
-            await privacy.assertCanShare();
-            await visits?.assertCanShare();
-          } catch {
-            throw new ConvexError('Waiting for connection to apply privacy changes');
-          }
-        }
+        await assertMaySend(name, args as Record<string, unknown>);
         const result = await (await http(operationOwner)).mutation(ref, args);
         if (name === 'social:setGhost') saveGhost(result);
         return result;
@@ -734,11 +739,14 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
     ): Promise<FunctionReturnType<F>> {
       const operationOwner = expectedPerson;
       try {
+        const name = getFunctionName(ref);
+        // Group games run as actions (see convex/games.ts) and share like mutations.
+        const game = name.startsWith('games:');
+        if (game) await assertMaySend(name, args as Record<string, unknown>);
         const fields =
           operationOwner &&
-          ['calendarAuth:begin', 'calendarAuth:cancel', 'calendarAuth:disconnect'].includes(
-            getFunctionName(ref),
-          )
+          (game ||
+            ['calendarAuth:begin', 'calendarAuth:cancel', 'calendarAuth:disconnect'].includes(name))
             ? { ...args, expectedPersonId: operationOwner }
             : args;
         return await (await http(operationOwner)).action(ref, fields);

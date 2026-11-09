@@ -13,6 +13,8 @@ export function database(transactionLimits = false) {
       '../convex/groups.ts': () => import('../convex/groups'),
       '../convex/groupHarness.ts': () => import('./group-harness'),
       '../convex/groupPrivacy.ts': () => import('../convex/groupPrivacy'),
+      '../convex/games.ts': () => import('../convex/games'),
+      '../convex/gameCatalogueStore.ts': () => import('../convex/gameCatalogueStore'),
       '../convex/moderation.ts': () => import('../convex/moderation'),
       '../convex/push.ts': () => import('../convex/push'),
       // Provider HTTP runs in the separate real-worker fault proof. Domain tests

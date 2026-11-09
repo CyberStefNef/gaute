@@ -453,8 +453,12 @@ test('HTTP static boundaries, complete catalogue and current Play OTA retain pro
       '/venue/bar',
       '/account',
       ...APP_PATHS,
-    ])
-      assert.equal(await (await fetch(base + route)).text(), '<html>Gaute app</html>');
+    ]) {
+      const page = await fetch(base + route);
+      assert.equal(await page.text(), '<html>Gaute app</html>');
+      // Sandboxed game frames cannot navigate away with what they know.
+      assert.equal(page.headers.get('content-security-policy'), "frame-src 'none'");
+    }
     const assetlinks = await fetch(base + '/.well-known/assetlinks.json');
     assert.equal(assetlinks.status, 200);
     assert.match(assetlinks.headers.get('content-type') || '', /^application\/json/);
