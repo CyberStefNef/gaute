@@ -68,6 +68,7 @@ import {
   validJoinToken,
   validOperation,
 } from './queueState';
+import { deleteMemberGames } from './gameModel';
 export type { QueueHeaders } from './queueState';
 /** Unfinished group preparations one person may hold at a time. */
 const MAX_PENDING_CREATIONS = 10;
@@ -453,6 +454,35 @@ export class SharedQueue {
       .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', member.id))
       .unique();
     return link?.personId ?? null;
+  }
+  /**
+   * Group games: the caller's membership, its linked person and tonight's roster,
+   * read from members only so game activity does not conflict with other group data.
+   */
+  async gameRoster(token: string, memberToken: string) {
+    assertEditable(token);
+    const state = await this.load(await this.resolveId(token), ['members']);
+    const me = requireMember(state, await digest(memberToken));
+    const link = await this.ctx.db
+      .query('personGroupLinks')
+      .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', me.id))
+      .unique();
+    const closed = Boolean(state.metadata.eveningClosedAt);
+    return {
+      groupId: state.group._id,
+      memberId: me.id,
+      personId: link?.personId ?? null,
+      eveningRevision: state.metadata.eveningRevision ?? 1,
+      closed,
+      members: state.metadata.members.map((member) => ({
+        id: member.id,
+        name: member.name,
+        playing: !closed && !member.leftTonight && !member.suspended,
+        blocked: Boolean(
+          me.blockedMemberIds?.includes(member.id) || member.blockedMemberIds?.includes(me.id),
+        ),
+      })),
+    };
   }
   async rotatePersonMembership(linkId: Id<'personGroupLinks'>, personId: Id<'people'>) {
     const link = await this.ctx.db.get(linkId);
@@ -1676,6 +1706,8 @@ export class SharedQueue {
       .unique();
     if (personLink) await this.writer.db.delete(personLink._id);
     await this.removeMemberPush(state, id, false);
+    // Game sessions are tonight-only; any the member played in end with their data.
+    await deleteMemberGames(this.writer, state.group._id, id, lastMember);
     delete state.metadata.deletion;
     if (state.metadata.nameMemberId === id) {
       delete state.metadata.name;

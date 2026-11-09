@@ -21,6 +21,8 @@ export const APP_PATHS = [
   '/group',
   '/groups',
   '/group-safety',
+  '/games',
+  '/play',
   '/settings',
   '/offline-maps',
   '/notifications',
@@ -98,6 +100,8 @@ export function primaryTabForPath(path: string, mode?: string): AppTab | undefin
       '/group',
       '/groups',
       '/group-safety',
+      '/games',
+      '/play',
       '/join',
       '/scan',
     ].includes(path)
@@ -111,6 +115,7 @@ export function screenParentPath(path: string, mode?: string): string {
   if (path === '/calendar-settings') return '/calendar';
   if (path === '/offline-maps') return '/settings';
   if (path === '/groups') return '/group';
+  if (path === '/play') return '/games';
   if (path === '/group-safety' || path === '/notifications') return '/group';
   if (
     path === '/settings' ||

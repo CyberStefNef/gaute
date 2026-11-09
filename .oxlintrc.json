@@ -25,7 +25,8 @@
     "data/**",
     "public/**",
     "store/**",
-    "convex/_generated/**"
+    "convex/_generated/**",
+    "convex/vendor/**"
   ],
   "rules": {
     "import/namespace": "error",

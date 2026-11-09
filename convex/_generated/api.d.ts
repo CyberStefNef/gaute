@@ -26,6 +26,13 @@ import type * as eventModel from "../eventModel.js";
 import type * as eventPolicy from "../eventPolicy.js";
 import type * as eventSchema from "../eventSchema.js";
 import type * as events from "../events.js";
+import type * as gameCatalogue from "../gameCatalogue.js";
+import type * as gameCatalogueParse from "../gameCatalogueParse.js";
+import type * as gameCatalogueStore from "../gameCatalogueStore.js";
+import type * as gameModel from "../gameModel.js";
+import type * as gameSandbox from "../gameSandbox.js";
+import type * as gameSchema from "../gameSchema.js";
+import type * as games from "../games.js";
 import type * as groupPrivacy from "../groupPrivacy.js";
 import type * as groupPrivacyPolicy from "../groupPrivacyPolicy.js";
 import type * as groups from "../groups.js";
@@ -69,6 +76,7 @@ import type * as socialSafety from "../socialSafety.js";
 import type * as socialSafetyModel from "../socialSafetyModel.js";
 import type * as socialSchema from "../socialSchema.js";
 import type * as validation from "../validation.js";
+import type * as vendor_quickjs_module from "../vendor/quickjs_module.js";
 import type * as venueIdentity from "../venueIdentity.js";
 
 import type {
@@ -96,6 +104,13 @@ declare const fullApi: ApiFromModules<{
   eventPolicy: typeof eventPolicy;
   eventSchema: typeof eventSchema;
   events: typeof events;
+  gameCatalogue: typeof gameCatalogue;
+  gameCatalogueParse: typeof gameCatalogueParse;
+  gameCatalogueStore: typeof gameCatalogueStore;
+  gameModel: typeof gameModel;
+  gameSandbox: typeof gameSandbox;
+  gameSchema: typeof gameSchema;
+  games: typeof games;
   groupPrivacy: typeof groupPrivacy;
   groupPrivacyPolicy: typeof groupPrivacyPolicy;
   groups: typeof groups;
@@ -139,6 +154,7 @@ declare const fullApi: ApiFromModules<{
   socialSafetyModel: typeof socialSafetyModel;
   socialSchema: typeof socialSchema;
   validation: typeof validation;
+  "vendor/quickjs_module": typeof vendor_quickjs_module;
   venueIdentity: typeof venueIdentity;
 }>;
 

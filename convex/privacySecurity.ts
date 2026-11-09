@@ -73,6 +73,11 @@ export const securityTables = [
   'pushSubscriptions',
   'pushDeliveries',
   'privacyLedger',
+  'gameSessions',
+  'gameViews',
+  'gameBundles',
+  'gameBundleCode',
+  'gameCatalogue',
 ] as const;
 export const authSecurityModels = [
   'user',

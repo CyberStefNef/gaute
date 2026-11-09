@@ -1,0 +1,78 @@
+import { defineTable } from 'convex/server';
+import { v } from 'convex/values';
+
+const mode = v.union(v.literal('phones'), v.literal('pass'), v.literal('shared'));
+
+export const gameTables = {
+  // Published games, imported from the signed catalogue of
+  // github.com/CyberStefNef/gaute-games (see gameCatalogue.ts). Metadata and
+  // code are separate so listing games never loads their code.
+  gameBundles: defineTable({
+    slug: v.string(),
+    version: v.number(),
+    name: v.string(),
+    description: v.string(),
+    players: v.object({ min: v.number(), max: v.number() }),
+    modes: v.array(mode),
+    translations: v.record(v.string(), v.object({ name: v.string(), description: v.string() })),
+    hash: v.string(),
+  }).index('slug', ['slug']),
+  gameBundleCode: defineTable({
+    slug: v.string(),
+    hash: v.string(),
+    logic: v.string(),
+    client: v.object({ script: v.string(), style: v.string() }),
+  }).index('slug', ['slug']),
+  // The last imported catalogue: its SHA-256 digest and source commit.
+  gameCatalogue: defineTable({
+    digest: v.string(),
+    commit: v.string(),
+    changedAt: v.number(),
+    checkedAt: v.number(),
+  }),
+  // Game sessions belong to one evening of one group. They hold pseudonymous member
+  // IDs and session handles only; display names are resolved when read. Finished and
+  // idle sessions are deleted (see games.sweep), and a member's data deletion removes
+  // every session they played in.
+  gameSessions: defineTable({
+    groupId: v.id('groups'),
+    eveningRevision: v.number(),
+    game: v.string(),
+    bundleHash: v.string(),
+    locale: v.string(),
+    status: v.union(v.literal('lobby'), v.literal('playing'), v.literal('ended')),
+    hostMemberId: v.string(),
+    players: v.array(
+      v.object({
+        memberId: v.string(),
+        handle: v.string(),
+        left: v.boolean(),
+        windowStart: v.number(),
+        windowCount: v.number(),
+      }),
+    ),
+    seed: v.number(),
+    // Authoritative state. Never returned to clients; they read gameViews.
+    state: v.optional(v.string()),
+    version: v.number(),
+    result: v.optional(v.string()),
+    endedReason: v.optional(
+      v.union(
+        v.literal('finished'),
+        v.literal('host'),
+        v.literal('players'),
+        v.literal('updated'),
+        v.literal('failed'),
+      ),
+    ),
+    updatedAt: v.number(),
+  })
+    .index('group', ['groupId', 'updatedAt'])
+    .index('updated', ['updatedAt']),
+  gameViews: defineTable({
+    sessionId: v.id('gameSessions'),
+    handle: v.string(),
+    version: v.number(),
+    view: v.string(),
+  }).index('session', ['sessionId', 'handle']),
+};
