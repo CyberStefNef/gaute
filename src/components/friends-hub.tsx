@@ -3,7 +3,6 @@ import { friendRows, socialActivity, type ActivityItem } from '@/lib/social-acti
 import UserRoundPlus from 'lucide-react-native/icons/user-round-plus';
 import { useAppTheme } from '@/lib/appearance';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import { useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
 import { useNow } from '@/lib/use-now';
@@ -14,6 +13,7 @@ import { Button } from './ui/button';
 import { PersonAvatar } from './person-avatar';
 import { activityTime } from '@/lib/activity-time';
 import { Text } from './ui/text';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export function FriendsHub() {
   return (
@@ -25,6 +25,7 @@ export function FriendsHub() {
   );
 }
 function FriendActivity() {
+  const navigation = useAppNavigation();
   const { t, locale } = useTranslation();
   const { colors } = useAppTheme();
   const presence = useSocialQuery(api.social.presence, {});
@@ -52,7 +53,7 @@ function FriendActivity() {
         variant="ghost"
         size="sm"
         className="self-start"
-        onPress={() => router.push('/manage-friends')}
+        onPress={() => navigation.open('/manage-friends')}
       >
         <UserRoundPlus size={18} color={colors.primary} />
         <Text>{t('Manage friends')}</Text>
@@ -90,7 +91,7 @@ function FriendActivity() {
                     variant="link"
                     size="sm"
                     className="h-auto self-start px-0 py-1"
-                    onPress={() => router.push('/social-inbox')}
+                    onPress={() => navigation.open('/social-inbox')}
                   >
                     <Text className="text-xs">{t('Earlier updates')}</Text>
                   </Button>
@@ -112,6 +113,7 @@ function ActivityDetail({
   personId: string;
   now: number;
 }) {
+  const navigation = useAppNavigation();
   const { t } = useTranslation();
   if (item.kind === 'event')
     return (
@@ -131,7 +133,7 @@ function ActivityDetail({
           variant="secondary"
           size="sm"
           className="self-start"
-          onPress={() => router.push({ pathname: '/event/[id]', params: { id: item.eventId } })}
+          onPress={() => navigation.open({ pathname: '/event/[id]', params: { id: item.eventId } })}
         >
           <Text>{t('View plan')}</Text>
         </Button>
@@ -156,7 +158,9 @@ function ActivityDetail({
           <Button
             variant="secondary"
             size="sm"
-            onPress={() => router.push({ pathname: '/venue/[id]', params: { id: item.venueId! } })}
+            onPress={() =>
+              navigation.open({ pathname: '/venue/[id]', params: { id: item.venueId! } })
+            }
           >
             <Text>{t('Open place')}</Text>
           </Button>
@@ -165,7 +169,7 @@ function ActivityDetail({
           variant="secondary"
           size="sm"
           onPress={() =>
-            router.push({
+            navigation.open({
               pathname: '/ask-friends',
               params: { personId, ...(item.venueId ? { venueId: item.venueId } : {}) },
             })

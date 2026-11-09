@@ -1,5 +1,4 @@
 import { copyText } from '@/lib/clipboard';
-import { router } from 'expo-router';
 import { PersonAvatar } from '@/components/person-avatar';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -26,11 +25,13 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { api } from '../../convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export default function Friends() {
   return <FriendList />;
 }
 function FriendList() {
+  const navigation = useAppNavigation();
   const { backend } = useSocial(),
     { t } = useTranslation();
   const friends = useSocialQuery(api.social.friends, {});
@@ -89,7 +90,7 @@ function FriendList() {
               size="icon"
               variant="ghost"
               accessibilityLabel={t('Safety and blocked people')}
-              onPress={() => router.push('/social-safety')}
+              onPress={() => navigation.open('/social-safety')}
             >
               <Icon as={Shield} size={22} />
             </Button>

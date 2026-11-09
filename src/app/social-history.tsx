@@ -6,7 +6,6 @@ import type { CachedVisit } from '@/lib/social-visit-journal';
 import type { Id } from '../../convex/_generated/dataModel';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import { useSocial, useSocialQuery, useVisitJournal } from '@/lib/social-context';
 import { EmptyState, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
@@ -21,6 +20,7 @@ import MoreHorizontal from 'lucide-react-native/icons/ellipsis';
 import { journalVisits } from '@/lib/social-visit-journal';
 import { useTranslation } from '@/lib/language';
 import { api } from '../../convex/_generated/api';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 // A history reads by day and time; seconds only add noise.
 const visitTime = {
@@ -45,6 +45,7 @@ export default function SocialHistory() {
   );
 }
 function History() {
+  const navigation = useAppNavigation();
   const { backend, privacyBackend } = useSocial(),
     { t, locale } = useTranslation();
   const [options, setOptions] = useState<string | null>(null);
@@ -88,7 +89,7 @@ function History() {
           description={t('Check in at a bar to keep a private record of where you have been.')}
           icon={<Icon as={HistoryIcon} size={24} className="text-primary" />}
         >
-          <Button onPress={() => router.navigate('/explore')}>
+          <Button onPress={() => navigation.open('/explore')}>
             <Text>{t('Find a bar')}</Text>
           </Button>
         </EmptyState>
@@ -100,7 +101,7 @@ function History() {
               variant="ghost"
               className="min-w-0 flex-1 justify-start px-0"
               onPress={() =>
-                router.push({ pathname: '/venue/[id]', params: { id: visit.venueId } })
+                navigation.open({ pathname: '/venue/[id]', params: { id: visit.venueId } })
               }
             >
               <Text className="text-left font-semibold">{visit.venueName}</Text>

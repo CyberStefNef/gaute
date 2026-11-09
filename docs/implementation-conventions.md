@@ -6,23 +6,24 @@ shared component when its behavior should change for all callers; compose a feat
 component when the behavior belongs to one feature.
 
 Where an existing screen differs from these conventions, follow the conventions
-for new work. In particular, use the navigation adapter even when a nearby screen
-still calls `router.push` or `router.replace` directly.
+for new work. Direct-router exceptions are the `/` redirect in
+`src/app/index.tsx` and `src/components/identity-transition-guard.tsx`, which
+renders outside `GauteProvider`. Everything else uses `useAppNavigation()`.
 
 ## UI
 
-| Need                           | Reuse                                                                                                                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Controls and typography        | `src/components/ui/`. Use its `Button`, `Text`, `Input` and selection controls, including their existing variants.                                                            |
-| Overflow menus                 | `src/components/ui/dropdown-menu.tsx`. Keep its portal, safe-area and accessibility handling.                                                                                 |
-| Settings rows                  | `src/components/ui/menu-list.tsx`, `src/components/settings-section.tsx` and `src/components/setting-toggle.tsx`.                                                             |
-| Field and empty-state messages | `FieldStatus` in `src/components/ui/field-status.tsx`; `EmptyNote` and `EmptyState` in `src/components/screen.tsx`.                                                           |
-| Screen layout                  | `Screen`, `ScreenHeader` and `ScreenScroll` in `src/components/screen.tsx`; `AppHeader` in `src/components/app-header.tsx`. These include companion and keyboard integration. |
-| Navigation and sheets          | Follow [navigation](navigation.md) for `useAppNavigation()`, `RisingSheet`, tabs, local modals and dismissal.                                                                 |
-| Toasts                         | Import `toast` from `@/components/ui/sonner`. Reuse the `Toaster` already mounted in `src/app/_layout.tsx`.                                                                   |
-| Local modal safe areas         | Follow callers of `ModalSafeAreaProvider` in `src/components/ui/safe-area.tsx`. It handles the native/web provider difference.                                                |
-| Venue lists                    | Follow the FlashList implementation in `src/components/browse-screen.tsx` and recycling behavior in `src/components/venue-card.tsx`.                                          |
-| Icons                          | Import from `lucide-react-native/icons/<name>`. Use `src/components/ui/icon.tsx` for class-based styling. `.oxlintrc.json` restricts root icon imports.                       |
+| Need                           | Reuse                                                                                                                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Controls and typography        | `src/components/ui/`. Use its `Button`, `Text`, `Input` and selection controls, including their existing variants.                                                                        |
+| Overflow menus                 | `src/components/ui/dropdown-menu.tsx`. Keep its portal, safe-area and accessibility handling.                                                                                             |
+| Settings rows                  | `src/components/ui/menu-list.tsx`, `src/components/settings-section.tsx` and `src/components/setting-toggle.tsx`.                                                                         |
+| Field and empty-state messages | `FieldStatus` in `src/components/ui/field-status.tsx`; `EmptyNote` and `EmptyState` in `src/components/screen.tsx`.                                                                       |
+| Screen layout                  | `Screen`, `ScreenHeader` and `ScreenScroll` in `src/components/screen.tsx`; `AppHeader` in `src/components/app-header.tsx`. These include companion and keyboard integration.             |
+| Navigation and sheets          | Follow [navigation](navigation.md) for `useAppNavigation()`, `RisingSheet`, tabs, local modals and dismissal.                                                                             |
+| Toasts                         | Import `toast` from `@/components/ui/sonner`. Reuse the `Toaster` already mounted in `src/app/_layout.tsx`.                                                                               |
+| Dialogs and local modals       | React Native `Modal` with `ModalSafeAreaProvider` inside from `src/components/ui/safe-area.tsx`, as in `src/components/plan-options.tsx`. The provider handles the native/web difference. |
+| Venue lists                    | Follow the FlashList implementation in `src/components/browse-screen.tsx` and recycling behavior in `src/components/venue-card.tsx`.                                                      |
+| Icons                          | Import from `lucide-react-native/icons/<name>`. Use `src/components/ui/icon.tsx` for class-based styling. `.oxlintrc.json` restricts root icon imports.                                   |
 
 Import application controls through these wrappers instead of directly from their
 underlying libraries. For a missing control, compose the existing controls first.

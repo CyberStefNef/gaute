@@ -153,7 +153,9 @@ test('friend options expose mute, remove and block without a person-report actio
     },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { View: 'View' },
-    'expo-router': { router: { push: (route: any) => calls.push(route) } },
+    '@/lib/use-app-navigation': {
+      useAppNavigation: () => ({ open: (route: any) => calls.push(route) }),
+    },
     'expo-clipboard': {},
     'react-native-qrcode-svg': { __esModule: true, default: 'QRCode' },
     '@/lib/social-context': {

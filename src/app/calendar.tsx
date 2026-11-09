@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import Plus from 'lucide-react-native/icons/plus';
 import { useTranslation } from '@/lib/language';
@@ -22,8 +21,10 @@ import {
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
 import { api } from '../../convex/_generated/api';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export default function PlanCalendar() {
+  const navigation = useAppNavigation();
   const { t } = useTranslation();
   const calendarStatus = useSocialQuery(api.calendarConsent.status, {});
   // Offer sync only where it can work, or where a connection needs managing.
@@ -41,7 +42,7 @@ export default function PlanCalendar() {
               variant="ghost"
               size="icon"
               accessibilityLabel={t('New plan')}
-              onPress={() => router.push('/ask-friends')}
+              onPress={() => navigation.open('/ask-friends')}
             >
               <Icon as={Plus} size={22} />
             </Button>
@@ -53,7 +54,7 @@ export default function PlanCalendar() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <DropdownMenuItem onPress={() => router.push('/calendar-settings')}>
+                  <DropdownMenuItem onPress={() => navigation.open('/calendar-settings')}>
                     <Text>{t('Calendar sync')}</Text>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -71,6 +72,7 @@ export default function PlanCalendar() {
   );
 }
 function CalendarPlans() {
+  const navigation = useAppNavigation();
   const { t, locale } = useTranslation();
   const now = useNow();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -120,7 +122,7 @@ function CalendarPlans() {
                 planWhenLabel(event.when, locale, now.getTime(), timeZone, t) +
                 (event.state === 'cancelled' ? ` · ${t('Plan cancelled')}` : '')
               }
-              onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
+              onPress={() => navigation.open({ pathname: '/event/[id]', params: { id: event.id } })}
             />
           ))
         )}

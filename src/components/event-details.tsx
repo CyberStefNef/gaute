@@ -2,7 +2,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { copyText } from '@/lib/clipboard';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import Bell from 'lucide-react-native/icons/bell';
 import Check from 'lucide-react-native/icons/check';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
@@ -24,6 +23,7 @@ import { Checkbox } from './ui/checkbox';
 import { Icon } from './ui/icon';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 type Panel =
   | 'options'
@@ -35,6 +35,7 @@ type Panel =
   | 'person'
   | 'reply';
 export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
+  const navigation = useAppNavigation();
   const store = useStore(
     useShallow((state) => ({
       currentGroupProof: state.currentGroupProof,
@@ -298,7 +299,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
             variant="link"
             size="sm"
             className="self-start"
-            onPress={() => router.push('/settings')}
+            onPress={() => navigation.open('/settings')}
           >
             <Text>{t('Privacy settings')}</Text>
           </Button>
@@ -409,7 +410,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
           onPress={() =>
             void run(async () => {
               await store.openNotificationGroup(data.eveningKey!);
-              router.push('/(tabs)/tonight');
+              navigation.open('/tonight');
             })
           }
         >
@@ -481,7 +482,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
                     if (store.shared && !store.readonly) setPanel('link');
                     else {
                       setPanel(undefined);
-                      router.push('/(tabs)/tonight');
+                      navigation.open('/tonight');
                     }
                   }}
                 >
@@ -581,7 +582,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
                   className="justify-start"
                   onPress={() => {
                     setPanel(undefined);
-                    router.push({ pathname: '/social-safety', params: { eventId: id } });
+                    navigation.open({ pathname: '/social-safety', params: { eventId: id } });
                   }}
                 >
                   <Text>{t('Report a concern')}</Text>
@@ -715,7 +716,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
                       });
                     else {
                       await backend!.mutation(api.events.leave, { id });
-                      router.replace('/(tabs)/tonight');
+                      navigation.open('/tonight', 'replace');
                     }
                   })
                 }

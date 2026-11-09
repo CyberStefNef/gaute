@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { socialInviteTarget } from '@/lib/social-links';
 import { useSocial } from '@/lib/social-context';
@@ -11,8 +11,10 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 
 export default function EventInvite() {
+  const navigation = useAppNavigation();
   const params = useLocalSearchParams<{ claim?: string; '#'?: string }>(),
     nativeURL = Linking.useLinkingURL();
   const { backend } = useSocial(),
@@ -49,7 +51,9 @@ export default function EventInvite() {
                     token: target.token,
                     confirm: true,
                   })
-                  .then((id) => router.replace({ pathname: '/event/[id]', params: { id } }))
+                  .then((id) =>
+                    navigation.open({ pathname: '/event/[id]', params: { id } }, 'replace'),
+                  )
                   .catch(() =>
                     setError(
                       'Invite unavailable. It may have expired, been revoked or already been used.',
