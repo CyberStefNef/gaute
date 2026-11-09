@@ -317,8 +317,15 @@ Server runtime, as built:
 - `@gaute/games-sdk` lives in the games repository and is a dependency pinned to a
   commit (`git+https://github.com/CyberStefNef/gaute-games.git#<sha>`; npm fetches
   it as a tarball, so no SSH access is needed). Exports: `logic`, `client`,
-  `protocol`, `runtime` (the shared rules prelude) and `document` (the CSP game
-  page and hidden rules page). Update the pin to adopt SDK changes.
+  `protocol`, `runtime` (the shared rules prelude), `document` (the CSP game
+  page and hidden rules page), `react` and `tailwind.css` (for game pages only;
+  React is an optional peer dependency the app never loads). Update the pin to
+  adopt SDK changes.
+- Games are typed end to end from one `defineGame` definition: each action's
+  payload validator (a function or a Standard Schema) defines its payload, runs
+  in the runtime before the action and rejects bad input; the page binds hooks
+  with `gameClient<typeof game>()`, so action names, payloads, the view and
+  translation keys are checked by TypeScript.
 - Games, including the official Imposter and Tonight Cards, live in the games
   repository and arrive through the signed catalogue (see
   [Review and publishing](#review-and-publishing)): `convex/gameCatalogue.ts`

@@ -63,7 +63,7 @@
     "@better-auth/expo": "1.7.18",
     "@convex-dev/better-auth": "0.13.0",
     "@gaute/companion-engine": "0.1.0",
-    "@gaute/games-sdk": "git+https://github.com/CyberStefNef/gaute-games.git#993d05dc2de37e15dc08032811e7c084572a63ed",
+    "@gaute/games-sdk": "git+https://github.com/CyberStefNef/gaute-games.git#b18dc1c583cad9e61fb4a474b7a3ebcfca19c01c",
     "@hono/node-server": "^2.1.5",
     "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
     "@maplibre/maplibre-react-native": "^11.5.0",
