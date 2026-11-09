@@ -87,6 +87,7 @@ function harness(file: string, overrides = {}) {
     './saved-routes': { default: 'SavedRoutes' },
     './tonight-bar-list': { TonightBarList: 'TonightBarList' },
     './social-hub': { SocialHub: 'SocialHub' },
+    './group-friend-invites': { GroupFriendInvitations: 'GroupFriendInvitations' },
     '@/components/ui/menu-list': { MenuListItem: 'MenuListItem' },
     './social-entry': { SocialEntry: 'SocialEntry' },
     './ui/button': { Button: 'Button' },

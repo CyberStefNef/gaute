@@ -1,3 +1,4 @@
+import { GroupFriendInvitations } from './group-friend-invites';
 import { EmptyNote } from './screen';
 import { useShallow } from 'zustand/react/shallow';
 import { planWhenLabel } from '@/lib/event-display';
@@ -65,6 +66,7 @@ export function SocialHub() {
         </DropdownMenu>
       </View>
       <SocialEntry requireName={false}>
+        <GroupFriendInvitations />
         <PlanningHub />
         <GroupEventInvitations />
       </SocialEntry>

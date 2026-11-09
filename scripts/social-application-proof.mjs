@@ -186,6 +186,63 @@ export async function proveSocialApplication({ browser, reference, origin, webOr
   assert.equal((await bob.client.query(reference('social:friends'), {})).length, 1);
   assert.equal((await dave.client.query(reference('social:friends'), {})).length, 1);
   assert.equal((await alice.client.query(reference('social:inbox'), {})).length, 2);
+  const directGroup = await alice.client.mutation(reference('groupPrivacy:create'), {
+    name: 'Application Alice',
+  });
+  const directInvite = {
+    token: directGroup.token,
+    memberToken: directGroup.memberToken,
+    invitees: [bob.id],
+    ghostExceptionConfirmed: false,
+    timeZone: 'Europe/Oslo',
+  };
+  await alice.client.mutation(reference('groupPrivacy:inviteFriends'), directInvite);
+  await alice.client.mutation(reference('groupPrivacy:inviteFriends'), directInvite);
+  const groupInvitations = (await bob.client.query(reference('social:inbox'), {})).filter(
+    (row) => row.groupInvitation,
+  );
+  assert.equal(groupInvitations.length, 1);
+  assert.ok(!JSON.stringify(groupInvitations).includes(directGroup.token));
+  await assert.rejects(
+    carol.client.mutation(reference('groupPrivacy:openFriendInvitation'), {
+      id: groupInvitations[0].id,
+      confirm: true,
+    }),
+  );
+  const directTarget = await bob.client.mutation(reference('groupPrivacy:openFriendInvitation'), {
+    id: groupInvitations[0].id,
+    confirm: true,
+  });
+  assert.equal(directTarget.token, directGroup.token);
+  const directPreparation = await bob.client.mutation(reference('groupPrivacy:prepareJoin'), {
+    token: directTarget.token,
+  });
+  await groupAction(
+    bob.client,
+    'member',
+    { token: directTarget.token },
+    {
+      name: 'Application Bob',
+      joinToken: directPreparation.joinToken,
+    },
+  );
+  assert.equal(
+    (await bob.client.query(reference('social:inbox'), {})).filter((row) => row.groupInvitation)
+      .length,
+    0,
+  );
+  assert.equal(
+    (
+      await alice.client.query(reference('groupPrivacy:snapshot'), {
+        token: directGroup.token,
+        memberToken: directGroup.memberToken,
+      })
+    ).metadata.members.length,
+    2,
+  );
+  console.log(
+    'PASS: direct group invitations deliver once, reveal no inbox capability, reject other recipients and join through the real authenticated group API.',
+  );
   await alice.client.mutation(reference('social:revokeFriendInvite'), {
     inviteId: invite.inviteId,
   });

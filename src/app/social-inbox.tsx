@@ -1,3 +1,4 @@
+import { GroupFriendInvitations } from '@/components/group-friend-invites';
 import Settings from 'lucide-react-native/icons/settings';
 import { Icon } from '@/components/ui/icon';
 import { activityTime } from '@/lib/activity-time';
@@ -60,39 +61,42 @@ function Inbox() {
       {inbox.data?.length === 0 && !inbox.error ? (
         <EmptyNote>{t('No updates yet.')}</EmptyNote>
       ) : null}
-      {inbox.data?.map((item) => (
-        <MenuListItem
-          divider
+      <GroupFriendInvitations />
+      {inbox.data
+        ?.filter((item) => !item.groupInvitation)
+        .map((item) => (
+          <MenuListItem
+            divider
 
-          key={item.id}
-          unread={!item.read}
-          title={t(
-            item.kind === 'friend-accepted'
-              ? '%{v0} accepted your friend invitation'
-              : item.kind === 'event-invite'
-                ? 'Private event invitation from %{v0}'
-                : item.kind === 'check-in'
-                  ? 'Shared check-in from %{v0}'
-                  : item.kind === 'event-reminder'
-                    ? 'Private event reminder from %{v0}'
-                    : item.kind === 'event-response'
-                      ? 'Event response from %{v0}'
-                      : 'Event update from %{v0}',
-            { v0: item.displayName },
-          )}
-          description={activityTime(item.createdAt, now.getTime(), locale)}
-          onPress={() => {
-            void backend!
-              .mutation(api.social.readInbox, { id: item.id })
-              .catch((value) => setError(value.message));
-            if (item.eventId)
-              navigation.open({ pathname: '/event/[id]', params: { id: item.eventId } });
-            else if (item.venueId)
-              navigation.open({ pathname: '/venue/[id]', params: { id: item.venueId } });
-            else navigation.open('/friends');
-          }}
-        />
-      ))}
+            key={item.id}
+            unread={!item.read}
+            title={t(
+              item.kind === 'friend-accepted'
+                ? '%{v0} accepted your friend invitation'
+                : item.kind === 'event-invite'
+                  ? 'Private event invitation from %{v0}'
+                  : item.kind === 'check-in'
+                    ? 'Shared check-in from %{v0}'
+                    : item.kind === 'event-reminder'
+                      ? 'Private event reminder from %{v0}'
+                      : item.kind === 'event-response'
+                        ? 'Event response from %{v0}'
+                        : 'Event update from %{v0}',
+              { v0: item.displayName },
+            )}
+            description={activityTime(item.createdAt, now.getTime(), locale)}
+            onPress={() => {
+              void backend!
+                .mutation(api.social.readInbox, { id: item.id })
+                .catch((value) => setError(value.message));
+              if (item.eventId)
+                navigation.open({ pathname: '/event/[id]', params: { id: item.eventId } });
+              else if (item.venueId)
+                navigation.open({ pathname: '/venue/[id]', params: { id: item.venueId } });
+              else navigation.open('/friends');
+            }}
+          />
+        ))}
     </>
   );
 }

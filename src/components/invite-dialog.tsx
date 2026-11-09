@@ -1,3 +1,4 @@
+import { InviteGroupFriends } from './group-friend-invites';
 import { copyText } from '@/lib/clipboard';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
@@ -83,6 +84,9 @@ export function InviteDialog({
               <X size={22} color={colors.primary} />
             </Button>
           </View>
+          {!readonly && invite && !invite.view && !busy ? (
+            <InviteGroupFriends key={invite.url} invite={invite.url} />
+          ) : null}
           {busy ? (
             <View className="items-center gap-3 py-8">
               <ActivityIndicator color={colors.primary} />
