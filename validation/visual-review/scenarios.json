@@ -805,7 +805,7 @@
       "screen": "Friend invitation",
       "state": "Accept invitation",
       "route": "/friend-invite",
-      "expect": ["Back"],
+      "expect": ["Good evenings start with friends.", "Accept friend invitation"],
       "avoid": [],
       "setup": "Capture only with an invalidated synthetic token.",
       "sensitive": true
@@ -816,7 +816,7 @@
       "screen": "Friend invitation",
       "state": "Invitation accepted",
       "route": "/friend-invite",
-      "expect": ["Back"],
+      "expect": ["You’re connected.", "Open Friends"],
       "avoid": [],
       "setup": "Open Friend invitation and prepare: invitation accepted."
     },
@@ -826,7 +826,7 @@
       "screen": "Friend invitation",
       "state": "Invalid invitation",
       "route": "/friend-invite",
-      "expect": ["Back"],
+      "expect": ["Invite unavailable.", "Ask your friend for a fresh invitation link."],
       "avoid": [],
       "setup": "Open a deliberately invalid synthetic invitation."
     },
