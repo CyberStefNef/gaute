@@ -142,7 +142,8 @@ function GamesHub() {
             )
           }
         />
-        <View className="min-h-0 w-full max-w-[760px] flex-1 self-center">
+        {/* Gaute stands on the tab bar (48 pt): the game ends above him, as screens do. */}
+        <View className="min-h-0 w-full max-w-[760px] flex-1 self-center pb-12">
           {bundle.data && bundle.data.hash === session.bundle ? (
             <GameHost snapshot={snapshot} client={bundle.data.client} label={title} act={act} />
           ) : bundle.data !== undefined ? (

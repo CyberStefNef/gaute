@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
@@ -48,16 +48,19 @@ export function GameBadges({ game, compact }: { game: CatalogueGame; compact?: b
 }
 
 /**
- * A game's icon (checked by @gaute/games-sdk/icon when published). Its ids are
- * prefixed with the slug, so several icons on one web page keep their gradients.
+ * A game's icon (checked by @gaute/games-sdk/icon when published). On the web
+ * every icon is inline SVG in one document, and screens below the current one
+ * stay mounted, so each instance gets its own ids or its gradients would point
+ * at another, hidden copy.
  */
 export function GameIcon({ game, size }: { game: CatalogueGame; size: number }) {
+  const scope = 'icon' + useId().replace(/[^A-Za-z0-9]/g, '');
   const xml = useMemo(
     () =>
       game.icon
-        .replace(/\bid="([^"]+)"/g, `id="${game.slug}-$1"`)
-        .replace(/url\(#([^)]+)\)/g, `url(#${game.slug}-$1)`),
-    [game.icon, game.slug],
+        .replace(/\bid="([^"]+)"/g, `id="${scope}-$1"`)
+        .replace(/url\(#([^)]+)\)/g, `url(#${scope}-$1)`),
+    [game.icon, scope],
   );
   return (
     <View

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
@@ -24,6 +24,7 @@ import { GameMenu } from '@/components/game-menu';
 import { GameLoading, GameNotice, MODE_ICONS } from '@/components/game-parts';
 import { GameRules, GameRulesFailure, type GameRulesHandle } from '@/components/game-rules';
 import { useSocialQuery } from '@/lib/social-context';
+import { useGaute } from '@/lib/gaute-context';
 import { useTranslation } from '@/lib/language';
 import { MODE_LABELS, endMessage } from '@/lib/games';
 import { useGameText } from '@/lib/use-game-text';
@@ -75,6 +76,7 @@ function GamesUnavailable() {
 function LocalPlay() {
   const { game: slug = '' } = useLocalSearchParams<{ game?: string }>();
   const { t, language } = useTranslation();
+  const gaute = useGaute();
   const text = useGameText();
   const catalogue = useSocialQuery(api.games.catalogue, {});
   const bundle = useSocialQuery(api.games.bundle, { game: slug }, Boolean(slug));
@@ -224,6 +226,15 @@ function LocalPlay() {
     };
   }, [current, viewer]);
 
+  // Gaute waves the phone over to the next player.
+  const passTo =
+    current?.mode === 'pass' && current.turn && current.holder !== current.turn
+      ? current.turn
+      : null;
+  useEffect(() => {
+    if (passTo) gaute.react('wave');
+  }, [passTo, gaute]);
+
   const rulesFrame = bundle.data ? <GameRules ref={rules} logic={bundle.data.logic} /> : null;
   if (!slug || (catalogue.data && !game))
     return (
@@ -249,20 +260,23 @@ function LocalPlay() {
             <GameMenu items={[{ label: t('End game'), onPress: () => setLocal(undefined) }]} />
           }
         />
-        <View className="min-h-0 w-full max-w-[760px] flex-1 self-center">
+        {/* Gaute stands on the tab bar (48 pt): the game ends above him, as screens do. */}
+        <View className="min-h-0 w-full max-w-[760px] flex-1 self-center pb-12">
           {rulesFrame}
           {gate ? (
-            <View className="flex-1 justify-between px-5 pt-8 pb-5">
-              <View className="flex-1 items-center justify-center gap-3">
-                <View className="mb-2 size-16 items-center justify-center rounded-full bg-secondary">
-                  <Icon as={Smartphone} size={28} className="text-secondary-foreground" />
-                </View>
-                <Text className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-                  {t('Pass the phone to')}
-                </Text>
-                <Text className="text-center text-4xl font-bold">{holderName}</Text>
+            <View className="flex-1 items-center justify-center gap-3 px-5 pb-16">
+              <View className="mb-2 size-16 items-center justify-center rounded-full bg-secondary">
+                <Icon as={Smartphone} size={28} className="text-secondary-foreground" />
               </View>
-              <Button size="lg" onPress={() => setLocal({ ...current, holder: current.turn })}>
+              <Text className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+                {t('Pass the phone to')}
+              </Text>
+              <Text className="text-center text-4xl font-bold">{holderName}</Text>
+              <Button
+                size="lg"
+                className="mt-6 w-full max-w-sm"
+                onPress={() => setLocal({ ...current, holder: current.turn })}
+              >
                 <Text>{t('I am %{name}', { name: holderName })}</Text>
               </Button>
             </View>

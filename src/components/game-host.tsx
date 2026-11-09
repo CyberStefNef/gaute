@@ -6,6 +6,7 @@ import {
   PROTOCOL,
   THEME_COLORS,
   parseGameMessage,
+  type GauteReaction,
   type Haptic,
   type HostMessage,
   type Snapshot,
@@ -13,6 +14,8 @@ import {
 } from '@gaute/games-sdk/protocol';
 import type { Json } from '@gaute/games-sdk/logic';
 import { useAppTheme } from '@/lib/appearance';
+import { useGaute } from '@/lib/gaute-context';
+import type { GauteReaction as CompanionReaction } from '@/lib/gaute-presence';
 import { useTranslation } from '@/lib/language';
 import { gameDocument } from '@gaute/games-sdk/document';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
@@ -23,6 +26,15 @@ import { GameFrame } from './game-frame';
 import type { GameFrameHandle } from './game-frame-props';
 
 type ActResult = { ok: true } | { ok: false; reason: string };
+
+/** What a game's moment looks like on Gaute, the companion below every screen. */
+const COMPANION: Record<GauteReaction, CompanionReaction> = {
+  wave: 'wave',
+  celebrate: 'flip',
+  oops: 'balance',
+};
+// Gaute reacts at most this often to one game, however often it asks.
+const COMPANION_INTERVAL_MS = 2500;
 
 // A page that has not drawn its first state by then is treated as failed.
 const START_TIMEOUT_MS = 10000;
@@ -74,6 +86,22 @@ export function GameHost({
 }) {
   const { isDark, colors } = useAppTheme();
   const { language, t } = useTranslation();
+  const gaute = useGaute();
+  const lastReaction = useRef(0);
+  const companion = useCallback(
+    (reaction: GauteReaction) => {
+      const now = Date.now();
+      if (now - lastReaction.current < COMPANION_INTERVAL_MS) return;
+      lastReaction.current = now;
+      gaute.react(COMPANION[reaction]);
+    },
+    [gaute],
+  );
+  // Gaute celebrates every finished game, whatever the game itself does.
+  const finished = snapshot.status === 'ended' && snapshot.endedReason === 'finished';
+  useEffect(() => {
+    if (finished) companion('celebrate');
+  }, [finished, companion]);
   const frame = useRef<GameFrameHandle>(null);
   const ready = useRef(false);
   // Each load of the page: a new document or a retry starts hidden, and is shown
@@ -160,6 +188,10 @@ export function GameHost({
         if (!limited()) haptic(message.style);
         return;
       }
+      if (message.type === 'companion') {
+        companion(message.reaction);
+        return;
+      }
       if (limited()) {
         send({
           gaute: PROTOCOL,
@@ -182,7 +214,7 @@ export function GameHost({
           }),
         );
     },
-    [act, load, send, shownFor, t],
+    [act, companion, load, send, shownFor, t],
   );
   if (failed)
     return (

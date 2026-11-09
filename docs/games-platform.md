@@ -168,6 +168,15 @@ is inline and cannot reach the network, no separate games origin is needed.
     (Leave, End), so the game owns the whole content area and players always
     know which game is running.
   - `haptic(style)` asks the app for native haptic feedback (rate-limited).
+  - Gaute, the app's companion, stays visible below every game: game areas end
+    48 pt above the tab bar, as screens do. Games make him react with
+    `gaute('celebrate' | 'wave' | 'oops')` (at most once every 2.5 s per game,
+    and only where his behaviour allows it). The app also has him celebrate a
+    finished game and wave when the phone is passed.
+  - Each game has a square SVG icon and short how-to-play steps, shown on its
+    card and on its page (`/game?game=…`), where players choose how to play.
+    `@gaute/games-sdk/icon` allows only shapes and gradients; the build and the
+    importer apply it, and the app scopes each icon's ids.
 
 ### Bridge
 
