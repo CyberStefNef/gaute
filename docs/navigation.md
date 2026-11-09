@@ -13,6 +13,7 @@ live in `src/app/`; shared UI and state live outside that directory.
 | Venue details                     | `/venue/[id]`, optional `offer`               | Stack screen                                                  |
 | Notifications, queue map, scanner | `/notifications`, `/queue-map`, `/scan`       | Stack screens                                                 |
 | Join a shared group or route      | `/join`                                       | Stack screen                                                  |
+| Games, a game's page, local play  | `/games`, `/game?game=…`, `/play?game=…`      | Stack screens                                                 |
 
 Friends follows Tonight in the tab bar when the social feature is enabled. It owns
 friend-shared check-ins, availability, destinations and the shared activity inbox.

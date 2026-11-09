@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import Plus from 'lucide-react-native/icons/plus';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Dices from 'lucide-react-native/icons/dices';
 import { Button } from './ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Text } from './ui/text';
@@ -239,6 +240,14 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                 </Button>
               </EmptyState>
             )}
+            <Button
+              variant="outline"
+              className="flex-row justify-start gap-3"
+              onPress={() => appNavigation.open('/games')}
+            >
+              <Dices size={20} color={colors.primary} />
+              <Text>{t('Play a game')}</Text>
+            </Button>
             {!s.groupUnavailable && <SocialHub />}
             {!s.groupUnavailable && <SavedRoutes />}
           </View>

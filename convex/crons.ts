@@ -99,4 +99,11 @@ crons.interval(
   internal.groups.recoverDeletions,
   {},
 );
+crons.interval('Delete finished and idle group games', { minutes: 15 }, internal.games.sweep, {});
+crons.interval(
+  'Import the signed games catalogue from GitHub',
+  { minutes: 10 },
+  makeFunctionReference<'action'>('gameCatalogue:sync'),
+  {},
+);
 export default crons;

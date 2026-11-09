@@ -28,6 +28,7 @@ import {
   expoUpdate,
   publishedAndroidRelease,
   readPlayRelease,
+  security,
   staticFile,
 } from './files';
 
@@ -170,8 +171,7 @@ export function createHostedApp(
   }
   const app = new Hono();
   app.use('*', async (c, next) => {
-    c.header('X-Content-Type-Options', 'nosniff');
-    c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    for (const [name, value] of Object.entries(security)) c.header(name, value);
     await next();
   });
   app.onError((error) => {

@@ -27,9 +27,13 @@ const mime: Record<string, string> = {
   '.hbc': 'application/javascript',
   '.pdf': 'application/pdf',
 };
-const security = {
+// Game pages run in sandboxed srcdoc frames (src/components/game-frame.web.tsx). A
+// sandboxed frame may still navigate itself, which would carry what it knows to
+// any address; the app's frame-src keeps every frame on its own document.
+export const security = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Content-Security-Policy': "frame-src 'none'",
 };
 export function containedFile(root: string, pathname: string): string | undefined {
   try {
