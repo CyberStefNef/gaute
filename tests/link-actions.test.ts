@@ -24,6 +24,8 @@ function sharing(platform: string, supported = true) {
   new Function('require', 'module', 'exports', 'navigator', code)(
     (id: string) => {
       if (id === 'react-native') return { Platform: { OS: platform }, Share: { share } };
+      if (id === './social-links')
+        return { nativeSocialInviteLink: () => 'gaute:///friend-invite?claim=synthetic' };
       assert.equal(id, './app-links');
       return { nativeQueueLink: (value: string) => value };
     },

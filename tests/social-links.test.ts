@@ -4,6 +4,7 @@ import {
   socialInviteLink,
   socialInviteTarget,
   nativeSocialInvitePath,
+  nativeSocialInviteLink,
 } from '../src/lib/social-links';
 import { nativeSystemPath } from '../src/lib/app-links';
 import { analyticsScreen } from '../src/lib/analytics-policy';
@@ -38,4 +39,36 @@ test('native handoff normalizes warm and cold invitation links without accepting
   );
   assert.throws(() => socialInviteTarget({ claim: `${id}.${token}.extra` }));
   assert.throws(() => socialInviteLink('friend', '../person', token));
+});
+
+test('browser handoff preserves friend and event capabilities through native routing', () => {
+  const target = { id: 'j57syntheticidentifier', token: crypto.randomUUID() + crypto.randomUUID() };
+  for (const kind of ['friend', 'event'] as const) {
+    const link = nativeSocialInviteLink(kind, target);
+    const url = new URL(link);
+    assert.equal(url.protocol, 'gaute:');
+    assert.equal(url.pathname, `/${kind}-invite`);
+    assert.equal(url.hash, '');
+    assert.deepEqual([...url.searchParams.keys()], ['claim']);
+    const routed = new URL(nativeSystemPath(link), 'https://gaute.beer');
+    assert.deepEqual(socialInviteTarget(Object.fromEntries(routed.searchParams)), target);
+  }
+  assert.throws(() => nativeSocialInviteLink('friend', { ...target, token: 'invalid' }));
+});
+
+test('browser handoff uses the isolated development scheme only in preview', () => {
+  const previous = process.env.EXPO_PUBLIC_PREVIEW;
+  try {
+    process.env.EXPO_PUBLIC_PREVIEW = '1';
+    const target = {
+      id: 'j57syntheticidentifier',
+      token: crypto.randomUUID() + crypto.randomUUID(),
+    };
+    const link = nativeSocialInviteLink('friend', target);
+    assert.equal(new URL(link).protocol, 'gaute-dev:');
+    assert.equal(nativeSystemPath(link), `/friend-invite?claim=${target.id}.${target.token}`);
+  } finally {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_PREVIEW;
+    else process.env.EXPO_PUBLIC_PREVIEW = previous;
+  }
 });
