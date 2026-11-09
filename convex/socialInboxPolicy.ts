@@ -35,6 +35,49 @@ export async function canReadSocialInbox(
       .unique()
   )
     return false;
+  if (row.groupInvite) {
+    const invite = row.groupInvite;
+    const relation = await friendship(ctx, recipient, row.actorId);
+    if (
+      invite.expiresAt <= Date.now() ||
+      invite.privacyRevision !== actor.privacyRevision ||
+      relation?.state !== 'accepted' ||
+      invite.shareRevision <= (actor.publicCutoff ?? 0) ||
+      invite.shareRevision <=
+        (relation.left === actor._id ? relation.leftCutoff : relation.rightCutoff)
+    )
+      return false;
+    const group = await ctx.db.get(invite.groupId);
+    if (
+      !group ||
+      group.metadata.deletion ||
+      group.metadata.eveningClosedAt ||
+      (group.metadata.eveningRevision ?? 1) !== invite.eveningRevision
+    )
+      return false;
+    const member = await ctx.db
+      .query('members')
+      .withIndex('groupKey', (q) => q.eq('groupId', invite.groupId).eq('key', invite.memberId))
+      .unique();
+    const link = await ctx.db
+      .query('personGroupLinks')
+      .withIndex('groupMember', (q) =>
+        q.eq('groupId', invite.groupId).eq('memberId', invite.memberId),
+      )
+      .unique();
+    const links = await ctx.db
+      .query('personGroupLinks')
+      .withIndex('group', (q) => q.eq('groupId', invite.groupId))
+      .take(51);
+    if (links.some((link) => link.personId === recipient)) return false;
+    return Boolean(
+      member &&
+      !member.value.suspended &&
+      !member.value.leftTonight &&
+      link?.personId === actor._id,
+    );
+  }
+  if (row.kind === 'group-invite') return false;
   if (row.visitId) {
     const visit = await ctx.db.get(row.visitId);
     return Boolean(visit && (await maySeeVisit(ctx, recipient, visit)));

@@ -20,12 +20,14 @@ import { PlanOptions } from './plan-options';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
+import { MultiSelect } from './ui/multi-select';
 import { Icon } from './ui/icon';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 
 type Panel =
+  | 'friends'
   | 'options'
   | 'reminder'
   | 'link'
@@ -49,6 +51,8 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
   const { t, locale } = useTranslation();
   const event = useSocialQuery(api.events.read, { id });
   const ghost = useSocialQuery(api.social.ghost, {});
+  const friends = useSocialQuery(api.social.friends, {});
+  const [selected, setSelected] = useState<Id<'people'>[]>([]);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [panel, setPanel] = useState<Panel>();
@@ -148,7 +152,7 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
       </View>
     ) : null;
   }
-  async function inviteFriends() {
+  async function shareInviteLink() {
     const value = await backend!.mutation(api.events.createInvite, {
       id,
       ghostExceptionConfirmed: Boolean(exception),
@@ -313,7 +317,10 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
             <Button
               className="min-w-36 flex-1"
               disabled={!mayShare}
-              onPress={() => void run(inviteFriends)}
+              onPress={() => {
+                setSelected([]);
+                setPanel('friends');
+              }}
             >
               <Icon as={UserPlus} size={18} />
               <Text>{t('Invite friends')}</Text>
@@ -420,21 +427,23 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
       {panel ? (
         <PlanOptions
           title={t(
-            panel === 'reply'
-              ? 'My reply'
-              : panel === 'reminder'
-                ? 'Reminder'
-                : panel === 'cancel'
-                  ? 'Cancel this plan?'
-                  : panel === 'leave'
-                    ? 'Leave this plan?'
-                    : panel === 'link'
-                      ? 'Use tonight’s group?'
-                      : panel === 'group-invites'
-                        ? 'Withdraw unused group invites?'
-                        : panel === 'person'
-                          ? person?.displayName || 'Friend'
-                          : 'Plan options',
+            panel === 'friends'
+              ? 'Invite friends'
+              : panel === 'reply'
+                ? 'My reply'
+                : panel === 'reminder'
+                  ? 'Reminder'
+                  : panel === 'cancel'
+                    ? 'Cancel this plan?'
+                    : panel === 'leave'
+                      ? 'Leave this plan?'
+                      : panel === 'link'
+                        ? 'Use tonight’s group?'
+                        : panel === 'group-invites'
+                          ? 'Withdraw unused group invites?'
+                          : panel === 'person'
+                            ? person?.displayName || 'Friend'
+                            : 'Plan options',
           )}
           close={() => {
             if (!busy) {
@@ -444,6 +453,51 @@ export function EventDetails({ id }: { id: Id<'privateEvents'> }) {
           }}
         >
           {error ? <Text accessibilityRole="alert">{t(error)}</Text> : null}
+          {panel === 'friends' ? (
+            <>
+              <MultiSelect
+                label={t('Choose friends')}
+                options={(friends.data ?? [])
+                  .filter(
+                    (friend) => !data.audience.some((member) => member.personId === friend.id),
+                  )
+                  .map((friend) => ({ value: friend.id, label: friend.displayName }))}
+                value={selected}
+                onChange={(values) => setSelected(values as Id<'people'>[])}
+                disabled={busy}
+                loading={friends.data === undefined}
+                error={friends.error}
+              />
+              {ghostApproval()}
+              <Button
+                disabled={!mayShare || !selected.length || !friends.data || Boolean(friends.error)}
+                onPress={() =>
+                  void run(async () => {
+                    await backend!.mutation(api.events.addMembers, {
+                      id,
+                      invitees: selected.filter(
+                        (personId) =>
+                          friends.data?.some((friend) => friend.id === personId) &&
+                          !data.audience.some((member) => member.personId === personId),
+                      ),
+                      ghostExceptionConfirmed: Boolean(exception),
+                    });
+                    setSelected([]);
+                    setNotice('Invitations sent');
+                  })
+                }
+              >
+                <Text>{t('Send invitation')}</Text>
+              </Button>
+              <Button
+                variant="outline"
+                disabled={!mayShare}
+                onPress={() => void run(shareInviteLink)}
+              >
+                <Text>{t('Share invite link')}</Text>
+              </Button>
+            </>
+          ) : null}
           {panel === 'options' ? (
             <>
               {data.organizer && active ? (

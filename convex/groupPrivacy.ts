@@ -6,7 +6,12 @@ import { SharedQueue, type QueueHeaders } from './model';
 import { QueueError } from './error';
 import { stampGroupPublication } from './groupPrivacyPolicy';
 import { assertRestoreAccess } from './privacyLedger';
-import { sharingEnabled } from './sharingPolicy';
+import { insertSocialInbox } from './socialNotificationModel';
+import { SocialModel } from './socialModel';
+import { canReadSocialInbox } from './socialInboxPolicy';
+import { sealPrivate, openPrivate } from './privateEnvelope';
+import { resolveSocialNight } from '../src/lib/social-night';
+import { sharingEnabled, assertPersonMayShare } from './sharingPolicy';
 import type { QueryCtx } from './_generated/server';
 const credentials = {
   eveningRevision: v.optional(v.number()),
@@ -303,5 +308,115 @@ export const expire = internalMutation({
         .sort((a, b) => a - b)[0];
       await ctx.db.patch(link._id, { nextExpiryAt });
     }
+  },
+});
+
+// Capabilities stay encrypted at rest and are disclosed only to the addressed
+// friend after an explicit Join action. Normal inbox queries return no secrets.
+export const inviteFriends = mutation({
+  args: {
+    token: v.string(),
+    memberToken: v.string(),
+    invitees: v.array(v.id('people')),
+    ghostExceptionConfirmed: v.boolean(),
+    timeZone: v.string(),
+  },
+  handler: async (ctx, args) =>
+    call(ctx, async () => {
+      const person = await currentPerson(ctx),
+        queue = new SharedQueue(ctx);
+      assertPersonMayShare(person);
+      if (!person.displayName.trim()) throw new ConvexError('Choose a display name first.');
+      if (
+        (await new SocialModel(ctx, person).ghostStatus()).mode !== 'off' &&
+        !args.ghostExceptionConfirmed
+      )
+        throw new ConvexError('Confirm sharing while Ghost mode is on.');
+      const proof = await queue.proveMembership(args.token, args.memberToken);
+      if ((await queue.linkedPerson(args.token, args.memberToken)) !== person._id)
+        throw new ConvexError('Membership ownership required.');
+      const snapshot = await queue.get(args.token, {
+        memberToken: args.memberToken,
+        viewerPerson: person._id,
+      });
+      if (snapshot.metadata.eveningClosedAt || snapshot.metadata.leftTonight)
+        throw new ConvexError('Tonight has ended.');
+      const ids = [...new Set(args.invitees)];
+      if (!ids.length || ids.length > 49) throw new ConvexError('Invite up to 49 other people.');
+      const friends = await new SocialModel(ctx, person).friends();
+      const links = await ctx.db
+        .query('personGroupLinks')
+        .withIndex('group', (q) => q.eq('groupId', proof.groupId))
+        .take(51);
+      const expiresAt = Math.min(
+        Date.now() + 24 * 3600000,
+        resolveSocialNight(Date.now(), args.timeZone).expiresAt,
+      );
+      const shareRevision = person.shareRevision + 1;
+      await ctx.db.patch(person._id, { shareRevision });
+      for (const recipientId of ids) {
+        if (!friends.some((friend) => friend.id === recipientId))
+          throw new ConvexError('An invitee is unavailable.');
+        if (links.some((link) => link.personId === recipientId)) continue;
+        const sourceKey = `group-invite:${proof.groupId}:${snapshot.metadata.eveningRevision ?? 1}:${person._id}`;
+        const existing = await ctx.db
+          .query('socialInbox')
+          .withIndex('source', (q) => q.eq('recipientId', recipientId).eq('sourceKey', sourceKey))
+          .unique();
+        if (existing && (await canReadSocialInbox(ctx, recipientId, existing))) continue;
+        const groupInvite = {
+          ...proof,
+          eveningRevision: snapshot.metadata.eveningRevision ?? 1,
+          shareRevision,
+          privacyRevision: person.privacyRevision,
+          expiresAt,
+          sealed: await sealPrivate(
+            { token: args.token },
+            `group-invite:${person._id}:${recipientId}:${proof.groupId}`,
+          ),
+        };
+        if (existing)
+          await ctx.db.patch(existing._id, {
+            groupInvite,
+            createdAt: Date.now(),
+            readAt: undefined,
+          });
+        else
+          await insertSocialInbox(ctx, {
+            recipientId,
+            actorId: person._id,
+            kind: 'group-invite',
+            sourceKey,
+            groupInvite,
+            createdAt: Date.now(),
+          });
+      }
+    }),
+});
+export const openFriendInvitation = mutation({
+  args: { id: v.id('socialInbox'), confirm: v.literal(true) },
+  handler: async (ctx, { id }) =>
+    call(ctx, async () => {
+      const person = await currentPerson(ctx),
+        row = await ctx.db.get(id);
+      if (!row?.groupInvite || !(await canReadSocialInbox(ctx, person._id, row)))
+        throw new ConvexError('Invite unavailable.');
+      const value = await openPrivate<{ token: string }>(
+        row.groupInvite.sealed,
+        `group-invite:${row.actorId}:${person._id}:${row.groupInvite.groupId}`,
+      );
+      await ctx.db.patch(id, { readAt: Date.now() });
+      return value;
+    }),
+});
+
+export const declineFriendInvitation = mutation({
+  args: { id: v.id('socialInbox') },
+  handler: async (ctx, { id }) => {
+    const person = await currentPerson(ctx),
+      row = await ctx.db.get(id);
+    if (!row || row.recipientId !== person._id || row.kind !== 'group-invite')
+      throw new ConvexError('Invite unavailable.');
+    await ctx.db.patch(id, { groupInvite: undefined, readAt: Date.now() });
   },
 });

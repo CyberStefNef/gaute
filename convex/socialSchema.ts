@@ -198,6 +198,7 @@ export const socialTables = {
       v.literal('event-response'),
       v.literal('friend-accepted'),
       v.literal('event-invite'),
+      v.literal('group-invite'),
       v.literal('event-update'),
     ),
     sourceKey: v.string(),
@@ -205,6 +206,17 @@ export const socialTables = {
     eventRevision: v.optional(v.number()),
     scheduleRevision: v.optional(v.number()),
     eventId: v.optional(v.id('privateEvents')),
+    groupInvite: v.optional(
+      v.object({
+        groupId: v.id('groups'),
+        memberId: v.string(),
+        eveningRevision: v.number(),
+        shareRevision: v.number(),
+        privacyRevision: v.number(),
+        expiresAt: v.number(),
+        sealed: v.string(),
+      }),
+    ),
     createdAt: v.number(),
     readAt: v.optional(v.number()),
   })
