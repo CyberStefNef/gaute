@@ -1763,6 +1763,26 @@
       "expect": ["Map credits and licenses", "Close", "OpenStreetMap"],
       "avoid": ["Render Error"],
       "setup": "Open Map credits and licenses from the shared menu rows."
+    },
+    {
+      "id": "EVT-11",
+      "section": "Plans",
+      "screen": "Plan details",
+      "state": "Invite friends to an existing plan",
+      "route": "/event/[id]",
+      "expect": ["Choose friends", "Send invitation", "Share invite link"],
+      "avoid": [],
+      "setup": "Open an active synthetic plan as organizer and tap Invite friends. Select a synthetic friend with a long name. Check loading, no available friends, send failure and Ghost consent states. Device support was unavailable for the initial implementation capture."
+    },
+    {
+      "id": "TON-15",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Direct friend group invitation",
+      "route": "/tonight",
+      "expect": ["Invitation to tonight’s group from", "Join group", "Decline invitation"],
+      "avoid": [],
+      "setup": "Send a direct invitation from a synthetic friend on another session. Keep the recipient outside the group and verify Join and Decline. Device support was unavailable for the initial implementation capture."
     }
   ]
 }

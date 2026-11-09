@@ -1160,6 +1160,7 @@ export class SocialModel {
         createdAt: row.createdAt,
         read: row.readAt !== undefined,
         eventId: row.eventId ?? null,
+        groupInvitation: row.kind === 'group-invite',
         venueId: row.visitId ? ((await this.ctx.db.get(row.visitId))?.venueId ?? null) : null,
       });
     }

@@ -1776,5 +1776,16 @@
   "Your next evening together starts here.": "Deres neste kveld sammen starter her.",
   "Connect on Gaute to make plans and share your evenings.": "Bli venner på Gaute for å legge planer og dele kveldene deres.",
   "Already have Gaute? Open this invitation in the app to connect with your existing profile.": "Har du allerede Gaute? Åpne invitasjonen i appen for å bli venner med profilen du bruker der.",
-  "Or continue on the web": "Eller fortsett på nett"
+  "Or continue on the web": "Eller fortsett på nett",
+  "Choose friends": "Velg venner",
+  "Invitations sent": "Invitasjoner sendt",
+  "Share invite link": "Del invitasjonslenke",
+  "Send only these invitations while Ghost mode is on": "Send bare disse invitasjonene mens spøkelsesmodus er på",
+  "Invitation to tonight’s group from %{v0}": "Invitasjon til kveldens gruppe fra %{v0}",
+  "Sync your pending changes before joining another group.": "Synkroniser ventende endringer før du blir med i en annen gruppe.",
+  "Confirm sharing while Ghost mode is on.": "Bekreft deling mens spøkelsesmodus er på.",
+  "Membership ownership required.": "Du må eie gruppemedlemskapet.",
+  "Choose a display name first.": "Velg et visningsnavn først.",
+  "Decline invitation": "Avslå invitasjonen",
+  "Invitations expire at the end of tonight.": "Invitasjonene utløper når kvelden er over."
 }

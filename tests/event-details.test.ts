@@ -90,7 +90,18 @@ function page(organizer = true, others = false) {
         },
         state: { status: 'active', personId: organizer ? 'host' : 'guest' },
       }),
-      useSocialQuery: (ref: string) => ({ data: ref === 'ghost' ? ghost : data, error: '' }),
+      useSocialQuery: (ref: string) => ({
+        data:
+          ref === 'ghost'
+            ? ghost
+            : ref === 'friends'
+              ? [
+                  { id: 'guest', displayName: 'Maja' },
+                  { id: 'new-friend', displayName: 'Liv' },
+                ]
+              : data,
+        error: '',
+      }),
     },
     '@/lib/language': { useTranslation: () => createTranslator('en') },
     '@/lib/shared-protocol': { SHARED_BASE_URL: 'https://example.test' },
@@ -108,10 +119,14 @@ function page(organizer = true, others = false) {
     './plan-options': { PlanOptions: 'PlanOptions' },
     './ui/text': { Text: 'Text' },
     './ui/button': { Button: 'Button' },
+    './ui/multi-select': { MultiSelect: 'MultiSelect' },
     './ui/checkbox': { Checkbox: 'Checkbox' },
     './ui/icon': { Icon: 'Icon' },
     '../../convex/_generated/api': {
-      api: { events: new Proxy({}, { get: (_, key) => key }), social: { ghost: 'ghost' } },
+      api: {
+        events: new Proxy({}, { get: (_, key) => key }),
+        social: { ghost: 'ghost', friends: 'friends' },
+      },
     },
   };
   const code = transformSync(readFileSync('src/components/event-details.tsx', 'utf8'), {
@@ -190,9 +205,11 @@ test('menu isolates editing and requires confirmation before cancelling a plan',
   assert.deepEqual(h.calls[0], { ref: 'cancel', args: { id: 'event', expectedRevision: 3 } });
 });
 
-test('invite creation and sharing take one action; link revocation stays available in options', async () => {
+test('link sharing remains available separately from direct friend invitations', async () => {
   const h = page();
   h.button('Invite friends').props.onPress();
+  assert.equal(h.calls.length, 0);
+  h.button('Share invite link').props.onPress();
   await h.settle();
   assert.equal(h.calls[0].ref, 'createInvite');
   assert.equal(h.shares.length, 1);
@@ -264,4 +281,28 @@ test('the organizer can still reconfirm participation after editing a schedule t
   assert.equal(h.calls[0].args.expectedScheduleRevision, 2);
   assert.equal(h.calls[0].args.expectedAudienceRevision, 4);
   assert.equal(h.calls[0].args.shareResponse, false);
+});
+
+test('existing plans invite selected friends in app and exclude people already invited', async () => {
+  const h = page(true, true);
+  h.button('Invite friends').props.onPress();
+  const picker = h.render().find((n) => n.type === 'MultiSelect')!;
+  assert.deepEqual(picker.props.options, [{ value: 'new-friend', label: 'Liv' }]);
+  assert.equal(h.button('Send invitation').props.disabled, true);
+  picker.props.onChange(['new-friend']);
+  assert.equal(h.button('Send invitation').props.disabled, false);
+  h.button('Send invitation').props.onPress();
+  await h.settle();
+  assert.deepEqual(h.calls, [
+    {
+      ref: 'addMembers',
+      args: {
+        id: 'event',
+        invitees: ['new-friend'],
+        ghostExceptionConfirmed: false,
+      },
+    },
+  ]);
+  assert.equal(h.shares.length, 0);
+  assert.ok(h.render().some((n) => label(n) === 'Invitations sent'));
 });

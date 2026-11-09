@@ -589,6 +589,11 @@ export async function advanceMerge(
       }
       if (mode === 'invite') patch.revokedAt = row.revokedAt ?? job.createdAt;
       if (mode === 'inbox') {
+        // Invitations are bound to the original people and must be sent again after a merge.
+        if (row.groupInvite) {
+          await ctx.db.delete(row._id);
+          continue;
+        }
         if (row.recipientId === source) {
           patch.recipientId = target;
           patch.readAt = row.readAt ?? job.createdAt;

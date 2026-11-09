@@ -68,6 +68,13 @@ export function socialPushText(
         ? `${actor} godtok venneinvitasjonen din.`
         : `${actor} accepted your friend invitation.`,
     };
+  if (input.kind === 'group-invite')
+    return {
+      title: nb ? 'Du er invitert' : "You're invited",
+      body: nb
+        ? `${actor} inviterte deg til kveldens gruppe.`
+        : `${actor} invited you to tonight's group.`,
+    };
   if (input.kind === 'check-in')
     return {
       title: nb ? 'En venn sjekket inn' : 'Friend check-in',
