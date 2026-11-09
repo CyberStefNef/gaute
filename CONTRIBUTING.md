@@ -2,6 +2,10 @@
 
 Use the Node version in `.node-version`, run `npm ci`, then `npm run preview` for an isolated local app. See [local development](docs/development.md) for isolated backend setup, [README](README.md) for the architecture and [AGENTS.md](AGENTS.md) for Expo API and native-generation requirements.
 
+Before changing application code, read the [implementation conventions](docs/implementation-conventions.md).
+If your coding agent does not load `AGENTS.md` automatically, give it that file;
+it holds the dependency and stack-change approval rules.
+
 Before opening a pull request:
 
 ```bash
@@ -20,11 +24,15 @@ Keep non-route code outside `src/app/`. Preserve platform-specific `.web.tsx` im
 
 Pull requests run validation and a credential-free web/server build. Merging to `main` deploys web/API and a signed OTA update only. Expo fingerprint changes are reported for review. Publishing a Google Play AAB testing release requires an explicit manual workflow request with `build_native=true` and a changed native runtime; the option defaults off and cannot force an unchanged-runtime binary. Review the differences for actual Android native changes before requesting a release. The current Play tester programme is the Android release authority; do not distribute standalone release APKs or restore legacy compatibility routes. Keep the fingerprint runtime policy in `app.config.ts`. Google Play production releases remain an explicit maintainer task.
 
-`check:unused` uses Knip with Expo Router and both platform implementations. Keep its runtime entry points accurate; remove unused code instead of adding broad ignores. Catalogue requests use TanStack Query, browser catalogue storage uses `idb-keyval`, and the Convex push action uses Expo’s SDK for tickets and receipts. Group edits still use the durable outbox.
+`check:unused` uses Knip with Expo Router and both platform implementations. Keep its runtime entry points accurate; remove unused code instead of adding broad ignores.
 
 The hosted Hono service serves the catalogue and releases. Shared group functions live in `convex/`, with Valibot domain validation and Convex argument envelopes. Keep membership, private rating projections, operation deduplication and round-payment versions enforced on the server. Convex owns transactions and subscriptions; device storage owns durable offline operations.
 
-Run `npx convex dev` and choose local development before `npm run preview`. Unit tests use `convex-test`; `npm run test:integration` builds and provisions its own disposable Docker backend. CI can supply its already-provisioned loopback backend. Never point integration tests at production.
+Follow [local development](docs/development.md) for social/backend previews.
+The browsing/UI preview works without a backend account. Unit tests use
+`convex-test`; `npm run test:integration` builds and provisions its own disposable
+Docker backend. CI can supply its already-provisioned loopback backend. Never
+point integration tests at production.
 
 ## Venue and price contributions
 
