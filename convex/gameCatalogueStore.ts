@@ -19,7 +19,6 @@ export const checked = internalMutation({
 
 const gameValidator = v.object({
   slug: v.string(),
-  version: v.number(),
   name: v.string(),
   description: v.string(),
   players: v.object({ min: v.number(), max: v.number() }),

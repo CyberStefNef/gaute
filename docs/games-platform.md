@@ -49,8 +49,9 @@ defineGame({
 });
 ```
 
-`manifest.json` beside the logic holds the slug, version, name, description,
-player range (`min` 2–16) and optional translations.
+`manifest.json` beside the logic holds the slug, name, description, player
+range (`min` 2–16) and optional translations. There is no version number: a
+version is identified by the hash of its code.
 
 ```js
 // client.js: runs in the sandboxed WebView or iframe

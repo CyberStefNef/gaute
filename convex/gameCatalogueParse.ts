@@ -26,12 +26,10 @@ export function parseCatalogue(json: string): { commit: string; games: Catalogue
   const games = data.games.map((raw: unknown, index): CatalogueGame => {
     const fail = (reason: string) => Error(`Catalogue entry ${index}: ${reason}`);
     if (!record(raw)) throw fail('not an object');
-    const { slug, version, name, description, players, modes, translations, hash, logic, client } =
-      raw;
+    const { slug, name, description, players, modes, translations, hash, logic, client } = raw;
     if (typeof slug !== 'string' || !/^[a-z][a-z0-9-]{1,39}$/.test(slug) || slugs.has(slug))
       throw fail('invalid or duplicate slug');
     slugs.add(slug);
-    if (!Number.isSafeInteger(version) || (version as number) < 1) throw fail('invalid version');
     if (!text(name, 40) || !text(description, 200)) throw fail('invalid name or description');
     if (
       !record(players) ||
@@ -71,7 +69,6 @@ export function parseCatalogue(json: string): { commit: string; games: Catalogue
       throw fail('invalid client');
     return {
       slug,
-      version: version as number,
       name,
       description,
       players: { min: players.min as number, max: players.max as number },

@@ -6,10 +6,10 @@ const mode = v.union(v.literal('phones'), v.literal('pass'), v.literal('shared')
 export const gameTables = {
   // Published games, imported from the signed catalogue of
   // github.com/CyberStefNef/gaute-games (see gameCatalogue.ts). Metadata and
-  // code are separate so listing games never loads their code.
+  // code are separate so listing games never loads their code. A version is
+  // identified only by `hash`, the digest of its code.
   gameBundles: defineTable({
     slug: v.string(),
-    version: v.number(),
     name: v.string(),
     description: v.string(),
     players: v.object({ min: v.number(), max: v.number() }),

@@ -339,7 +339,7 @@ test('a version that keeps failing hard is suspended until a new one is publishe
     null,
   );
   // A new version is playable again.
-  await publish(fixtureGame({ version: 2, logic: fixtureGame().logic + '\n;' }));
+  await publish(fixtureGame({ logic: fixtureGame().logic + '\n;' }));
   assert.deepEqual(
     (await catalogue()).map((game) => game.slug),
     ['secret-word'],
@@ -395,7 +395,7 @@ test('published games come from the catalogue: updates end running games, and re
   );
   // New code replaces the version: the running game ends at once instead of mixing
   // versions, while an open lobby moves to the new version.
-  await publish(fixtureGame({ version: 2, logic: fixtureGame().logic + '\n;' }));
+  await publish(fixtureGame({ logic: fixtureGame().logic + '\n;' }));
   assert.equal((await alice.current()).endedReason, 'updated');
   assert.deepEqual(await bob.call('act', { sessionId, action: 'startVote' }), {
     ok: false,
@@ -403,7 +403,7 @@ test('published games come from the catalogue: updates end running games, and re
   });
   const lobby = await alice.call('open', { game: 'secret-word', locale: 'en' });
   await bob.call('join', { sessionId: lobby });
-  await publish(fixtureGame({ version: 3, logic: fixtureGame().logic + '\n;;' }));
+  await publish(fixtureGame({ logic: fixtureGame().logic + '\n;;' }));
   assert.equal((await alice.current()).status, 'lobby');
   await carol.call('join', { sessionId: lobby });
   await alice.call('start', { sessionId: lobby });

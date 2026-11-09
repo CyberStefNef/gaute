@@ -26,7 +26,6 @@ export const fixtureLogic = `__gaute.defineGame({
 export function fixtureGame(overrides: Partial<CatalogueGame> = {}): CatalogueGame {
   const game = {
     slug: 'secret-word',
-    version: 1,
     name: 'Secret Word',
     description: 'A synthetic hidden-role game for tests.',
     players: { min: 3, max: 8 },
