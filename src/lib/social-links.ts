@@ -28,6 +28,15 @@ export function socialInviteTarget(
   socialInviteLink('friend', id, token);
   return { id, token };
 }
+/** Carry the capability directly to Router, including browsers that bypass App Links. */
+export function nativeSocialInviteLink(
+  kind: SocialInviteKind,
+  target: { id: string; token: string },
+) {
+  socialInviteLink(kind, target.id, target.token);
+  const scheme = process.env.EXPO_PUBLIC_PREVIEW === '1' ? 'gaute-dev' : 'gaute';
+  return `${scheme}:///${kind}-invite?${new URLSearchParams({ claim: `${target.id}.${target.token}` })}`;
+}
 export function nativeSocialInvitePath(url: URL) {
   const route =
     url.pathname === '/friend-invite' || url.hostname === 'friend-invite'
