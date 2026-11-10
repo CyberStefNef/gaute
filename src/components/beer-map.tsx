@@ -196,7 +196,12 @@ export default function BeerMap({
   const cityChoices = compactCities ? [{ city: null, count: cityGroups.length }] : cityGroups;
   const [west, south, east, north] = supportedMapBounds();
   useEffect(() => {
-    if (!mapReady || compactCities || viewport.zoom >= CITY_AGGREGATE_ZOOM || !map.current) return;
+    if (!mapReady || compactCities || viewport.zoom >= CITY_AGGREGATE_ZOOM || !map.current) {
+      // Offsets are only valid for the view they were measured in; do not let
+      // the next zoom-out start from a layout that belongs to an earlier one.
+      setCityOffsets((old) => (Object.keys(old).length ? {} : old));
+      return;
+    }
     let active = true;
     const nativeMap = map.current;
     void Promise.all(
