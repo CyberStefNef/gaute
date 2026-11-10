@@ -68,8 +68,8 @@ Logic rules, enforced by the creator lint plugin and again at upload:
 - `invalid(reason)` rejects an action without changing state.
 - Per-player secrets live only in `state`; `view` decides what each player
   receives. The client never receives `state`.
-- Starting limits (Rune ships similar ones): logic bundle 256 KB, state 256 KB,
-  payload 16 KB, view 64 KB, 10 actions per player per second.
+- Default limits: logic bundle 384 KB, client 768 KB, combined code 960 KB, state 512 KB,
+  payload 16 KB, view 256 KB, 10 actions per player per second.
 
 ## Play modes
 
@@ -159,6 +159,39 @@ on every client with rollback, cannot keep per-player secrets. Gaute games are
 mostly turn-based, so they do not need client prediction. A public-state realtime
 mode with client prediction can be added later without changing the contract.
 
+### Optional 3D prototype
+
+The SDK scene API accepts embedded GLB assets, camera state, object transforms,
+clip names and picking callbacks. The native host receives bounded scene commands;
+downloaded game JavaScript stays in its sandboxed WebView. Static models use GPU
+instancing and animated figures have independent skeletons. The renderer and model
+validation code are shared with the browser implementation.
+
+`react-native-webgpu` 0.21.3 and Three.js 0.187.0 are pinned in the app. The Expo
+plugin configures the native module. A binary without `WebGPUModule`, a missing
+adapter, or native initialization failure uses the browser WebGL2 path. The native
+viewport uses Android TextureView composition so it can coexist with Gaute's
+navigation and clipping. Rendering currently runs on the JS thread, with GPU
+submission paused while the app is backgrounded. Experimental Worklets Bundle
+Mode is not enabled.
+
+Shared renderer code is injected by the host and excluded from game code budgets;
+model data remains in each game's existing budget. Asset limits, command parsing,
+GPU allocation bounds and traffic gates apply before native rendering. The page's
+network-disabled CSP is retained. Each game currently reserves one rectangle for
+its 3D viewport and keeps HTML controls outside that rectangle.
+
+The prototype host modules are snapshotted in `src/lib/game-3d/` because the
+installed SDK remains pinned to its existing reviewed commit. Sync from the SDK
+checkout with `npm run games:3d:vendor`; do not edit the snapshot independently.
+The SDK's `sdk/scene3d.md` describes the API. The existing Frontier/Brewtown game
+now renders its setup and gameplay board through it, including fog, ownership,
+plots, couriers, routes, rivalry damage and ruins. Frontier uses a closed planetary grid with twelve pentagons and otherwise hexagonal districts. Clouds are a connected fog canopy that clears with exploration. The small workshop remains a separate developer example. Camera gestures send camera commands rather than
+resending every object. In-game sheets hide the native canvas without unloading
+models, so WebView controls can receive input through that rectangle.
+Native execution and physical-device frame time, memory and battery performance
+remain unmeasured. Android JS export is not evidence of native GPU execution.
+
 ### Client: sandboxed rendering
 
 The app writes each game page itself (`gameDocument` from `@gaute/games-sdk/document`) from the
@@ -215,7 +248,7 @@ before the first render, reported by the page itself); the app answers with
 `init` (locale, theme tokens, snapshot), `update`, `theme` and `result`. The app
 validates every message and treats it as untrusted, and also limits a page to ten
 actions a second. Messages from a game are limited to 64 KB; messages from the
-app, which carry a view of up to 64 KB plus players, theme and escaping, to 1 MB.
+app, which carry a view of up to 256 KB plus players, theme and escaping, to 1 MB.
 On phones both arrive as strings, on the web as objects; the limits are the same.
 A page that reports `failed`, or has not drawn within 10 seconds, is replaced by
 "This game could not start." with **Try again**. Games receive session-scoped player
@@ -459,3 +492,29 @@ Approved by the owner on 9 November 2026, per [AGENTS.md](../AGENTS.md):
    run on a new development build.
 4. Upload, automated checks and operator review queue.
 5. Creator template, CLI simulator and MCP server.
+
+## Expanded default budgets
+
+The creator SDK and host now allow 512 KB state and 256 KB per private view for
+every game. Logic may use 384 KB and the client 768 KB, with a combined 960 KB
+ceiling so a code row fits within the database document limit with metadata.
+QuickJS receives 32 MB memory and 800 interrupt checks; its stack remains 512 KB.
+Payloads stay at 16 KB, results at 4 KB and the player action rate at 10/s.
+The existing 1 MB host-message budget carries an expanded view without a protocol
+change. Import validation measures UTF-8 bytes, including the combined code size.
+Local rules outcomes use the same state/view/result checks as server play.
+
+`sdk/limits.mjs` in gaute-games exports `GAME_LIMITS`. `convex/gameLimits.ts`
+mirrors that contract for this host, including clients using the currently
+pinned SDK version. A new SDK pin is unnecessary for the unchanged wire protocol.
+The server's hard execution deadline and existing version suspension still apply.
+Broader budgets do not imply realtime prediction or multi-day session support.
+
+## Renderer compatibility at publication
+
+The catalogue importer derives `requiresScene3d` from the SDK marker in the
+validated client script. Clients advertise `scene3d: true` only when their host
+implements that API. Old clients omit it: they do not list 3D games, cannot fetch
+their bundles, and cannot open or join their lobbies. Their existing 2D games
+remain available. This allows the web host and catalogue to ship while native
+store builds await publication.

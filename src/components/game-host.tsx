@@ -123,7 +123,15 @@ export function GameHost({
   // as messages, so switching light or dark mode never reloads a running game.
   const [initialTheme] = useState(theme);
   const html = useMemo(
-    () => gameDocument(client, language, initialTheme),
+    () =>
+      gameDocument(
+        {
+          ...client,
+          style: client.style + '\n*{scrollbar-width:none}*::-webkit-scrollbar{display:none}',
+        },
+        language,
+        initialTheme,
+      ),
     [client, language, initialTheme],
   );
   const latest = useRef({ snapshot, theme, language });
