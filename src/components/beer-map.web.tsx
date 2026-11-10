@@ -400,20 +400,30 @@ export default function BeerMap({
       }));
       markers.current = reconcileWebMarkers(markers.current, specs);
       if (compact) return;
-      const offsets = cityMarkerOffsets(
-        cityGroups.map(({ city, count }) => ({
-          id: 'city-' + city,
-          ...map.current!.project([CITIES[city].center.longitude, CITIES[city].center.latitude]),
-          width: cityMarkerWidth(CITIES[city].localName + (count ? ' · ' + money(count) : '')),
-        })),
-        {
-          width: map.current.getContainer().clientWidth,
-          height: map.current.getContainer().clientHeight,
-        },
-      );
-      for (const [id, offset] of Object.entries(offsets))
-        markers.current.get(id)?.marker.setOffset(offset);
-      return;
+      const current = map.current;
+      // The spacing depends on where the cities are on screen right now, so it is
+      // re-laid out on every camera frame. Waiting for the camera to settle left
+      // the names stacked on top of each other during a zoom.
+      const spread = () => {
+        const container = current.getContainer();
+        const offsets = cityMarkerOffsets(
+          cityGroups.map(({ city, count }) => ({
+            id: 'city-' + city,
+            ...current.project([CITIES[city].center.longitude, CITIES[city].center.latitude]),
+            width: cityMarkerWidth(CITIES[city].localName + (count ? ' · ' + money(count) : '')),
+          })),
+          { width: container.clientWidth, height: container.clientHeight },
+        );
+        for (const [id, offset] of Object.entries(offsets))
+          markers.current.get(id)?.marker.setOffset(offset);
+      };
+      spread();
+      current.on('move', spread);
+      current.on('resize', spread);
+      return () => {
+        current.off('move', spread);
+        current.off('resize', spread);
+      };
     }
     const specs = groups.map(({ point: { venue, offer, comparisonEligible }, count, members }) => {
       const value = offer
