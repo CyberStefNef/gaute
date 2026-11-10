@@ -106,4 +106,10 @@ crons.interval(
   makeFunctionReference<'action'>('gameCatalogue:sync'),
   {},
 );
+crons.interval(
+  'Close group evenings at their morning boundary',
+  { minutes: 1 },
+  internal.groups.recoverEvenings,
+  {},
+);
 export default crons;

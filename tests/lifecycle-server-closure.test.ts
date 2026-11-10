@@ -146,8 +146,14 @@ test('concurrent push actions claim once and a lost committed completion cannot 
   assert.equal(saved?.attempts, 0);
   assert.equal(saved?.deliveryAttempt, undefined);
   const schedules = await h.t.run((ctx) => ctx.db.system.query('_scheduled_functions').collect());
-  assert.ok(schedules.some((job) => job._id === saved!.scheduledJob));
-  assert.equal(schedules.filter((job) => job.scheduledTime > Date.now() + 800000).length, 1);
+  const receiptSchedule = schedules.find((job) => job._id === saved!.scheduledJob);
+  assert.ok(receiptSchedule);
+  assert.equal(
+    schedules.filter(
+      (job) => job.name === receiptSchedule.name && job.scheduledTime > Date.now() + 800000,
+    ).length,
+    1,
+  );
 });
 
 test('restarted push action polls its durable accepted ticket and removes the completed job without resending', async (context) => {

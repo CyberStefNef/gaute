@@ -71,6 +71,7 @@ export const prepareCreate = mutation({
 export const create = mutation({
   args: {
     name: v.optional(v.string()),
+    timeZone: v.optional(v.string()),
     preparation: v.optional(
       v.object({ token: v.string(), adminToken: v.string(), memberToken: v.string() }),
     ),
@@ -79,7 +80,7 @@ export const create = mutation({
     call(ctx, async () => {
       const person = await currentPerson(ctx),
         queue = new SharedQueue(ctx);
-      const result = await queue.create(args.name, args.preparation, person._id);
+      const result = await queue.create(args.name, args.preparation, person._id, args.timeZone);
       await queue.linkPerson(result.token, result.memberToken, person);
       return result;
     }),

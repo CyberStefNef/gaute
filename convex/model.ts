@@ -80,7 +80,7 @@ export class SharedQueue {
     return this.ctx;
   }
   private assertEvening(state: InternalState, auth: QueueHeaders, member?: Member) {
-    if (state.metadata.eveningClosedAt)
+    if (state.metadata.eveningClosedAt || this.eveningDeadline(state) <= Date.now())
       throw new QueueError(409, 'Tonight has ended. Open Group to start another evening.');
     if (member?.leftTonight)
       throw new QueueError(409, 'You left tonight. Open Group to join again.');
@@ -161,6 +161,54 @@ export class SharedQueue {
       };
     }
   }
+  private eveningDeadline(state: InternalState) {
+    return (
+      state.metadata.eveningNight?.expiresAt ??
+      resolveSocialNight(
+        Date.parse(state.metadata.lastStartId ? state.group.updatedAt : state.group.createdAt),
+        'Europe/Oslo',
+      ).expiresAt
+    );
+  }
+  private async closeEvening(state: InternalState, closedAt: number) {
+    for (const member of state.metadata.members) await this.endMemberActivity(state, member);
+    state.metadata.eveningClosedAt = closedAt;
+    state.metadata.rounds = state.metadata.rounds.map((round) =>
+      round.status === 'voting' ? { ...round, status: 'closed' as const } : round,
+    );
+    delete state.metadata.currentRoundId;
+    delete state.metadata.currentVenueId;
+    delete state.metadata.currentVenueName;
+    delete state.metadata.travel;
+  }
+  async expireEvening(groupId: Id<'groups'>, eveningRevision: number, closeNow = false) {
+    const group = await this.ctx.db.get(groupId);
+    if (
+      !group ||
+      group.metadata.deletion ||
+      group.metadata.eveningClosedAt ||
+      (group.metadata.eveningRevision ?? 1) !== eveningRevision
+    )
+      return;
+    const state = await this.load(group.key);
+    const deadline = closeNow ? Date.now() : this.eveningDeadline(state);
+    if (deadline > Date.now()) {
+      if (!state.metadata.eveningNight) {
+        state.metadata.eveningNight = resolveSocialNight(
+          Date.parse(state.metadata.lastStartId ? group.updatedAt : group.createdAt),
+          'Europe/Oslo',
+        );
+        await this.commit(state, [], {});
+        await this.writer.scheduler.runAt(deadline, internal.groups.expireEvening, {
+          groupId,
+          eveningRevision,
+        });
+      }
+      return;
+    }
+    await this.closeEvening(state, deadline);
+    await this.commit(state, RECORD_TABLES, {});
+  }
   async lifecycle(token: string, input: any, auth: QueueHeaders = {}) {
     assertEditable(token);
     if (
@@ -192,6 +240,11 @@ export class SharedQueue {
     const memberHash = await digest(auth.memberToken),
       me = requireMember(state, memberHash);
     const version = state.metadata.eveningRevision ?? 1;
+    if (!state.metadata.eveningClosedAt && this.eveningDeadline(state) <= Date.now()) {
+      await this.closeEvening(state, this.eveningDeadline(state));
+      await this.commit(state, RECORD_TABLES, {});
+      state.group = (await this.ctx.db.get(state.group._id))!;
+    }
     const personLink = await this.ctx.db
       .query('personGroupLinks')
       .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', me.id))
@@ -220,15 +273,7 @@ export class SharedQueue {
       throw new QueueError(409, 'The evening changed. Refresh Group before continuing.');
     if (input.action === 'end') {
       if (state.metadata.eveningClosedAt) return this.get(token, auth);
-      for (const member of state.metadata.members) await this.endMemberActivity(state, member);
-      state.metadata.eveningClosedAt = Date.now();
-      state.metadata.rounds = state.metadata.rounds.map((round) =>
-        round.status === 'voting' ? { ...round, status: 'closed' as const } : round,
-      );
-      delete state.metadata.currentRoundId;
-      delete state.metadata.currentVenueId;
-      delete state.metadata.currentVenueName;
-      delete state.metadata.travel;
+      await this.closeEvening(state, Date.now());
     } else if (input.action === 'leave') {
       if (!me.leftTonight) {
         if ((auth.participationRevision ?? 1) !== (me.participationRevision ?? 1))
@@ -267,6 +312,18 @@ export class SharedQueue {
       if (typeof input.operationId !== 'string' || !/^[a-z0-9_-]{8,100}$/i.test(input.operationId))
         throw new QueueError(400, 'Choose a new evening operation.');
       state.metadata.eveningRevision = version + 1;
+      state.metadata.eveningNight = resolveSocialNight(
+        Date.now(),
+        auth.socialActor?.timeZone ?? 'Europe/Oslo',
+      );
+      await this.writer.scheduler.runAt(
+        state.metadata.eveningNight.expiresAt,
+        internal.groups.expireEvening,
+        {
+          groupId: state.group._id,
+          eveningRevision: version + 1,
+        },
+      );
       state.metadata.lastStartId = input.operationId;
       delete state.metadata.eveningClosedAt;
       delete state.metadata.paymentRounds;
@@ -319,7 +376,12 @@ export class SharedQueue {
     if (receipt && (!memberHash || receipt.memberHash === memberHash))
       await this.writer.db.delete(receipt._id);
   }
-  async create(name?: unknown, preparation?: unknown, ownerId?: Id<'people'>) {
+  async create(
+    name?: unknown,
+    preparation?: unknown,
+    ownerId?: Id<'people'>,
+    timeZone = 'Europe/Oslo',
+  ) {
     const creatorName = cleanName(name, 'Group member');
     const credentials =
       preparation === undefined
@@ -367,10 +429,19 @@ export class SharedQueue {
       key: id,
       revision: 0,
       adminHash,
-      metadata: clean({ adminMemberId: memberId }),
+      metadata: clean({
+        adminMemberId: memberId,
+        eveningNight: resolveSocialNight(Date.now(), timeZone),
+      }),
+      eveningExpiresAt: resolveSocialNight(Date.now(), timeZone).expiresAt,
       createdAt: now,
       updatedAt: now,
     });
+    await this.writer.scheduler.runAt(
+      resolveSocialNight(Date.now(), timeZone).expiresAt,
+      internal.groups.expireEvening,
+      { groupId, eveningRevision: 1 },
+    );
     await this.writer.db.insert('members', {
       groupId,
       key: memberId,
@@ -467,7 +538,8 @@ export class SharedQueue {
       .query('personGroupLinks')
       .withIndex('groupMember', (q) => q.eq('groupId', state.group._id).eq('memberId', me.id))
       .unique();
-    const closed = Boolean(state.metadata.eveningClosedAt);
+    const closed =
+      Boolean(state.metadata.eveningClosedAt) || this.eveningDeadline(state) <= Date.now();
     return {
       groupId: state.group._id,
       memberId: me.id,
@@ -542,6 +614,24 @@ export class SharedQueue {
     access: 'edit' | 'view' = 'edit',
     viewerPerson?: Id<'people'>,
   ) {
+    if (!state.metadata.eveningClosedAt && this.eveningDeadline(state) <= Date.now()) {
+      state = structuredClone(state);
+      state.metadata.eveningClosedAt = this.eveningDeadline(state);
+      delete state.metadata.currentRoundId;
+      delete state.metadata.currentVenueId;
+      delete state.metadata.currentVenueName;
+      delete state.metadata.travel;
+      state.metadata.rounds = state.metadata.rounds.map((round) =>
+        round.status === 'voting' ? { ...round, status: 'closed' } : round,
+      );
+      for (const member of state.metadata.members) {
+        member.leftTonight = true;
+        delete member.checkedInVenueId;
+        delete member.checkedInVenueName;
+        delete member.checkedInAt;
+        delete member.travel;
+      }
+    }
     const me = access === 'edit' ? memberForHash(state, memberHash) : undefined;
     const [accepted, privacy] = await Promise.all([
       me
@@ -827,7 +917,13 @@ export class SharedQueue {
     if (!link) return null;
     const state = await this.load(group.key, ['members']);
     const member = state.metadata.members.find((row) => row.id === link.memberId);
-    if (!member || member.leftTonight || state.metadata.eveningClosedAt) return null;
+    if (
+      !member ||
+      member.leftTonight ||
+      state.metadata.eveningClosedAt ||
+      this.eveningDeadline(state) <= Date.now()
+    )
+      return null;
     const snapshot = await this.snapshot(state, member.tokenHash, 'edit', person._id);
     return {
       linkId: link._id,
@@ -912,6 +1008,7 @@ export class SharedQueue {
     await this.writer.db.patch(state.group._id, {
       revision: state.group.revision + count,
       metadata: clean(metadata),
+      eveningExpiresAt: metadata.eveningClosedAt ? undefined : metadata.eveningNight?.expiresAt,
       updatedAt: new Date().toISOString(),
     });
     const valuesByTable = { members, rounds, routes, notifications, items: state.items };
@@ -1137,7 +1234,7 @@ export class SharedQueue {
         memberId = existing.id;
       } else {
         if (auth.memberToken) throw new QueueError(403, 'Member identity not recognized');
-        if (state.metadata.eveningClosedAt)
+        if (state.metadata.eveningClosedAt || this.eveningDeadline(state) <= Date.now())
           throw new QueueError(409, 'Tonight has ended. Ask the admin to start another evening.');
         if (
           input.joinToken &&

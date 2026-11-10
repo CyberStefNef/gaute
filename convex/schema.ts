@@ -48,6 +48,7 @@ export default defineSchema({
     metadata: v.any(),
     createdAt: v.string(),
     updatedAt: v.string(),
+    eveningExpiresAt: v.optional(v.number()),
   }).index('key', ['key']),
   members: record(),
   items: record(),

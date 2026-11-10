@@ -251,7 +251,7 @@ test('linked group check-in expires at the frozen night boundary and queued push
   );
 });
 
-test('a deliberate same-venue check-in can be refreshed after expiry without reviving prior-night status', async (context) => {
+test('a deliberate same-venue check-in requires a new evening after morning closure', async (context) => {
   const { queue, host, other, auth, t } = await fixture(context);
   await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth());
   const original = (await queue.get(host.token, { memberToken: other.memberToken })).metadata
@@ -260,7 +260,20 @@ test('a deliberate same-venue check-in can be refreshed after expiry without rev
   await t.mutation(internal.groupPrivacy.expire, {});
   const after = await queue.get(host.token, { memberToken: other.memberToken });
   assert.equal(after.metadata.members.find((m) => m.id === host.memberId)?.checkedInAt, undefined);
-  await queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth());
+  await assert.rejects(
+    queue.presence(host.token, { scope: 'member', venueId: 'bar' }, await auth()),
+    /Tonight has ended/,
+  );
+  await queue.lifecycle(
+    host.token,
+    { action: 'start', eveningRevision: 1, operationId: 'next-group-night' },
+    await auth(),
+  );
+  await queue.presence(
+    host.token,
+    { scope: 'member', venueId: 'bar' },
+    { ...(await auth()), eveningRevision: 2, participationRevision: 3 },
+  );
   const renewed = await queue.get(host.token, { memberToken: other.memberToken });
   assert.equal(
     renewed.metadata.members.find((m) => m.id === host.memberId)?.checkedInVenueId,
@@ -422,47 +435,52 @@ test('group check-ins require owned membership and unchanged audience, and withd
   );
 });
 
-test('ending a group evening ends its own current visit and retains the private history', async (context) => {
-  const { t, queue, host, a, auth, social } = await fixture(context);
-  await t.run((ctx) => ctx.db.patch(a, { displayName: 'Alice' }));
-  const choice = await t.run(async (ctx) =>
-    new SharedQueue(ctx).personGroupChoice(
-      host.snapshot.metadata!.notificationGroupId!,
-      (await ctx.db.get(a))!,
-    ),
-  );
-  assert.ok(choice);
-  const visitId = await social(a, (model) =>
-    model.checkIn({
-      operationId: 'end-group-visit',
-      venueId: 'bar',
-      occurredAt: Date.now(),
-      timeZone: 'Europe/Oslo',
-      privacyRevision: 0,
-      audience: 'group',
-      groupLinkId: choice.linkId,
-      groupAudience: choice.members.map((m) => m.id),
-      groupEveningRevision: choice.eveningRevision,
-      groupParticipationRevision: choice.participationRevision,
-    }),
-  );
-  const before = await t.run((ctx) => ctx.db.get(a));
-  context.mock.timers.tick(1000);
-  await queue.lifecycle(host.token, { action: 'end', eveningRevision: 1 }, await auth());
-  const visit = await t.run((ctx) => ctx.db.get(visitId!));
-  assert.ok(visit?.endedAt);
-  assert.equal(visit!.venueId, 'bar');
-  const owner = await t.run((ctx) => ctx.db.get(a));
-  assert.equal(owner!.visitRevision, (before!.visitRevision ?? 0) + 1);
-  assert.ok(owner!.liveStatusRevision! > before!.liveStatusRevision!);
-  const op = await t.run((ctx) =>
-    ctx.db
-      .query('socialOperations')
-      .withIndex('operation', (q) => q.eq('ownerId', a).eq('operationId', 'end-group-visit'))
-      .unique(),
-  );
-  assert.equal(op!.endedAt, visit!.endedAt);
-});
+for (const automatic of [false, true])
+  test(`${automatic ? 'morning closure' : 'ending a group evening'} ends its own current visit and retains the private history`, async (context) => {
+    const { t, queue, host, a, auth, social } = await fixture(context);
+    await t.run((ctx) => ctx.db.patch(a, { displayName: 'Alice' }));
+    const choice = await t.run(async (ctx) =>
+      new SharedQueue(ctx).personGroupChoice(
+        host.snapshot.metadata!.notificationGroupId!,
+        (await ctx.db.get(a))!,
+      ),
+    );
+    assert.ok(choice);
+    const visitId = await social(a, (model) =>
+      model.checkIn({
+        operationId: 'end-group-visit',
+        venueId: 'bar',
+        occurredAt: Date.now(),
+        timeZone: 'Europe/Oslo',
+        privacyRevision: 0,
+        audience: 'group',
+        groupLinkId: choice.linkId,
+        groupAudience: choice.members.map((m) => m.id),
+        groupEveningRevision: choice.eveningRevision,
+        groupParticipationRevision: choice.participationRevision,
+      }),
+    );
+    const before = await t.run((ctx) => ctx.db.get(a));
+    context.mock.timers.tick(1000);
+    if (automatic) {
+      const [group] = await t.run((ctx) => ctx.db.query('groups').collect());
+      context.mock.timers.setTime(group.eveningExpiresAt!);
+      await t.mutation(internal.groups.expireEvening, { groupId: group._id, eveningRevision: 1 });
+    } else await queue.lifecycle(host.token, { action: 'end', eveningRevision: 1 }, await auth());
+    const visit = await t.run((ctx) => ctx.db.get(visitId!));
+    assert.ok(visit?.endedAt);
+    assert.equal(visit!.venueId, 'bar');
+    const owner = await t.run((ctx) => ctx.db.get(a));
+    assert.equal(owner!.visitRevision, (before!.visitRevision ?? 0) + 1);
+    assert.ok(owner!.liveStatusRevision! > before!.liveStatusRevision!);
+    const op = await t.run((ctx) =>
+      ctx.db
+        .query('socialOperations')
+        .withIndex('operation', (q) => q.eq('ownerId', a).eq('operationId', 'end-group-visit'))
+        .unique(),
+    );
+    assert.equal(op!.endedAt, visit!.endedAt);
+  });
 
 test('ending an old group does not end a newer personal visit and stale group visits cannot join a new evening', async (context) => {
   const { t, queue, host, a, auth, social } = await fixture(context);
