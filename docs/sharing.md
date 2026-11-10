@@ -38,6 +38,11 @@ saved names, stops, routes, counters and private scores remain available; starti
 another evening uses the existing reset and requires other members to join again.
 Future social events remain separate and survive this reset.
 
+Ended groups offer **Create new group** in Tonight and Group. This restores the
+personal plan before creating a separate group, retaining the old group and its
+history in Your groups. Pending group edits require review first. Admins can
+also choose **Start another evening** in Group to reuse the same crew.
+
 A versioned scheduled mutation closes each evening without an open client. A
 minute recovery scan handles missed jobs and restored databases. Reads and edits
 also check the deadline while recovery is pending. Existing groups and older

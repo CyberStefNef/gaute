@@ -24,6 +24,7 @@ function text(value: any): string {
         : '';
 }
 function harness(file: string, overrides = {}) {
+  const toasts: string[] = [];
   const routes: unknown[] = [],
     state: any[] = [];
   let index = 0,
@@ -93,6 +94,10 @@ function harness(file: string, overrides = {}) {
     './ui/button': { Button: 'Button' },
     './ui/text': { Text: 'Text' },
     './ui/card': { Card: 'Card' },
+    './create-group-button': { CreateGroupButton: 'CreateGroupButton' },
+    './ui/field-status': { FieldStatus: 'FieldStatus' },
+    './ui/sonner': { toast: (message: string) => toasts.push(message) },
+    '@/lib/use-account-name': { useAccountName: () => ({ displayName: 'Host', ready: true }) },
     './ui/dropdown-menu': Object.fromEntries(
       ['DropdownMenu', 'DropdownMenuTrigger', 'DropdownMenuContent', 'DropdownMenuItem'].map(
         (key) => [key, key],
@@ -129,7 +134,12 @@ function harness(file: string, overrides = {}) {
   const render = () => {
     index = 0;
     return nodes(
-      (module.exports.default || module.exports.SocialHub || module.exports.GroupButton)({
+      (
+        module.exports.default ||
+        module.exports.SocialHub ||
+        module.exports.GroupButton ||
+        module.exports.CreateGroupButton
+      )({
         onExplore: () => exploreCalls++,
       }),
     );
@@ -142,7 +152,7 @@ function harness(file: string, overrides = {}) {
     index = 100;
     return nodes(node.type({}));
   };
-  return { store, result, routes, render, planning, explored: () => exploreCalls };
+  return { store, result, routes, toasts, render, planning, explored: () => exploreCalls };
 }
 
 test('empty personal Tonight shows plans and group access without unused stop controls', () => {
@@ -230,6 +240,7 @@ test('ended and unavailable groups explain the state and offer a way back withou
   assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
   let card = inactive(tree);
   assert.equal(card.props.message, 'Tonight has ended');
+  assert.equal(card.props.canCreate, true);
   // Members of an ended group that is still editable are sent to /group, not out of it.
   assert.equal(card.props.onLeave, undefined);
   card.props.onOpen();
@@ -243,6 +254,7 @@ test('ended and unavailable groups explain the state and offer a way back withou
   assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
   card = inactive(tree);
   assert.match(card.props.message, /can no longer be reached/);
+  assert.equal(card.props.canCreate, false);
   await card.props.onLeave();
   assert.equal(left, 1);
   // Pending edits must be resolved in /group before leaving discards them.
@@ -310,4 +322,66 @@ test('Tonight header offers group access for a personal plan without duplicating
   h.store.shared = false;
   h.store.groupClosed = true;
   assert.equal(h.render().length, 0);
+});
+
+test('creating from an ended group restores the personal plan before creating and opens the new group', async () => {
+  const calls: string[] = [];
+  const h = harness('src/components/create-group-button.tsx', {
+    ready: true,
+    pendingChanges: 0,
+    leaveShared: async () => {
+      calls.push('restore personal plan');
+    },
+    createShared: async (name: string) => {
+      calls.push('create ' + name);
+    },
+  });
+  const button = h.render().find((n) => n.type === 'Button')!;
+  assert.equal(text(button), 'Create new group');
+  button.props.onPress();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ['restore personal plan', 'create Host']);
+  assert.deepEqual(h.routes, ['/group']);
+});
+
+test('failed exit preserves the existing group and pending edits disable new-group creation', async () => {
+  let created = false;
+  const h = harness('src/components/create-group-button.tsx', {
+    ready: true,
+    pendingChanges: 1,
+    leaveShared: async () => {
+      throw Error('Your personal plan could not be read.');
+    },
+    createShared: async () => {
+      created = true;
+    },
+  });
+  assert.equal(h.render().find((n) => n.type === 'Button')!.props.disabled, true);
+  h.store.pendingChanges = 0;
+  const button = h.render().find((n) => n.type === 'Button')!;
+  assert.equal(button.props.disabled, false);
+  button.props.onPress();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(created, false);
+  assert.deepEqual(h.routes, []);
+  assert.equal(
+    h.render().find((n) => n.type === 'FieldStatus')!.props.description,
+    'Your personal plan could not be read.',
+  );
+});
+
+test('creation errors remain visible after leaving unmounts the ended-group control', async () => {
+  const h = harness('src/components/create-group-button.tsx', {
+    ready: true,
+    leaveShared: async () => {},
+    createShared: async () => {
+      throw Error('Sharing unavailable. Check your connection and try again.');
+    },
+  });
+  h.render()
+    .find((n) => n.type === 'Button')!
+    .props.onPress();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.routes, []);
+  assert.deepEqual(h.toasts, ['Sharing unavailable. Check your connection and try again.']);
 });

@@ -1111,3 +1111,55 @@ test('failed durable writes retain newly generated operations until a successful
   assert.equal(reload.pending, 1);
   assert.equal(reload.session!.outbox[0].patch!.note, 'Keep after failure');
 });
+
+test('a fresh group after an ended evening uses the personal plan and keeps the previous group and history', async () => {
+  const h = browser();
+  const { queue } = database();
+  const a = h.controller({ request: queueRequest(queue) });
+  await a.hydrate();
+  await a.leave();
+  const store = appStore(h, a);
+  const personal = { ...initial().snapshot.items[0], id: 'personal-stop' };
+  store.setState({ plan: [personal] });
+  await store.getState().createShared('Host');
+  a.setActive(true);
+  await a.sync();
+  a.setActive(false);
+  const previous = a.session!;
+  await queue.apply(
+    previous.token,
+    [
+      {
+        id: 'group-only-stop',
+        type: 'add',
+        itemId: 'group-only-stop',
+        item: { ...personal, id: 'group-only-stop' },
+      },
+    ],
+    previous,
+  );
+  await queue.lifecycle(previous.token, { action: 'end', eveningRevision: 1 }, previous);
+  a.setActive(true);
+  await a.sync();
+  a.setActive(false);
+  assert.equal(store.getState().groupClosed, true);
+  await store.getState().leaveShared();
+  assert.deepEqual(
+    store.getState().plan.map((item) => item.id),
+    ['personal-stop'],
+  );
+  await store.getState().createShared('Host');
+  a.setActive(true);
+  await a.sync();
+  a.setActive(false);
+  assert.notEqual(a.session!.token, previous.token);
+  assert.equal(store.getState().groupClosed, false);
+  assert.deepEqual(
+    store.getState().plan.map((item) => item.id),
+    ['personal-stop'],
+  );
+  assert.ok(a.savedGroups.some((group) => group.invite.includes(previous.token)));
+  const old = await queue.get(previous.token, previous);
+  assert.ok(old.metadata!.eveningClosedAt);
+  assert.deepEqual(old.items.map((item) => item.id).sort(), ['group-only-stop', 'personal-stop']);
+});
