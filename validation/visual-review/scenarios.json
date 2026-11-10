@@ -1796,12 +1796,12 @@
     {
       "id": "TON-15",
       "section": "Tonight",
-      "screen": "Tonight",
+      "screen": "Inbox",
       "state": "Direct friend group invitation",
-      "route": "/tonight",
+      "route": "/social-inbox",
       "expect": ["Invitation to tonight’s group from", "Join group", "Decline invitation"],
       "avoid": [],
-      "setup": "Send a direct invitation from a synthetic friend on another session. Keep the recipient outside the group and verify Join and Decline. Device support was unavailable for the initial implementation capture."
+      "setup": "Send a direct invitation from a synthetic friend on another session. Keep the recipient outside the group, check that Friends and Tonight show one invitation row, then verify Join and Decline in the Inbox. Device support was unavailable for the initial implementation capture."
     }
   ]
 }

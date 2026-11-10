@@ -58,8 +58,8 @@ confirmations and selection dialogs remain dialogs. Account, data, offline-map
 and device actions use the same flat menu rows. Invite selection is a searchable,
 bounded multi-select rather than an unbounded list of recipient chips. Existing
 plans and the Invite sheet let members select friends and send invitations in app.
-Tonight group invitations appear in Friends, Tonight and Inbox with explicit Join
-and Decline actions. Joining uses the existing group state owner and preserves
+Tonight group invitations are answered in the Inbox with explicit Join
+and Decline actions; Friends and Tonight show one row that opens it. Joining uses the existing group state owner and preserves
 pending-edit checks. Displayed dates and numbers follow the phone locale and region independently of the app's
 translation preference.
 

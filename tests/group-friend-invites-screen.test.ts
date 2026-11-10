@@ -77,6 +77,7 @@ function screen() {
     './ui/text': { Text: 'Text' },
     './ui/checkbox': { Checkbox: 'Checkbox' },
     './ui/multi-select': { MultiSelect: 'MultiSelect' },
+    './ui/menu-list': { MenuListItem: 'MenuListItem' },
   };
   const code = transformSync(readFileSync('src/components/group-friend-invites.tsx', 'utf8'), {
     loader: 'tsx',
@@ -113,10 +114,14 @@ function screen() {
     assert.ok(found, label);
     return found;
   }
+  function notice() {
+    index = 0;
+    return module.exports.PendingInvitationsNotice();
+  }
   const settle = async () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();
   };
-  return { store, me, calls, joins, destinations, button, settle };
+  return { store, me, calls, joins, destinations, button, notice, settle };
 }
 
 test('joining is explicit and uses the existing group state owner before opening Tonight', async () => {
@@ -148,4 +153,14 @@ test('declining never joins or navigates', async () => {
   assert.deepEqual(h.calls, [{ ref: 'decline', args: { id: 'invitation' } }]);
   assert.deepEqual(h.joins, []);
   assert.deepEqual(h.destinations, []);
+});
+
+test('other tabs point at a waiting invitation instead of answering it', () => {
+  const h = screen();
+  const row = h.notice();
+  assert.equal(row.type, 'MenuListItem');
+  assert.equal(row.props.title, 'invitationsWaiting');
+  row.props.onPress();
+  assert.deepEqual(h.destinations, ['/social-inbox']);
+  assert.equal(h.calls.length, 0);
 });

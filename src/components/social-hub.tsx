@@ -1,4 +1,4 @@
-import { GroupFriendInvitations } from './group-friend-invites';
+import { PendingInvitationsNotice } from './group-friend-invites';
 import { EmptyNote } from './screen';
 import { useShallow } from 'zustand/react/shallow';
 import { planWhenLabel } from '@/lib/event-display';
@@ -43,7 +43,7 @@ export function SocialHub() {
         </Button>
       </View>
       <SocialEntry requireName={false}>
-        <GroupFriendInvitations />
+        <PendingInvitationsNotice />
         <PlanningHub />
         <GroupEventInvitations />
       </SocialEntry>

@@ -1867,5 +1867,10 @@
   "Ghost hides what you share with friends. Tap it to turn it on or off.": "Ghost skjuler det du deler med venner. Trykk for å slå det av eller på.",
   "%{step} of %{total}": "%{step} av %{total}",
   "Skip": "Hopp over",
-  "Got it": "Greit"
+  "Got it": "Greit",
+  "invitationsWaiting": {
+    "en": { "one": "%{count} invitation waiting", "other": "%{count} invitations waiting" },
+    "nb": { "one": "%{count} invitasjon venter", "other": "%{count} invitasjoner venter" }
+  },
+  "Open the Inbox to join or decline.": "Åpne innboksen for å bli med eller avslå."
 }

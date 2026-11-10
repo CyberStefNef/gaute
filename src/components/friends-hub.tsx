@@ -1,4 +1,4 @@
-import { GroupFriendInvitations } from './group-friend-invites';
+import { PendingInvitationsNotice } from './group-friend-invites';
 import { EmptyNote } from './screen';
 import { friendRows, socialActivity, type ActivityItem } from '@/lib/social-activity';
 import UserRoundPlus from 'lucide-react-native/icons/user-round-plus';
@@ -20,7 +20,7 @@ export function FriendsHub() {
   return (
     <View className="gap-4">
       <SocialEntry>
-        <GroupFriendInvitations />
+        <PendingInvitationsNotice />
         <FriendActivity />
       </SocialEntry>
     </View>
