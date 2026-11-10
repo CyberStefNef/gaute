@@ -10,7 +10,7 @@ import { SocialGhost } from './social-ghost';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { NotificationButton } from './notification-button';
+import { InboxButton } from './inbox-button';
 import { useStore } from '@/lib/store';
 import { useBrowse } from '@/lib/browse-context';
 import { useCatalogueStatus } from '@/lib/catalogue-provider';
@@ -52,7 +52,7 @@ export const BrowseHeader = React.memo(function BrowseHeader({
             )}
             {tab === 'tonight' && <GroupButton />}
             {tab === 'tonight' && <SocialGhost />}
-            {tab !== 'tonight' && <NotificationButton />}
+            <InboxButton />
             <AccountButton />
           </>
         }

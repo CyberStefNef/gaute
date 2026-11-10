@@ -13,6 +13,8 @@ import { TimeInput } from '@/components/time-input';
 import { Icon } from '@/components/ui/icon';
 import X from 'lucide-react-native/icons/x';
 import { Text } from '@/components/ui/text';
+import { MenuListItem } from '@/components/ui/menu-list';
+import { useAppNavigation } from '@/lib/use-app-navigation';
 import { Button } from '@/components/ui/button';
 import type { Doc } from '../../convex/_generated/dataModel';
 type Preferences = Pick<Doc<'socialNotificationPreferences'>, 'alerts' | 'quiet'> & {
@@ -22,10 +24,19 @@ type Preferences = Pick<Doc<'socialNotificationPreferences'>, 'alerts' | 'quiet'
 const mutation = (name: string) => makeFunctionReference<'mutation'>(name);
 export default function SocialNotifications() {
   const { t } = useTranslation();
+  const navigation = useAppNavigation();
   return (
     <Screen>
-      <ScreenHeader title={t('Friends notification settings')} fallback="/social-inbox" />
+      <ScreenHeader title={t('Notification settings')} fallback="/social-inbox" />
       <ScreenScroll>
+        <SettingsSection title={t('Group')}>
+          <MenuListItem
+            divider
+            title={t('Group alerts')}
+            description={t('Alerts from the group you are in')}
+            onPress={() => navigation.open('/notifications')}
+          />
+        </SettingsSection>
         <SocialEntry requireName={false}>
           <PreferencesScreen />
         </SocialEntry>

@@ -1855,5 +1855,8 @@
   "Unsupported language.": "Språket støttes ikke.",
   "Use your own group identity.": "Bruk din egen gruppeidentitet.",
   "Loading the game…": "Laster spillet …",
-  "Game options": "Spillvalg"
+  "Game options": "Spillvalg",
+  "Inbox · %{count} unread": "Innboks · %{count} uleste",
+  "Notification settings": "Varslingsinnstillinger",
+  "Alerts from the group you are in": "Varsler fra gruppen du er med i"
 }

@@ -2,38 +2,34 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import React from 'react';
 import { View } from 'react-native';
-import Bell from 'lucide-react-native/icons/bell';
+import Inbox from 'lucide-react-native/icons/inbox';
 import { useStore } from '@/lib/store';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
-export function NotificationButton() {
+
+/** The one header entry to incoming updates, in the same slot on every tab. */
+export function InboxButton() {
   const appNavigation = useAppNavigation();
-  const s = useStore(
-      useShallow((state) => ({
-        unread: state.groupNotifications.filter(
-          (item) => item.revision > state.notificationsReadRevision,
-        ).length,
-        readonly: state.readonly,
-        shared: state.shared,
-      })),
+  const unread = useStore(
+      useShallow(
+        (state) =>
+          state.groupNotifications.filter((item) => item.revision > state.notificationsReadRevision)
+            .length,
+      ),
     ),
     { t } = useTranslation(),
     { colors } = useAppTheme();
-  if (!s.shared || s.readonly) return null;
-  const unread = s.unread;
   return (
     <Button
       variant="ghost"
       size="icon"
-      accessibilityLabel={
-        unread ? t('Group activity · %{count} unread', { count: unread }) : t('Group activity')
-      }
-      onPress={() => appNavigation.open('/notifications')}
+      accessibilityLabel={unread ? t('Inbox · %{count} unread', { count: unread }) : t('Inbox')}
+      onPress={() => appNavigation.open('/social-inbox')}
     >
       <View>
-        <Bell size={21} color={colors.primary} />
+        <Inbox size={22} color={colors.primary} />
         {!!unread && (
           <View className="absolute -right-2 -top-2 min-w-4 items-center rounded-full bg-primary px-1">
             <Text className="text-xs text-primary-foreground">{unread}</Text>

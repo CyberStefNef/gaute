@@ -302,10 +302,10 @@ test('planning destinations stay available without a name gate and loading never
   const root = h.render();
   assert.equal(root.find((n) => n.type === 'SocialEntry')!.props.requireName, false);
   root.find((n) => n.type === 'Button' && text(n) === 'New plan')!.props.onPress();
-  assert.ok(root.find((n) => n.type === 'DropdownMenuTrigger'));
-  root.find((n) => n.props.accessibilityLabel === 'Invitations and updates')!.props.onPress();
+  // The Inbox has one header entry on every tab; Plans only offers its own destinations.
+  assert.ok(!root.find((n) => n.props.accessibilityLabel === 'Invitations and updates'));
   root.find((n) => n.props.accessibilityLabel === 'Calendar')!.props.onPress();
-  assert.deepEqual(h.routes, ['/ask-friends', '/social-inbox', '/calendar']);
+  assert.deepEqual(h.routes, ['/ask-friends', '/calendar']);
   h.result.data = undefined;
   assert.match(h.planning().map(text).join(' '), /Loading/);
   h.result.data = [];

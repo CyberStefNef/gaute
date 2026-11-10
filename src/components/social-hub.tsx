@@ -3,15 +3,7 @@ import { EmptyNote } from './screen';
 import { useShallow } from 'zustand/react/shallow';
 import { planWhenLabel } from '@/lib/event-display';
 import Plus from 'lucide-react-native/icons/plus';
-import Inbox from 'lucide-react-native/icons/inbox';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
-import Ellipsis from 'lucide-react-native/icons/ellipsis';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from './ui/dropdown-menu';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { useAppTheme } from '@/lib/appearance';
 import { useState } from 'react';
@@ -41,29 +33,14 @@ export function SocialHub() {
           <Plus size={16} color={colors.primary} />
           <Text>{t('New plan')}</Text>
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" accessibilityLabel={t('Plan options')}>
-              <Ellipsis size={22} color={colors.mutedForeground} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem
-              accessibilityLabel={t('Invitations and updates')}
-              onPress={() => navigation.open('/social-inbox')}
-            >
-              <Inbox size={20} color={colors.primary} />
-              <Text>{t('Inbox')}</Text>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              accessibilityLabel={t('Calendar')}
-              onPress={() => navigation.open('/calendar')}
-            >
-              <CalendarDays size={20} color={colors.primary} />
-              <Text>{t('Calendar')}</Text>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button
+          variant="ghost"
+          size="icon"
+          accessibilityLabel={t('Calendar')}
+          onPress={() => navigation.open('/calendar')}
+        >
+          <CalendarDays size={22} color={colors.primary} />
+        </Button>
       </View>
       <SocialEntry requireName={false}>
         <GroupFriendInvitations />
@@ -95,7 +72,12 @@ function PlanningHub() {
             key={event.id}
             variant="ghost"
             className="justify-between rounded-none border-b border-border px-0 py-3"
-            onPress={() => navigation.open({ pathname: '/event/[id]', params: { id: event.id } })}
+            onPress={() =>
+              navigation.open({
+                pathname: '/event/[id]',
+                params: { id: event.id },
+              })
+            }
           >
             <View className="min-w-0 flex-1 gap-1">
               <Text className="text-left font-semibold">{event.title}</Text>

@@ -6,7 +6,6 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Bell from 'lucide-react-native/icons/bell';
 import { Screen, ScreenHeader, ScreenScroll, EmptyState } from '@/components/screen';
 import { Button } from '@/components/ui/button';
-import { MenuListItem } from '@/components/ui/menu-list';
 import { SettingToggle } from '@/components/setting-toggle';
 import { Text } from '@/components/ui/text';
 import { useStore } from '@/lib/store';
@@ -28,24 +27,23 @@ export default function NotificationsScreen() {
         openNotificationGroup: state.openNotificationGroup,
         disablePush: state.disablePush,
         enablePush: state.enablePush,
-        groupNotifications: state.groupNotifications,
         notificationGroupId: state.notificationGroupId,
-        notificationsReadRevision: state.notificationsReadRevision,
         pushEnabled: state.pushEnabled,
         pendingPushRegistration: state.pendingPushRegistration,
-        readNotifications: state.readNotifications,
         readonly: state.readonly,
         ready: state.ready,
         shared: state.shared,
       })),
     ),
-    { t, locale, language } = useTranslation(),
+    { t, language } = useTranslation(),
     { colors } = useAppTheme();
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
+  const navigation = useRef(appNavigation);
   const latest = useRef(s);
   useEffect(() => {
     latest.current = s;
-  }, [s]);
+    navigation.current = appNavigation;
+  }, [s, appNavigation]);
   const [opening, setOpening] = useState(!!groupId),
     [openFailed, setOpenFailed] = useState(false),
     [busy, setBusy] = useState(false),
@@ -94,7 +92,11 @@ export default function NotificationsScreen() {
     let active = true;
     const open = async () => {
       try {
-        if (groupId) await latest.current.openNotificationGroup(groupId);
+        if (groupId) {
+          await latest.current.openNotificationGroup(groupId);
+          // A push link lands on the activity itself, which now lives in the Inbox.
+          navigation.current.open('/social-inbox');
+        }
       } catch (e) {
         if (active) {
           setOpenFailed(true);
@@ -121,12 +123,9 @@ export default function NotificationsScreen() {
       setBusy(false);
     }
   }
-  const unread = s.groupNotifications.filter(
-    (n) => n.revision > s.notificationsReadRevision,
-  ).length;
   return (
     <Screen>
-      <ScreenHeader title={t('Group activity')} />
+      <ScreenHeader title={t('Group alerts')} fallback="/social-inbox" />
       <ScreenScroll>
         {!!error && (
           <Text accessibilityRole="alert" className="mb-3 text-destructive">
@@ -194,54 +193,6 @@ export default function NotificationsScreen() {
                 </>
               )}
             </View>
-            {!!unread ? (
-              <View className="flex-row items-center justify-end gap-2">
-                {!!unread && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onPress={() =>
-                      void act(() =>
-                        s.readNotifications(
-                          Math.max(...s.groupNotifications.map((n) => n.revision)),
-                        ),
-                      )
-                    }
-                  >
-                    <Text>{t('Mark all read')}</Text>
-                  </Button>
-                )}
-              </View>
-            ) : null}
-            {!s.groupNotifications.length && (
-              <Text className="text-sm text-muted-foreground">{t('No updates yet.')}</Text>
-            )}
-            {[...s.groupNotifications].reverse().map((n) => (
-              <MenuListItem
-                divider
-
-                key={n.id}
-                unread={n.revision > s.notificationsReadRevision}
-                title={t(
-                  n.kind === 'come-here'
-                    ? '%{name} wants you to join them at %{venue}.'
-                    : '%{name} checked in at %{venue}.',
-                  { name: n.memberName, venue: n.venueName },
-                )}
-                description={new Date(n.createdAt).toLocaleString(locale, {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-                onPress={() => {
-                  if (n.revision > s.notificationsReadRevision)
-                    void act(() => s.readNotifications(n.revision));
-                  appNavigation.open({ pathname: '/explore', params: { venue: n.venueId } });
-                }}
-              />
-            ))}
           </View>
         )}
       </ScreenScroll>
