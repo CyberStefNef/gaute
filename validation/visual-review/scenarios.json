@@ -656,6 +656,36 @@
       "gate": "Native camera permission dialog"
     },
     {
+      "id": "GAM-01",
+      "section": "Tonight",
+      "screen": "Games",
+      "state": "Game list",
+      "route": "/games",
+      "expect": ["Games", "Back"],
+      "avoid": ["Update Gaute to play"],
+      "setup": "Open Games from Tonight with the signed catalogue loaded."
+    },
+    {
+      "id": "GAM-02",
+      "section": "Tonight",
+      "screen": "Game",
+      "state": "Game page",
+      "route": "/game",
+      "expect": ["Back"],
+      "avoid": ["This game is not available."],
+      "setup": "Open a game from Games and prepare: a catalogue game with rules."
+    },
+    {
+      "id": "GAM-03",
+      "section": "Tonight",
+      "screen": "Local play",
+      "state": "Pass the phone",
+      "route": "/play",
+      "expect": ["Back"],
+      "avoid": ["Connection needed"],
+      "setup": "Start a pass-the-phone game from its game page."
+    },
+    {
       "id": "FRI-01",
       "section": "Friends",
       "screen": "Friends",
