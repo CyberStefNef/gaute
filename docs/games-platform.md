@@ -1,9 +1,9 @@
 # Games platform
 
-Status, 9 November 2026: the owner approved this design and its dependencies.
-The server runtime, play modes, sandboxed renderer, Games hub and two official
-games are implemented (see [Implementation](#implementation)). Upload/review and
-creator tooling are next.
+Status, 10 November 2026: the server runtime, three play modes, sandboxed
+renderer, Games hub, official games and source-index publishing pipeline are
+implemented (see [Implementation](#implementation)). The owner approved the
+design and dependencies. The question pilot still needs real group playtesting.
 
 ## Product shape
 
@@ -91,6 +91,35 @@ answer within three seconds ends the game and reloads the page.
 Local games keep typed names and state in memory only. Nothing is written to
 storage or sent to a server, so leaving the screen keeps a game and closing the
 app ends it.
+
+## Question pilot and rematch history
+
+The four question games opt into content-history protocol 1 through private
+state `content: { protocol: 1, restored: boolean, seen: string[] }`. After setup,
+the host runs the reserved `restoreContent` action with `{ seen }` and
+`playerId: null`, before publishing any view. Players cannot call that action.
+Games without the marker keep their existing setup behavior. The game rejects
+restoration after preparation or play has started. This uses existing SDK actions
+and does not require an SDK dependency update.
+
+`seen` contains at most 512 reviewed prompt IDs in exposure order. Only prompts
+actually displayed are recorded, including skipped prompts. Custom prompts,
+answers and names never enter the history. Games prefer unseen prompts, then
+reuse the oldest exposed prompts once the selected pack is exhausted. Legacy
+IDs use fixed pack/entry positions; keep those positions stable. New pilot IDs
+are explicit and survive wording edits.
+
+Local play keeps history for at most eight games in memory across rematches and
+game switches. Closing the app clears it. Group play stores those IDs on the
+current game session and carries them into the next session of the same group
+and evening. A new evening starts empty. Existing session deletion and retention
+apply. No new account history or analytics are collected.
+
+The pilot in `gaute-games/official/*/pilot.ts` adds 30 Would You Rather dilemmas,
+30 Never Have I Ever statements, 15 truths, 15 dares and ten Bluff facts. Social
+entries carry topics and stable IDs. New facts include bilingual explanations,
+primary source URLs and the source-check date. Sources were checked on
+10 November 2026. Human group playtesting remains necessary to assess fun.
 
 ## Runtime architecture
 
@@ -249,13 +278,24 @@ Games are published through the public repository
 GitHub's free tier for public repositories (owner decision, 9 November 2026). Gaute
 runs no upload service or review queue.
 
-1. A creator forks the repository, runs `npm run new -- <slug>` and builds the game
-   with the simulator (`vp dev`).
-2. They open a pull request adding `games/<slug>/`. GitHub Actions runs `vp check`
-   and `vp test`: every game is bundled within the size limits and played through
-   the same QuickJS sandbox and limits as Gaute's server, in every mode it
-   declares, with seeded random moves, departures and a determinism replay.
-3. `CODEOWNERS` requires the owner's review: the human check of content and
+1. A creator uses the SDK's `gaute-game new <slug>` command to start an
+   independent public GitHub repository. Its checks and simulator run locally.
+   The creator commits source, lockfile and licence. Generated bundles and
+   binaries are not committed or uploaded by creators.
+2. The creator submits `index/<slug>.json` to the central games repository:
+   `{ "repo": "https://github.com/owner/game", "commit": "<full 40-character SHA>" }`.
+   An optional `path` selects a source folder instead of the repository root.
+   CI fetches the bounded GitHub source archive at that commit, extracts regular
+   files without symlinks or parent traversal, and builds with the installed
+   Gaute SDK, React and Tailwind toolchain. It does not install dependencies or
+   run contributor scripts, Vite/PostCSS configuration or Tailwind plugins.
+   Source imports use plain paths without Vite queries or fragments and stay
+   within the archive or the approved installed stack. Every local stylesheet is
+   checked before Tailwind processes it.
+   CI validates the resulting metadata, icon, content hash and sizes and uses
+   the same sandbox playtest as official games. A missing or invalid source pin
+   fails the build; it is not silently removed.
+3. `CODEOWNERS` requires the owner's review: the human check of pinned source, CI-built game, licence, content and
    behaviour. The pull request template records the MIT licence and content rules.
 4. Merging to `main` builds `catalogue.json`, signs it with an Ed25519 key held
    only in that repository's Actions secrets, and deploys it with the simulator to
@@ -271,26 +311,36 @@ runs no upload service or review queue.
 
 Every version is identified by its content hash and pinned by each session.
 Importing a new version ends running sessions of the old one at once as
-`updated`; lobbies, which have no state yet, move to the new version. Takedown is a revert in
-the games repository (or the block list). Player reports reuse the existing
+`updated`; lobbies, which have no state yet, move to the new version. Takedown removes the index entry, reverts an official game, or uses the block
+list. Upstream repository changes have no effect until a new pin is reviewed. Player reports reuse the existing
 moderation flow and lead to such a revert.
 
 Review before publication is the gate for app-store compliance (Apple 4.7.1, Google
 Play's untrusted-WebView-content rule) and for abuse such as the memory bomb. It is
 not a temporary rollout flag.
 
+Official source lives in `gaute-games/official/<slug>/`, with shared official
+controls in `official/_kit/`. Community registration files live in `index/`.
+Each official game separates its rules (`logic.ts`), renderer (`client.tsx`),
+question content (`content.ts`) and interface translations (`strings.ts`). The
+question pilot and its sources remain in `pilot.ts`.
+
 ## Creator tooling
 
 All in the games repository, on [Vite+](https://viteplus.dev) (`vp`):
 
-- `npm run new -- <slug>` copies `template/`, a complete game in all three modes.
+- `gaute-game new <slug>` creates a standalone project with the existing npm,
+  Vite+, React and Tailwind stack. `gaute-game dev .` opens its simulator;
+  `gaute-game check .` runs the bundle and sandbox checks; `gaute-game build .`
+  writes an ignored local preview bundle. CI builds the source independently. Generated `npm run check` also checks types and style.
+- `npm run new -- <slug>` remains the maintainer command for official games.
 - `vp dev` opens the simulator: one phone per player side by side, the pass-the-
   phone gate, the shared screen, light/dark and language toggles and an event log.
   It runs rules and pages exactly as the app does. The same simulator is public on
   GitHub Pages.
 - `vp test` and `vp check` are the checks CI runs.
 - `AGENTS.md` states the contract, limits and styling rules for AI coding tools.
-- Remix: copy any published game's folder. Public games are open source (MIT).
+- Remix: start from a game's source repository. Indexed games use MIT.
 
 An MCP server, `npm create gaute-game` and an `llms.txt` remain possible additions.
 
