@@ -183,10 +183,10 @@ export function GroupPrivacyBridge() {
             {},
           );
         if (method === 'create')
-          return backend.mutation(
-            makeFunctionReference<'mutation'>('groupPrivacy:create'),
-            JSON.parse(JSON.stringify(input ?? {})),
-          );
+          return backend.mutation(makeFunctionReference<'mutation'>('groupPrivacy:create'), {
+            ...JSON.parse(JSON.stringify(input ?? {})),
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          });
         if (method === 'prepareJoin') {
           if (!credentials) throw Error('Choose a group first.');
           return backend.mutation(

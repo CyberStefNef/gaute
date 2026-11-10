@@ -12,6 +12,8 @@ async function available(ctx: QueryCtx, job: Doc<'pushDeliveries'>) {
     !group ||
     group.metadata.deletion ||
     group.metadata.eveningClosedAt ||
+    (group.metadata.eveningNight?.expiresAt !== undefined &&
+      group.metadata.eveningNight.expiresAt <= Date.now()) ||
     (job.eveningRevision ?? 1) !== (group.metadata.eveningRevision ?? 1)
   )
     return false;

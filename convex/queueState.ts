@@ -67,6 +67,7 @@ export type Metadata = {
   saved?: boolean;
   eveningRevision?: number;
   eveningClosedAt?: number;
+  eveningNight?: import('../src/lib/social-night').SocialNight;
   lastStartId?: string;
   journeyVersion?: number;
   planProgressVersion?: number;

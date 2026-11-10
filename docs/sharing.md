@@ -28,6 +28,23 @@ Starting a rating reuses an existing voting round for that venue, preserving its
 
 Receipt lookup precedes conflict checks: a committed action recovers its original result. An action that never committed must still match the relevant state before changing it. Journey and presence versions, the actor's rating state, and payment rotation identity/version prevent an old retry from replacing newer work, including a stopped and restarted rotation. A conflicting unfinished action is removed and the current state refreshed so the user can review before acting again.
 
+## Morning closure
+
+Each group evening ends automatically at 06:00 in the timezone supplied when it
+is created or restarted. The server freezes that deadline, including across DST
+and travel. Closing ends participation and group-linked live activity, closes
+unfinished rating rounds, and clears the current venue and journey. Members,
+saved names, stops, routes, counters and private scores remain available; starting
+another evening uses the existing reset and requires other members to join again.
+Future social events remain separate and survive this reset.
+
+A versioned scheduled mutation closes each evening without an open client. A
+minute recovery scan handles missed jobs and restored databases. Reads and edits
+also check the deadline while recovery is pending. Existing groups and older
+clients without a timezone use Europe/Oslo. Legacy groups use creation time (or
+last update for a restarted evening) to establish their first frozen deadline,
+since no original evening start timezone was stored.
+
 ## Operations
 
 `convex/` implements authorization, validation, transactions and push scheduling. Group records, members, items, rating rounds, routes and notifications are stored separately. Private scores and credential hashes never enter public projections. `server/hosted/` serves the catalogue, website, Play availability metadata and signed updates.
