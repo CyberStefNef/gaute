@@ -1,3 +1,8 @@
+import {
+  rememberGameContent,
+  restoreGameContent,
+  type GameContentHistory,
+} from '../src/lib/game-content-history';
 import { ConvexError, v, type ObjectType, type PropertyValidators } from 'convex/values';
 import { makeFunctionReference } from 'convex/server';
 import {
@@ -125,7 +130,13 @@ class Turn {
       return null;
     }
     try {
-      return await runGame(code.logic, request);
+      const outcome = await runGame(code.logic, request);
+      const restore = restoreGameContent(
+        request,
+        outcome,
+        this.session.contentHistory?.[this.session.game] ?? [],
+      );
+      return restore ? await runGame(code.logic, restore) : outcome;
     } catch (error) {
       if (!(error instanceof GameFailure)) throw error;
       console.error(`Game ${this.session.game} failed: ${error.message}`);
@@ -135,6 +146,11 @@ class Turn {
   }
   apply(outcome: { state: string; views: Record<string, string>; ended?: string }) {
     this.session.state = outcome.state;
+    this.session.contentHistory = rememberGameContent(
+      this.session.contentHistory ?? {},
+      this.session.game,
+      outcome.state,
+    );
     this.session.version += 1;
     this.views = outcome.views;
     if (outcome.ended !== undefined) this.end('finished', outcome.ended);
@@ -318,6 +334,7 @@ export const openNow = internalMutation({
     if (!game) throw new ConvexError('This game is not available.');
     if (!game.modes.includes('phones')) throw new ConvexError('This game is played on one phone.');
     if (!/^[a-z]{2}$/.test(locale)) throw new ConvexError('Unsupported language.');
+    let contentHistory: GameContentHistory = {};
     for (const session of await ctx.db
       .query('gameSessions')
       .withIndex('group', (q) => q.eq('groupId', roster.groupId))
@@ -329,6 +346,8 @@ export const openNow = internalMutation({
         if (turn.session.status !== 'ended' && active(turn.session).length)
           throw new ConvexError('A game is already open. Join it or end it first.');
       }
+      if (session.eveningRevision === roster.eveningRevision)
+        contentHistory = session.contentHistory ?? contentHistory;
       await deleteGameSession(ctx, session);
     }
     return ctx.db.insert('gameSessions', {
@@ -337,6 +356,7 @@ export const openNow = internalMutation({
       game: game.slug,
       bundleHash: game.hash,
       locale,
+      contentHistory,
       status: 'lobby',
       hostMemberId: roster.memberId,
       players: [
@@ -411,6 +431,7 @@ export const actNow = internalMutation({
   handler: async (ctx, { token, memberToken, expectedPersonId, sessionId, action, payload }) => {
     const { person, roster } = await membership(ctx, token, memberToken, expectedPersonId);
     assertPersonMayShare(person);
+    if (action === 'restoreContent') return { ok: false as const, reason: 'Game over' };
     if (!/^[A-Za-z][\w-]{0,63}$/.test(action)) throw new ConvexError('Unknown action.');
     let encoded: string | undefined;
     try {

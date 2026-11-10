@@ -71,6 +71,8 @@ export const gameTables = {
     seed: v.number(),
     // Authoritative state. Never returned to clients; they read gameViews.
     state: v.optional(v.string()),
+    // Prompt IDs only, scoped to this group evening and copied into its next game.
+    contentHistory: v.optional(v.record(v.string(), v.array(v.string()))),
     version: v.number(),
     result: v.optional(v.string()),
     endedReason: v.optional(
