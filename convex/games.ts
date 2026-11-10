@@ -1,3 +1,4 @@
+import { GAME_LIMITS } from './gameLimits';
 import {
   rememberGameContent,
   restoreGameContent,
@@ -36,7 +37,7 @@ import {
 // Clients call actions, each of which runs one internal mutation. A game that hits
 // Convex's hard time or memory limit aborts the whole mutation, rolling back any
 // record of it; the action survives and records the failure in a mutation of its own.
-const PAYLOAD_BYTES = 16 * 1024;
+const PAYLOAD_BYTES = GAME_LIMITS.payloadBytes;
 const ACTIONS_PER_SECOND = 10;
 const ENDED_RETENTION_MS = 3600000;
 const IDLE_RETENTION_MS = 12 * 3600000;
@@ -234,8 +235,8 @@ class Turn {
 
 /** Published games (from github.com/CyberStefNef/gaute-games), without their code. */
 export const catalogue = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { scene3d: v.optional(v.boolean()) },
+  handler: async (ctx, { scene3d }) => {
     const blocked = blockedGames();
     const suspended = new Set(
       (await ctx.db.query('gameFailures').collect())
@@ -243,7 +244,12 @@ export const catalogue = query({
         .map((row) => `${row.slug}:${row.hash}`),
     );
     return (await ctx.db.query('gameBundles').collect())
-      .filter((game) => !blocked.has(game.slug) && !suspended.has(`${game.slug}:${game.hash}`))
+      .filter(
+        (game) =>
+          !blocked.has(game.slug) &&
+          !suspended.has(`${game.slug}:${game.hash}`) &&
+          (!game.requiresScene3d || scene3d === true),
+      )
       .sort((a, b) => a.name.localeCompare(b.name))
       .map(({ slug, name, description, players, modes, howToPlay, icon, translations }) => ({
         slug,
@@ -263,8 +269,10 @@ export const catalogue = query({
  * play. The hash identifies the version a session pins. Published games are open source.
  */
 export const bundle = query({
-  args: { game: v.string() },
-  handler: async (ctx, { game: slug }) => {
+  args: { game: v.string(), scene3d: v.optional(v.boolean()) },
+  handler: async (ctx, { game: slug, scene3d }) => {
+    const game = await findGame(ctx, slug);
+    if (game?.requiresScene3d && scene3d !== true) return null;
     const code = await findGameCode(ctx, slug);
     return code ? { hash: code.hash, logic: code.logic, client: code.client } : null;
   },
@@ -272,8 +280,8 @@ export const bundle = query({
 
 /** Tonight's game for this member: roster, own role and own view only. */
 export const current = query({
-  args: group,
-  handler: async (ctx, { token, memberToken }) => {
+  args: { ...group, scene3d: v.optional(v.boolean()) },
+  handler: async (ctx, { token, memberToken, scene3d }) => {
     const { person, roster, me } = await membership(ctx, token, memberToken);
     const session = await tonightSession(ctx, roster);
     if (!session) return null;
@@ -302,6 +310,7 @@ export const current = query({
       you: mine?.handle ?? null,
       host: session.hostMemberId === roster.memberId,
       canJoin:
+        (!game?.requiresScene3d || scene3d === true) &&
         session.status === 'lobby' &&
         me.playing &&
         !mine &&
@@ -325,13 +334,21 @@ export const current = query({
 
 /** Opens a lobby for tonight. */
 export const openNow = internalMutation({
-  args: { ...group, ...owner, game: v.string(), locale: v.string() },
-  handler: async (ctx, { token, memberToken, expectedPersonId, game: slug, locale }) => {
+  args: {
+    ...group,
+    ...owner,
+    game: v.string(),
+    locale: v.string(),
+    scene3d: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { token, memberToken, expectedPersonId, game: slug, locale, scene3d }) => {
     const { person, roster, me } = await membership(ctx, token, memberToken, expectedPersonId);
     assertPersonMayShare(person);
     if (!me.playing) throw new ConvexError('Join tonight to play.');
     const game = await findGame(ctx, slug);
     if (!game) throw new ConvexError('This game is not available.');
+    if (game.requiresScene3d && scene3d !== true)
+      throw new ConvexError('Update Gaute to play this game.');
     if (!game.modes.includes('phones')) throw new ConvexError('This game is played on one phone.');
     if (!/^[a-z]{2}$/.test(locale)) throw new ConvexError('Unsupported language.');
     let contentHistory: GameContentHistory = {};
@@ -370,8 +387,8 @@ export const openNow = internalMutation({
 });
 
 export const joinNow = internalMutation({
-  args: { ...inSession, ...owner },
-  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId }) => {
+  args: { ...inSession, ...owner, scene3d: v.optional(v.boolean()) },
+  handler: async (ctx, { token, memberToken, expectedPersonId, sessionId, scene3d }) => {
     const { person, roster, me } = await membership(ctx, token, memberToken, expectedPersonId);
     assertPersonMayShare(person);
     if (!me.playing) throw new ConvexError('Join tonight to play.');
@@ -382,6 +399,8 @@ export const joinNow = internalMutation({
     if (session.status !== 'lobby') throw new ConvexError('This game has already started.');
     if (session.players.some((player) => player.memberId === roster.memberId)) return null;
     if (!game) throw new ConvexError('This game is no longer available.');
+    if (game.requiresScene3d && scene3d !== true)
+      throw new ConvexError('Update Gaute to play this game.');
     if (session.players.length >= game.players.max) throw new ConvexError('This game is full.');
     const handles = new Set(session.players.map((player) => player.handle));
     let n = session.players.length + 1;
@@ -627,8 +646,9 @@ export const open = guarded<Id<'gameSessions'>>('openNow')({
   ...group,
   game: v.string(),
   locale: v.string(),
+  scene3d: v.optional(v.boolean()),
 });
-export const join = guarded<null>('joinNow')(inSession);
+export const join = guarded<null>('joinNow')({ ...inSession, scene3d: v.optional(v.boolean()) });
 export const start = guarded<null>('startNow')(inSession);
 /** One player action. A rejected action returns its reason and changes nothing. */
 export const act = guarded<{ ok: true } | { ok: false; reason: string }>('actNow')({

@@ -29,6 +29,7 @@ import type * as events from "../events.js";
 import type * as gameCatalogue from "../gameCatalogue.js";
 import type * as gameCatalogueParse from "../gameCatalogueParse.js";
 import type * as gameCatalogueStore from "../gameCatalogueStore.js";
+import type * as gameLimits from "../gameLimits.js";
 import type * as gameModel from "../gameModel.js";
 import type * as gameSandbox from "../gameSandbox.js";
 import type * as gameSchema from "../gameSchema.js";
@@ -107,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   gameCatalogue: typeof gameCatalogue;
   gameCatalogueParse: typeof gameCatalogueParse;
   gameCatalogueStore: typeof gameCatalogueStore;
+  gameLimits: typeof gameLimits;
   gameModel: typeof gameModel;
   gameSandbox: typeof gameSandbox;
   gameSchema: typeof gameSchema;

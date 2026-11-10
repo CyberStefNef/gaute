@@ -27,10 +27,10 @@ export default function GameDetails() {
   const navigation = useAppNavigation();
   const text = useGameText();
   const { backend, proof } = useGameGroup();
-  const catalogue = useSocialQuery(api.games.catalogue, {});
+  const catalogue = useSocialQuery(api.games.catalogue, { scene3d: true });
   const current = useSocialQuery(
     api.games.current,
-    proof ?? { token: '', memberToken: '' },
+    { ...(proof ?? { token: '', memberToken: '' }), scene3d: true },
     Boolean(proof),
   );
   const [busy, setBusy] = useState(false);
@@ -70,7 +70,7 @@ export default function GameDetails() {
     setBusy(true);
     setError('');
     void backend
-      .action(api.games.open, { ...proof, game: game.slug, locale: language })
+      .action(api.games.open, { ...proof, game: game.slug, locale: language, scene3d: true })
       .then(() => navigation.back())
       .catch((value: unknown) => setError(gameError(value)))
       .finally(() => setBusy(false));

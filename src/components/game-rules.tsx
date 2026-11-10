@@ -1,3 +1,4 @@
+import { checkGameRuntimeOutcome } from '@/lib/game-runtime-limits';
 import { memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import type { RuntimeOutcome, RuntimeRequest } from '@gaute/games-sdk/runtime';
 import { gameRulesDocument } from '@gaute/games-sdk/document';
@@ -79,7 +80,7 @@ export const GameRules = memo(function GameRules({
       if (!waiting) return;
       if (typeof outcome !== 'string') return fail(data.id, String(failed ?? 'failed'));
       try {
-        waiting.resolve(JSON.parse(outcome) as RuntimeOutcome);
+        waiting.resolve(checkGameRuntimeOutcome(JSON.parse(outcome) as RuntimeOutcome));
       } catch {
         return fail(data.id, 'malformed outcome');
       }

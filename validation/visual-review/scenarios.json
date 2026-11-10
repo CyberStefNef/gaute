@@ -1783,6 +1783,57 @@
       "expect": ["Invitation to tonight’s group from", "Join group", "Decline invitation"],
       "avoid": [],
       "setup": "Send a direct invitation from a synthetic friend on another session. Keep the recipient outside the group and verify Join and Decline. Device support was unavailable for the initial implementation capture."
+    },
+    {
+      "id": "GAM-01",
+      "section": "Games",
+      "screen": "Brewtown",
+      "state": "Idle globe",
+      "route": "/play?game=frontier",
+      "expect": ["Skills", "Orders", "Ready"],
+      "avoid": [],
+      "setup": "Prepare synthetic Brewtown players in phone mode. Idle globe. The attached reference is the SDK browser client, not a native app capture.",
+      "reference": {
+        "path": "output/frontier-polish/surface.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "light",
+        "note": "Real bundled SDK client with authoritative sandboxed rules and synthetic Ana/Bo. Bundle b01d07738c92c616c18b57bb0c7c28f45b79c2e94d6a2b5f55bec5b9a082f157. Browser component reference only; native performance and whole-app capture remain unverified."
+      }
+    },
+    {
+      "id": "GAM-02",
+      "section": "Games",
+      "screen": "Brewtown",
+      "state": "Skill branch",
+      "route": "/play?game=frontier",
+      "expect": ["Skills", "Brewing", "Logistics", "Hospitality"],
+      "avoid": [],
+      "setup": "Prepare synthetic Brewtown players in phone mode. Skill branch. The attached reference is the SDK browser client, not a native app capture.",
+      "reference": {
+        "path": "output/frontier-polish/skills.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "light",
+        "note": "Real bundled SDK client with authoritative sandboxed rules and synthetic Ana/Bo. Bundle b01d07738c92c616c18b57bb0c7c28f45b79c2e94d6a2b5f55bec5b9a082f157. Browser component reference only; native performance and whole-app capture remain unverified."
+      }
+    },
+    {
+      "id": "GAM-03",
+      "section": "Games",
+      "screen": "Brewtown",
+      "state": "Ready in a simultaneous round",
+      "route": "/play?game=frontier",
+      "expect": ["Skills", "Orders", "Ready"],
+      "avoid": [],
+      "setup": "Prepare synthetic Brewtown players in phone mode. Ready in a simultaneous round. The attached reference is the SDK browser client, not a native app capture.",
+      "reference": {
+        "path": "output/frontier-polish/ready.png",
+        "platform": "web",
+        "locale": "en",
+        "theme": "light",
+        "note": "Real bundled SDK client with authoritative sandboxed rules and synthetic Ana/Bo. Bundle b01d07738c92c616c18b57bb0c7c28f45b79c2e94d6a2b5f55bec5b9a082f157. Browser component reference only; native performance and whole-app capture remain unverified."
+      }
     }
   ]
 }

@@ -23,6 +23,7 @@ export const gameTables = {
       v.object({ name: v.string(), description: v.string(), howToPlay: v.array(v.string()) }),
     ),
     hash: v.string(),
+    requiresScene3d: v.optional(v.boolean()),
   }).index('slug', ['slug']),
   gameBundleCode: defineTable({
     slug: v.string(),

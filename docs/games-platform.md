@@ -68,8 +68,8 @@ Logic rules, enforced by the creator lint plugin and again at upload:
 - `invalid(reason)` rejects an action without changing state.
 - Per-player secrets live only in `state`; `view` decides what each player
   receives. The client never receives `state`.
-- Starting limits (Rune ships similar ones): logic bundle 256 KB, state 256 KB,
-  payload 16 KB, view 64 KB, 10 actions per player per second.
+- Default limits: logic bundle 384 KB, client 768 KB, combined code 960 KB, state 512 KB,
+  payload 16 KB, view 256 KB, 10 actions per player per second.
 
 ## Play modes
 
@@ -159,6 +159,39 @@ on every client with rollback, cannot keep per-player secrets. Gaute games are
 mostly turn-based, so they do not need client prediction. A public-state realtime
 mode with client prediction can be added later without changing the contract.
 
+### Optional 3D prototype
+
+The SDK scene API accepts embedded GLB assets, camera state, object transforms,
+clip names and picking callbacks. The native host receives bounded scene commands;
+downloaded game JavaScript stays in its sandboxed WebView. Static models use GPU
+instancing and animated figures have independent skeletons. The renderer and model
+validation code are shared with the browser implementation.
+
+`react-native-webgpu` 0.21.3 and Three.js 0.187.0 are pinned in the app. The Expo
+plugin configures the native module. A binary without `WebGPUModule`, a missing
+adapter, or native initialization failure uses the browser WebGL2 path. The native
+viewport uses Android TextureView composition so it can coexist with Gaute's
+navigation and clipping. Rendering currently runs on the JS thread, with GPU
+submission paused while the app is backgrounded. Experimental Worklets Bundle
+Mode is not enabled.
+
+Shared renderer code is injected by the host and excluded from game code budgets;
+model data remains in each game's existing budget. Asset limits, command parsing,
+GPU allocation bounds and traffic gates apply before native rendering. The page's
+network-disabled CSP is retained. Each game currently reserves one rectangle for
+its 3D viewport and keeps HTML controls outside that rectangle.
+
+The prototype host modules are snapshotted in `src/lib/game-3d/` because the
+installed SDK remains pinned to its existing reviewed commit. Sync from the SDK
+checkout with `npm run games:3d:vendor`; do not edit the snapshot independently.
+The SDK's `sdk/scene3d.md` describes the API. The existing Frontier/Brewtown game
+now renders its setup and gameplay board through it, including fog, ownership,
+plots, couriers, routes, rivalry damage and ruins. Frontier uses a closed planetary grid with twelve pentagons and otherwise hexagonal districts. Clouds are a connected fog canopy that clears with exploration. The small workshop remains a separate developer example. Camera gestures send camera commands rather than
+resending every object. In-game sheets hide the native canvas without unloading
+models, so WebView controls can receive input through that rectangle.
+Native execution and physical-device frame time, memory and battery performance
+remain unmeasured. Android JS export is not evidence of native GPU execution.
+
 ### Client: sandboxed rendering
 
 The app writes each game page itself (`gameDocument` from `@gaute/games-sdk/document`) from the
@@ -215,7 +248,7 @@ before the first render, reported by the page itself); the app answers with
 `init` (locale, theme tokens, snapshot), `update`, `theme` and `result`. The app
 validates every message and treats it as untrusted, and also limits a page to ten
 actions a second. Messages from a game are limited to 64 KB; messages from the
-app, which carry a view of up to 64 KB plus players, theme and escaping, to 1 MB.
+app, which carry a view of up to 256 KB plus players, theme and escaping, to 1 MB.
 On phones both arrive as strings, on the web as objects; the limits are the same.
 A page that reports `failed`, or has not drawn within 10 seconds, is replaced by
 "This game could not start." with **Try again**. Games receive session-scoped player
@@ -459,3 +492,90 @@ Approved by the owner on 9 November 2026, per [AGENTS.md](../AGENTS.md):
    run on a new development build.
 4. Upload, automated checks and operator review queue.
 5. Creator template, CLI simulator and MCP server.
+
+## Expanded default budgets
+
+The creator SDK and host now allow 512 KB state and 256 KB per private view for
+every game. Logic may use 384 KB and the client 768 KB, with a combined 960 KB
+ceiling so a code row fits within the database document limit with metadata.
+QuickJS receives 32 MB memory and 800 interrupt checks; its stack remains 512 KB.
+Payloads stay at 16 KB, results at 4 KB and the player action rate at 10/s.
+The existing 1 MB host-message budget carries an expanded view without a protocol
+change. Import validation measures UTF-8 bytes, including the combined code size.
+Local rules outcomes use the same state/view/result checks as server play.
+
+`sdk/limits.mjs` in gaute-games exports `GAME_LIMITS`. `convex/gameLimits.ts`
+mirrors that contract for this host, including clients using the currently
+pinned SDK version. A new SDK pin is unnecessary for the unchanged wire protocol.
+The server's hard execution deadline and existing version suspension still apply.
+Broader budgets do not imply realtime prediction or multi-day session support.
+
+## Renderer compatibility at publication
+
+The catalogue importer derives `requiresScene3d` from the SDK marker in the
+validated client script. Clients advertise `scene3d: true` only when their host
+implements that API. Old clients omit it: they do not list 3D games, cannot fetch
+their bundles, and cannot open or join their lobbies. Their existing 2D games
+remain available. This allows the web host and catalogue to ship while native
+store builds await publication.
+
+## Game flow and content review, 10 November 2026
+
+The review covers the app's catalogue, local-player setup and the 12 official
+entries, including the Brewtown prototype. Source changes are in `gaute-games`;
+they reach the app through the signed catalogue after publication.
+
+| Game                 | Change or finding                                                                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Charades             | Remove category selection. Shuffle all topics, keep actor-only words and the pass gate. Refill an exhausted deck without shortening the turn.                                                                                |
+| Who Am I?            | Remove category selection and mix all topics. Keep the ready screen before the word and timer appear.                                                                                                                        |
+| Would You Rather     | Default to a mixed deck. Replace the entire Silly pack and its ten pilot additions with choices involving social costs or conflicting preferences. Strengthen weak choices in the other packs. Themed packs remain optional. |
+| Never Have I Ever    | Default to a mixed deck. Replace routine activities and generic reflection prompts with confessions that invite a story. Keep private answers until reveal.                                                                  |
+| Truth or Dare        | Default to a mixed deck. Replace 31 dares with short challenges the group can do at the table. Remove posting, calling outsiders and phone-swapping tasks. Replace Chicken with Skip and remove the skip-based award.        |
+| Tonight Cards        | Replace weak story hooks and repeated duels. Keep temporary rules and group votes.                                                                                                                                           |
+| Quiz Night           | Double the full earned score, including bonuses, as the interface promises. Reset the optional double-down choice each question.                                                                                             |
+| Bluff                | Clear the draft answer each round. Keep gradual reveals and hidden authors. Legacy facts still lack the pilot's source records and explanations.                                                                             |
+| Imposter             | Already deals mixed topics without setup. Its category is a clue for the imposter, so keep it.                                                                                                                               |
+| Two Truths and a Lie | Player-written statements are the game itself. Keep simultaneous preparation and hidden future statements.                                                                                                                   |
+| Werewolves           | Roles are automatic. Keep secret night actions, discussion and voting. Elimination is part of this game's rules.                                                                                                             |
+| Brewtown             | Map size changes the strategy game's length, so retain the choice. Its ongoing 3D work needs separate device and performance validation.                                                                                     |
+
+Mixed question decks reuse the original prompt IDs so rematch history also works
+when switching between themed and mixed play. Content remains bilingual. Automated
+checks verify rules, secrecy and completion; they do not establish whether a group
+finds a prompt funny. Group playtesting and fresh visual captures remain outstanding.
+
+### Follow-up content review
+
+The owner's clarification prioritises the choice of content over slang. A dilemma
+needs conflicting preferences or a cost on each side. A confession should invite
+a story. A dare needs a clear interaction or reveal, rather than an arbitrary
+performance. Familiar words can still work in guessing games because players
+must mime, describe or conceal them. Making every word unusual would undermine
+those games.
+
+| Game                 | Content decision                                                                                                                                                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Would You Rather     | Replace flat preferences, repetitive boss/ex scenarios and low-cost pilot choices with decisions about friendship, money, privacy, independence and reputation. Keep some fantasy dilemmas with explicit costs.                                                               |
+| Never Have I Ever    | Replace routine activities with specific admissions, including cancelled plans, unread messages, money excuses and friendship conflicts. Keep existing story-worthy confessions.                                                                                              |
+| Truth or Dare        | Replace singing, poems, wedding speeches and exercise tasks with bluffs, paired scenes, disagreements and guesses about each other. Remove duplicate first-impression and apology tasks.                                                                                      |
+| Tonight Cards        | Replace weak icebreakers and naming towns or pizza toppings with group predictions, believable lies and timed rounds of bad dating messages or party excuses. Temporary rules now provoke disagreement or invented statistics, with matching expiry text.                     |
+| Charades             | Mix familiar actions with playable scenes such as leaving a party unnoticed, carrying too many drinks and seeing the bill after offering to pay. Preserve easy prompts and harder two-point scenes.                                                                           |
+| Who Am I?            | Keep recognisable animals, jobs and fantasy identities. Add familiar objects and roles such as a ring light, power bank, streamer and food delivery rider. All topics remain mixed.                                                                                           |
+| Imposter             | Keep common words that support ambiguous clues. Add one automatically dealt Online category with related terms such as mute, block, ghosting and unfollow. No category setup is added.                                                                                        |
+| Quiz Night           | Replace six elementary recall questions with sourced questions whose answers offer a surprise. Retain geography, nature, history and sport.                                                                                                                                   |
+| Bluff                | Retain unusual true facts, where plausible fake answers are the point. Replace the obvious definition of pålegg with Minecraft's accidental Creeper origin, including explanation, aliases and a primary source. Older unsourced facts still need a separate accuracy review. |
+| Two Truths and a Lie | Players write the content. Add a short suggestion to use a close call or a story friends still mention; do not add mandatory themes.                                                                                                                                          |
+| Werewolves           | Keep roles, discussion and secret choices. Refresh three incidental narration variants. The interest comes from other players' actions, not a question deck.                                                                                                                  |
+| Brewtown             | Retain the strategy content. Recipes, transport, research, expansion and attacks compete for limited resources and turns. This review does not change its concurrently developed systems or art.                                                                              |
+
+Both language versions change together. Original history IDs and pack positions
+remain stable. New factual material records its primary source beside the content:
+[Mojang](https://www.minecraft.net/en-us/article/meet-creeper),
+[NASA](https://science.nasa.gov/venus/venus-facts/),
+[EA](https://www.ea.com/games/the-sims/the-sims-4/news/reimagining-sims-sessions) and
+[Nintendo](https://play.nintendo.com/news-tips/tips-tricks/animal-crossing-new-horizons-discover-tips/),
+[Nintendo history](https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Nintendo-History-625945.html),
+[DENSO](https://www.denso.com/global/en/technology/qrcode/) and
+[Bluetooth SIG](https://www.bluetooth.com/about-us/bluetooth-origin/).
+Group playtesting is still needed to judge the revised content.
