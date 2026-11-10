@@ -406,7 +406,7 @@
       "screen": "Tonight",
       "state": "Evening ended",
       "route": "/tonight",
-      "expect": ["Tonight has ended", "Open group"],
+      "expect": ["Tonight has ended", "Create new group", "Open group"],
       "avoid": [],
       "setup": "Open Tonight and prepare: evening ended."
     },
@@ -503,7 +503,7 @@
       "screen": "Group",
       "state": "Ended group",
       "route": "/group",
-      "expect": ["Tonight has ended", "Group options"],
+      "expect": ["Tonight has ended", "Create new group", "Group options"],
       "avoid": [],
       "setup": "Open Group and prepare: ended group."
     },
