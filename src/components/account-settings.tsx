@@ -213,7 +213,7 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
         </SettingsSection>
       )}
       <AnalyticsSettings />
-      <SettingsSection title={t('Privacy & support')}>
+      <SettingsSection title={t('Support and policy')}>
         <Button
           variant="ghost"
           className="justify-start px-0"

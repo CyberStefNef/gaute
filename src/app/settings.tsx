@@ -6,6 +6,7 @@ import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { SocialPrivacySettings } from '@/components/social-ghost';
 import { MenuListItem } from '@/components/ui/menu-list';
+import { SettingsSection } from '@/components/settings-section';
 import { useStore } from '@/lib/store';
 
 export default function SettingsScreen() {
@@ -18,19 +19,24 @@ export default function SettingsScreen() {
       <ScreenScroll>
         <AccountSettings>
           <SocialPrivacySettings />
-          <MenuListItem
-            title={t('Backup & sync')}
-            onPress={() => navigation.open('/identity-settings')}
-          />
-          <MenuListItem title={t('Your Gaute data')} onPress={() => navigation.open('/my-data')} />
-          <MenuListItem
-            title={t('Safety and blocked people')}
-            onPress={() => navigation.open('/social-safety')}
-          />
-          <MenuListItem
-            title={t('Offline maps')}
-            onPress={() => navigation.open('/offline-maps')}
-          />
+          <SettingsSection title={t('Account and data')}>
+            <MenuListItem
+              title={t('Backup & sync')}
+              onPress={() => navigation.open('/identity-settings')}
+            />
+            <MenuListItem
+              title={t('Your Gaute data')}
+              onPress={() => navigation.open('/my-data')}
+            />
+            <MenuListItem
+              title={t('Safety and blocked people')}
+              onPress={() => navigation.open('/social-safety')}
+            />
+            <MenuListItem
+              title={t('Offline maps')}
+              onPress={() => navigation.open('/offline-maps')}
+            />
+          </SettingsSection>
         </AccountSettings>
         <LocalUsageSettings />
         {savedGroups.map((group) => (

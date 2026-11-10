@@ -275,7 +275,7 @@
       "screen": "Tonight",
       "state": "Empty personal plan",
       "route": "/tonight",
-      "expect": ["No stops yet", "Find a bar", "New plan", "Your groups"],
+      "expect": ["No stops yet", "Find a bar", "New plan", "Plan with friends", "Inbox"],
       "avoid": ["Manage group", "Add a bar", "[text] \"Group\""],
       "setup": "Open Tonight and prepare: empty personal plan.",
       "reference": {
@@ -359,9 +359,9 @@
       "screen": "Tonight",
       "state": "Plans options",
       "route": "/tonight",
-      "expect": ["Connect calendar", "Invitations and updates"],
+      "expect": ["New plan", "Calendar"],
       "avoid": [],
-      "setup": "Open Tonight and prepare: plans options.",
+      "setup": "Open Tonight and prepare: Plans with New plan and Calendar.",
       "reference": {
         "path": "output/tonight-quiet-plan-options-android.png",
         "platform": "android",
@@ -537,12 +537,12 @@
     {
       "id": "QUE-01",
       "section": "Tonight",
-      "screen": "Queue map",
+      "screen": "Stops map",
       "state": "Planned stops",
       "route": "/queue-map",
-      "expect": ["Queue map", "Back"],
+      "expect": ["Stops map", "Back"],
       "avoid": [],
-      "setup": "Open Queue map and prepare: planned stops.",
+      "setup": "Open Stops map and prepare: planned stops.",
       "reference": {
         "path": "output/discovery-final-queue-map-en-mobile.png",
         "platform": "web",
@@ -554,10 +554,10 @@
     {
       "id": "QUE-02",
       "section": "Tonight",
-      "screen": "Queue map",
+      "screen": "Stops map",
       "state": "No stops",
       "route": "/queue-map",
-      "expect": ["Queue map", "Back"],
+      "expect": ["Stops map", "Back"],
       "avoid": [],
       "setup": "Open the map with an empty group."
     },
@@ -1479,56 +1479,45 @@
     {
       "id": "NOT-01",
       "section": "Safety & updates",
-      "screen": "Group activity",
-      "state": "No activity",
+      "screen": "Group alerts",
+      "state": "Alert settings",
       "route": "/notifications",
-      "expect": ["Back"],
+      "expect": ["Group alerts", "Back"],
       "avoid": [],
-      "setup": "Open Group activity and prepare: no activity."
+      "setup": "Open Group alerts from Notification settings while in a synthetic group."
     },
     {
       "id": "NOT-02",
       "section": "Safety & updates",
-      "screen": "Group activity",
-      "state": "Recent activity",
-      "route": "/notifications",
-      "expect": ["Back"],
+      "screen": "Inbox",
+      "state": "Group activity",
+      "route": "/social-inbox",
+      "expect": ["Inbox", "Group activity"],
       "avoid": [],
-      "setup": "Use synthetic group check-ins and come-here notifications.",
-      "reference": {
-        "path": "output/discovery-final-notifications-en-mobile.png",
-        "platform": "web",
-        "locale": "en",
-        "theme": "dark",
-        "note": "Historical capture; current-source equivalence has not been established."
-      }
+      "setup": "Use synthetic group check-ins and come-here notifications, then open the Inbox."
     },
     {
       "id": "PRF-01",
       "section": "Safety & updates",
-      "screen": "Notification preferences",
+      "screen": "Notification settings",
       "state": "Notifications off",
       "route": "/social-notifications",
-      "expect": [
-        "Friends notification settings",
-        "This device",
-        "[group] \"Friends notification settings\""
-      ],
+      "expect": ["Notification settings", "This device", "[group] \"Notification settings\""],
       "avoid": [],
-      "setup": "Open Notification preferences and prepare: notifications off."
+      "setup": "Open Notification settings and prepare: notifications off."
     },
     {
       "id": "PRF-02",
       "section": "Safety & updates",
-      "screen": "Notification preferences",
+      "screen": "Notification settings",
       "state": "Quiet hours",
       "route": "/social-notifications",
       "expect": [
-        "Friends notification settings",
+        "Notification settings",
         "From:",
         "Until:",
         "Save quiet hours",
-        "[group] \"Friends notification settings\""
+        "[group] \"Notification settings\""
       ],
       "avoid": [],
       "setup": "Set explicit quiet hours and open their controls.",
@@ -1543,12 +1532,12 @@
     {
       "id": "PRF-03",
       "section": "Safety & updates",
-      "screen": "Notification preferences",
+      "screen": "Notification settings",
       "state": "Permission denied",
       "route": "/social-notifications",
-      "expect": ["Friends notification settings", "Back"],
+      "expect": ["Notification settings", "Back"],
       "avoid": [],
-      "setup": "Open Notification preferences and prepare: permission denied.",
+      "setup": "Open Notification settings and prepare: permission denied.",
       "gate": "Native notification permission"
     },
     {

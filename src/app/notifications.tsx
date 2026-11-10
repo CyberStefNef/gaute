@@ -139,7 +139,11 @@ export default function NotificationsScreen() {
             title={t('Join a group for notifications')}
             description={t('Get updates when friends check in and invite you to join them.')}
             icon={<Bell size={30} color={colors.primary} />}
-          />
+          >
+            <Button onPress={() => appNavigation.open('/group')}>
+              <Text>{t('Plan with friends')}</Text>
+            </Button>
+          </EmptyState>
         ) : (
           <View className="gap-4">
             <View className="gap-2 border-b border-border pb-3">

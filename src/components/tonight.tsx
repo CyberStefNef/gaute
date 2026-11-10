@@ -8,6 +8,7 @@ import MapPin from 'lucide-react-native/icons/map-pin';
 import Plus from 'lucide-react-native/icons/plus';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Dices from 'lucide-react-native/icons/dices';
+import Footprints from 'lucide-react-native/icons/footprints';
 import { Button } from './ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Text } from './ui/text';
@@ -153,7 +154,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      accessibilityLabel={t('View queue map')}
+                      accessibilityLabel={t('View stops map')}
                       onPress={() => appNavigation.open('/queue-map')}
                     >
                       <MapPin size={20} color={colors.primary} />
@@ -251,6 +252,14 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
             >
               <Dices size={20} color={colors.primary} />
               <Text>{t('Play a game')}</Text>
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-row justify-start gap-3"
+              onPress={() => appNavigation.open('/route')}
+            >
+              <Footprints size={20} color={colors.primary} />
+              <Text>{t('Plan a route')}</Text>
             </Button>
             {!s.groupUnavailable && <SocialHub />}
             {!s.groupUnavailable && <SavedRoutes />}

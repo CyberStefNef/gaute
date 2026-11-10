@@ -54,7 +54,7 @@ export default function QueueMapScreen() {
     appNavigation.open({ pathname: '/venue/[id]', params: { id: visit.venueId } });
   return (
     <Screen>
-      <ScreenHeader title={t('Queue map')} fallback="/tonight" backLabel={t('Back')} />
+      <ScreenHeader title={t('Stops map')} fallback="/tonight" backLabel={t('Back')} />
       {!ready ? (
         <ActivityIndicator accessibilityLabel={t('Loading queue')} color="#6A0DAD" />
       ) : (
@@ -218,7 +218,7 @@ function QueueWalk({
     new Set(points.map((point) => point.city ?? cityAtPosition(point)?.id)).size > 1;
   return (
     <>
-      <ExpandableMap title={t('Queue map')}>
+      <ExpandableMap title={t('Stops map')}>
         {({ expanded, close }) => (
           <QueueRouteMap
             expanded={expanded}

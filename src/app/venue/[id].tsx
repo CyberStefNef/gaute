@@ -92,7 +92,7 @@ export default function VenueDetail() {
                 <Text>{t('Retry')}</Text>
               </Button>
             )}
-            <Button onPress={() => appNavigation.open('/explore', 'replace')}>
+            <Button onPress={() => appNavigation.back('/explore')}>
               <Text>{t('Back')}</Text>
             </Button>
           </EmptyState>

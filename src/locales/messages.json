@@ -103,7 +103,7 @@
   "Checking…": "Sjekker …",
   "Check for update": "Se etter oppdatering",
   "Restart to update": "Start på nytt for å oppdatere",
-  "Privacy & support": "Personvern og hjelp",
+  "Support and policy": "Hjelp og retningslinjer",
   "Privacy policy": "Personvernerklæring",
   "Contact support": "Kontakt oss",
   "App updates are unavailable in this version.": "Appoppdateringer er ikke tilgjengelige i denne versjonen.",
@@ -202,7 +202,7 @@
   "Paste an invite link": "Lim inn en invitasjonslenke",
   "Join queue": "Bli med i køen",
   "Joining…": "Blir med …",
-  "View queue map": "Se køen på kartet",
+  "View stops map": "Se stoppene på kartet",
   "Clear finished beers": "Fjern ferdige øl",
   "Keep finished beers": "Behold ferdige øl",
   "Remove %{v0} finished beers? Tap to confirm": "Fjerne %{v0} ferdige øl? Trykk for å bekrefte",
@@ -344,7 +344,7 @@
   "Your rating for ": "Din vurdering av ",
   "Start rating ": "Start vurdering av ",
   "Could not save your rating. Try again.": "Kunne ikke lagre vurderingen din. Prøv igjen.",
-  "Queue map": "Køkart",
+  "Stops map": "Stoppkart",
   "Queue route map": "Kart over køens rute",
   "Walking route map": "Kart over gåruten",
   "Finding the walk in queue order…": "Finner gåruten i køens rekkefølge …",
@@ -1858,5 +1858,6 @@
   "Game options": "Spillvalg",
   "Inbox · %{count} unread": "Innboks · %{count} uleste",
   "Notification settings": "Varslingsinnstillinger",
-  "Alerts from the group you are in": "Varsler fra gruppen du er med i"
+  "Alerts from the group you are in": "Varsler fra gruppen du er med i",
+  "Account and data": "Konto og data"
 }

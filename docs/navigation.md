@@ -11,7 +11,7 @@ live in `src/app/`; shared UI and state live outside that directory.
 | Invite                            | `/invite`                                     | Rising sheet                                                  |
 | Profile and settings              | `/account`, `/settings`                       | Stack screens                                                 |
 | Venue details                     | `/venue/[id]`, optional `offer`               | Stack screen                                                  |
-| Notifications, queue map, scanner | `/notifications`, `/queue-map`, `/scan`       | Stack screens                                                 |
+| Group alerts, stops map, scanner  | `/notifications`, `/queue-map`, `/scan`       | Stack screens                                                 |
 | Join a shared group or route      | `/join`                                       | Stack screen                                                  |
 | Games, a game's page, local play  | `/games`, `/game?game=…`, `/play?game=…`      | Stack screens                                                 |
 
@@ -24,9 +24,13 @@ Account has no fabricated selected bottom tab. Shared resource details retain
 their originating section per navigation entry (for example Prices → venue stays
 in Prices, Friends → map → venue stays in Friends); cold venue/event entry
 uses Explore/Tonight respectively. Cold Back fallbacks follow each screen's
-parent section. Group activity and personal Inbox use explicit, distinct labels.
-`/manage-friends` owns invitations, mute, remove and block controls. Tonight owns private event invitations, upcoming plans, the plan calendar and optional calendar
-sync and the existing evening/group plan. Both tabs expose the same Ghost
+parent section. The Inbox has one entry, in the same header slot on every primary tab (tab actions, Inbox,
+Ghost, Account). It lists the current group's activity above personal updates. Alerts
+live in Notification settings (`/social-notifications`), which links to Group alerts
+(`/notifications`, push settings for the current group; a push link with `groupId`
+opens the group and then the Inbox).
+`/manage-friends` owns invitations, mute, remove and block controls. Tonight owns private event invitations, upcoming plans, the plan calendar (a direct Calendar button in Plans) and optional calendar
+sync and the existing evening/group plan. Its page offers Plan with friends (hidden once in a group), Play a game and Plan a route; the header never changes with group state. Every primary tab exposes the same Ghost
 controls and durable restriction queue; switching tabs never changes sharing.
 `/friends` is a persistent tab destination, including on a direct web reload.
 
@@ -59,9 +63,8 @@ and Decline actions. Joining uses the existing group state owner and preserves
 pending-edit checks. Displayed dates and numbers follow the phone locale and region independently of the app's
 translation preference.
 
-The root `_layout.tsx` owns the stack. `(tabs)/_layout.tsx` uses the documented
-`Tabs`, `TabSlot`, `TabList` and `TabTrigger` components from `expo-router/ui`.
-`TabList` registers those routes invisibly. One visible `AppPrimaryNavigation`
+The root `_layout.tsx` owns the stack. `(tabs)/_layout.tsx` uses `Tabs` from `expo-router/js-tabs` with `tabBar={() => null}`,
+so the router registers the four routes without drawing its own bar. One visible `AppPrimaryNavigation`
 lives below the root stack, so the same four primary destinations remain available
 on normal detail, account and settings pages. It is hidden for the focused
 Filters, Route and Invite sheets. Inactive tabs retain their state and are detached
