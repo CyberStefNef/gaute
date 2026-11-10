@@ -518,3 +518,64 @@ implements that API. Old clients omit it: they do not list 3D games, cannot fetc
 their bundles, and cannot open or join their lobbies. Their existing 2D games
 remain available. This allows the web host and catalogue to ship while native
 store builds await publication.
+
+## Game flow and content review, 10 November 2026
+
+The review covers the app's catalogue, local-player setup and the 12 official
+entries, including the Brewtown prototype. Source changes are in `gaute-games`;
+they reach the app through the signed catalogue after publication.
+
+| Game                 | Change or finding                                                                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Charades             | Remove category selection. Shuffle all topics, keep actor-only words and the pass gate. Refill an exhausted deck without shortening the turn.                                                                                |
+| Who Am I?            | Remove category selection and mix all topics. Keep the ready screen before the word and timer appear.                                                                                                                        |
+| Would You Rather     | Default to a mixed deck. Replace the entire Silly pack and its ten pilot additions with choices involving social costs or conflicting preferences. Strengthen weak choices in the other packs. Themed packs remain optional. |
+| Never Have I Ever    | Default to a mixed deck. Replace routine activities and generic reflection prompts with confessions that invite a story. Keep private answers until reveal.                                                                  |
+| Truth or Dare        | Default to a mixed deck. Replace 31 dares with short challenges the group can do at the table. Remove posting, calling outsiders and phone-swapping tasks. Replace Chicken with Skip and remove the skip-based award.        |
+| Tonight Cards        | Replace weak story hooks and repeated duels. Keep temporary rules and group votes.                                                                                                                                           |
+| Quiz Night           | Double the full earned score, including bonuses, as the interface promises. Reset the optional double-down choice each question.                                                                                             |
+| Bluff                | Clear the draft answer each round. Keep gradual reveals and hidden authors. Legacy facts still lack the pilot's source records and explanations.                                                                             |
+| Imposter             | Already deals mixed topics without setup. Its category is a clue for the imposter, so keep it.                                                                                                                               |
+| Two Truths and a Lie | Player-written statements are the game itself. Keep simultaneous preparation and hidden future statements.                                                                                                                   |
+| Werewolves           | Roles are automatic. Keep secret night actions, discussion and voting. Elimination is part of this game's rules.                                                                                                             |
+| Brewtown             | Map size changes the strategy game's length, so retain the choice. Its ongoing 3D work needs separate device and performance validation.                                                                                     |
+
+Mixed question decks reuse the original prompt IDs so rematch history also works
+when switching between themed and mixed play. Content remains bilingual. Automated
+checks verify rules, secrecy and completion; they do not establish whether a group
+finds a prompt funny. Group playtesting and fresh visual captures remain outstanding.
+
+### Follow-up content review
+
+The owner's clarification prioritises the choice of content over slang. A dilemma
+needs conflicting preferences or a cost on each side. A confession should invite
+a story. A dare needs a clear interaction or reveal, rather than an arbitrary
+performance. Familiar words can still work in guessing games because players
+must mime, describe or conceal them. Making every word unusual would undermine
+those games.
+
+| Game                 | Content decision                                                                                                                                                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Would You Rather     | Replace flat preferences, repetitive boss/ex scenarios and low-cost pilot choices with decisions about friendship, money, privacy, independence and reputation. Keep some fantasy dilemmas with explicit costs.                                                               |
+| Never Have I Ever    | Replace routine activities with specific admissions, including cancelled plans, unread messages, money excuses and friendship conflicts. Keep existing story-worthy confessions.                                                                                              |
+| Truth or Dare        | Replace singing, poems, wedding speeches and exercise tasks with bluffs, paired scenes, disagreements and guesses about each other. Remove duplicate first-impression and apology tasks.                                                                                      |
+| Tonight Cards        | Replace weak icebreakers and naming towns or pizza toppings with group predictions, believable lies and timed rounds of bad dating messages or party excuses. Temporary rules now provoke disagreement or invented statistics, with matching expiry text.                     |
+| Charades             | Mix familiar actions with playable scenes such as leaving a party unnoticed, carrying too many drinks and seeing the bill after offering to pay. Preserve easy prompts and harder two-point scenes.                                                                           |
+| Who Am I?            | Keep recognisable animals, jobs and fantasy identities. Add familiar objects and roles such as a ring light, power bank, streamer and food delivery rider. All topics remain mixed.                                                                                           |
+| Imposter             | Keep common words that support ambiguous clues. Add one automatically dealt Online category with related terms such as mute, block, ghosting and unfollow. No category setup is added.                                                                                        |
+| Quiz Night           | Replace six elementary recall questions with sourced questions whose answers offer a surprise. Retain geography, nature, history and sport.                                                                                                                                   |
+| Bluff                | Retain unusual true facts, where plausible fake answers are the point. Replace the obvious definition of pålegg with Minecraft's accidental Creeper origin, including explanation, aliases and a primary source. Older unsourced facts still need a separate accuracy review. |
+| Two Truths and a Lie | Players write the content. Add a short suggestion to use a close call or a story friends still mention; do not add mandatory themes.                                                                                                                                          |
+| Werewolves           | Keep roles, discussion and secret choices. Refresh three incidental narration variants. The interest comes from other players' actions, not a question deck.                                                                                                                  |
+| Brewtown             | Retain the strategy content. Recipes, transport, research, expansion and attacks compete for limited resources and turns. This review does not change its concurrently developed systems or art.                                                                              |
+
+Both language versions change together. Original history IDs and pack positions
+remain stable. New factual material records its primary source beside the content:
+[Mojang](https://www.minecraft.net/en-us/article/meet-creeper),
+[NASA](https://science.nasa.gov/venus/venus-facts/),
+[EA](https://www.ea.com/games/the-sims/the-sims-4/news/reimagining-sims-sessions) and
+[Nintendo](https://play.nintendo.com/news-tips/tips-tricks/animal-crossing-new-horizons-discover-tips/),
+[Nintendo history](https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Nintendo-History-625945.html),
+[DENSO](https://www.denso.com/global/en/technology/qrcode/) and
+[Bluetooth SIG](https://www.bluetooth.com/about-us/bluetooth-origin/).
+Group playtesting is still needed to judge the revised content.
