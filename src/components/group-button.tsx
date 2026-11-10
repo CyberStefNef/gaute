@@ -20,11 +20,7 @@ export function GroupButton() {
   const { colors } = useAppTheme();
   if (store.shared || store.groupClosed || store.leftTonight) return null;
   return (
-    <Button
-      variant="outline"
-      className="flex-row justify-start gap-3"
-      onPress={() => navigation.open('/group')}
-    >
+    <Button variant="outline" className="flex-row gap-2" onPress={() => navigation.open('/group')}>
       <Users size={20} color={colors.primary} />
       <Text>{t('Plan with friends')}</Text>
     </Button>

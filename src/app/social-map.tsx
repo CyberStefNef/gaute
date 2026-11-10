@@ -40,7 +40,16 @@ export default function SocialMapPage() {
             >
               <Icon as={History} size={22} />
             </Button>
-          ) : undefined
+          ) : (
+            <Button
+              size="icon"
+              variant="ghost"
+              accessibilityLabel={t('My places')}
+              onPress={() => navigation.open({ pathname: '/social-map', params: { mode: 'mine' } })}
+            >
+              <Icon as={MapPin} size={22} />
+            </Button>
+          )
         }
       />
       <ScreenScroll>

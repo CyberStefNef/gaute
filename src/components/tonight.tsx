@@ -244,23 +244,25 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                 </Button>
               </EmptyState>
             )}
-            <GroupButton />
-            <Button
-              variant="outline"
-              className="flex-row justify-start gap-3"
-              onPress={() => appNavigation.open('/games')}
-            >
-              <Dices size={20} color={colors.primary} />
-              <Text>{t('Play a game')}</Text>
-            </Button>
-            <Button
-              variant="outline"
-              className="flex-row justify-start gap-3"
-              onPress={() => appNavigation.open('/route')}
-            >
-              <Footprints size={20} color={colors.primary} />
-              <Text>{t('Plan a route')}</Text>
-            </Button>
+            <View className="flex-row flex-wrap gap-2">
+              <GroupButton />
+              <Button
+                variant="outline"
+                className="flex-row gap-2"
+                onPress={() => appNavigation.open('/games')}
+              >
+                <Dices size={20} color={colors.primary} />
+                <Text>{t('Play a game')}</Text>
+              </Button>
+              <Button
+                variant="outline"
+                className="flex-row gap-2"
+                onPress={() => appNavigation.open('/route')}
+              >
+                <Footprints size={20} color={colors.primary} />
+                <Text>{t('Plan a route')}</Text>
+              </Button>
+            </View>
             {!s.groupUnavailable && <SocialHub />}
             {!s.groupUnavailable && <SavedRoutes />}
           </View>
