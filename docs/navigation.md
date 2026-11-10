@@ -103,6 +103,12 @@ References:
 - [Custom tabs](https://docs.expo.dev/router/advanced/custom-tabs/)
 - [Modal routes](https://docs.expo.dev/router/advanced/modals/)
 
+A fresh install shows three one-time orientation tips on the primary tabs (`FirstRunTips`,
+mounted in the root layout): the tabs, the Inbox and Ghost. Skip or Got it saves
+`firstRunTipsVersion` through `readState`/`writeState`; raise `FIRST_RUN_TIPS_VERSION` in
+`src/lib/first-run-tips.ts` to show updated tips again. Captures of a fresh install
+show them over the tab bar.
+
 Routine screens use concise labels, current state and actionable empty states.
 Keep implementation details and repeated introductions out of page content.
 Sharing audiences, expiry, permissions, pending changes and destructive

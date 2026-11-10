@@ -1859,5 +1859,13 @@
   "Inbox · %{count} unread": "Innboks · %{count} uleste",
   "Notification settings": "Varslingsinnstillinger",
   "Alerts from the group you are in": "Varsler fra gruppen du er med i",
-  "Account and data": "Konto og data"
+  "Account and data": "Konto og data",
+  "Find your way around": "Finn frem",
+  "Explore finds bars on the map, Prices compares them, Tonight is your plan for the evening and Friends shows who is out.": "Utforsk finner barer på kartet, Priser sammenligner dem, I kveld er planen din for kvelden, og Venner viser hvem som er ute.",
+  "Invitations and updates from friends and your group arrive in the Inbox at the top of every tab.": "Invitasjoner og oppdateringer fra venner og gruppen din kommer i innboksen øverst på hver fane.",
+  "Ghost": "Ghost",
+  "Ghost hides what you share with friends. Tap it to turn it on or off.": "Ghost skjuler det du deler med venner. Trykk for å slå det av eller på.",
+  "%{step} of %{total}": "%{step} av %{total}",
+  "Skip": "Hopp over",
+  "Got it": "Greit"
 }

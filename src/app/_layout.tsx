@@ -19,6 +19,7 @@ import { AnalyticsProvider } from '@/lib/analytics';
 import { LocalUsageProvider } from '@/lib/local-usage';
 import { CurrencyProvider } from '@/lib/currency-context';
 import { LanguageProvider } from '@/lib/language';
+import { FirstRunTips } from '@/components/first-run-tips';
 import { UpdateBanner } from '@/components/update-banner';
 import { OfflineSetup } from '@/components/offline-setup';
 import { GauteProvider } from '@/lib/gaute-context';
@@ -109,6 +110,7 @@ function AppLayout() {
                         <AppPrimaryNavigation />
                         <NotificationObserver />
                         <NotificationPrompt />
+                        <FirstRunTips />
                         <UpdateBanner />
                         <OfflineSetup />
                         <PortalHost />
