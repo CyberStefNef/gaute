@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { PersonAvatar } from '@/components/person-avatar';
 import { SharedQueueControls } from '@/components/shared-queue-controls';
+import { CreateGroupButton } from '@/components/create-group-button';
 import { InviteButton } from '@/components/invite-button';
 import { RoundPayments } from '@/components/round-payments';
 import { useStore } from '@/lib/store';
@@ -225,6 +226,12 @@ export default function Group() {
                       onPress={() => void run(() => s.groupLifecycle('join'))}
                     >
                       <Text>{t('Join tonight')}</Text>
+                    </Button>
+                  )}
+                  {s.groupClosed && !s.groupUnavailable && <CreateGroupButton />}
+                  {s.groupClosed && s.isGroupAdmin && !s.readonly && (
+                    <Button variant="outline" disabled={busy} onPress={() => confirm('start')}>
+                      <Text>{t('Start another evening')}</Text>
                     </Button>
                   )}
                   {s.groupClosed && !s.isGroupAdmin && (
