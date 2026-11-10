@@ -32,6 +32,7 @@ const gameValidator = v.object({
     v.object({ name: v.string(), description: v.string(), howToPlay: v.array(v.string()) }),
   ),
   hash: v.string(),
+  requiresScene3d: v.optional(v.boolean()),
   logic: v.string(),
   client: v.object({ script: v.string(), style: v.string() }),
 });

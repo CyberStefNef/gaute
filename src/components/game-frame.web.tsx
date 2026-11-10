@@ -1,4 +1,5 @@
-import { useEffect, useImperativeHandle, useRef } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { scene3dDocument } from '../lib/game-3d/scene3d-document';
 import type { GameFrameProps } from './game-frame-props';
 
 // Web: a sandboxed iframe without allow-same-origin, so the game runs in an
@@ -9,6 +10,7 @@ export const gameFrameAvailable = true;
 
 export function GameFrame({ html, label, background, onMessage, hidden, ref }: GameFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const source = useMemo(() => (hidden ? html : scene3dDocument(html)), [html, hidden]);
   const handler = useRef(onMessage);
   useEffect(() => {
     handler.current = onMessage;
@@ -30,7 +32,7 @@ export function GameFrame({ html, label, background, onMessage, hidden, ref }: G
     <iframe
       ref={frame}
       title={label}
-      srcDoc={html}
+      srcDoc={source}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       allow=""

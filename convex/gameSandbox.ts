@@ -1,3 +1,4 @@
+import { GAME_LIMITS } from './gameLimits';
 import { QuickJSWASMModule } from 'quickjs-emscripten-core';
 import { QuickJSFFI } from '@jitl/quickjs-singlefile-browser-release-sync/ffi';
 import loadQuickJS from './vendor/quickjs_module.js';
@@ -17,16 +18,7 @@ const quickjs = () =>
       new QuickJSWASMModule(Object.assign(wasm, { type: 'sync' as const }), new QuickJSFFI(wasm)),
   ));
 
-export const SANDBOX_LIMITS = {
-  memoryBytes: 16 * 1024 * 1024,
-  stackBytes: 512 * 1024,
-  // Counted, not timed: Date.now() is frozen inside a Convex mutation.
-  interrupts: 200,
-  stateBytes: 256 * 1024,
-  viewBytes: 64 * 1024,
-  resultBytes: 4 * 1024,
-  reasonLength: 200,
-};
+export const SANDBOX_LIMITS = { ...GAME_LIMITS, reasonLength: 200 };
 
 /** The game itself failed: a crash, a limit or malformed output. Never shown verbatim. */
 export class GameFailure extends Error {}

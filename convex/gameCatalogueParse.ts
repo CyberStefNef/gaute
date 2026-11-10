@@ -1,3 +1,4 @@
+import { GAME_LIMITS } from './gameLimits';
 import { iconProblem } from '@gaute/games-sdk/icon';
 import type { Doc } from './_generated/dataModel';
 
@@ -6,7 +7,12 @@ import type { Doc } from './_generated/dataModel';
 // correctly signed. Pure, so the Node action and the import share it.
 
 const MODES = ['phones', 'pass', 'shared'] as const;
-const LIMITS = { logic: 256 * 1024, client: 512 * 1024, players: 16 };
+const LIMITS = {
+  logic: GAME_LIMITS.logicBytes,
+  client: GAME_LIMITS.clientBytes,
+  players: GAME_LIMITS.maxPlayers,
+};
+const bytes = (value: string) => new TextEncoder().encode(value).length;
 
 export type CatalogueGame = Omit<Doc<'gameBundles'>, '_id' | '_creationTime'> & {
   logic: string;
@@ -74,15 +80,17 @@ export function parseCatalogue(json: string): { commit: string; games: Catalogue
       };
     }
     if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) throw fail('invalid hash');
-    if (typeof logic !== 'string' || !logic || logic.length > LIMITS.logic)
+    if (typeof logic !== 'string' || !logic || bytes(logic) > LIMITS.logic)
       throw fail('invalid logic');
     if (
       !record(client) ||
       typeof client.script !== 'string' ||
       typeof client.style !== 'string' ||
-      client.script.length + client.style.length > LIMITS.client
+      bytes(client.script + client.style) > LIMITS.client
     )
       throw fail('invalid client');
+    if (bytes(logic + client.script + client.style) > GAME_LIMITS.codeBytes)
+      throw fail('combined code exceeds its size limit');
     return {
       slug,
       name,
@@ -93,6 +101,7 @@ export function parseCatalogue(json: string): { commit: string; games: Catalogue
       icon: icon as string,
       translations: names,
       hash,
+      ...(client.script.includes('__GAUTE_SCENE3D_V1__') ? { requiresScene3d: true } : {}),
       logic,
       client: { script: client.script, style: client.style },
     };
