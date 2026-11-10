@@ -10,6 +10,7 @@ import { GameFailure, runGame } from '../convex/gameSandbox';
 import { vendorQuickjs } from '../scripts/vendor-quickjs.mjs';
 import { verifyCatalogue, CATALOGUE_PUBLIC_KEY } from '../convex/gameCatalogue';
 import { parseCatalogue, type CatalogueGame } from '../convex/gameCatalogueParse';
+import { GAME_LIMITS } from '../convex/gameLimits';
 import { fixtureGame } from './fixtures/game';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -64,7 +65,7 @@ test('catalogue entries are validated even when signed', () => {
     fixtureGame({ modes: ['online' as never] }),
     fixtureGame({ players: { min: 1, max: 4 } }),
     fixtureGame({ hash: 'x' }),
-    fixtureGame({ logic: 'x'.repeat(300 * 1024) }),
+    fixtureGame({ logic: 'x'.repeat(GAME_LIMITS.logicBytes + 1) }),
   ])
     assert.throws(() => parseCatalogue(catalogueJson([bad])), /Catalogue entry 0/);
   assert.throws(() => parseCatalogue(catalogueJson([fixtureGame(), fixtureGame()])), /duplicate/);
@@ -97,7 +98,7 @@ test('every game message the app or server can show has a Norwegian translation'
 test('the sandbox stops runaway logic and exposes no clock, network or host objects', async () => {
   await assert.rejects(act(game('for (;;) {}')), (error) => error instanceof GameFailure);
   await assert.rejects(
-    act(game("state.big = 'x'.repeat(300 * 1024);")),
+    act(game(`state.big = 'x'.repeat(${GAME_LIMITS.stateBytes});`)),
     /state exceeds its size limit/,
   );
   assert.deepEqual(await act(game("__gaute.invalid('Not now');")), {
@@ -479,4 +480,92 @@ test('group prompt history survives rematches, stays private, and resets for a n
     await ctx.db.patch(current._id, { eveningRevision: current.eveningRevision - 1 });
   });
   assert.equal(await play(), 'fixture-a');
+});
+
+test('default host budgets accept larger games and enforce UTF-8 and combined code size', async () => {
+  const larger = fixtureGame({
+    logic: 'x'.repeat(300 * 1024),
+    client: { script: 'x'.repeat(600 * 1024), style: '' },
+  });
+  assert.equal(parseCatalogue(catalogueJson([larger])).games[0].logic.length, 300 * 1024);
+  assert.throws(
+    () => parseCatalogue(catalogueJson([fixtureGame({ logic: 'é'.repeat(200 * 1024) })])),
+    /invalid logic/,
+  );
+  assert.throws(
+    () =>
+      parseCatalogue(
+        catalogueJson([
+          fixtureGame({
+            logic: 'x'.repeat(GAME_LIMITS.logicBytes),
+            client: { script: 'x'.repeat(GAME_LIMITS.clientBytes), style: '' },
+          }),
+        ]),
+      ),
+    /combined code/,
+  );
+  const outcome = await runGame(
+    `__gaute.defineGame({setup:()=>({text:'x'.repeat(400*1024)}),actions:{},view:s=>({text:s.text.slice(0,180*1024)})});`,
+    { op: 'setup', mode: 'phones', players: ['p1', 'p2'], locale: 'en', seed: 1 },
+  );
+  assert.ok(outcome.ok && 'state' in outcome);
+  assert.ok(outcome.state.length > 256 * 1024);
+  assert.ok(outcome.views.p1.length > 64 * 1024);
+  const base = {
+    op: 'setup' as const,
+    mode: 'phones' as const,
+    players: ['p1'],
+    locale: 'en',
+    seed: 1,
+  };
+  await assert.rejects(
+    runGame(
+      `__gaute.defineGame({setup:()=>({text:'x'.repeat(${GAME_LIMITS.stateBytes})}),actions:{},view:()=>null});`,
+      base,
+    ),
+    /state exceeds/,
+  );
+  await assert.rejects(
+    runGame(
+      `__gaute.defineGame({setup:()=>({}),actions:{},view:()=>({text:'x'.repeat(${GAME_LIMITS.viewBytes})})});`,
+      base,
+    ),
+    /view exceeds/,
+  );
+});
+
+test('3D games require a capable host for discovery, bundles, opening and joining', async (context) => {
+  const { t, as, publish, host, tokens } = await groupFixture(context);
+  const parsed = parseCatalogue(
+    catalogueJson([
+      fixtureGame({
+        client: { script: '/* __GAUTE_SCENE3D_V1__ */', style: '' },
+      }),
+    ]),
+  ).games[0];
+  assert.equal(parsed.requiresScene3d, true);
+  assert.equal(parseCatalogue(catalogueJson([fixtureGame()])).games[0].requiresScene3d, undefined);
+  await publish(parsed);
+  const list = makeFunctionReference<'query'>('games:catalogue');
+  const code = makeFunctionReference<'query'>('games:bundle');
+  assert.deepEqual(await t.query(list, {}), []);
+  assert.equal(((await t.query(list, { scene3d: true })) as unknown[]).length, 1);
+  assert.equal(await t.query(code, { game: parsed.slug }), null);
+  assert.ok(await t.query(code, { game: parsed.slug, scene3d: true }));
+  const alice = as('Alice'),
+    bob = as('Bob');
+  await assert.rejects(alice.call('open', { game: parsed.slug, locale: 'en' }), /Update Gaute/);
+  const sessionId = await alice.call('open', { game: parsed.slug, locale: 'en', scene3d: true });
+  assert.equal((await bob.current()).canJoin, false);
+  const current = (await t
+    .withIdentity({ subject: 'Bob' })
+    .query(makeFunctionReference<'query'>('games:current'), {
+      token: host.token,
+      memberToken: tokens.Bob,
+      scene3d: true,
+    })) as { canJoin: boolean };
+  assert.equal(current.canJoin, true);
+  await assert.rejects(bob.call('join', { sessionId }), /Update Gaute/);
+  await bob.call('join', { sessionId, scene3d: true });
+  assert.equal((await bob.current()).you, 'p2');
 });

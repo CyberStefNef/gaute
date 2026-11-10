@@ -105,6 +105,7 @@ const config: ExpoConfig = {
     codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' },
   },
   plugins: [
+    'react-native-webgpu',
     ['expo-notifications', { defaultChannel: 'group-activity', color: '#6A0DAD' }],
     'expo-router',
     'expo-web-browser',

@@ -1,6 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "ignoreExportsUsedInFile": true,
+  // Client-only exports are consumed by the generated shared renderer bundle.
+  "ignoreIssues": { "src/lib/game-3d/scene3d-protocol.ts": ["exports", "types"] },
   // Host tools: artwork utilities, fixture certificates and Linux release locks.
   "ignoreBinaries": ["adb", "magick", "rsvg-convert", "openssl", "flock"],
   "workspaces": {

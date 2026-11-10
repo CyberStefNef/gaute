@@ -56,15 +56,19 @@ function GamesHub() {
   const navigation = useAppNavigation();
   const text = useGameText();
   const { backend, proof } = useGameGroup();
-  const catalogue = useSocialQuery(api.games.catalogue, {});
+  const catalogue = useSocialQuery(api.games.catalogue, { scene3d: true });
   const current = useSocialQuery(
     api.games.current,
-    proof ?? { token: '', memberToken: '' },
+    { ...(proof ?? { token: '', memberToken: '' }), scene3d: true },
     Boolean(proof),
   );
   const session = proof ? current.data : null;
   const playing = Boolean(session?.you && session.started);
-  const bundle = useSocialQuery(api.games.bundle, { game: session?.game ?? '' }, playing);
+  const bundle = useSocialQuery(
+    api.games.bundle,
+    { game: session?.game ?? '', scene3d: true },
+    playing,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [browsing, setBrowsing] = useState(false);
@@ -187,13 +191,29 @@ function GamesHub() {
               game={gameOf(lobby.game)}
               busy={busy || !backend}
               onJoin={() =>
-                call(() => backend!.action(api.games.join, { ...proof!, sessionId: lobby.id }))
+                call(() =>
+                  backend!.action(api.games.join, {
+                    ...proof!,
+                    sessionId: lobby.id,
+                    scene3d: true,
+                  }),
+                )
               }
               onLeave={() =>
-                call(() => backend!.action(api.games.leave, { ...proof!, sessionId: lobby.id }))
+                call(() =>
+                  backend!.action(api.games.leave, {
+                    ...proof!,
+                    sessionId: lobby.id,
+                  }),
+                )
               }
               onStart={() =>
-                call(() => backend!.action(api.games.start, { ...proof!, sessionId: lobby.id }))
+                call(() =>
+                  backend!.action(api.games.start, {
+                    ...proof!,
+                    sessionId: lobby.id,
+                  }),
+                )
               }
               onEnd={() =>
                 call(() => backend!.action(api.games.end, { ...proof!, sessionId: lobby.id }))

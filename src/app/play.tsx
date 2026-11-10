@@ -84,8 +84,8 @@ function LocalPlay() {
   const { t, language } = useTranslation();
   const gaute = useGaute();
   const text = useGameText();
-  const catalogue = useSocialQuery(api.games.catalogue, {});
-  const bundle = useSocialQuery(api.games.bundle, { game: slug }, Boolean(slug));
+  const catalogue = useSocialQuery(api.games.catalogue, { scene3d: true });
+  const bundle = useSocialQuery(api.games.bundle, { game: slug, scene3d: true }, Boolean(slug));
   const game = catalogue.data?.find((entry) => entry.slug === slug);
   const modes = (game?.modes.filter((mode) => mode !== 'phones') ?? []) as LocalMode[];
   const rules = useRef<GameRulesHandle>(null);
