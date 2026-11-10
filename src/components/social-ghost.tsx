@@ -130,9 +130,9 @@ export function SocialGhost() {
         .filter(Boolean)
         .join('. ')}
       disabled={control.busy || loading || (control.active && !control.canTurnOff)}
-      onLongPress={() => navigation.open('/settings')}
+      onLongPress={() => navigation.open({ pathname: '/settings', params: { section: 'privacy' } })}
       onPress={() => {
-        if (problem) navigation.open('/settings');
+        if (problem) navigation.open({ pathname: '/settings', params: { section: 'privacy' } });
         else void control.change(control.active ? 'off' : 'tonight');
       }}
     >

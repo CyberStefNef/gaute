@@ -116,6 +116,11 @@ consequences stay visible at their relevant action; technical update IDs and raw
 protocol phases are not normal settings content. Revised copy is translated in
 English and Norwegian.
 
+Ghost's long press, and its error state, open `/settings?section=privacy`, which lists the
+privacy controls first. The Inbox badge counts unread group activity and unread friend
+updates and invitations. Tonight shows a one-line state above the stops (the next stop,
+or that all stops are visited).
+
 Header actions share their glyph centerline and retain their original height.
 Ghost is an icon-only 44px action, like its neighbours. State and expiry remain
 in its accessible description and full Privacy settings; badges stay inside the

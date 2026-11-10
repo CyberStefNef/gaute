@@ -1869,5 +1869,7 @@
     "en": { "one": "%{count} invitation waiting", "other": "%{count} invitations waiting" },
     "nb": { "one": "%{count} invitasjon venter", "other": "%{count} invitasjoner venter" }
   },
-  "Open the Inbox to join or decline.": "Åpne innboksen for å bli med eller avslå."
+  "Open the Inbox to join or decline.": "Åpne innboksen for å bli med eller avslå.",
+  "Next stop: %{venue}": "Neste stopp: %{venue}",
+  "All stops visited": "Alle stopp er besøkt"
 }

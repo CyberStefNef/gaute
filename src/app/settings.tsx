@@ -2,6 +2,7 @@ import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { AccountSettings } from '@/components/account-settings';
 import { LocalUsageSettings } from '@/components/local-usage-settings';
 import { GroupDataDeletion } from '@/components/group-data-deletion';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { SocialPrivacySettings } from '@/components/social-ghost';
@@ -13,12 +14,16 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const navigation = useAppNavigation();
   const savedGroups = useStore((state) => state.savedGroups);
+  // A link from Ghost opens the privacy controls first instead of at the middle of a long page.
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const privacyFirst = section === 'privacy';
   return (
     <Screen>
       <ScreenHeader title={t('Settings')} fallback="/account" />
       <ScreenScroll>
+        {privacyFirst && <SocialPrivacySettings />}
         <AccountSettings>
-          <SocialPrivacySettings />
+          {!privacyFirst && <SocialPrivacySettings />}
           <SettingsSection title={t('Account and data')}>
             <MenuListItem
               title={t('Backup & sync')}

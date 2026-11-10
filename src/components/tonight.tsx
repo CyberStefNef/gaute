@@ -100,6 +100,13 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
           readOffset={scroll.readOffset}
         >
           <View className="gap-5">
+            {!s.shared && !!s.plan.length ? (
+              <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
+                {pending.length
+                  ? t('Next stop: %{venue}', { venue: pending[0].bar.venue })
+                  : t('All stops visited')}
+              </Text>
+            ) : null}
             {s.removedFromGroup && !s.shared ? (
               <EmptyNote>{t('You were removed from this group.')}</EmptyNote>
             ) : null}
