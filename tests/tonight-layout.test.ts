@@ -85,6 +85,7 @@ function harness(file: string, overrides = {}) {
     './gaute-spot': { useGauteSpot: () => null },
     './screen': { contentStyle: {}, EmptyNote: 'EmptyNote', EmptyState: 'EmptyState' },
     './group-journey': { GroupJourney: 'GroupJourney' },
+    './group-button': { GroupButton: 'GroupButton' },
     './saved-routes': { default: 'SavedRoutes' },
     './tonight-bar-list': { TonightBarList: 'TonightBarList' },
     './social-hub': { SocialHub: 'SocialHub' },
@@ -312,9 +313,9 @@ test('planning destinations stay available without a name gate and loading never
   assert.match(h.planning().map(text).join(' '), /No upcoming plans/);
 });
 
-test('Tonight header offers group access for a personal plan without duplicating active group context', () => {
+test('Tonight offers group access for a personal plan without duplicating active group context', () => {
   const h = harness('src/components/group-button.tsx');
-  const button = h.render().find((n) => n.props.accessibilityLabel === 'Your groups')!;
+  const button = h.render().find((n) => n.type === 'Button' && text(n) === 'Plan with friends')!;
   button.props.onPress();
   assert.deepEqual(h.routes, ['/group']);
   h.store.shared = true;

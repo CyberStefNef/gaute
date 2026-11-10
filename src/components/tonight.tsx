@@ -25,6 +25,7 @@ import { CompanionScrollProvider, useCompanionScroll } from '@gaute/companion-en
 import { SocialHub } from './social-hub';
 import { Card } from './ui/card';
 import { CreateGroupButton } from './create-group-button';
+import { GroupButton } from './group-button';
 
 export default function Tonight({ onExplore }: { onExplore: () => void }) {
   const appNavigation = useAppNavigation();
@@ -242,6 +243,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                 </Button>
               </EmptyState>
             )}
+            <GroupButton />
             <Button
               variant="outline"
               className="flex-row justify-start gap-3"

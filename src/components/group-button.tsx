@@ -5,6 +5,7 @@ import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { Button } from './ui/button';
+import { Text } from './ui/text';
 
 export function GroupButton() {
   const store = useStore(
@@ -20,12 +21,12 @@ export function GroupButton() {
   if (store.shared || store.groupClosed || store.leftTonight) return null;
   return (
     <Button
-      size="icon"
-      variant="ghost"
-      accessibilityLabel={t('Your groups')}
+      variant="outline"
+      className="flex-row justify-start gap-3"
       onPress={() => navigation.open('/group')}
     >
-      <Users size={22} color={colors.primary} />
+      <Users size={20} color={colors.primary} />
+      <Text>{t('Plan with friends')}</Text>
     </Button>
   );
 }

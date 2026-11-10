@@ -5,7 +5,6 @@ import Search from 'lucide-react-native/icons/search';
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import X from 'lucide-react-native/icons/x';
 import { AppHeader, AccountButton } from './app-header';
-import { GroupButton } from './group-button';
 import { SocialGhost } from './social-ghost';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
@@ -50,9 +49,8 @@ export const BrowseHeader = React.memo(function BrowseHeader({
                 )}
               </Button>
             )}
-            {tab === 'tonight' && <GroupButton />}
-            {tab === 'tonight' && <SocialGhost />}
             <InboxButton />
+            <SocialGhost />
             <AccountButton />
           </>
         }
