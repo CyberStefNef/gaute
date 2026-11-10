@@ -436,7 +436,7 @@
       "screen": "Group",
       "state": "No group",
       "route": "/group",
-      "expect": ["Create shared plan", "Join", "Your groups"],
+      "expect": ["Create group", "Join", "Your groups"],
       "avoid": ["Group options", "Enter invite link", "Paste an invite link"],
       "setup": "Open Group and prepare: no group."
     },

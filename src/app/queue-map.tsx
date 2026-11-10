@@ -56,7 +56,7 @@ export default function QueueMapScreen() {
     <Screen>
       <ScreenHeader title={t('Stops map')} fallback="/tonight" backLabel={t('Back')} />
       {!ready ? (
-        <ActivityIndicator accessibilityLabel={t('Loading queue')} color="#6A0DAD" />
+        <ActivityIndicator accessibilityLabel={t('Loading stops')} color="#6A0DAD" />
       ) : (
         <ScreenScroll>
           {shared && (
@@ -236,7 +236,7 @@ function QueueWalk({
         <View className="mt-3 flex-row items-center gap-2">
           <ActivityIndicator size="small" color="#6A0DAD" />
           <Text className="text-sm text-muted-foreground">
-            {t('Finding the walk in queue order…')}
+            {t('Finding the walk in stop order…')}
           </Text>
         </View>
       )}
