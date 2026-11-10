@@ -1,3 +1,8 @@
+import {
+  rememberGameContent,
+  restoreGameContent,
+  type GameContentHistory,
+} from '@/lib/game-content-history';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -51,6 +56,7 @@ type LocalGame = {
 // Local games live only in memory: typed names never reach storage or a server.
 // Leaving the screen keeps the game; closing the app ends it.
 let kept: LocalGame | undefined;
+let contentHistory: GameContentHistory = {};
 
 const NAME_LIMIT = 30;
 
@@ -87,6 +93,7 @@ function LocalPlay() {
     kept?.slug === slug ? kept : undefined,
   );
   const setLocal = useCallback((next: LocalGame | undefined) => {
+    if (next) contentHistory = rememberGameContent(contentHistory, next.slug, next.state);
     kept = next;
     setLocalState(next);
   }, []);
@@ -116,13 +123,19 @@ function LocalPlay() {
     setError('');
     const seed = Math.floor(Math.random() * 2 ** 31);
     const handles = players.map((_, i) => `p${i + 1}`);
-    const outcome = await run({
+    const setup: RuntimeRequest = {
       op: 'setup',
       mode: startMode,
       players: handles,
       locale: language,
       seed,
-    }).finally(() => setBusy(false));
+    };
+    const outcome = await (async () => {
+      const initial = await run(setup);
+      if (initial === 'failed') return initial;
+      const restore = restoreGameContent(setup, initial, contentHistory[slug] ?? []);
+      return restore ? await run(restore) : initial;
+    })().finally(() => setBusy(false));
     if (outcome === 'failed' || !outcome.ok || 'unsupported' in outcome) {
       setError('This game stopped working.');
       return;
@@ -152,6 +165,7 @@ function LocalPlay() {
   const perform = useCallback(
     async (origin: LocalGame | undefined, action: string, payload: Json) => {
       const game = kept;
+      if (action === 'restoreContent') return { ok: false as const, reason: t('Game over') };
       if (!game || game.status !== 'playing') return { ok: false as const, reason: t('Game over') };
       if (
         !origin ||

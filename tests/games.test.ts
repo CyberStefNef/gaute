@@ -119,6 +119,7 @@ test('the sandbox stops runaway logic and exposes no clock, network or host obje
 async function groupFixture(context: TestContext) {
   withEnv(context, {
     GAUTE_SHARING_PAUSED: undefined,
+    GAUTE_GAMES_BLOCKED: undefined,
     GAUTE_RESTORE_MODE: undefined,
     GAUTE_PRIVATE_DATA_KEYS: JSON.stringify({
       active: 'test',
@@ -431,4 +432,51 @@ test('published games come from the catalogue: updates end running games, and re
   await publish(fixtureGame(), []);
   assert.deepEqual(await catalogue(), []);
   await assert.rejects(alice.call('open', { game: 'secret-word', locale: 'en' }), /not available/);
+});
+
+test('group prompt history survives rematches, stays private, and resets for a new evening', async (context) => {
+  const { t, as, publish } = await groupFixture(context);
+  await publish(
+    fixtureGame({
+      logic: `__gaute.defineGame({
+    setup: () => ({ content: { protocol: 1, restored: false, seen: [] }, card: null }),
+    actions: {
+      restoreContent: (s, { playerId, payload }) => {
+        if (playerId !== null || s.content.restored) __gaute.invalid('Unknown action.');
+        const old = payload.seen;
+        s.card = ['fixture-a', 'fixture-b'].find(id => !old.includes(id)) || old[0];
+        s.content = { protocol: 1, restored: true, seen: [...old.filter(id => id !== s.card), s.card] };
+      },
+      finish: () => __gaute.endGame({ finished: true }),
+    },
+    view: s => ({ card: s.card }),
+  });`,
+    }),
+  );
+  const [alice, bob, carol] = [as('Alice'), as('Bob'), as('Carol')];
+  const play = async () => {
+    const sessionId = await alice.call('open', { game: 'secret-word', locale: 'en' });
+    for (const p of [bob, carol]) await p.call('join', { sessionId });
+    await alice.call('start', { sessionId });
+    const current = await alice.current();
+    assert.equal('contentHistory' in current, false);
+    assert.equal('content' in current.view, false);
+    assert.deepEqual(
+      await bob.call('act', { sessionId, action: 'restoreContent', payload: { seen: [] } }),
+      { ok: false, reason: 'Game over' },
+    );
+    await alice.call('act', { sessionId, action: 'finish' });
+    return current.view.card;
+  };
+  assert.equal(await play(), 'fixture-a');
+  assert.equal(await play(), 'fixture-b');
+  const session = await t.run((ctx) => ctx.db.query('gameSessions').first());
+  assert.deepEqual(session?.contentHistory, { 'secret-word': ['fixture-a', 'fixture-b'] });
+  // A new evening cannot inherit the previous evening's prompt IDs.
+  await t.run(async (ctx) => {
+    const current = await ctx.db.query('gameSessions').first();
+    assert.ok(current);
+    await ctx.db.patch(current._id, { eveningRevision: current.eveningRevision - 1 });
+  });
+  assert.equal(await play(), 'fixture-a');
 });
