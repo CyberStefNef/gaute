@@ -24,6 +24,7 @@ import { useGaute } from '@/lib/gaute-context';
 import { CompanionScrollProvider, useCompanionScroll } from '@gaute/companion-engine/react-native';
 import { SocialHub } from './social-hub';
 import { Card } from './ui/card';
+import { CreateGroupButton } from './create-group-button';
 
 export default function Tonight({ onExplore }: { onExplore: () => void }) {
   const appNavigation = useAppNavigation();
@@ -110,6 +111,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                       ? 'Tonight has ended'
                       : 'You left tonight',
                 )}
+                canCreate={s.groupClosed && !s.groupUnavailable}
                 // The same exit /group offers; pending edits must be resolved there first.
                 onLeave={s.readonly && !s.pendingChanges ? s.leaveShared : undefined}
                 onOpen={() => appNavigation.open('/group')}
@@ -262,11 +264,13 @@ function InactiveGroup({
   message,
   onLeave,
   onOpen,
+  canCreate,
 }: {
   name: string;
   message: string;
   onLeave?: () => Promise<void>;
   onOpen: () => void;
+  canCreate: boolean;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -279,6 +283,7 @@ function InactiveGroup({
         </Text>
         <Text className="text-sm text-muted-foreground">{message}</Text>
       </View>
+      {canCreate && <CreateGroupButton />}
       <View className="flex-row flex-wrap gap-2">
         {onLeave ? (
           <Button
@@ -298,7 +303,7 @@ function InactiveGroup({
             <Text>{t('Back to personal plan')}</Text>
           </Button>
         ) : null}
-        <Button variant={onLeave ? 'outline' : 'default'} onPress={onOpen}>
+        <Button variant={onLeave || canCreate ? 'outline' : 'default'} onPress={onOpen}>
           <Text>{t('Open group')}</Text>
         </Button>
       </View>
