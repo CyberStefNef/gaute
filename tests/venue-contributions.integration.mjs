@@ -163,7 +163,7 @@ try {
   assert.equal(response.status, 200, (await response.clone().text()) + ' ' + publisherErrors);
   assert.equal((await response.json()).status, 'published');
   const published = await (
-    await fetch(base + '/api/catalogue?full=1&cities=all&supportedCurrencies=NOK,SEK,DKK,EUR')
+    await fetch(base + '/api/catalogue?full=1&cities=all&supportedCurrencies=NOK,SEK,DKK,EUR,GBP')
   ).json();
   assert.equal(published.venues.length, catalogue.venues.length + 1);
   assert.ok(published.venues.some((v) => v.id === input.venue.id));

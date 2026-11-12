@@ -83,7 +83,7 @@ test('the same app query discovers a seventh server city and saves it for offlin
   const saved = new Map<string, string>();
   const requests: string[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
-    assert.equal(new URL(url).searchParams.get('supportedCurrencies'), 'NOK,SEK,DKK,EUR');
+    assert.equal(new URL(url).searchParams.get('supportedCurrencies'), 'NOK,SEK,DKK,EUR,GBP');
     return catalogueServer(
       () => response,
       (cities) => void requests.push(cities),

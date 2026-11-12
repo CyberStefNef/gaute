@@ -830,6 +830,55 @@ test('currency capabilities protect legacy packets, explicit filters and validat
   assert.match(sitemap, /venue\/berlin-pub/);
 });
 
+test('GBP cities reach only clients that advertise GBP', async (t) => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const seed = JSON.parse(f.seed);
+  const ukCity = {
+    id: 'test-uk-city',
+    name: 'Test UK City',
+    localName: 'Test UK City',
+    country: 'United Kingdom',
+    countryCode: 'GB',
+    currency: 'GBP',
+    timeZone: 'Europe/London',
+    center: { latitude: 51.5, longitude: -0.1 },
+    bounds: [-0.2, 51.4, 0, 51.6],
+  };
+  seed.cities = [...Object.values(BOOTSTRAP_CITIES), ukCity];
+  seed.venues[0].city = 'oslo';
+  seed.venues.push({
+    ...seed.venues[0],
+    id: 'test-uk-pub',
+    city: ukCity.id,
+    name: 'Test UK pub',
+    ...ukCity.center,
+    unsizedPrices: [],
+    offers: [{ ...seed.venues[0].offers[0], currency: 'GBP', price: 6.5, ml: 568 }],
+  });
+  writeFileSync(f.config.catalogueFile, JSON.stringify(seed));
+  const app = createHostedApp(f.config);
+  t.after(() => app.close());
+  const get = (query: string) =>
+    app.fetch(new Request('https://gaute.test/api/catalogue?full=1&cities=all' + query));
+  for (const query of ['', '&supportedCurrencies=NOK,SEK,DKK,EUR']) {
+    const older = clientCatalogue(await (await get(query)).json());
+    assert.ok(older.cities!.every((city) => city.currency !== 'GBP'));
+    assert.deepEqual(
+      older.venues.map((venue) => venue.id),
+      [seed.venues[0].id],
+    );
+  }
+  const current = clientCatalogue(
+    await (await get('&supportedCurrencies=NOK,SEK,DKK,EUR,GBP')).json(),
+  );
+  assert.ok(current.cities!.some((city) => city.id === ukCity.id));
+  assert.equal(
+    current.venues.find((venue) => venue.id === 'test-uk-pub')?.offers[0].currency,
+    'GBP',
+  );
+});
+
 test('price proposal API checks location, bounds requests and keeps proposals out of public prices', async () => {
   const f = fixture();
   const app = createHostedApp(f.config);

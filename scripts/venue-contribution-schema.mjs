@@ -14,7 +14,7 @@ const quote = {
     beerTypeId: text,
     menuBeer: text,
     price: { type: 'number', exclusiveMinimum: 0 },
-    currency: { enum: ['NOK', 'SEK', 'DKK', 'EUR'] },
+    currency: { enum: ['NOK', 'SEK', 'DKK', 'EUR', 'GBP'] },
     condition: {
       type: 'string',
       description:

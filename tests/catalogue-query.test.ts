@@ -263,7 +263,7 @@ test('a damaged saved city answered with 304 is downloaded again unconditionally
   h.stored.set(cityCatalogueKey('oslo'), {
     version: 2,
     city: 'oslo',
-    currencies: 'NOK,SEK,DKK,EUR',
+    currencies: 'NOK,SEK,DKK,EUR,GBP',
     etag: '"oslo-1"',
     ...response,
     venues: [{ id: 'oslo-broken' }],
@@ -285,7 +285,7 @@ for (const action of ['select', 'venue link'] as const)
       h.stored.set(cityCatalogueKey(city), {
         version: 2,
         city,
-        currencies: 'NOK,SEK,DKK,EUR',
+        currencies: 'NOK,SEK,DKK,EUR,GBP',
         ...packet([city], world),
       });
     await h.loader.restoreSaved();
@@ -356,7 +356,7 @@ function savedCity(city: string, etag?: string) {
   return {
     version: 2,
     city,
-    currencies: 'NOK,SEK,DKK,EUR',
+    currencies: 'NOK,SEK,DKK,EUR,GBP',
     ...(etag ? { etag } : {}),
     ...packet([city], world),
   };
