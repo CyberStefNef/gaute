@@ -25,13 +25,13 @@ import { Icon } from '@/components/ui/icon';
 import { FieldStatus } from '@/components/ui/field-status';
 import { GameHost } from '@/components/game-host';
 import { gameFrameAvailable } from '@/components/game-frame';
-import { GameMenu } from '@/components/game-menu';
 import { GameLoading, GameNotice, MODE_ICONS } from '@/components/game-parts';
 import { GameRules, GameRulesFailure, type GameRulesHandle } from '@/components/game-rules';
 import { useSocialQuery } from '@/lib/social-context';
 import { useGaute } from '@/lib/gaute-context';
 import { useTranslation } from '@/lib/language';
-import { MODE_LABELS, endMessage } from '@/lib/games';
+import { useAppNavigation } from '@/lib/use-app-navigation';
+import { MODE_LABELS } from '@/lib/games';
 import { useGameText } from '@/lib/use-game-text';
 import { api } from '../../convex/_generated/api';
 
@@ -80,6 +80,7 @@ function GamesUnavailable() {
 }
 
 function LocalPlay() {
+  const navigation = useAppNavigation();
   const { game: slug = '' } = useLocalSearchParams<{ game?: string }>();
   const { t, language } = useTranslation();
   const gaute = useGaute();
@@ -193,7 +194,7 @@ function LocalPlay() {
         return { ok: false as const, reason: t('This game stopped working.') };
       }
       if (!outcome.ok) return outcome;
-      if ('unsupported' in outcome) return { ok: true as const };
+      if ('unsupported' in outcome) return { ok: true as const, version: game.version };
       setLocal({
         ...game,
         version: game.version + 1,
@@ -206,7 +207,7 @@ function LocalPlay() {
         result: outcome.ended ?? null,
         endedReason: outcome.ended === undefined ? null : 'finished',
       });
-      return { ok: true as const };
+      return { ok: true as const, version: game.version + 1 };
     },
     [run, setLocal, t],
   );
@@ -266,19 +267,14 @@ function LocalPlay() {
     const gate = current.mode === 'pass' && current.turn && current.holder !== current.turn;
     const holderName = current.players.find((p) => p.handle === current.turn)?.name ?? '';
     return (
-      <Screen>
-        <ScreenHeader
-          title={title}
-          fallback="/games"
-          action={
-            <GameMenu items={[{ label: t('End game'), onPress: () => setLocal(undefined) }]} />
-          }
-        />
-        {/* Gaute stands on the tab bar (48 pt): the game ends above him, as screens do. */}
-        <View className="min-h-0 w-full max-w-[760px] flex-1 self-center pb-12">
+      <Screen game>
+        <View className="min-h-0 w-full flex-1">
           {rulesFrame}
           {gate ? (
-            <View className="flex-1 items-center justify-center gap-3 px-5 pb-16">
+            <View className="flex-1 items-center justify-center gap-3 px-5">
+              <Button variant="ghost" onPress={() => navigation.back('/games')}>
+                <Text>{t('Back')}</Text>
+              </Button>
               <View className="mb-2 size-16 items-center justify-center rounded-full bg-secondary">
                 <Icon as={Smartphone} size={28} className="text-secondary-foreground" />
               </View>
@@ -301,30 +297,22 @@ function LocalPlay() {
               client={bundle.data!.client}
               label={title}
               act={act}
+              controls={{
+                back: () => navigation.back('/games'),
+                end: () => setLocal(undefined),
+                ...(current.status === 'ended'
+                  ? {
+                      players: () => setLocal(undefined),
+                      replay: () =>
+                        start(
+                          current.players.map((player) => player.name),
+                          current.mode,
+                        ),
+                    }
+                  : {}),
+              }}
             />
           )}
-          {current.status === 'ended' ? (
-            <View className="gap-3 border-t border-border px-4 pt-3 pb-4">
-              <FieldStatus description={t(endMessage(current.endedReason))} />
-              <View className="flex-row gap-2">
-                <Button className="flex-1" variant="outline" onPress={() => setLocal(undefined)}>
-                  <Text>{t('Change players')}</Text>
-                </Button>
-                <Button
-                  className="flex-1"
-                  disabled={busy}
-                  onPress={() =>
-                    void start(
-                      current.players.map((p) => p.name),
-                      current.mode,
-                    )
-                  }
-                >
-                  <Text>{t('Play again')}</Text>
-                </Button>
-              </View>
-            </View>
-          ) : null}
         </View>
       </Screen>
     );

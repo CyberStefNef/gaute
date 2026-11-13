@@ -20,6 +20,7 @@ import { useTranslation } from '@/lib/language';
 import { useGauteRouteSpot } from './gaute-spot';
 import { useGaute } from '@/lib/gaute-context';
 import { webAttributes } from '@/lib/web-attributes';
+import { useGamePresentation } from '@/lib/game-presentation';
 
 export const contentStyle = {
   width: '100%' as const,
@@ -34,16 +35,19 @@ export const contentStyle = {
 export function Screen({
   children,
   scope: requestedScope,
+  game = false,
 }: {
   children: React.ReactNode;
   scope?: string;
+  game?: boolean;
 }) {
   const path = usePathname();
   const [scope] = React.useState(requestedScope ?? path);
+  useGamePresentation(game);
   return (
     <CompanionSurfaceScope scope={scope}>
       <SafeAreaView
-        edges={['top', 'left', 'right']}
+        edges={game ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
         className="flex-1 bg-background"
         {...webAttributes({ companionScope: scope })}
       >

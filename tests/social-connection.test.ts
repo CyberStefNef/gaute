@@ -7,6 +7,11 @@ import { makeFunctionReference } from 'convex/server';
 
 function harness(activeOwner = true) {
   const clients: FakeClient[] = [];
+  const values = new Map<string, unknown>([
+    ['socialIdentity:https://gaute.beer', { kind: 'owned', personId: 'owner' }],
+  ]);
+  const actions: { name: string; args: any }[] = [];
+  let work: () => Promise<unknown> = async () => ({ ok: true, version: 2 });
   class FakeClient {
     connection!: (state: { isWebSocketConnected: boolean }) => void;
     stopped = 0;
@@ -28,6 +33,10 @@ function harness(activeOwner = true) {
         ++this.stopped;
       };
     }
+    async action(ref: any, args: any) {
+      actions.push({ name: String(ref[Symbol.for('functionName')]), args });
+      return await work();
+    }
     close() {}
   }
   const require = createRequire(new URL('../src/lib/social-auth-runtime.ts', import.meta.url));
@@ -48,7 +57,13 @@ function harness(activeOwner = true) {
                 : { status: 'recovery-required', reason: 'credential-lost' },
           }),
         };
-      if (name === './storage') return { readState: async () => null, writeState: async () => {} };
+      if (name === './storage')
+        return {
+          readState: async (key: string) => values.get(key) ?? null,
+          writeState: async (key: string, value: unknown) => {
+            values.set(key, value);
+          },
+        };
       return require(name);
     },
     module,
@@ -70,7 +85,17 @@ function harness(activeOwner = true) {
       () => {},
       (value: boolean) => states.push(value),
     );
-  return { runtime, clients, states, watch };
+  return {
+    runtime,
+    clients,
+    states,
+    watch,
+    values,
+    actions,
+    setWork: (next: typeof work) => {
+      work = next;
+    },
+  };
 }
 
 test('authenticated watches forward disconnect/reconnect and unsubscribe both observers', () => {
@@ -111,3 +136,63 @@ for (const active of [true, false])
     assert.equal(h.clients.length, 1);
     assert.equal(client.stopped, 0);
   });
+
+test('game actions reuse the authenticated subscription connection without HTTP authentication per click', async () => {
+  const h = harness();
+  h.runtime.setPrepareGroups(async () => {});
+  await h.runtime.connect();
+  h.watch();
+  for (let i = 0; i < 3; i++) {
+    assert.deepEqual(
+      await h.runtime.action(makeFunctionReference('games:act'), { action: 'answer' }),
+      { ok: true, version: 2 },
+    );
+  }
+  assert.equal(h.clients.length, 1);
+  assert.equal(h.clients[0].authentications, 1);
+  assert.equal(h.actions.length, 3);
+  assert.ok(h.actions.every((action) => action.args.expectedPersonId === 'owner'));
+});
+
+for (const fence of ['transition', 'deletion', 'owner', 'closed'])
+  test(`game actions reject a ${fence} fence before sending`, async () => {
+    const h = harness();
+    h.runtime.setPrepareGroups(async () => {});
+    await h.runtime.connect();
+    if (fence === 'transition') await h.runtime.prepareIdentityTransition('switch');
+    if (fence === 'deletion')
+      h.values.set('socialDeletion:https://gaute.beer', { operationId: 'deleting' });
+    if (fence === 'owner')
+      h.values.set('socialIdentity:https://gaute.beer', { kind: 'owned', personId: 'other' });
+    if (fence === 'closed') {
+      h.runtime.setPrepareGroups(async () => {
+        h.runtime.close();
+      });
+    }
+    await assert.rejects(
+      h.runtime.action(makeFunctionReference('games:act'), { action: 'answer' }),
+    );
+    assert.equal(h.actions.length, 0);
+  });
+
+test('game responses cannot cross an identity change or connection replacement', async () => {
+  const h = harness();
+  h.runtime.setPrepareGroups(async () => {});
+  await h.runtime.connect();
+  let finish!: (value: unknown) => void;
+  let sent!: () => void;
+  const started = new Promise<void>((resolve) => {
+    sent = resolve;
+  });
+  h.setWork(() => {
+    sent();
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  });
+  const pending = h.runtime.action(makeFunctionReference('games:act'), { action: 'answer' });
+  await started;
+  h.runtime.close();
+  finish({ ok: true });
+  await assert.rejects(pending);
+});
