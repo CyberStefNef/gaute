@@ -74,7 +74,9 @@ function useCurrencyValue() {
       controller = new AbortController();
       const signal = controller.signal;
       timeout = setTimeout(() => controller?.abort(), 12000);
-      void fetch('https://api.frankfurter.dev/v2/rates?base=EUR&quotes=SEK,NOK,DKK,USD', { signal })
+      void fetch('https://api.frankfurter.dev/v2/rates?base=EUR&quotes=SEK,NOK,DKK,GBP,USD', {
+        signal,
+      })
         .then((response) => {
           if (!response.ok) throw new Error('Exchange rates unavailable');
           return response.json();

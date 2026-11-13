@@ -13,6 +13,7 @@ export const DEFAULT_MAP_FILTERS: MapFilterValues = {
 
 export function budgetPresets(currency: string): number[] {
   if (currency === 'EUR') return [7, 10, 15];
+  if (currency === 'GBP') return [5, 6, 7];
   if (currency === 'USD') return [8, 10, 15];
   if (currency === 'DKK') return [50, 75, 100];
   return [75, 100, 150];
