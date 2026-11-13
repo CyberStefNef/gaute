@@ -27,9 +27,11 @@ test('currency preference retains a supported choice and defaults to bar currenc
   assert.equal(deviceCurrency(null, 'SE'), 'SEK');
   assert.equal(deviceCurrency(null, 'DE'), 'EUR');
   assert.equal(deviceCurrency(null, null), null);
-  assert.deepEqual(SUPPORTED_CURRENCIES, ['SEK', 'NOK', 'EUR', 'DKK', 'USD']);
-  assert.equal(currencyPreference({ mode: 'personal', currency: 'GBP' }).currency, null);
-  assert.equal(deviceCurrency('GBP', 'GB'), null);
+  assert.equal(deviceCurrency(null, 'GB'), 'GBP');
+  assert.deepEqual(SUPPORTED_CURRENCIES, ['SEK', 'NOK', 'EUR', 'DKK', 'GBP', 'USD']);
+  assert.equal(currencyPreference({ mode: 'personal', currency: 'GBP' }).currency, 'GBP');
+  assert.equal(currencyPreference({ mode: 'personal', currency: 'CHF' }).currency, null);
+  assert.equal(deviceCurrency('CHF', 'CH'), null);
 });
 
 test('map prices use whole kroner while smaller euro and dollar values retain a decimal', () => {

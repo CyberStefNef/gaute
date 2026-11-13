@@ -1,6 +1,6 @@
 // Server metadata defines the supported destinations; IDs are stable URL slugs.
 export type CityId = string;
-export const CATALOGUE_CURRENCIES = ['NOK', 'SEK', 'DKK', 'EUR'] as const;
+export const CATALOGUE_CURRENCIES = ['NOK', 'SEK', 'DKK', 'EUR', 'GBP'] as const;
 export type Currency = (typeof CATALOGUE_CURRENCIES)[number];
 export type City = {
   id: CityId;
