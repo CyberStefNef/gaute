@@ -56,6 +56,7 @@ test('budget presets use sensible amounts for each supported currency and defaul
   assert.deepEqual(budgetPresets('SEK'), [75, 100, 150]);
   assert.deepEqual(budgetPresets('DKK'), [50, 75, 100]);
   assert.deepEqual(budgetPresets('EUR'), [7, 10, 15]);
+  assert.deepEqual(budgetPresets('GBP'), [5, 6, 7]);
   assert.deepEqual(budgetPresets('USD'), [8, 10, 15]);
   assert.equal(activeMapFilterCount(DEFAULT_MAP_FILTERS), 0);
   assert.equal(

@@ -399,7 +399,7 @@ test('local lifecycle currency.rates.refresh: failed cache write preserves offli
     'exchange-rates': stale,
   });
   let requests = 0;
-  const rows = ['SEK', 'NOK', 'DKK', 'USD'].map((quote, i) => ({
+  const rows = ['SEK', 'NOK', 'DKK', 'GBP', 'USD'].map((quote, i) => ({
     base: 'EUR',
     quote,
     rate: 10 + i,

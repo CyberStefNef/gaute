@@ -3,7 +3,7 @@ import bundledRates from '../data/exchange-rates.json';
 export type CurrencyPreference = { mode: 'local' | 'personal'; currency: string | null };
 export type ExchangeRates = { date: string; fetchedAt: number; rates: Record<string, number> };
 export const DEFAULT_CURRENCY_PREFERENCE: CurrencyPreference = { mode: 'local', currency: null };
-export const SUPPORTED_CURRENCIES = ['SEK', 'NOK', 'EUR', 'DKK', 'USD'] as const;
+export const SUPPORTED_CURRENCIES = ['SEK', 'NOK', 'EUR', 'DKK', 'GBP', 'USD'] as const;
 // Bundled reference rates make the selected currency available on first launch and offline.
 export const BUNDLED_RATES: ExchangeRates = bundledRates;
 
@@ -27,6 +27,7 @@ export function deviceCurrency(code?: string | null, region?: string | null): st
     NO: 'NOK',
     SE: 'SEK',
     DK: 'DKK',
+    GB: 'GBP',
     US: 'USD',
   };
   const country = region?.toUpperCase() || '';

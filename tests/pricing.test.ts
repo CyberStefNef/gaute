@@ -166,3 +166,14 @@ test('German EUR offers keep decimal comparisons and CET/CEST boundaries without
   ])
     assert.equal(eligible({ ...offer, condition }, new Date()), false);
 });
+
+test('UK GBP offers evaluate happy hours in Europe/London time across BST', () => {
+  const timed = o({ currency: 'GBP', price: 5, ml: 568, condition: 'Happy hour Friday 16–18' });
+  for (const [inside, outside] of [
+    ['2026-07-17T16:59:00Z', '2026-07-17T17:00:00Z'],
+    ['2026-12-18T17:59:00Z', '2026-12-18T18:00:00Z'],
+  ]) {
+    assert.equal(eligible(timed, new Date(inside)), true);
+    assert.equal(eligible(timed, new Date(outside)), false);
+  }
+});
