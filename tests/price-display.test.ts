@@ -9,7 +9,12 @@ import * as offerTerms from '../src/lib/offer-terms';
 import * as estimates from '../src/lib/price-estimates';
 import * as display from '../src/lib/price-display';
 import { searchVenues } from '../src/lib/venue-search';
-import { groupMapPoints, mapPointsForResults, visibleMapPoints } from '../src/lib/map-points';
+import {
+  groupMapPoints,
+  mapPointsForResults,
+  mapPriceLabel,
+  visibleMapPoints,
+} from '../src/lib/map-points';
 import { corridorStops } from '../src/lib/routes';
 
 const date = new Date('2026-10-19T18:00:00Z');
@@ -79,8 +84,8 @@ test('the map shows the latest dated historical observation separately from curr
   assert.equal(points.find((point) => point.venue.id === 'past')?.comparisonEligible, false);
   assert.equal(visibleMapPoints(points, [], 14).length, 2);
   assert.equal(groupMapPoints(points, 14).length, 2);
-  assert.equal(estimates.comparisonPriceLabel(newer, '90', false), '90 *');
-  assert.equal(estimates.comparisonPriceLabel(newer, '90', true), '90');
+  assert.equal(mapPriceLabel(newer, '90', false), '90 * 2025');
+  assert.equal(mapPriceLabel(newer, '90', true), '90');
   assert.equal(
     display.historicalPriceDate({
       ...newer,

@@ -30,15 +30,6 @@ export function historicalPriceDate(offer: Offer): string | undefined {
   return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
 }
 
-/** Map chips omit the source year; screen readers and cards still state it. */
-export function historicalPriceYearLabel(
-  offer: Offer,
-  t: (key: string, params: { year: string }) => string,
-): string {
-  const date = historicalPriceDate(offer);
-  return date ? t('Price from %{year}. ', { year: date.slice(0, 4) }) : '';
-}
-
 /** Context for a venue card, never a substitute for an eligible comparison. */
 export function offerForDisplay(venue: Venue, date: Date | null): Offer | undefined {
   const comparable = date ? cheapest(venue, date) : undefined;
