@@ -245,7 +245,7 @@ test('chooses as many stops as fit, then the cheapest set, like an exhaustive se
     assert.ok(rows.slice(1).reduce((t, row, i) => t + m.durations[rows[i]][row]!, 0) <= budget);
   }
 });
-test('the shortlist keeps bars on the walk when cheaper bars need long detours', () => {
+test('the shortlist keeps bars on the walk and in every stretch of it, beyond the cheapest', () => {
   const walk = {
     coordinates: [
       [10.73, 59.91],
@@ -255,26 +255,70 @@ test('the shortlist keeps bars on the walk when cheaper bars need long detours',
     duration: 2400,
   };
   // 450 m north of the walk: inside the +10 min corridor, but one detour uses the budget.
-  const far = Array.from({ length: 30 }, (_, i) =>
-    venue('far-' + i, 40 + i / 10, 59.914, 10.731 + i * 0.0019),
+  const far = Array.from({ length: 80 }, (_, i) =>
+    venue('far-' + i, 40 + i / 10, 59.914, 10.731 + i * 0.0007),
   );
   const near = Array.from({ length: 8 }, (_, i) =>
     venue('near-' + i, 80 + i, 59.91, 10.735 + i * 0.006),
   );
-  const ids = (wanted: number) =>
-    corridorStops([...far, ...near], walk, new Date(), 600, false, undefined, wanted).map(
-      (s) => s.venue.id,
-    );
-  assert.equal(ids(8).length, 24);
+  const ids = (venues: Venue[], wanted: number) =>
+    corridorStops(venues, walk, new Date(), 600, false, undefined, wanted).map((s) => s.venue.id);
+  assert.equal(ids([...far, ...near], 8).length, 60);
   assert.deepEqual(
-    ids(8).filter((id) => id.startsWith('near')),
+    ids([...far, ...near], 8).filter((id) => id.startsWith('near')),
     near.map((v) => v.id),
   );
   // One stop needs no reserved bars on the walk beyond the cheapest close one.
   assert.deepEqual(
-    ids(1).filter((id) => id.startsWith('near')),
+    ids([...far, ...near], 1).filter((id) => id.startsWith('near')),
     ['near-0'],
   );
+  // Cheap bars crowd the start; dearer bars in each later stretch still make the list.
+  const crowd = Array.from({ length: 80 }, (_, i) =>
+    venue('crowd-' + i, 40 + i / 10, 59.91, 10.7301 + i * 0.00002),
+  );
+  const along = Array.from({ length: 10 }, (_, i) =>
+    venue('along-' + i, 90, 59.91, 10.73 + (i + 0.5) * 0.006),
+  );
+  const listed = ids([...crowd, ...along], 4);
+  assert.equal(listed.length, 60);
+  for (const v of along.slice(1)) assert.ok(listed.includes(v.id), v.id);
+});
+test('spreads stops along the walk unless crowded stops save more than the spacing penalty', () => {
+  // Positions in metres along a 3 km walk: three cheap bars on one corner, three
+  // slightly dearer bars spread out.
+  const positions = [0, 1500, 1500, 1500, 750, 1500, 2250, 3000];
+  const stops = [
+    venue('corner-a', 50),
+    venue('corner-b', 50),
+    venue('corner-c', 50),
+    venue('spread-a', 55),
+    venue('spread-b', 55),
+    venue('spread-c', 55),
+  ].map((venue) => ({ venue, offer: venue.offers[0] }));
+  const distances = positions.map((a, i) =>
+    positions.map((b, j) => (i === j ? 0 : Math.abs(a - b) + (a === b ? 5 : 0))),
+  );
+  const m = { durations: distances.map((row) => row.map((d) => d / 1.4)), distances };
+  const ids = (spacing?: { meters: number; penalty: number }) =>
+    chooseStops(stops, m, 3, 3000 / 1.4 + 60, spacing)
+      .map((i) => stops[i].venue.id)
+      .sort();
+  assert.deepEqual(ids(), ['corner-a', 'corner-b', 'corner-c']);
+  // One corner bar fits between the spread ones; three on the corner do not.
+  assert.deepEqual(ids({ meters: 750, penalty: 30 }), ['corner-a', 'spread-a', 'spread-c']);
+  // A small penalty does not outweigh 15 kr of savings.
+  assert.deepEqual(ids({ meters: 750, penalty: 5 }), ['corner-a', 'corner-b', 'corner-c']);
+});
+test('compares more than thirty bars', () => {
+  const stops = Array.from({ length: 45 }, (_, i) =>
+    venue('bar-' + i, [31, 40, 44].includes(i) ? 50 : 100),
+  ).map((venue) => ({ venue, offer: venue.offers[0] }));
+  const m = matrix(
+    Array.from({ length: 47 }, (_, i) => Array.from({ length: 47 }, (_, j) => (i === j ? 0 : 10))),
+  );
+  assert.deepEqual(chooseStops(stops, m, 1, 100), [31]);
+  assert.deepEqual(chooseStops(stops, m, 3, 100).sort(), [31, 40, 44]);
 });
 test('fills the requested stops along the walk when cheaper bars sit up long side streets', async () => {
   const start = {
@@ -314,12 +358,16 @@ test('fills the requested stops along the walk when cheaper bars sit up long sid
     },
     client,
   );
+  // Only one side street fits the budget; the stops follow the walk.
   assert.equal(plan.stops.length, 8);
+  assert.equal(plan.stops.filter((s) => s.venue.id.startsWith('far')).length, 1);
+  const longitudes = plan.stops.map((s) => s.venue.longitude!);
   assert.deepEqual(
-    plan.stops.map((s) => s.venue.id),
-    ['far-0', 'near-0', 'near-1', 'near-2', 'near-3', 'near-4', 'near-5', 'near-6'],
+    longitudes,
+    [...longitudes].sort((a, b) => a - b),
   );
-  assert.ok(plan.walk.duration <= plan.direct.duration + plan.maxExtraSeconds);
+  // The planner allows a second for rounding between the matrix and the walk.
+  assert.ok(plan.walk.duration <= plan.direct.duration + plan.maxExtraSeconds + 1);
   const capped = await planBeerRoute(
     { start, end, venues: near, stopCount: 40, maxExtraMinutes: 10 },
     client,
