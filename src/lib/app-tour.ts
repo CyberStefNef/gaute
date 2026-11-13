@@ -61,7 +61,7 @@ export const APP_TOUR_STEPS: readonly TourStep[] = [
   {
     target: 'route-planner',
     title: 'Plan a route',
-    body: 'Choose where you start and finish, how many beer stops you want and how much extra walking is fine. Gaute finds the cheapest bars along the way. Allow more walking time to fit more stops.',
+    body: 'Choose where you start and finish, how many beer stops you want and how much extra walking is fine. Gaute finds cheap bars spread out along the way. Allow more walking time to fit more stops.',
   },
   {
     path: '/community',
