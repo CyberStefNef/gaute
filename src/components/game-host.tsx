@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { BackHandler, Platform, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ConvexError } from 'convex/values';
 import {
@@ -9,6 +10,7 @@ import {
   type GauteReaction,
   type Haptic,
   type HostMessage,
+  type HostAction,
   type Snapshot,
   type Theme,
 } from '@gaute/games-sdk/protocol';
@@ -25,7 +27,7 @@ import { GameLoading, GameNotice } from './game-parts';
 import { GameFrame } from './game-frame';
 import type { GameFrameHandle } from './game-frame-props';
 
-type ActResult = { ok: true } | { ok: false; reason: string };
+type ActResult = { ok: true; version?: number } | { ok: false; reason: string };
 
 /** What a game's moment looks like on Gaute, the companion below every screen. */
 const COMPANION: Record<GauteReaction, CompanionReaction> = {
@@ -78,7 +80,9 @@ export function GameHost({
   client,
   label,
   act,
+  controls,
 }: {
+  controls: Partial<Record<HostAction, () => void | Promise<unknown>>>;
   snapshot: Snapshot;
   client: { script: string; style: string };
   label: string;
@@ -87,6 +91,28 @@ export function GameHost({
   const { isDark, colors } = useAppTheme();
   const { language, t } = useTranslation();
   const gaute = useGaute();
+  const frame = useRef<GameFrameHandle>(null);
+  const ready = useRef(false);
+  const focused = useRef(false);
+  const handlesBack = useRef(false);
+  const requestGeneration = useRef(0);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      const back =
+        Platform.OS === 'android'
+          ? BackHandler.addEventListener('hardwareBackPress', () => {
+              if (!ready.current || !handlesBack.current) return false;
+              frame.current?.send({ gaute: PROTOCOL, type: 'back' });
+              return true;
+            })
+          : undefined;
+      return () => {
+        focused.current = false;
+        back?.remove();
+      };
+    }, []),
+  );
   const lastReaction = useRef(0);
   const companion = useCallback(
     (reaction: GauteReaction) => {
@@ -102,8 +128,6 @@ export function GameHost({
   useEffect(() => {
     if (finished) companion('celebrate');
   }, [finished, companion]);
-  const frame = useRef<GameFrameHandle>(null);
-  const ready = useRef(false);
   // Each load of the page: a new document or a retry starts hidden, and is shown
   // once it has drawn its first state, or replaced by an error if it never does.
   const [attempt, setAttempt] = useState(0);
@@ -134,14 +158,20 @@ export function GameHost({
       ),
     [client, language, initialTheme],
   );
-  const latest = useRef({ snapshot, theme, language });
+  const latest = useRef({ snapshot, theme, language, controls });
   const send = useCallback((message: HostMessage) => frame.current?.send(message), []);
   useEffect(() => {
-    latest.current = { snapshot, theme, language };
+    latest.current = { snapshot, theme, language, controls };
   });
   useEffect(() => {
-    if (ready.current) send({ gaute: PROTOCOL, type: 'update', snapshot });
-  }, [snapshot, send]);
+    if (ready.current)
+      send({
+        gaute: PROTOCOL,
+        type: 'update',
+        snapshot,
+        controls: Object.keys(controls) as HostAction[],
+      });
+  }, [snapshot, controls, send]);
   useEffect(() => {
     if (ready.current) send({ gaute: PROTOCOL, type: 'theme', theme });
   }, [theme, send]);
@@ -151,6 +181,8 @@ export function GameHost({
   // A new load starts over: it must announce itself before it gets state.
   useEffect(() => {
     ready.current = false;
+    handlesBack.current = false;
+    requestGeneration.current++;
   }, [load]);
   // Each load that has not drawn by the deadline fails on its own.
   useEffect(() => {
@@ -159,18 +191,22 @@ export function GameHost({
     return () => clearTimeout(timer);
   }, [load, shown]);
   const recent = useRef<number[]>([]);
+  const recentHaptics = useRef<number[]>([]);
   const onMessage = useCallback(
     (raw: unknown) => {
-      const limited = () => {
+      const limited = (haptics = false) => {
+        const history = haptics ? recentHaptics : recent;
         const now = Date.now();
-        recent.current = recent.current.filter((at) => now - at < 1000);
-        if (recent.current.length >= 10) return true;
-        recent.current.push(now);
+        history.current = history.current.filter((at) => now - at < 1000);
+        if (history.current.length >= 10) return true;
+        history.current.push(now);
         return false;
       };
       const message = parseGameMessage(raw);
       if (!message) return;
       if (message.type === 'ready') {
+        requestGeneration.current++;
+        handlesBack.current = message.backHandling === true;
         ready.current = true;
         const current = latest.current;
         send({
@@ -179,6 +215,7 @@ export function GameHost({
           locale: current.language,
           theme: current.theme,
           snapshot: current.snapshot,
+          controls: Object.keys(current.controls) as HostAction[],
         });
         return;
       }
@@ -193,7 +230,7 @@ export function GameHost({
       }
       // The server enforces its own limits; these keep a runaway page in check.
       if (message.type === 'haptic') {
-        if (!limited()) haptic(message.style);
+        if (!limited(true)) haptic(message.style);
         return;
       }
       if (message.type === 'companion') {
@@ -210,17 +247,44 @@ export function GameHost({
         });
         return;
       }
-      void act(message.action, message.payload)
+      if (!focused.current) {
+        send({
+          gaute: PROTOCOL,
+          type: 'result',
+          id: message.id,
+          ok: false,
+          reason: t('The game moved on. Try again.'),
+        });
+        return;
+      }
+      const generation = requestGeneration.current;
+      const work =
+        message.type === 'host-action'
+          ? async (): Promise<ActResult> => {
+              const handler = latest.current.controls[message.action];
+              if (!handler || !focused.current)
+                return { ok: false, reason: t('The game moved on. Try again.') };
+              if (message.action === 'back') focused.current = false;
+              await handler();
+              return { ok: true };
+            }
+          : () => act(message.action, message.payload);
+      void work()
         .catch((error: unknown): ActResult => ({ ok: false, reason: t(gameError(error)) }))
-        .then((result) =>
+        .then((result) => {
+          if (generation !== requestGeneration.current) return;
           send({
             gaute: PROTOCOL,
             type: 'result',
             id: message.id,
             ok: result.ok,
-            ...(result.ok ? {} : { reason: result.reason }),
-          }),
-        );
+            ...(result.ok
+              ? result.version === undefined
+                ? {}
+                : { version: result.version }
+              : { reason: result.reason }),
+          });
+        });
     },
     [act, companion, load, send, shownFor, t],
   );
@@ -233,6 +297,9 @@ export function GameHost({
       >
         <Button variant="outline" onPress={() => setAttempt((value) => value + 1)}>
           <Text>{t('Try again')}</Text>
+        </Button>
+        <Button variant="ghost" onPress={() => void controls.back?.()}>
+          <Text>{t('Back')}</Text>
         </Button>
       </GameNotice>
     );

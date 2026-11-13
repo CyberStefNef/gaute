@@ -226,15 +226,16 @@ is inline and cannot reach the network, no separate games origin is needed.
     text inflation, tap flashes, long-press callouts, link detection or
     pull-to-refresh. The page stays hidden until its first render, so it never
     flashes white.
-  - The app keeps its own header with the game's name and a Game options menu
-    (Leave, End), so the game owns the whole content area and players always
-    know which game is running.
+  - A running game owns the full screen with no app header, tabs, companion gap
+    or width limit. Native safe areas still protect its controls.
+  - The SDK supplies an optional `PauseMenu` (also used by the template and
+    official games) and `useGameBack` for Android Back. It exposes `controls` and `host(action)` on `useGame()` (and on the
+    plain client). Games render their own Back and session controls. Only the
+    app-advertised `back`, `leave`, `end`, `replay` and `players` callbacks may
+    run; these never enter game rules. Group End remains host-only.
   - `haptic(style)` asks the app for native haptic feedback (rate-limited).
-  - Gaute, the app's companion, stays visible below every game: game areas end
-    48 pt above the tab bar, as screens do. Games make him react with
-    `gaute('celebrate' | 'wave' | 'oops')` (at most once every 2.5 s per game,
-    and only where his behaviour allows it). The app also has him celebrate a
-    finished game and wave when the phone is passed.
+  - The companion is hidden during play. Games may still request reactions,
+    which follow the companion's normal behaviour when it is visible again.
   - Each game has a square SVG icon and short how-to-play steps, shown on its
     card and on its page (`/game?game=…`), where players choose how to play.
     `@gaute/games-sdk/icon` allows only shapes and gradients; the build and the
@@ -243,7 +244,7 @@ is inline and cannot reach the network, no separate games origin is needed.
 ### Bridge
 
 One versioned protocol (`@gaute/games-sdk/protocol`). The game sends `ready`,
-`shown` (first render done), `act`, `haptic` and `failed` (an uncaught error
+`shown` (first render done), `act`, `host-action`, `haptic` and `failed` (an uncaught error
 before the first render, reported by the page itself); the app answers with
 `init` (locale, theme tokens, snapshot), `update`, `theme` and `result`. The app
 validates every message and treats it as untrusted, and also limits a page to ten
@@ -579,3 +580,33 @@ remain stable. New factual material records its primary source beside the conten
 [DENSO](https://www.denso.com/global/en/technology/qrcode/) and
 [Bluetooth SIG](https://www.bluetooth.com/about-us/bluetooth-origin/).
 Group playtesting is still needed to judge the revised content.
+
+## Input responsiveness
+
+Game actions reuse the social runtime's authenticated Convex WebSocket connection.
+Local transition, deletion, ownership and privacy fences are checked before the
+send and again before accepting its response; the server still validates the
+captured profile and group membership. Token refresh belongs to the connection,
+rather than each tap. Other account and recovery operations retain their existing
+HTTP authorization path.
+
+Clients pin a session's `bundleHash` in its mutation. The normal action path runs
+one internal mutation; the extra pinned-session query runs only after an unexpected
+hard failure. It validates the exact session and hash, including ended sessions,
+so a delayed failure cannot be assigned to a replacement game. Older clients
+without a hash retain the preflight path.
+
+Successful game actions acknowledge their committed snapshot version. The SDK
+handles state and acknowledgement in either order and keeps `busy` and typed
+`pending` feedback until that version is present. Selections highlight locally
+while points, correctness and other players' choices remain authoritative. Failed
+requests clear pending feedback. The bridge bounds response waits and never
+retries a game action automatically. Reloaded documents cannot receive the old
+document's action results. Theme tokens are applied on initialization/theme changes,
+not on every game update.
+
+Android Back is sent to the active game's registered handler. The shared pause
+menu closes if open and opens otherwise; a game without a handler requests its
+advertised Back callback. Opening the menu does not pause multiplayer play.
+Native safe areas remain outside the game content. Publish/import the updated
+game catalogue before releasing the app shell that delegates navigation to games.
