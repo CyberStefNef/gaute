@@ -93,7 +93,11 @@ The root `_layout.tsx` owns the stack. `(tabs)/_layout.tsx` uses `Tabs` from `ex
 so the router registers the five routes without drawing its own bar. One visible `AppPrimaryNavigation`
 lives below the root stack, so the same five primary destinations remain available
 on normal detail, account and settings pages. It is hidden for the focused
-Filters, Route and Invite sheets. Inactive tabs retain their state and are detached
+Filters, Route and Invite sheets, and while a local or group game is open. Games
+use the full available width without companion padding; the companion is hidden
+until play closes or the route loses focus. The game owns Back and session
+controls through the SDK host-action bridge; there is no app header during play.
+Native safe areas protect the game controls. Inactive tabs retain their state and are detached
 from the visible layout. The tab navigator uses history for back behavior. The root stack anchors `(tabs)`
 under direct links so a native cold entry still has a screen to return to.
 

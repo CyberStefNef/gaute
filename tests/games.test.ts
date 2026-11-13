@@ -82,12 +82,7 @@ test('every game message the app or server can show has a Norwegian translation'
     ...[...read('convex/games.ts').matchAll(/ConvexError\('([^']+)'\)|reason: '([^']+)'/g)].map(
       (m) => m[1] ?? m[2],
     ),
-    ...[
-      'src/app/games.tsx',
-      'src/app/play.tsx',
-      'src/components/game-host.tsx',
-      'src/components/game-menu.tsx',
-    ].flatMap((file) =>
+    ...['src/app/games.tsx', 'src/app/play.tsx', 'src/components/game-host.tsx'].flatMap((file) =>
       [...read(file).matchAll(/\bt\(([^()]*)\)/g)].flatMap((m) => literals(m[1])),
     ),
   ];
@@ -216,7 +211,10 @@ test('a group plays a hidden-role game with private views, departures and evenin
       reason: 'Voting is not open.',
     },
   );
-  assert.deepEqual(await bob.call('act', { sessionId, action: 'startVote' }), { ok: true });
+  assert.deepEqual(await bob.call('act', { sessionId, action: 'startVote' }), {
+    ok: true,
+    version: 2,
+  });
   assert.equal((await carol.current()).view.phase, 'vote');
 
   // Using another member's group credential is refused.
@@ -568,4 +566,37 @@ test('3D games require a capable host for discovery, bundles, opening and joinin
   await assert.rejects(bob.call('join', { sessionId }), /Update Gaute/);
   await bob.call('join', { sessionId, scene3d: true });
   assert.equal((await bob.current()).you, 'p2');
+});
+
+test('version-pinned game actions skip the preflight query and reject a replaced bundle', async (context) => {
+  const { as } = await groupFixture(context);
+  const alice = as('Alice'),
+    bob = as('Bob');
+  const sessionId = await alice.call('open', { game: 'secret-word', locale: 'en' });
+  await bob.call('join', { sessionId });
+  await as('Carol').call('join', { sessionId });
+  await alice.call('start', { sessionId });
+  const session = await alice.current();
+  const authMock = (authComponent.getAuthUser as any).mock;
+  const beforeLegacy = authMock.calls.length;
+  await bob.call('act', { sessionId, action: 'startVote' });
+  const legacyReads = authMock.calls.length - beforeLegacy;
+  const beforePinned = authMock.calls.length;
+  await bob.call('act', {
+    sessionId,
+    bundleHash: session.bundle,
+    action: 'vote',
+    payload: { target: 'p1' },
+  });
+  assert.equal(authMock.calls.length - beforePinned, legacyReads - 1);
+  await assert.rejects(
+    bob.call('act', {
+      sessionId,
+      bundleHash: '0'.repeat(64),
+      action: 'vote',
+      payload: { target: 'p1' },
+    }),
+    /no longer available/,
+  );
+  assert.equal((await alice.current()).status, 'playing');
 });

@@ -60,6 +60,30 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
       }
     });
   }
+  function reactiveClient() {
+    if (!reactive) {
+      reactive = new ConvexClient(address, { unsavedChangesWarning: false });
+      authenticateReactive();
+    }
+    return reactive;
+  }
+  async function assertGameOwner(owner: string | undefined, generation: number) {
+    const transition = await transitions.read();
+    const deletion = await readState(deletionKey);
+    const checkpoint = await readState<{ kind: string; personId?: string }>(checkpointKey);
+    auth.assertHealthy();
+    if (
+      transition ||
+      deleting ||
+      deletion ||
+      !owner ||
+      owner !== expectedPerson ||
+      generation !== reactiveGeneration ||
+      checkpoint?.kind !== 'owned' ||
+      checkpoint.personId !== owner
+    )
+      throw new ConvexError('Identity changed. Reconnect explicitly.');
+  }
   let expectedPerson: string | undefined;
   let prepareGroups: (() => Promise<void>) | undefined;
   const syncDrains = privateSyncDrains();
@@ -738,17 +762,28 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
       args: FunctionArgs<F>,
     ): Promise<FunctionReturnType<F>> {
       const operationOwner = expectedPerson;
+      const generation = reactiveGeneration;
       try {
         const name = getFunctionName(ref);
         // Group games run as actions (see convex/games.ts) and share like mutations.
         const game = name.startsWith('games:');
-        if (game) await assertMaySend(name, args as Record<string, unknown>);
+        if (game) {
+          await assertGameOwner(operationOwner, generation);
+          await assertMaySend(name, args as Record<string, unknown>);
+          await assertGameOwner(operationOwner, generation);
+        }
         const fields =
           operationOwner &&
           (game ||
             ['calendarAuth:begin', 'calendarAuth:cancel', 'calendarAuth:disconnect'].includes(name))
             ? { ...args, expectedPersonId: operationOwner }
             : args;
+        if (game) {
+          const result = await reactiveClient().action(ref, fields);
+          // An in-flight response from an old profile must not reach the new UI.
+          await assertGameOwner(operationOwner, generation);
+          return result;
+        }
         return await (await http(operationOwner)).action(ref, fields);
       } catch (error) {
         throw safeError(error);
@@ -761,19 +796,16 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
       error: (value: Error) => void,
       connection?: (connected: boolean) => void,
     ) {
-      if (!reactive) {
-        reactive = new ConvexClient(address, { unsavedChangesWarning: false });
-        authenticateReactive();
-      }
+      const client = reactiveClient();
       const generation = reactiveGeneration;
       let active = true;
       const stopConnection = connection
-        ? reactive.subscribeToConnectionState((state) => {
+        ? client.subscribeToConnectionState((state) => {
             if (active && !deleting && generation === reactiveGeneration)
               connection(state.isWebSocketConnected);
           })
         : () => {};
-      const stop = reactive.onUpdate(
+      const stop = client.onUpdate(
         ref,
         args,
         (value) => {
