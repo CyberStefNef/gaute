@@ -370,7 +370,7 @@ export function corridorStops(
   date: Date,
   extraSeconds: number,
   exactHalf = false,
-  minSpacingMeters = 500,
+  minSpacingMeters = 0,
   cityId?: CityId,
 ): RouteStop[] {
   const width = Math.max(120, (extraSeconds * 1.4) / 2 + 80);
@@ -447,7 +447,7 @@ export function chooseStops(
   matrix: WalkingMatrix,
   wanted: number,
   maxSeconds: number,
-  minSpacingMeters = 500,
+  minSpacingMeters = 0,
 ): number[] {
   const count = Math.min(candidates.length, Math.max(0, Math.floor(wanted))),
     end = candidates.length + 1;
@@ -526,7 +526,7 @@ export async function planBeerRoute(
   if (distanceKm(start, end) < 0.03) throw new Error('Choose different start and end places.');
   const requestedStops = Math.max(1, Math.floor(options.stopCount)),
     maxExtraSeconds = Math.max(0, Math.min(60, options.maxExtraMinutes)) * 60;
-  const minSpacingMeters = Math.max(0, Math.min(2000, options.minSpacingMeters ?? 500)),
+  const minSpacingMeters = Math.max(0, Math.min(2000, options.minSpacingMeters ?? 0)),
     mode = minSpacingMeters > 0 ? ('spread' as const) : ('cheapest' as const);
   const date = options.date || new Date();
   const direct = await client.walk([start, end], signal);

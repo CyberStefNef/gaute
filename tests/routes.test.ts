@@ -134,8 +134,8 @@ test('final foot route is rechecked against budget and removes stops if snapping
   assert.equal(result.stops.length, 0);
   assert.equal(result.walk.duration, 800);
   assert.equal(calls, 2);
-  assert.equal(result.minSpacingMeters, 500);
-  assert.equal(result.mode, 'spread');
+  assert.equal(result.minSpacingMeters, 0);
+  assert.equal(result.mode, 'cheapest');
 });
 test('route request fails clearly without a walking service and directions keep walking mode and waypoint order', async () => {
   const start = { id: 'a', name: 'A', latitude: 59.91, longitude: 10.74 },
@@ -211,9 +211,9 @@ test('spread mode prefers separated bars over adjacent cheaper bars using walkin
     [1000, 900, 890, 500, 0],
   ];
   assert.deepEqual(chooseStops(venues, m, 2, 100, 0).sort(), [0, 1]);
-  assert.deepEqual(chooseStops(venues, m, 2, 100).sort(), [0, 2]);
+  assert.deepEqual(chooseStops(venues, m, 2, 100, 500).sort(), [0, 2]);
   // Identical venue coordinates do not override genuine walking-network distances.
-  assert.equal(chooseStops(venues, m, 3, 100).length, 2);
+  assert.equal(chooseStops(venues, m, 3, 100, 500).length, 2);
   assert.equal(chooseStops(venues, m, 3, 100, 800).length, 1);
 });
 test('spacing never relaxes for null or short walking paths, even for nonconsecutive stops', () => {
@@ -400,4 +400,29 @@ test('planning, sharing and server validation retain eight stops instead of sile
   });
   assert.equal(saved.action, 'save');
   if (saved.action === 'save') assert.equal(saved.plan.stops.length, 8);
+});
+
+test('by default the planner fills ten requested stops when they fit the walking budget', async () => {
+  const start = { id: 'start', name: 'Start', latitude: 59.91, longitude: 10.74 };
+  const end = { id: 'end', name: 'End', latitude: 59.91, longitude: 10.76 };
+  const venues = Array.from({ length: 12 }, (_, i) =>
+    venue('stop-' + i, 50 + i, 59.91, 10.741 + i * 0.0015),
+  );
+  const plan = await planBeerRoute(
+    { start, end, venues, stopCount: 10, maxExtraMinutes: 10 },
+    {
+      walk: async (points) => ({
+        coordinates: points.map((p) => [p.longitude, p.latitude]),
+        distance: 2000,
+        duration: 1000 + (points.length - 2) * 20,
+      }),
+      // Neighbouring bars are 100 m apart: closer than the old 500 m spread rule.
+      matrix: async (points) => ({
+        durations: points.map((_, i) => points.map((_, j) => (i === j ? 0 : 60))),
+        distances: points.map((_, i) => points.map((_, j) => (i === j ? 0 : 100))),
+      }),
+    },
+  );
+  assert.equal(plan.minSpacingMeters, 0);
+  assert.equal(plan.stops.length, 10);
 });

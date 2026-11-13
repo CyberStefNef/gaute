@@ -197,9 +197,6 @@ function RoutePlanner({
     void citiesRevision;
     return visibleVenues.filter((venue) => cityForVenue(venue).id === city);
   }, [visibleVenues, city, citiesRevision]);
-  const [spacing, setSpacing] = useState(
-    initialPlan ? (initialPlan.minSpacingMeters ?? (initialPlan.mode === 'spread' ? 500 : 0)) : 500,
-  );
   const [stops, setStops] = useState(initialPlan?.requestedStops || 3),
     [extra, setExtra] = useState(initialPlan ? initialPlan.maxExtraSeconds / 60 : 10),
     [exact, setExact] = useState(initialPlan?.exactHalf ?? false),
@@ -341,7 +338,7 @@ function RoutePlanner({
         stopCount: stops,
         maxExtraMinutes: extra,
         exactHalf: exact,
-        minSpacingMeters: spacing,
+        minSpacingMeters: 0,
         signal: controller.signal,
       });
       if (!controller.signal.aborted) {
@@ -460,7 +457,6 @@ function RoutePlanner({
           <RoutePreferences
             stops={stops}
             extra={extra}
-            spacing={spacing}
             exact={exact}
             onStopsChange={(value) => {
               invalidate();
@@ -469,10 +465,6 @@ function RoutePlanner({
             onExtraChange={(value) => {
               invalidate();
               setExtra(value);
-            }}
-            onSpacingChange={(value) => {
-              invalidate();
-              setSpacing(value);
             }}
             onExactChange={(value) => {
               invalidate();
