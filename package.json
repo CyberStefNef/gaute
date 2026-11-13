@@ -109,7 +109,7 @@
     "expo-web-browser": "~58.0.6",
     "fflate": "0.8.3",
     "google-auth-library": "11.3.3",
-    "hono": "^4.13.13",
+    "hono": "^4.13.18",
     "idb-keyval": "^6.3.0",
     "lucide-react-native": "^1.59.0",
     "maplibre-gl": "6.16.0",
