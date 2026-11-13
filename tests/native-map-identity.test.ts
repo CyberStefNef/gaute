@@ -63,7 +63,14 @@ function load(
       TransformRequestManager: { addHeader: () => {} },
     },
     '@/lib/language': {
-      useTranslation: () => ({ t: (s: string) => s, number: String, locale: 'en' }),
+      useTranslation: () => ({
+        t: (s: string, values: Record<string, unknown> = {}) =>
+          s.replace(/%\{(\w+)\}/g, (token, name) =>
+            name in values ? String(values[name]) : token,
+          ),
+        number: String,
+        locale: 'en',
+      }),
     },
     '@/lib/appearance': { useAppTheme: () => ({ isDark: false, colors: THEME.light }) },
     '@/lib/map-startup': mapStartup,
@@ -786,7 +793,7 @@ test('native historical markers retain compact price bubbles and accessible sour
   const price = find(tree, 'Text').find((node) => node.children.includes('75'));
   assert.ok(price);
   assert.equal(price.props.style.color, THEME.light.primaryForeground);
-  assert.match(button.props.accessibilityLabel, /Price needs confirmation/);
+  assert.match(button.props.accessibilityLabel, /Price needs confirmation\. Price from 2025\./);
   button.props.onAccessibilityTap();
   assert.deepEqual(selected, [venue.id]);
 });

@@ -18,6 +18,7 @@ import { perHalf, type Venue, type Offer } from '@/lib/domain';
 import { cityForVenue } from '@/lib/cities';
 import { useGauteSpot } from './gaute-spot';
 import { priceLabel, comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { historicalPriceDate } from '@/lib/price-display';
 import { PriceEstimateNote } from './price-estimate-note';
 import { PriceSourceNote } from './price-source-note';
 import { VenueAccessNote } from './venue-access-note';
@@ -58,13 +59,21 @@ export function VenueCard({
   const count = useStore((state) => state.plan.filter((item) => item.venueId === venue.id).length);
   const condition = offerTermsLabel(offer.condition, t, locale);
   const city = cityForVenue(venue);
-  const priceUnit = comparisonEligible ? t('per 0.5 L') : money(offer.ml) + ' ml';
-  const priceText = (comparisonEligible ? comparisonPriceLabel : priceLabel)(
+  // Match the map chip: always the normalised half-litre, marked when it is not comparable.
+  const priceUnit = t('per 0.5 L');
+  const priceText = comparisonPriceLabel(
     offer,
-    format(comparisonEligible ? perHalf(offer) : offer.price, offer.currency || city.currency),
+    format(perHalf(offer), offer.currency || city.currency),
+    comparisonEligible,
   );
   const servingPrice = priceLabel(offer, format(offer.price, offer.currency || city.currency));
-  const servingUnit = comparisonEligible ? money(offer.ml / 1000) + ' L' : money(offer.ml) + ' ml';
+  const servingUnit = money(offer.ml / 1000) + ' L';
+  const historicalYear = comparisonEligible ? undefined : historicalPriceDate(offer)?.slice(0, 4);
+  const notComparableNote = historicalYear
+    ? t('* Price from %{year}, not confirmed today. Not included in price comparisons.', {
+        year: historicalYear,
+      })
+    : t('* Not valid right now or not confirmed. Not included in price comparisons.');
   const showDetails = () =>
     appNavigation.open({ pathname: '/venue/[id]', params: { id: venue.id, offer: offer.id } });
   const priceSpot = useGauteSpot(
@@ -184,9 +193,7 @@ export function VenueCard({
           <PriceSourceNote offer={offer} />
           <VenueAccessNote venue={venue} />
           {!comparisonEligible && (
-            <Text className="mt-1 text-xs text-muted-foreground">
-              {t('Not included in price comparisons')}
-            </Text>
+            <Text className="mt-1 text-xs text-muted-foreground">{notComparableNote}</Text>
           )}
         </Card>
       </Pressable>
@@ -280,6 +287,9 @@ export function VenueCard({
             )}
           </View>
           <PriceSourceNote offer={offer} />
+          {!comparisonEligible && (
+            <Text className="mt-1 text-xs text-muted-foreground">{notComparableNote}</Text>
+          )}
         </CardContent>
       </Card>
     </Pressable>

@@ -29,7 +29,7 @@ import type { MapProps } from './beer-map';
 import { useTabSelected } from './tab-activity';
 import { perHalf, type Venue } from '@/lib/domain';
 import { priceAccessibilityLabel } from '@/lib/price-estimates';
-import { priceAvailabilityLabel } from '@/lib/price-display';
+import { historicalPriceYearLabel, priceAvailabilityLabel } from '@/lib/price-display';
 import { offerTermsLabel } from '@/lib/offer-terms';
 import { CITIES, cityForVenue } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
@@ -537,6 +537,7 @@ export default function BeerMap({
                     ? ', ' +
                       t(priceAvailabilityLabel(offer, null) || 'Check access and availability') +
                       '. ' +
+                      historicalPriceYearLabel(offer, t) +
                       offerTermsLabel(offer.condition, t, locale)
                     : '')
                 : t('No price yet')),

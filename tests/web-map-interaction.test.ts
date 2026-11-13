@@ -187,7 +187,8 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
       });
     },
   };
-  const t = (text: string) => text;
+  const t = (text: string, values: Record<string, unknown> = {}) =>
+    text.replace(/%\{(\w+)\}/g, (token, name) => (name in values ? String(values[name]) : token));
   const price = (amount: number, currency: string) => ({ amount, currency });
   const mocks: Record<string, unknown> = {
     react,
@@ -323,7 +324,10 @@ test('historical web markers retain compact price bubbles and accessible source 
   assert.equal((marker.element.children[0] as any).textContent, '75');
   assert.equal(marker.element.children[0].style.background, THEME.light.primary);
   assert.equal(marker.element.children[0].style.color, THEME.light.primaryForeground);
-  assert.match(marker.element.attributes['aria-label'], /Price needs confirmation/);
+  assert.match(
+    marker.element.attributes['aria-label'],
+    /Price needs confirmation\. Price from 2025\./,
+  );
   marker.element.onclick!();
   assert.deepEqual(h.selected, ['historical']);
   h.dispose();

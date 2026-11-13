@@ -32,7 +32,7 @@ import { View, StyleSheet, Text, type ViewInstance } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
 import { priceAccessibilityLabel } from '@/lib/price-estimates';
-import { priceAvailabilityLabel } from '@/lib/price-display';
+import { historicalPriceYearLabel, priceAvailabilityLabel } from '@/lib/price-display';
 import { offerTermsLabel } from '@/lib/offer-terms';
 import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
@@ -299,6 +299,7 @@ export default function BeerMap({
           ? ', ' +
             t(priceAvailabilityLabel(point.offer, null) || 'Check access and availability') +
             '. ' +
+            historicalPriceYearLabel(point.offer, t) +
             offerTermsLabel(point.offer.condition, t, locale)
           : '')
       : t(point.venue.offers.length ? 'No eligible price at this time' : 'No price yet'));
