@@ -12,9 +12,12 @@ export function SettingsSection({
   separated?: boolean;
 }) {
   return (
-    <View className={separated ? 'border-border gap-3 border-b py-5' : 'gap-3 py-3'}>
+    <View className={separated ? 'gap-1 border-b border-border py-3' : 'gap-1 py-3'}>
       {title ? (
-        <Text accessibilityRole="header" className="font-semibold">
+        <Text
+          accessibilityRole="header"
+          className="mb-1 text-sm font-semibold text-muted-foreground"
+        >
           {title}
         </Text>
       ) : null}

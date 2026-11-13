@@ -50,6 +50,17 @@ export type SocialActivity = {
   at: number;
   items: ActivityItem[];
 };
+/** Discovery excludes addressed invitations, responses and reminders owned by Inbox. */
+export function publishedActivity(input: { presence: Presence[]; inbox: Inbox[] }, now: number) {
+  return socialActivity(
+    {
+      presence: input.presence,
+      intents: [],
+      inbox: input.inbox.filter((item) => item.kind === 'check-in'),
+    },
+    now,
+  );
+}
 export function socialActivity(
   input: { presence: Presence[]; intents: Intent[]; inbox: Inbox[] },
   now: number,

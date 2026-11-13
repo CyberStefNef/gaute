@@ -158,7 +158,7 @@ export function ScreenScroll({
 
 /** The one quiet message for an empty list or section. */
 export function EmptyNote({ children }: { children: string }) {
-  return <Text className="py-3 text-sm text-muted-foreground">{children}</Text>;
+  return <Text className="py-2 text-sm leading-5 text-muted-foreground">{children}</Text>;
 }
 
 export function EmptyState({
@@ -175,22 +175,15 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <View
-      className={cn(
-        'items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-8',
-        className,
-      )}
-    >
-      {icon && (
-        <View className="mb-1 h-14 w-14 items-center justify-center rounded-full bg-secondary">
-          {icon}
-        </View>
-      )}
-      <Text className="text-center text-xl font-semibold">{title}</Text>
-      <Text className="max-w-sm text-center text-sm leading-6 text-muted-foreground">
-        {description}
-      </Text>
-      {children && <View className="mt-2">{children}</View>}
+    <View className={cn('flex-row items-start gap-3 py-3', className)}>
+      {icon ? <View className="mt-0.5 shrink-0">{icon}</View> : null}
+      <View className="min-w-0 flex-1 gap-1">
+        <Text accessibilityRole="header" className="text-left text-base font-semibold">
+          {title}
+        </Text>
+        <Text className="text-left text-sm leading-5 text-muted-foreground">{description}</Text>
+        {children && <View className="mt-2 flex-row flex-wrap gap-2">{children}</View>}
+      </View>
     </View>
   );
 }

@@ -2,9 +2,10 @@ export const TAB_PATHS = {
   map: '/explore',
   list: '/prices',
   tonight: '/tonight',
-  friends: '/friends',
+  activity: '/activity',
+  community: '/community',
 } as const;
-export const TAB_ORDER = ['map', 'list', 'tonight', 'friends'] as const;
+export const TAB_ORDER = ['map', 'list', 'tonight', 'activity', 'community'] as const;
 export type AppTab = keyof typeof TAB_PATHS;
 export const SHEET_ROUTES = ['filters', 'route', 'invite'] as const;
 export type SheetRoute = (typeof SHEET_ROUTES)[number];
@@ -37,11 +38,12 @@ export const APP_PATHS = [
   '/friend-invite',
   '/event-invite',
   '/social-history',
-  '/community',
   '/social-inbox',
   '/social-notifications',
   '/social-map',
   '/friend-places',
+  '/friends',
+  '/popular-places',
   '/social-safety',
 ] as const;
 export const APP_PATH_PATTERN = new RegExp(
@@ -77,25 +79,21 @@ export function sheetForPath(path: string): SheetRoute | undefined {
 export function primaryTabForPath(path: string, mode?: string): AppTab | undefined {
   const canonical = tabForPath(path);
   if (canonical) return canonical;
-  if (path === '/social-map') return mode === 'mine' ? undefined : 'friends';
+  if (path === '/social-map') return mode === 'mine' ? undefined : 'community';
+  if (['/social-inbox', '/social-notifications'].includes(path)) return 'activity';
   if (
-    [
-      '/friend-places',
-      '/social-inbox',
-      '/social-notifications',
-      '/manage-friends',
-      '/friend-invite',
-      '/social-safety',
-    ].includes(path)
+    ['/friend-places', '/friends', '/manage-friends', '/friend-invite', '/social-safety'].includes(
+      path,
+    )
   )
-    return 'friends';
+    return 'community';
   if (
     path.startsWith('/event/') ||
+    ['/ask-friends', '/event-invite', '/calendar', '/calendar-settings'].includes(path)
+  )
+    return 'community';
+  if (
     [
-      '/ask-friends',
-      '/event-invite',
-      '/calendar',
-      '/calendar-settings',
       '/notifications',
       '/queue-map',
       '/group',
@@ -109,12 +107,14 @@ export function primaryTabForPath(path: string, mode?: string): AppTab | undefin
     ].includes(path)
   )
     return 'tonight';
-  if (path.startsWith('/venue/') || path === '/community') return 'map';
+  if (path.startsWith('/venue/') || path === '/popular-places') return 'map';
   return undefined;
 }
 
 export function screenParentPath(path: string, mode?: string): string {
   if (path === '/calendar-settings') return '/calendar';
+  if (path.startsWith('/event/') || ['/calendar', '/ask-friends', '/event-invite'].includes(path))
+    return '/community?section=events';
   if (path === '/offline-maps') return '/settings';
   if (path === '/groups') return '/group';
   if (path === '/game' || path === '/play') return '/games';

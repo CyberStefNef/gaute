@@ -122,7 +122,7 @@ test('pending-only push authority remains visible and the executed screen revoke
       let disabled = 0,
         enabled = 0;
       const view = component(
-        'src/app/notifications.tsx',
+        'src/components/group-notification-settings.tsx',
         {
           ...sharedState(restored),
           ready: true,
@@ -135,7 +135,7 @@ test('pending-only push authority remains visible and the executed screen revoke
         },
         supported,
       );
-      const tree = view.exports.default();
+      const tree = view.exports.GroupNotificationSettings();
       const button = nodes(tree).find(
         (node) => node.props?.label === 'Group alerts' && node.props.checked,
       );

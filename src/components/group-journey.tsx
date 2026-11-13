@@ -12,6 +12,11 @@ import { plannedBars, type PlannedBar } from '@/lib/tonight';
 import { TonightBar } from './tonight-bar';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
+import Users from 'lucide-react-native/icons/users';
+import { useAppTheme } from '@/lib/appearance';
+import { Card } from './ui/card';
+import { DropdownMenuItem } from './ui/dropdown-menu';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 export function GroupJourney() {
   const s = useStore(
@@ -26,9 +31,11 @@ export function GroupJourney() {
         readonly: state.readonly,
       })),
     ),
-    { t } = useTranslation();
+    { t } = useTranslation(),
+    { colors } = useAppTheme();
   const [editing, setEditing] = useState<string>();
   const [minutes, setMinutes] = useState(15);
+  const [showVisited, setShowVisited] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const bars = plannedBars(s.plan),
@@ -41,6 +48,11 @@ export function GroupJourney() {
       ((travel && p === here) || (p.done && p !== here)),
   );
   const next = bars.filter((p) => !past.includes(p) && p !== here && p !== destination);
+  const lastVenueId =
+    next.at(-1)?.bar.venueId ??
+    destination?.bar.venueId ??
+    here?.bar.venueId ??
+    past.at(-1)?.bar.venueId;
   const me = s.groupMembers.find((m) => m.id === s.currentMemberId);
   const { privacyBackend } = useSocial();
   const journal = useVisitJournal();
@@ -77,115 +89,152 @@ export function GroupJourney() {
       isTravel ? member.travel?.venueId === id : member.checkedInVenueId === id,
     );
     return (
-      <TonightBar
+      <View
         key={id}
-        entry={entry}
-        first={bars[0] === entry}
-        last={bars[bars.length - 1] === entry}
-        stage={stage}
-        compact={stage === t('Later') || stage === t('Visited')}
-        action={
-          !s.readonly && action && editing !== id ? (
-            <>
-              {/* The group may be on its way or already through the door; offer both. */}
-              {action === 'travel' && (
+        className={
+          id === lastVenueId || (stage === t('Visited') && entry === past.at(-1))
+            ? ''
+            : 'border-b border-border'
+        }
+      >
+        <TonightBar
+          entry={entry}
+          first={bars[0] === entry}
+          last={bars[bars.length - 1] === entry}
+          stage={stage}
+          compact={stage === t('Later') || stage === t('Visited')}
+          menuActions={
+            isTravel ? (
+              <DropdownMenuItem disabled={busy} onPress={() => edit(id)}>
+                <Text>{t('Change arrival')}</Text>
+              </DropdownMenuItem>
+            ) : undefined
+          }
+          action={
+            isTravel && travel && editing !== id ? (
+              <>
+                <View className="min-w-0 flex-1">
+                  <ArrivalEstimate key={travel.arrivesAt} arrivesAt={travel.arrivesAt} />
+                </View>
+                {!s.readonly && (
+                  <Button
+                    size="sm"
+                    className="px-5"
+                    disabled={busy}
+                    onPress={() => void move('arrive', id)}
+                  >
+                    <Text>{t('We’re here')}</Text>
+                  </Button>
+                )}
+              </>
+            ) : !s.readonly && action && editing !== id ? (
+              <>
+                {/* The group may be on its way or already through the door; offer both.
+                    While the group is at a stop, that stop leads and the next one waits. */}
+                {action === 'travel' && (
+                  <Button
+                    className="flex-1"
+                    size="sm"
+                    variant={here ? 'outline' : 'default'}
+                    disabled={busy}
+                    onPress={() => edit(id)}
+                  >
+                    <Text>{t('On our way')}</Text>
+                  </Button>
+                )}
                 <Button
-                  className="flex-1"
+                  className={action === 'travel' ? 'px-3' : 'flex-1'}
                   size="sm"
-                  variant="outline"
+                  variant={action === 'travel' ? 'ghost' : 'default'}
                   disabled={busy}
-                  onPress={() => edit(id)}
+                  onPress={() => void move('arrive', id)}
                 >
-                  <Text>{t('Head here')}</Text>
+                  <Text>{t('We’re here')}</Text>
+                </Button>
+              </>
+            ) : undefined
+          }
+        >
+          {!!people.length && (
+            // Under the stage label, the people icon says who is there or heading there.
+            <View
+              accessible
+              accessibilityLabel={t(isTravel ? 'On the way: %{names}' : 'Here: %{names}', {
+                names: people.map((m) => m.name).join(', '),
+              })}
+              className="flex-row items-center gap-1.5"
+            >
+              <Users size={14} color={colors.mutedForeground} />
+              <Text numberOfLines={2} className="min-w-0 flex-1 text-sm text-muted-foreground">
+                {people.map((m) => m.name).join(', ')}
+              </Text>
+            </View>
+          )}
+          {!s.readonly && !action && stage === t('Here now') && me?.checkedInVenueId !== id && (
+            <Button className="mt-3" disabled={busy} onPress={() => void move('arrive', id)}>
+              <Text>{t('I’m here too')}</Text>
+            </Button>
+          )}
+          {editing === id && !s.readonly && (
+            <View className="mt-3 gap-2 border-t border-border pt-3">
+              <Text className="text-xs text-muted-foreground">{t('Arriving in about')}</Text>
+              <View className="flex-row gap-2">
+                {[5, 15, 30, 60].map((value) => (
+                  <Button
+                    key={value}
+                    size="sm"
+                    className="flex-1 px-1"
+                    variant={minutes === value ? 'secondary' : 'outline'}
+                    disabled={busy}
+                    accessibilityLabel={t('Arrive in %{minutes} minutes', {
+                      minutes: value,
+                    })}
+                    accessibilityState={{ selected: minutes === value }}
+                    onPress={() => setMinutes(value)}
+                  >
+                    <Text>
+                      {value} {t('min')}
+                    </Text>
+                  </Button>
+                ))}
+              </View>
+              <Button disabled={busy} onPress={() => void move('travel', id)}>
+                <Text>
+                  {busy ? t('Saving…') : isTravel ? t('Update arrival') : t('On our way')}
+                </Text>
+              </Button>
+              {isTravel && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onPress={() => void move('cancel')}
+                >
+                  <Text>{t('Cancel journey')}</Text>
                 </Button>
               )}
               <Button
-                className="flex-1"
+                variant="ghost"
                 size="sm"
-                variant="secondary"
                 disabled={busy}
-                onPress={() => void move('arrive', id)}
+                onPress={() => setEditing(undefined)}
               >
-                <Text>{t('We’re here')}</Text>
+                <Text>{t('Cancel')}</Text>
               </Button>
-            </>
-          ) : undefined
-        }
-      >
-        {isTravel && travel && (
-          <ArrivalEstimate key={travel.arrivesAt} arrivesAt={travel.arrivesAt} />
-        )}
-        {!!people.length && (
-          <Text className="mt-2 text-xs text-muted-foreground">
-            {people.map((m) => m.name).join(' · ')}
-          </Text>
-        )}
-        {!s.readonly && action && isTravel && editing !== id ? (
-          <Button
-            className="self-start"
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onPress={() => edit(id)}
-          >
-            <Text>{t('Change arrival')}</Text>
-          </Button>
-        ) : null}
-        {!s.readonly && !action && stage === t('Here now') && me?.checkedInVenueId !== id && (
-          <Button
-            className="mt-2"
-            variant="secondary"
-            disabled={busy}
-            onPress={() => void move('arrive', id)}
-          >
-            <Text>{t('I’m here too')}</Text>
-          </Button>
-        )}
-        {editing === id && !s.readonly && (
-          <View className="mt-3 gap-2 border-t border-border pt-3">
-            <Text className="text-xs text-muted-foreground">{t('Arriving in about')}</Text>
-            <View className="flex-row gap-2">
-              {[5, 15, 30, 60].map((value) => (
-                <Button
-                  key={value}
-                  size="sm"
-                  className="flex-1 px-1"
-                  variant={minutes === value ? 'secondary' : 'outline'}
-                  disabled={busy}
-                  accessibilityLabel={t('Arrive in %{minutes} minutes', { minutes: value })}
-                  accessibilityState={{ selected: minutes === value }}
-                  onPress={() => setMinutes(value)}
-                >
-                  <Text>
-                    {value} {t('min')}
-                  </Text>
-                </Button>
-              ))}
             </View>
-            <Button disabled={busy} onPress={() => void move('travel', id)}>
-              <Text>{busy ? t('Saving…') : isTravel ? t('Update arrival') : t('Head here')}</Text>
-            </Button>
-            {isTravel && (
-              <Button variant="ghost" size="sm" disabled={busy} onPress={() => void move('cancel')}>
-                <Text>{t('Cancel journey')}</Text>
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" disabled={busy} onPress={() => setEditing(undefined)}>
-              <Text>{t('Cancel')}</Text>
-            </Button>
-          </View>
-        )}
-      </TonightBar>
+          )}
+        </TonightBar>
+      </View>
     );
   }
+  if (!bars.length && !s.groupCurrentVenueName && !travel && !error) return null;
   return (
-    <View accessibilityLabel={t('Tonight’s journey')} className="gap-1">
-      {past.map((entry) => row(entry, t('Visited')))}
+    <Card accessibilityLabel={t('Tonight’s journey')} className="gap-0 overflow-hidden p-0">
       {travel ? (
         destination ? (
           row(destination, t('On our way'), 'arrive')
         ) : (
-          <View className="gap-2 rounded-xl border border-border bg-card p-3">
+          <View className="gap-2 border-b border-border p-3">
             <Text>{t('Destination removed from the plan')}</Text>
             {!s.readonly && (
               <Button variant="outline" disabled={busy} onPress={() => void move('cancel')}>
@@ -197,7 +246,7 @@ export function GroupJourney() {
       ) : here ? (
         row(here, t('Here now'))
       ) : s.groupCurrentVenueName ? (
-        <View className="mb-2 gap-1 rounded-xl border border-border bg-card p-3">
+        <View className="gap-1 border-b border-border p-3">
           <Text className="text-xs font-semibold text-primary">{t('Here now')}</Text>
           <Text className="font-semibold">{s.groupCurrentVenueName}</Text>
         </View>
@@ -209,12 +258,34 @@ export function GroupJourney() {
           !travel && index === 0 ? 'travel' : undefined,
         ),
       )}
+      {!!past.length && (
+        <Accordion
+          type="single"
+          collapsible
+          value={showVisited ? 'visited' : ''}
+          onValueChange={(value) => setShowVisited(value === 'visited')}
+        >
+          <AccordionItem value="visited" className="border-0 border-t border-border">
+            <AccordionTrigger
+              className="min-h-11 px-3 py-2"
+              accessibilityLabel={t('Visited ·') + ' ' + past.length}
+            >
+              <Text className="text-sm text-muted-foreground">
+                {t('Visited ·')} {past.length}
+              </Text>
+            </AccordionTrigger>
+            <AccordionContent className="pb-0">
+              {past.map((entry) => row(entry, t('Visited')))}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      )}
       {!!error && (
         <Text accessibilityRole="alert" className="py-2 text-sm text-destructive">
           {t(error)}
         </Text>
       )}
-    </View>
+    </Card>
   );
 }
 
@@ -223,7 +294,7 @@ type VisitJournalStore = NonNullable<
 >;
 /**
  * Arriving with the group also keeps a private visit in your own history. It is
- * never shared; sharing stays an explicit check-in on the venue page.
+ * never shared with friends by arriving with the group.
  */
 function logPrivateVisit(
   store: VisitJournalStore,
@@ -260,28 +331,30 @@ function logPrivateVisit(
 }
 
 function ArrivalEstimate({ arrivesAt }: { arrivesAt: string }) {
-  const { t, locale } = useTranslation();
+  const { t, number } = useTranslation();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
   return (
-    <Text accessibilityLiveRegion="polite" className="mt-2 text-sm text-primary">
-      {arrivalText(arrivesAt, now, locale, t)}
+    <Text accessibilityLiveRegion="polite" className="text-base font-semibold">
+      {arrivalText(arrivesAt, now, number, t)}
     </Text>
   );
 }
 
-function arrivalText(arrivesAt: string, now: number, locale: string, t: Translator) {
+function arrivalText(
+  arrivesAt: string,
+  now: number,
+  number: (value: number) => string,
+  t: Translator,
+) {
   const arrival = Date.parse(arrivesAt);
   const current = Math.max(now, Date.now());
   return arrival <= current
-    ? t('Arrival estimate passed · confirm when you get there')
-    : t('Around %{time} · ~%{minutes} min', {
-        time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
-          new Date(arrival),
-        ),
-        minutes: Math.ceil((arrival - current) / 60000),
+    ? t('Arrival estimate passed')
+    : t('~%{minutes} min away', {
+        minutes: number(Math.ceil((arrival - current) / 60000)),
       });
 }

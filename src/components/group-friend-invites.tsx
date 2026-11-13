@@ -12,6 +12,7 @@ import { SocialEntry } from './social-entry';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 import { Checkbox } from './ui/checkbox';
+import { MenuListItem } from './ui/menu-list';
 import { MultiSelect } from './ui/multi-select';
 
 export function InviteGroupFriends({ invite }: { invite: string }) {
@@ -187,5 +188,26 @@ export function GroupFriendInvitations() {
       ))}
       {error ? <Text accessibilityRole="alert">{t(error)}</Text> : null}
     </View>
+  );
+}
+
+/**
+ * Other tabs only point at waiting invitations; Join and Decline live in the Inbox,
+ * the one place invitations are answered.
+ */
+export function PendingInvitationsNotice() {
+  const { t } = useTranslation();
+  const navigation = useAppNavigation();
+  const inbox = useSocialQuery(api.social.inbox, {});
+  const count = inbox.data?.filter((item) => item.groupInvitation).length ?? 0;
+  if (!count) return null;
+  return (
+    <MenuListItem
+      divider
+      unread
+      title={t('invitationsWaiting', { count })}
+      description={t('Open the Inbox to join or decline.')}
+      onPress={() => navigation.open('/social-inbox')}
+    />
   );
 }

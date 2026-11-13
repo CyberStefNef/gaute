@@ -167,7 +167,7 @@ export function InviteScanner() {
         />
         <Button
           size="icon"
-          accessibilityLabel={t('Open shared plan')}
+          accessibilityLabel={t('Open group')}
           disabled={!invite.trim()}
           onPress={() => {
             try {

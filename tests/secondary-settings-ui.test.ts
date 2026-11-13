@@ -45,6 +45,7 @@ function quietHours(value: any) {
     '@/lib/language': { useTranslation: () => ({ t: (text: string) => text }) },
     '@/lib/social-context': {},
     '@/lib/notifications': {},
+    '@/lib/use-app-navigation': { useAppNavigation: () => ({ open() {} }) },
   };
   const source = transformSync(readFileSync('src/app/social-notifications.tsx', 'utf8'), {
     loader: 'tsx',
@@ -74,6 +75,7 @@ function quietHours(value: any) {
             'Icon',
             'Text',
             'Button',
+            'MenuListItem',
           ].map((key) => [key, key]),
         );
       throw Error(name);

@@ -49,6 +49,7 @@ function harness(file: string, overrides = {}) {
     react: {
       memo: (component: unknown) => component,
       useMemo: (create: () => unknown) => create(),
+      useRef: () => ({ current: null }),
       useState: (initial: any) => {
         const key = index++;
         if (!(key in state)) state[key] = typeof initial === 'function' ? initial() : initial;
@@ -83,12 +84,15 @@ function harness(file: string, overrides = {}) {
       useCompanionScroll: () => ({}),
     },
     './gaute-spot': { useGauteSpot: () => null },
+    './use-tour-target': { useTourTarget: () => {} },
     './screen': { contentStyle: {}, EmptyNote: 'EmptyNote', EmptyState: 'EmptyState' },
     './group-journey': { GroupJourney: 'GroupJourney' },
+    './group-button': { GroupButton: 'GroupButton' },
+    './invite-button': { InviteButton: 'InviteButton' },
     './saved-routes': { default: 'SavedRoutes' },
     './tonight-bar-list': { TonightBarList: 'TonightBarList' },
     './social-hub': { SocialHub: 'SocialHub' },
-    './group-friend-invites': { GroupFriendInvitations: 'GroupFriendInvitations' },
+    './group-friend-invites': { PendingInvitationsNotice: 'PendingInvitationsNotice' },
     '@/components/ui/menu-list': { MenuListItem: 'MenuListItem' },
     './social-entry': { SocialEntry: 'SocialEntry' },
     './ui/button': { Button: 'Button' },
@@ -138,6 +142,7 @@ function harness(file: string, overrides = {}) {
         module.exports.default ||
         module.exports.SocialHub ||
         module.exports.GroupButton ||
+        module.exports.InviteButton ||
         module.exports.CreateGroupButton
       )({
         onExplore: () => exploreCalls++,
@@ -160,7 +165,7 @@ test('empty personal Tonight shows plans and group access without unused stop co
   const tree = h.render();
   assert.ok(!tree.some((n) => n.type === 'Text' && ['Stops', 'No stops yet'].includes(text(n))));
   assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
-  assert.ok(tree.some((n) => n.type === 'SocialHub'));
+  assert.ok(!tree.some((n) => n.type === 'SocialHub'));
   assert.ok(!tree.some((n) => n.type === 'Button' && text(n) === 'Group'));
   assert.deepEqual(h.routes, []);
   // The empty state's only action leads to finding a bar.
@@ -186,13 +191,31 @@ test('adding from Explore reveals personal stops and removing the last bar hides
   assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
 });
 
-test('a created group keeps stop planning available before its first bar', () => {
+test('an active group offers a compact invitation action instead of another way to Explore', () => {
   const h = harness('src/components/tonight.tsx', { shared: true });
   const tree = h.render();
   assert.ok(!tree.some((n) => n.type === 'Text' && text(n) === 'Stops'));
-  assert.ok(tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
+  assert.ok(!tree.some((n) => n.type === 'Button' && n.props.accessibilityLabel === 'Add a bar'));
+  assert.equal(tree.find((n) => n.type === 'InviteButton')?.props.compact, true);
   assert.ok(tree.some((n) => n.type === 'GroupJourney'));
   assert.ok(tree.some((n) => n.props.accessibilityLabel === 'Manage group'));
+  h.store.readonly = true;
+  assert.ok(!h.render().some((n) => n.type === 'InviteButton'));
+});
+
+test('the existing group invitation action opens the Invite sheet', () => {
+  const h = harness('src/components/invite-button.tsx', {
+    ready: true,
+    shared: true,
+    shareUrl: 'https://example.invalid/synthetic-invite',
+  });
+  const button = h.render().find((n) => n.type === 'Button')!;
+  assert.equal(button.props.accessibilityLabel, 'Invite');
+  assert.equal(button.props.disabled, false);
+  button.props.onPress();
+  assert.deepEqual(h.routes, ['/invite']);
+  h.store.shareUrl = '';
+  assert.equal(h.render().find((n) => n.type === 'Button')!.props.disabled, true);
 });
 
 test('the group header says a connection is needed only for a real connection problem', () => {
@@ -245,7 +268,7 @@ test('ended and unavailable groups explain the state and offer a way back withou
   assert.equal(card.props.onLeave, undefined);
   card.props.onOpen();
   assert.deepEqual(h.routes, ['/group']);
-  assert.ok(tree.some((n) => n.type === 'SocialHub'));
+  assert.ok(!tree.some((n) => n.type === 'SocialHub'));
   h.store.groupClosed = false;
   h.store.groupUnavailable = true;
   h.store.readonly = true;
@@ -302,19 +325,19 @@ test('planning destinations stay available without a name gate and loading never
   const root = h.render();
   assert.equal(root.find((n) => n.type === 'SocialEntry')!.props.requireName, false);
   root.find((n) => n.type === 'Button' && text(n) === 'New plan')!.props.onPress();
-  assert.ok(root.find((n) => n.type === 'DropdownMenuTrigger'));
-  root.find((n) => n.props.accessibilityLabel === 'Invitations and updates')!.props.onPress();
+  // The Inbox has one header entry on every tab; Plans only offers its own destinations.
+  assert.ok(!root.find((n) => n.props.accessibilityLabel === 'Invitations and updates'));
   root.find((n) => n.props.accessibilityLabel === 'Calendar')!.props.onPress();
-  assert.deepEqual(h.routes, ['/ask-friends', '/social-inbox', '/calendar']);
+  assert.deepEqual(h.routes, ['/ask-friends', '/calendar']);
   h.result.data = undefined;
   assert.match(h.planning().map(text).join(' '), /Loading/);
   h.result.data = [];
   assert.match(h.planning().map(text).join(' '), /No upcoming plans/);
 });
 
-test('Tonight header offers group access for a personal plan without duplicating active group context', () => {
+test('Tonight offers group access for a personal plan without duplicating active group context', () => {
   const h = harness('src/components/group-button.tsx');
-  const button = h.render().find((n) => n.props.accessibilityLabel === 'Your groups')!;
+  const button = h.render().find((n) => n.type === 'Button' && text(n) === 'Plan with friends')!;
   button.props.onPress();
   assert.deepEqual(h.routes, ['/group']);
   h.store.shared = true;

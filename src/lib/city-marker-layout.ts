@@ -3,39 +3,50 @@ export function cityMarkerWidth(label: string): number {
   return Math.ceil(label.length * 9 + 28);
 }
 
-/** Separate city selectors in screen space while retaining their real map coordinates. */
+type Marker = { id: string; x: number; y: number; width: number };
+
+/**
+ * Separate city selectors vertically in screen space while retaining their real
+ * map coordinates. Markers never move sideways, and a marker whose real position
+ * is off screen is not dragged into view: showing a city name over a place that
+ * is not that city is worse than leaving it clipped at the edge.
+ */
 export function cityMarkerOffsets(
-  markers: { id: string; x: number; y: number; width: number }[],
+  markers: Marker[],
   size: { width: number; height: number },
 ): Record<string, [number, number]> {
-  const placed: { x: number; y: number; width: number }[] = [];
   const offsets: Record<string, [number, number]> = {};
   const gap = CITY_MARKER_HEIGHT + 4;
-  for (const marker of markers) {
-    const half = marker.width / 2;
-    if (
-      marker.x < -half ||
-      marker.x > size.width + half ||
-      marker.y < -CITY_MARKER_HEIGHT ||
-      marker.y > size.height + CITY_MARKER_HEIGHT
-    ) {
-      offsets[marker.id] = [0, 0];
-      continue;
-    }
-    const x = Math.max(half, Math.min(size.width - half, marker.x));
-    const candidates = [marker.y, ...placed.flatMap((other) => [other.y - gap, other.y + gap])];
-    candidates.sort((a, b) => Math.abs(a - marker.y) - Math.abs(b - marker.y));
-    const clear = (y: number) =>
-      placed.every(
-        (other) =>
-          Math.abs(x - other.x) >= (marker.width + other.width) / 2 + 4 ||
-          Math.abs(y - other.y) >= gap,
-      );
-    const inside = (y: number) =>
-      y >= CITY_MARKER_HEIGHT / 2 && y <= size.height - CITY_MARKER_HEIGHT / 2;
-    const y = candidates.find((y) => inside(y) && clear(y)) ?? candidates.find(clear) ?? marker.y;
-    placed.push({ x, y, width: marker.width });
-    offsets[marker.id] = [x - marker.x, y - marker.y];
+  // Only a marker whose anchor is on screen takes part in the layout.
+  const shown = markers
+    .filter(({ x, y }) => x >= 0 && x <= size.width && y >= 0 && y <= size.height)
+    .sort((a, b) => a.y - b.y || a.x - b.x || (a.id < b.id ? -1 : 1));
+  for (const marker of markers) offsets[marker.id] = [0, 0];
+  const touches = (a: Marker, b: Marker) =>
+    Math.abs(a.x - b.x) < (a.width + b.width) / 2 + 4 && Math.abs(a.y - b.y) < gap;
+  // A cluster is a chain of markers that would overlap. Ordering by real
+  // latitude is kept, so the stack reads the way the cities lie on the map.
+  const clusters: Marker[][] = [];
+  for (const marker of shown) {
+    const joined = clusters.filter((cluster) => cluster.some((other) => touches(other, marker)));
+    const merged = [...joined.flat(), marker].sort(
+      (a, b) => a.y - b.y || a.x - b.x || (a.id < b.id ? -1 : 1),
+    );
+    for (const cluster of joined) clusters.splice(clusters.indexOf(cluster), 1);
+    clusters.push(merged);
+  }
+  const low = CITY_MARKER_HEIGHT / 2;
+  const high = Math.max(low, size.height - CITY_MARKER_HEIGHT / 2);
+  for (const cluster of clusters) {
+    if (cluster.length < 2) continue;
+    // Centre the stack on its real positions, then slide it as a whole to stay
+    // on screen. This bounds each marker's displacement to the stack's own size.
+    const span = (cluster.length - 1) * gap;
+    const mean = cluster.reduce((sum, { y }) => sum + y, 0) / cluster.length;
+    const top = Math.max(low, Math.min(high - span, mean - span / 2));
+    cluster.forEach((marker, index) => {
+      offsets[marker.id] = [0, top + index * gap - marker.y];
+    });
   }
   return offsets;
 }

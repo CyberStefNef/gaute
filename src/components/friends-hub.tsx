@@ -1,9 +1,12 @@
-import { GroupFriendInvitations } from './group-friend-invites';
-import { EmptyNote } from './screen';
+import { EmptyState } from './screen';
 import { friendRows, socialActivity, type ActivityItem } from '@/lib/social-activity';
+import Map from 'lucide-react-native/icons/map';
 import UserRoundPlus from 'lucide-react-native/icons/user-round-plus';
 import { useAppTheme } from '@/lib/appearance';
-import { View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, View, type ViewInstance } from 'react-native';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import MapPin from 'lucide-react-native/icons/map-pin';
 import { useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
 import { useNow } from '@/lib/use-now';
@@ -15,98 +18,110 @@ import { PersonAvatar } from './person-avatar';
 import { activityTime } from '@/lib/activity-time';
 import { Text } from './ui/text';
 import { useAppNavigation } from '@/lib/use-app-navigation';
+import { useTourTarget } from './use-tour-target';
 
 export function FriendsHub() {
   return (
-    <View className="gap-4">
-      <SocialEntry>
-        <GroupFriendInvitations />
-        <FriendActivity />
-      </SocialEntry>
-    </View>
+    <SocialEntry>
+      <FriendActivity />
+    </SocialEntry>
   );
 }
 function FriendActivity() {
   const navigation = useAppNavigation();
   const { t, locale } = useTranslation();
   const { colors } = useAppTheme();
+  const friends = useSocialQuery(api.social.friends, {});
   const presence = useSocialQuery(api.social.presence, {});
   const intents = useSocialQuery(api.social.friendIntents, {});
-  const inbox = useSocialQuery(api.social.inbox, {});
   const now = useNow();
-  const loading = [presence, intents, inbox].some(
-    (query) => query.data === undefined && !query.error,
-  );
   const rows = friendRows(
     socialActivity(
-      {
-        presence: presence.data ?? [],
-        intents: intents.data ?? [],
-        inbox: inbox.data ?? [],
-      },
+      { presence: presence.data ?? [], intents: intents.data ?? [], inbox: [] },
       now.getTime(),
     ),
   );
-  const errors = [presence.error, intents.error, inbox.error].filter(Boolean);
+  const status = useRef<ViewInstance>(null),
+    manage = useRef<ViewInstance>(null),
+    map = useRef<ViewInstance>(null);
+  useTourTarget('friends-status', status);
+  useTourTarget('manage-friends', manage);
+  useTourTarget('friends-map', map);
+  const errors = [friends.error, presence.error, intents.error].filter(Boolean);
+  const loading = [friends, presence, intents].some(
+    (query) => query.data === undefined && !query.error,
+  );
   return (
-    <>
-      <SocialIntent />
-      <Button
-        variant="ghost"
-        size="sm"
-        className="self-start"
-        onPress={() => navigation.open('/manage-friends')}
-      >
-        <UserRoundPlus size={18} color={colors.primary} />
-        <Text>{t('Manage friends')}</Text>
-      </Button>
+    <View className="gap-0">
+      <View ref={status} collapsable={false}>
+        <SocialIntent />
+      </View>
+      {/* Named tools, in the same quiet row Tonight uses for its tools. */}
+      <View className="mt-1 flex-row items-center gap-4">
+        <Button
+          ref={manage}
+          variant="ghost"
+          size="sm"
+          className="min-w-0 flex-1 gap-2 px-0"
+          onPress={() => navigation.open('/manage-friends')}
+        >
+          <UserRoundPlus size={18} color={colors.mutedForeground} />
+          <Text>{t('Manage friends')}</Text>
+        </Button>
+        <Button
+          ref={map}
+          variant="ghost"
+          size="sm"
+          className="min-w-0 flex-1 gap-2 px-0"
+          onPress={() => navigation.open('/social-map')}
+        >
+          <Map size={18} color={colors.mutedForeground} />
+          <Text>{t('Friends map')}</Text>
+        </Button>
+      </View>
       {errors.map((error, index) => (
         <Text key={index} accessibilityRole="alert">
           {t(error!)}
         </Text>
       ))}
       {loading ? (
-        <Text accessibilityLiveRegion="polite" className="min-h-12 text-sm text-muted-foreground">
-          {t('Loading…')}
-        </Text>
-      ) : !rows.length ? (
-        <EmptyNote>{t('No shared activity yet.')}</EmptyNote>
+        <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
+      ) : friends.data?.length === 0 && !errors.length ? (
+        <EmptyState
+          title={t('No friends yet')}
+          description={t('Add friends to see who is available and where they are.')}
+        />
       ) : null}
-      {/* Plain rows, one per friend: the feed is a list of people, not a stack of cards. */}
-      {!loading && rows.length ? (
-        <View>
-          {rows.map((row) => (
-            <View key={row.personId} className="flex-row gap-3 border-b border-border py-3">
-              <PersonAvatar name={row.displayName} />
-              <View className="min-w-0 flex-1 gap-1">
+      {!loading &&
+        friends.data?.map((friend) => {
+          const row = rows.find((item) => item.personId === friend.id);
+          return (
+            <View key={friend.id} className="flex-row gap-3 border-b border-border py-3">
+              <PersonAvatar name={friend.displayName} />
+              <View className="min-w-0 flex-1 gap-2">
                 <View className="flex-row items-center gap-2">
                   <Text numberOfLines={1} className="min-w-0 flex-1 font-semibold">
-                    {row.displayName}
+                    {friend.displayName}
                   </Text>
-                  <Text className="text-xs text-muted-foreground">
-                    {activityTime(row.at, now.getTime(), locale)}
-                  </Text>
+                  {row && (
+                    <Text className="text-xs text-muted-foreground">
+                      {activityTime(row.at, now.getTime(), locale)}
+                    </Text>
+                  )}
                 </View>
-                <ActivityDetail item={row.latest} personId={row.personId} now={now.getTime()} />
-                {row.earlier > 0 ? (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto self-start px-0 py-1"
-                    onPress={() => navigation.open('/social-inbox')}
-                  >
-                    <Text className="text-xs">{t('Earlier updates')}</Text>
-                  </Button>
-                ) : null}
+                {row ? (
+                  <ActivityDetail item={row.latest} personId={friend.id} now={now.getTime()} />
+                ) : (
+                  <Text className="text-sm text-muted-foreground">{t('No shared status')}</Text>
+                )}
               </View>
             </View>
-          ))}
-        </View>
-      ) : null}
-    </>
+          );
+        })}
+    </View>
   );
 }
-function ActivityDetail({
+export function ActivityDetail({
   item,
   personId,
   now,
@@ -119,67 +134,87 @@ function ActivityDetail({
   const { t } = useTranslation();
   if (item.kind === 'event')
     return (
-      <View className="gap-2">
-        <Text className="text-sm">
-          {t(
-            item.update === 'event-invite'
-              ? 'Invited you to a plan'
-              : item.update === 'event-response'
-                ? 'Replied to your plan'
-                : item.update === 'event-reminder'
-                  ? 'Plan reminder'
-                  : 'Updated a plan',
-          )}
-        </Text>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="self-start"
-          onPress={() => navigation.open({ pathname: '/event/[id]', params: { id: item.eventId } })}
-        >
-          <Text>{t('View plan')}</Text>
-        </Button>
-      </View>
+      <DetailLink
+        label={t(
+          item.update === 'event-invite'
+            ? 'Invited you to a plan'
+            : item.update === 'event-response'
+              ? 'Replied to your plan'
+              : item.update === 'event-reminder'
+                ? 'Plan reminder'
+                : 'Updated a plan',
+        )}
+        hint={t('View plan')}
+        onPress={() => navigation.open({ pathname: '/event/[id]', params: { id: item.eventId } })}
+      />
     );
   if (item.kind === 'friend')
     return <Text className="text-sm">{t('Friend invitation accepted')}</Text>;
+  const sentence =
+    item.kind === 'check-in'
+      ? t(item.active ? 'Checked in at %{v0}' : 'Shared visit at %{v0}', { v0: item.venueName })
+      : item.status === 'available'
+        ? t('Up for a beer tonight')
+        : t('Heading to %{v0}', { v0: item.venueName || t('Decide later') });
   return (
-    <View className="gap-2">
-      <Text className="text-sm">
-        {item.kind === 'check-in'
-          ? t(item.active ? 'Checked in at %{v0}' : 'Shared visit at %{v0}', { v0: item.venueName })
-          : item.status === 'available'
-            ? t('Up for a beer tonight')
-            : t('Heading to %{v0}', { v0: item.venueName || t('Decide later') })}
-      </Text>
+    <View className="gap-1">
+      {/* The update itself opens the place; one quiet action remains for meeting up. */}
+      {item.venueId ? (
+        <DetailLink
+          label={sentence}
+          place
+          hint={t('Open place')}
+          onPress={() =>
+            navigation.open({ pathname: '/venue/[id]', params: { id: item.venueId! } })
+          }
+        />
+      ) : (
+        <Text className="text-sm">{sentence}</Text>
+      )}
       {item.kind === 'intent' && item.eta && item.eta < now ? (
         <Text className="text-sm text-muted-foreground">{t('Arrival estimate passed')}</Text>
       ) : null}
-      <View className="flex-row flex-wrap gap-2">
-        {item.venueId ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            onPress={() =>
-              navigation.open({ pathname: '/venue/[id]', params: { id: item.venueId! } })
-            }
-          >
-            <Text>{t('Open place')}</Text>
-          </Button>
-        ) : null}
-        <Button
-          variant="secondary"
-          size="sm"
-          onPress={() =>
-            navigation.open({
-              pathname: '/ask-friends',
-              params: { personId, ...(item.venueId ? { venueId: item.venueId } : {}) },
-            })
-          }
-        >
-          <Text>{t('Invite to meet')}</Text>
-        </Button>
-      </View>
+      <Button
+        variant="outline"
+        size="sm"
+        className="mt-1 self-start"
+        onPress={() =>
+          navigation.open({
+            pathname: '/ask-friends',
+            params: { personId, ...(item.venueId ? { venueId: item.venueId } : {}) },
+          })
+        }
+      >
+        <Text>{t('Invite to meet')}</Text>
+      </Button>
     </View>
+  );
+}
+
+/** A tappable update line: the sentence names where it leads. */
+function DetailLink({
+  label,
+  hint,
+  place = false,
+  onPress,
+}: {
+  label: string;
+  hint: string;
+  place?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      onPress={onPress}
+      className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-70"
+    >
+      {place ? <MapPin size={15} color={colors.primary} /> : null}
+      <Text className="shrink text-sm font-medium text-primary">{label}</Text>
+      <ChevronRight size={15} color={colors.primary} />
+    </Pressable>
   );
 }

@@ -173,7 +173,7 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
       CompanionScrollProvider: 'ScrollProvider',
       useCompanionScroll: () => ({}),
     },
-    'expo-router': { useLocalSearchParams: () => ({}) },
+    'expo-router': { useLocalSearchParams: () => ({}), useRouter: () => ({ setParams() {} }) },
     '@/lib/browse-context': { useBrowse: (select: (state: any) => any) => select(model) },
     '@/lib/store': { useStore: () => model },
     '@/lib/catalogue-provider': {
@@ -188,6 +188,7 @@ test('the actual map screen wires pending/error results to a compact non-scrolli
     '@/lib/web-attributes': { webAttributes: () => ({}) },
     '@/lib/copy': { needsSyncNotice: () => false },
     './browse-results-status': { BrowseResultsStatus },
+    './use-tour-target': { useTourTarget() {} },
     './lazy-feature': {
       retryableLazy: () => Object.assign(() => null, { reset() {} }),
       LazyFeatureBoundary: 'LazyFeatureBoundary',

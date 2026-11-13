@@ -120,9 +120,9 @@
       "screen": "Venue",
       "state": "Regular venue",
       "route": "/venue/[id]",
-      "expect": ["Save visit"],
-      "avoid": [],
-      "setup": "Open Venue and prepare: regular venue."
+      "expect": ["Add to Tonight"],
+      "avoid": ["Save visit", "I'm coming"],
+      "setup": "Open a regular synthetic venue that is not already in Tonight."
     },
     {
       "id": "VEN-02",
@@ -130,19 +130,19 @@
       "screen": "Venue",
       "state": "Favourite selected",
       "route": "/venue/[id]",
-      "expect": ["Save visit"],
-      "avoid": [],
+      "expect": ["Remove from my favourite places"],
+      "avoid": ["Save visit", "I'm coming"],
       "setup": "Save the venue as a favourite."
     },
     {
       "id": "VEN-03",
-      "section": "Explore",
-      "screen": "Venue",
+      "section": "Tonight",
+      "screen": "Stop check-in",
       "state": "Check-in saved",
-      "route": "/venue/[id]",
-      "expect": ["Save visit"],
-      "avoid": [],
-      "setup": "Save an acknowledged private visit.",
+      "route": "/tonight",
+      "expect": ["Checked in"],
+      "avoid": ["Visit audience", "Cancel pending check-in"],
+      "setup": "Check in at a personal Tonight stop with Only me. The composer dismisses after durable save and the stop shows Checked in. Wait for sync before capturing acknowledged success.",
       "reference": {
         "path": "output/social-events-final-check-in-group-after-save.png",
         "platform": "web",
@@ -153,13 +153,13 @@
     },
     {
       "id": "VEN-04",
-      "section": "Explore",
-      "screen": "Venue",
+      "section": "Tonight",
+      "screen": "Stop check-in",
       "state": "Audience selection",
-      "route": "/venue/[id]",
-      "expect": ["Save visit"],
+      "route": "/tonight",
+      "expect": ["Check in"],
       "avoid": [],
-      "setup": "Open check-in audience choices with friends and a linked group.",
+      "setup": "Open a Tonight stop’s check-in audience choices with friends and a linked group.",
       "reference": {
         "path": "output/social-events-final-check-in-group-en-mobile.png",
         "platform": "web",
@@ -275,7 +275,7 @@
       "screen": "Tonight",
       "state": "Empty personal plan",
       "route": "/tonight",
-      "expect": ["No stops yet", "Find a bar", "New plan", "Your groups"],
+      "expect": ["No stops yet", "Find a bar", "Plan with friends", "Inbox"],
       "avoid": ["Manage group", "Add a bar", "[text] \"Group\""],
       "setup": "Open Tonight and prepare: empty personal plan.",
       "reference": {
@@ -292,9 +292,9 @@
       "screen": "Tonight",
       "state": "Personal plan with stops",
       "route": "/tonight",
-      "expect": ["Add a bar", "Manage SIP Oslo"],
-      "avoid": ["Manage group"],
-      "setup": "Open Tonight and prepare: personal plan with stops.",
+      "expect": ["Stops", "Add a bar", "Up next", "On my way", "Check in"],
+      "avoid": ["Manage group", "Sharing options"],
+      "setup": "Prepare three upcoming personal stops. Only the first, marked Up next, shows On my way and Check in; later stops show their name only.",
       "reference": {
         "path": "output/tonight-first-stop-from-map-android.png",
         "platform": "android",
@@ -309,8 +309,8 @@
       "screen": "Tonight",
       "state": "Shared itinerary",
       "route": "/tonight",
-      "expect": ["Manage group", "Head here", "We’re here", "New plan"],
-      "avoid": ["All ratings"],
+      "expect": ["Manage group", "On our way", "We’re here", "Invite"],
+      "avoid": ["All ratings", "Head here", "Add a bar"],
       "setup": "Open Tonight and prepare: shared itinerary."
     },
     {
@@ -319,9 +319,9 @@
       "screen": "Tonight",
       "state": "Heading to a stop",
       "route": "/tonight",
-      "expect": ["Manage group", "Change arrival"],
-      "avoid": [],
-      "setup": "Open Tonight and prepare: heading to a stop."
+      "expect": ["Manage group", "On our way", "We’re here", "Invite"],
+      "avoid": ["Around", "Change arrival", "Add a bar"],
+      "setup": "Prepare an active group journey. ETA and arrival action share one compact row; Change arrival is in the stop overflow."
     },
     {
       "id": "TON-05",
@@ -329,9 +329,9 @@
       "screen": "Tonight",
       "state": "At the current stop",
       "route": "/tonight",
-      "expect": ["Manage group", "I’m here too"],
-      "avoid": [],
-      "setup": "Open Tonight and prepare: at the current stop."
+      "expect": ["Manage group", "Here now", "Here:", "I’m here too", "Invite"],
+      "avoid": ["Add a bar"],
+      "setup": "Open Tonight as a member who has not arrived while the group is at its current stop. The people line names who is here and the next stop’s On our way is an outline action."
     },
     {
       "id": "TON-06",
@@ -339,9 +339,9 @@
       "screen": "Tonight",
       "state": "Manage a stop",
       "route": "/tonight",
-      "expect": ["Manage SIP Oslo", "Remove SIP Oslo from tonight"],
-      "avoid": [],
-      "setup": "Open Tonight and prepare: manage a stop."
+      "expect": ["Finish stop", "Remove stop"],
+      "avoid": ["Sharing options"],
+      "setup": "Open the overflow on an upcoming personal stop. Only applicable organisation actions appear."
     },
     {
       "id": "TON-07",
@@ -355,13 +355,13 @@
     },
     {
       "id": "TON-08",
-      "section": "Tonight",
-      "screen": "Tonight",
+      "section": "Community",
+      "screen": "Events",
       "state": "Plans options",
-      "route": "/tonight",
-      "expect": ["Connect calendar", "Invitations and updates"],
+      "route": "/community?section=events",
+      "expect": ["New plan", "Calendar"],
       "avoid": [],
-      "setup": "Open Tonight and prepare: plans options.",
+      "setup": "Open Community, select Events, and use the plan and calendar actions.",
       "reference": {
         "path": "output/tonight-quiet-plan-options-android.png",
         "platform": "android",
@@ -436,7 +436,7 @@
       "screen": "Group",
       "state": "No group",
       "route": "/group",
-      "expect": ["Create shared plan", "Join", "Your groups"],
+      "expect": ["Create group", "Join", "Your groups"],
       "avoid": ["Group options", "Enter invite link", "Paste an invite link"],
       "setup": "Open Group and prepare: no group."
     },
@@ -537,12 +537,12 @@
     {
       "id": "QUE-01",
       "section": "Tonight",
-      "screen": "Queue map",
+      "screen": "Stops map",
       "state": "Planned stops",
       "route": "/queue-map",
-      "expect": ["Queue map", "Back"],
+      "expect": ["Stops map", "Back"],
       "avoid": [],
-      "setup": "Open Queue map and prepare: planned stops.",
+      "setup": "Open Stops map and prepare: planned stops.",
       "reference": {
         "path": "output/discovery-final-queue-map-en-mobile.png",
         "platform": "web",
@@ -554,10 +554,10 @@
     {
       "id": "QUE-02",
       "section": "Tonight",
-      "screen": "Queue map",
+      "screen": "Stops map",
       "state": "No stops",
       "route": "/queue-map",
-      "expect": ["Queue map", "Back"],
+      "expect": ["Stops map", "Back"],
       "avoid": [],
       "setup": "Open the map with an empty group."
     },
@@ -656,11 +656,41 @@
       "gate": "Native camera permission dialog"
     },
     {
+      "id": "GMS-01",
+      "section": "Tonight",
+      "screen": "Games",
+      "state": "Game list",
+      "route": "/games",
+      "expect": ["Games", "Back"],
+      "avoid": ["Update Gaute to play"],
+      "setup": "Open Games from Tonight with the signed catalogue loaded."
+    },
+    {
+      "id": "GMS-02",
+      "section": "Tonight",
+      "screen": "Game",
+      "state": "Game page",
+      "route": "/game",
+      "expect": ["Back"],
+      "avoid": ["This game is not available."],
+      "setup": "Open a game from Games and prepare: a catalogue game with rules."
+    },
+    {
+      "id": "GMS-03",
+      "section": "Tonight",
+      "screen": "Local play",
+      "state": "Pass the phone",
+      "route": "/play",
+      "expect": ["Back"],
+      "avoid": ["Connection needed"],
+      "setup": "Start a pass-the-phone game from its game page."
+    },
+    {
       "id": "FRI-01",
       "section": "Friends",
       "screen": "Friends",
       "state": "No friends",
-      "route": "/friends",
+      "route": "/community",
       "expect": ["Friends", "Manage friends"],
       "avoid": [],
       "setup": "Open Friends and prepare: no friends."
@@ -670,7 +700,7 @@
       "section": "Friends",
       "screen": "Friends",
       "state": "Friend activity",
-      "route": "/friends",
+      "route": "/community?section=friends",
       "expect": ["Friends", "Manage friends"],
       "avoid": [],
       "setup": "Use synthetic friends with acknowledged availability and activity.",
@@ -687,7 +717,7 @@
       "section": "Friends",
       "screen": "Friends",
       "state": "Availability active",
-      "route": "/friends",
+      "route": "/community?section=friends",
       "expect": ["Friends"],
       "avoid": [],
       "setup": "Set acknowledged availability and wait for the resulting status."
@@ -697,7 +727,7 @@
       "section": "Friends",
       "screen": "Friends",
       "state": "Connecting",
-      "route": "/friends",
+      "route": "/community?section=friends",
       "expect": ["Friends", "Loading…"],
       "avoid": [],
       "setup": "Open Friends and prepare: connecting."
@@ -707,7 +737,7 @@
       "section": "Friends",
       "screen": "Friends",
       "state": "Connection failed",
-      "route": "/friends",
+      "route": "/community?section=friends",
       "expect": ["Friends"],
       "avoid": [],
       "setup": "Make the service unreachable before startup."
@@ -717,7 +747,7 @@
       "section": "Friends",
       "screen": "Friends",
       "state": "Name needed",
-      "route": "/friends",
+      "route": "/community?section=friends",
       "expect": ["Choose your name", "Save name"],
       "avoid": ["Add your name in Account"],
       "setup": "Use a fresh synthetic account without a display name."
@@ -836,7 +866,7 @@
       "screen": "Inbox",
       "state": "Empty inbox",
       "route": "/social-inbox",
-      "expect": ["Inbox", "No updates yet.", "[group] \"Inbox\""],
+      "expect": ["Inbox", "No updates yet", "[group] \"Inbox\""],
       "avoid": [],
       "setup": "Open Inbox and prepare: empty inbox.",
       "reference": {
@@ -1479,56 +1509,45 @@
     {
       "id": "NOT-01",
       "section": "Safety & updates",
-      "screen": "Group activity",
-      "state": "No activity",
+      "screen": "Notification settings",
+      "state": "Group alerts",
       "route": "/notifications",
-      "expect": ["Back"],
+      "expect": ["Notification settings", "Group alerts"],
       "avoid": [],
-      "setup": "Open Group activity and prepare: no activity."
+      "setup": "Join a synthetic group and open the legacy /notifications link. It redirects to Notification settings with group alerts inline."
     },
     {
       "id": "NOT-02",
       "section": "Safety & updates",
-      "screen": "Group activity",
-      "state": "Recent activity",
-      "route": "/notifications",
-      "expect": ["Back"],
+      "screen": "Inbox",
+      "state": "Group activity",
+      "route": "/social-inbox",
+      "expect": ["Inbox", "Group activity"],
       "avoid": [],
-      "setup": "Use synthetic group check-ins and come-here notifications.",
-      "reference": {
-        "path": "output/discovery-final-notifications-en-mobile.png",
-        "platform": "web",
-        "locale": "en",
-        "theme": "dark",
-        "note": "Historical capture; current-source equivalence has not been established."
-      }
+      "setup": "Use synthetic group check-ins and come-here notifications, then open the Inbox."
     },
     {
       "id": "PRF-01",
       "section": "Safety & updates",
-      "screen": "Notification preferences",
+      "screen": "Notification settings",
       "state": "Notifications off",
       "route": "/social-notifications",
-      "expect": [
-        "Friends notification settings",
-        "This device",
-        "[group] \"Friends notification settings\""
-      ],
+      "expect": ["Notification settings", "Group alerts", "Friends and plans"],
       "avoid": [],
-      "setup": "Open Notification preferences and prepare: notifications off."
+      "setup": "Open Notification settings and prepare: notifications off."
     },
     {
       "id": "PRF-02",
       "section": "Safety & updates",
-      "screen": "Notification preferences",
+      "screen": "Notification settings",
       "state": "Quiet hours",
       "route": "/social-notifications",
       "expect": [
-        "Friends notification settings",
+        "Notification settings",
         "From:",
         "Until:",
         "Save quiet hours",
-        "[group] \"Friends notification settings\""
+        "[group] \"Notification settings\""
       ],
       "avoid": [],
       "setup": "Set explicit quiet hours and open their controls.",
@@ -1543,12 +1562,12 @@
     {
       "id": "PRF-03",
       "section": "Safety & updates",
-      "screen": "Notification preferences",
+      "screen": "Notification settings",
       "state": "Permission denied",
       "route": "/social-notifications",
-      "expect": ["Friends notification settings", "Back"],
+      "expect": ["Notification settings", "Back"],
       "avoid": [],
-      "setup": "Open Notification preferences and prepare: permission denied.",
+      "setup": "Open Notification settings and prepare: permission denied.",
       "gate": "Native notification permission"
     },
     {
@@ -1618,7 +1637,7 @@
       "section": "Friends",
       "screen": "Popular places",
       "state": "Unavailable",
-      "route": "/community",
+      "route": "/popular-places",
       "expect": ["Popular places", "No popular places to show yet.", "[group] \"Popular places\""],
       "avoid": [],
       "setup": "Open Community places and prepare: unavailable."
@@ -1628,7 +1647,7 @@
       "section": "Friends",
       "screen": "Popular places",
       "state": "Eligible aggregates",
-      "route": "/community",
+      "route": "/popular-places",
       "expect": ["Popular places", "Back"],
       "avoid": [],
       "setup": "Open Community places and prepare: eligible aggregates.",
@@ -1777,12 +1796,12 @@
     {
       "id": "TON-15",
       "section": "Tonight",
-      "screen": "Tonight",
+      "screen": "Inbox",
       "state": "Direct friend group invitation",
-      "route": "/tonight",
+      "route": "/social-inbox",
       "expect": ["Invitation to tonight’s group from", "Join group", "Decline invitation"],
       "avoid": [],
-      "setup": "Send a direct invitation from a synthetic friend on another session. Keep the recipient outside the group and verify Join and Decline. Device support was unavailable for the initial implementation capture."
+      "setup": "Send a direct invitation from a synthetic friend on another session. Keep the recipient outside the group, check that Friends and Tonight show one invitation row, then verify Join and Decline in the Inbox. Device support was unavailable for the initial implementation capture."
     },
     {
       "id": "GAM-01",
@@ -1834,6 +1853,316 @@
         "theme": "light",
         "note": "Real bundled SDK client with authoritative sandboxed rules and synthetic Ana/Bo. Bundle b01d07738c92c616c18b57bb0c7c28f45b79c2e94d6a2b5f55bec5b9a082f157. Browser component reference only; native performance and whole-app capture remain unverified."
       }
+    },
+    {
+      "id": "TUR-01",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Offer",
+      "route": "/explore",
+      "expect": ["Welcome to Gaute", "Take the tour", "Not now"],
+      "avoid": [],
+      "setup": "Use a fresh synthetic install on Explore and capture the tour offer before choosing. Keep the app in English."
+    },
+    {
+      "id": "TUR-02",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Explore search",
+      "route": "/explore",
+      "expect": ["Find a bar", "1 of 11", "Next"],
+      "avoid": [],
+      "setup": "Use a fresh synthetic install, choose Take the tour and capture step 1 with the search field spotlit. Keep the app in English."
+    },
+    {
+      "id": "TUR-03",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Prices sort",
+      "route": "/prices",
+      "expect": ["Compare prices", "2 of 11", "Back", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 2 on Prices with the Cheapest and Near me row spotlit. Keep the app in English."
+    },
+    {
+      "id": "TUR-04",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Tonight tab",
+      "route": "/tonight",
+      "expect": ["Plan tonight", "3 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 3 with the Tonight tab spotlit and the card above the tab bar. Keep the app in English."
+    },
+    {
+      "id": "TUR-05",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Community sections",
+      "route": "/community",
+      "expect": ["Routes and Events", "8 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 8 with Friends, Routes and Events spotlit. Keep the app in English."
+    },
+    {
+      "id": "TUR-06",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Ghost",
+      "route": "/activity",
+      "expect": ["Ghost", "11 of 11", "Done"],
+      "avoid": [],
+      "setup": "Continue the tour to the last step with the Ghost header action spotlit. Keep the app in English."
+    },
+    {
+      "id": "ACT-01",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Empty feed",
+      "route": "/activity",
+      "expect": ["Activity", "No shared activity yet"],
+      "avoid": [],
+      "setup": "Open Activity on a synthetic account without shared visits or group routes."
+    },
+    {
+      "id": "ACT-02",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Shared visits",
+      "route": "/activity",
+      "expect": ["Activity", "Open place"],
+      "avoid": [],
+      "setup": "Prepare authorized friend-shared visits, then open Activity. Addressed invitations stay in Inbox."
+    },
+    {
+      "id": "ACT-03",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Shared route",
+      "route": "/activity",
+      "expect": ["Activity", "Shared a route with your group"],
+      "avoid": [],
+      "setup": "Create a synthetic group route, then open Activity."
+    },
+    {
+      "id": "EXP-07",
+      "section": "Community",
+      "screen": "Routes",
+      "state": "No saved routes",
+      "route": "/community?section=routes",
+      "expect": ["Community", "Routes", "No saved routes yet", "New route"],
+      "avoid": [],
+      "setup": "Open Community, select Routes, and use a group without saved routes."
+    },
+    {
+      "id": "EXP-08",
+      "section": "Community",
+      "screen": "Routes",
+      "state": "Saved group routes",
+      "route": "/community?section=routes",
+      "expect": ["Saved routes", "Open", "Share"],
+      "avoid": [],
+      "setup": "Save a synthetic route in the current group and open Community, Routes."
+    },
+    {
+      "id": "FRI-07",
+      "section": "Community",
+      "screen": "Friends link",
+      "state": "Legacy redirect",
+      "route": "/friends",
+      "expect": ["Community", "Friends"],
+      "avoid": [],
+      "setup": "Open the old /friends link and verify it lands in Community, Friends."
+    },
+    {
+      "id": "FRI-08",
+      "section": "Community",
+      "screen": "Status composer",
+      "state": "Audience summary",
+      "route": "/community",
+      "expect": ["Up for a beer", "View status audience", "Share status", "Cancel"],
+      "avoid": ["Sharing until", "Audience:"],
+      "setup": "Use three synthetic friends. Open Community, Friends and tap Up for a beer."
+    },
+    {
+      "id": "FRI-09",
+      "section": "Community",
+      "screen": "Status composer",
+      "state": "Recipient names expanded",
+      "route": "/community",
+      "expect": [
+        "View status audience",
+        "Maja Test",
+        "Linnea Andersen-Kristoffersen Test",
+        "Share status"
+      ],
+      "avoid": ["Audience:"],
+      "setup": "Open the status composer with three synthetic friends and tap All 3 friends."
+    },
+    {
+      "id": "FRI-10",
+      "section": "Community",
+      "screen": "Status composer",
+      "state": "Ghost exception unconfirmed",
+      "route": "/community",
+      "expect": [
+        "Ghost is on. Share only this status with these friends.",
+        "Maja Test",
+        "Share status",
+        "Cancel"
+      ],
+      "avoid": ["Audience:"],
+      "setup": "Turn Ghost on, then open the status composer. Leave the status exception unchecked and verify Share status is disabled."
+    },
+    {
+      "id": "VEN-07",
+      "section": "Tonight",
+      "screen": "Stop check-in",
+      "state": "Visit composer",
+      "route": "/tonight",
+      "expect": ["Visit audience", "Only me", "Check in", "Cancel"],
+      "avoid": [],
+      "setup": "Tap the visible Check in action on an upcoming personal Tonight stop and leave the audience private."
+    },
+    {
+      "id": "VEN-08",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Secondary actions menu",
+      "route": "/venue/[id]",
+      "expect": ["Visit history", "Invite friends here"],
+      "avoid": [],
+      "setup": "Open a synthetic venue and tap More venue actions."
+    },
+    {
+      "id": "VEN-09",
+      "section": "Tonight",
+      "screen": "Stop heading status",
+      "state": "Heading status composer",
+      "route": "/tonight",
+      "expect": ["On my way", "Share status", "Cancel"],
+      "avoid": ["Sharing until"],
+      "setup": "Tap On my way directly on a personal Tonight stop."
+    },
+    {
+      "id": "TON-16",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Group members at the current stop",
+      "route": "/tonight",
+      "expect": ["Manage group", "Here now", "Your beers", "Up next", "Invite"],
+      "avoid": ["Sharing options", "On my way", "Add a bar"],
+      "setup": "Use a synthetic group with two stops. At least two members arrive at the first stop; capture from an arrived member."
+    },
+    {
+      "id": "TUR-07",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Group night",
+      "route": "/tonight",
+      "expect": ["Go out together", "4 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 4. Capture the Plan with friends control before creating a group. Keep the app in English."
+    },
+    {
+      "id": "TUR-08",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Add friends",
+      "route": "/community?section=friends",
+      "expect": ["Add friends", "5 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 5. Use a named synthetic profile and capture Manage friends spotlit. Keep the app in English."
+    },
+    {
+      "id": "TUR-09",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Friends availability",
+      "route": "/community?section=friends",
+      "expect": ["Up for a beer?", "6 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 6. Use a named synthetic profile and capture the availability control spotlit. Keep the app in English."
+    },
+    {
+      "id": "TUR-10",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Friends map",
+      "route": "/community?section=friends",
+      "expect": ["Friends map", "7 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 7. Use a named synthetic profile and capture Friends map spotlit. Keep the app in English."
+    },
+    {
+      "id": "TUR-11",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Activity feed",
+      "route": "/activity",
+      "expect": ["Activity", "9 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 9. Capture the Activity tab spotlit. Keep the app in English."
+    },
+    {
+      "id": "TUR-12",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Invitations and replies",
+      "route": "/activity",
+      "expect": ["Inbox", "10 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 10. Capture the Inbox header action spotlit. Keep the app in English."
+    },
+    {
+      "id": "TUR-13",
+      "section": "Safety & updates",
+      "screen": "App tour",
+      "state": "Name needed for friends",
+      "route": "/community?section=friends",
+      "expect": ["Choose your name", "5 of 11", "Next"],
+      "avoid": [],
+      "setup": "Continue the tour to step 5. Use a fresh synthetic profile without a name and capture the name setup alternative. Keep the app in English."
+    },
+    {
+      "id": "GRP-14",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Create or open a group on web",
+      "route": "/group",
+      "expect": ["Create group", "Open group", "Your groups"],
+      "avoid": ["Group options"],
+      "setup": "Use a named synthetic web profile without a group. The browser accepts a pasted invitation link; native also offers QR scanning."
+    },
+    {
+      "id": "GRP-15",
+      "section": "Tonight",
+      "screen": "Group",
+      "state": "Round paid and tally",
+      "route": "/group",
+      "expect": ["Next round", "Rounds paid", "Undo", "People"],
+      "avoid": [],
+      "setup": "Record one synthetic payment and expand the rounds tally."
+    },
+    {
+      "id": "RAT-02",
+      "section": "Tonight",
+      "screen": "Stop ratings",
+      "state": "Synthetic group voting",
+      "route": "/tonight",
+      "expect": ["Example Oslo pub 0", "Tap a star", "Scores stay hidden"],
+      "avoid": ["Revealed"],
+      "setup": "Open Ratings for Example Oslo pub 0 in a synthetic group and start a rating round. Keep the reviewer score unset."
+    },
+    {
+      "id": "TON-17",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Quick invitation from an active group",
+      "route": "/tonight",
+      "expect": ["Manage group", "Invite", "View stops map"],
+      "avoid": ["Add a bar"],
+      "setup": "Use a synthetic active group with stops. The people-plus header action opens the existing Invite sheet. Verify its friend picker and sharing actions, then close it before capture so no invitation QR or capability is published."
     }
   ]
 }

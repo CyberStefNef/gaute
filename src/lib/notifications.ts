@@ -9,7 +9,6 @@ import {
 } from './notification-policy';
 
 export const supportsPush = true;
-export const pushUnavailableMessage = 'Install the latest app to enable push alerts.';
 let visibleGroupId: string | null = null;
 export function showNotificationGroup(groupId: string | null) {
   visibleGroupId = groupId;

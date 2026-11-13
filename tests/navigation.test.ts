@@ -114,13 +114,13 @@ test('resource screens and local pickers are not classified as tabs or rising sh
 });
 
 test('ordinary pages retain clear primary ownership and cold back destinations', () => {
-  assert.equal(primaryTabForPath('/social-inbox'), 'friends');
-  assert.equal(primaryTabForPath('/friend-places'), 'friends');
+  assert.equal(primaryTabForPath('/social-inbox'), 'activity');
+  assert.equal(primaryTabForPath('/friend-places'), 'community');
   assert.equal(primaryTabForPath('/social-map', 'mine'), undefined);
-  assert.equal(primaryTabForPath('/social-map'), 'friends');
+  assert.equal(primaryTabForPath('/social-map'), 'community');
   assert.equal(primaryTabForPath('/settings'), undefined);
-  assert.equal(primaryTabForPath('/community'), 'map');
-  assert.equal(screenParentPath('/social-inbox'), '/friends');
+  assert.equal(primaryTabForPath('/community'), 'community');
+  assert.equal(screenParentPath('/social-inbox'), '/activity');
   assert.equal(screenParentPath('/social-map', 'mine'), '/account');
   assert.equal(screenParentPath('/social-notifications'), '/social-inbox');
   assert.equal(screenParentPath('/my-data'), '/account');
@@ -132,22 +132,44 @@ test('shared resource details preserve their entry section across Back and disti
   assert.equal(nav.visit('venue-from-prices', '/venue/example'), 'list');
   assert.equal(nav.visit('account', '/account'), undefined);
   assert.equal(nav.visit('venue-from-prices', '/venue/example'), 'list');
-  assert.equal(nav.visit('friends', '/friends'), 'friends');
-  assert.equal(nav.visit('places', '/friend-places'), 'friends');
-  assert.equal(nav.visit('venue-from-friends', '/venue/example'), 'friends');
-  assert.equal(nav.visit('event-from-friends', '/event/example'), 'friends');
-  assert.equal(nav.visit('venue-from-friends', '/venue/example'), 'friends');
+  assert.equal(nav.visit('community', '/friends'), 'community');
+  assert.equal(nav.visit('places', '/friend-places'), 'community');
+  assert.equal(nav.visit('venue-from-friends', '/venue/example'), 'community');
+  assert.equal(nav.visit('event-from-friends', '/event/example'), 'community');
+  assert.equal(nav.visit('venue-from-friends', '/venue/example'), 'community');
   assert.equal(nav.visit('personal-places', '/social-map', 'mine'), undefined);
   assert.equal(nav.visit('venue-from-account', '/venue/example'), undefined);
 });
 
 test('cold resources use canonical sections and focused sheets preserve the source context', () => {
   assert.equal(createPrimaryNavigationTracker().visit('cold-venue', '/venue/example'), 'map');
-  assert.equal(createPrimaryNavigationTracker().visit('cold-event', '/event/example'), 'tonight');
+  assert.equal(createPrimaryNavigationTracker().visit('cold-event', '/event/example'), 'community');
   const nav = createPrimaryNavigationTracker();
   nav.visit('tonight', '/tonight');
   nav.visit('route-sheet', '/route');
   assert.equal(nav.visit('venue-from-route', '/venue/example'), 'tonight');
+});
+
+test('five tabs separate discovery, the active outing, published activity and community planning', () => {
+  assert.deepEqual(Object.values(TAB_PATHS), [
+    '/explore',
+    '/prices',
+    '/tonight',
+    '/activity',
+    '/community',
+  ]);
+  for (const path of ['/calendar', '/ask-friends', '/event-invite', '/manage-friends', '/friends'])
+    assert.equal(primaryTabForPath(path), 'community');
+  assert.equal(primaryTabForPath('/popular-places'), 'map');
+  assert.equal(primaryTabForPath('/social-notifications'), 'activity');
+  assert.equal(screenParentPath('/calendar'), '/community?section=events');
+  assert.equal(screenParentPath('/event/example'), '/community?section=events');
+  const nav = createPrimaryNavigationTracker();
+  nav.visit('activity', '/activity');
+  assert.equal(nav.visit('activity-venue', '/venue/example'), 'activity');
+  nav.visit('community', '/community');
+  assert.equal(nav.visit('community-event', '/event/example'), 'community');
+  assert.equal(nav.visit('activity-venue', '/venue/example'), 'activity');
 });
 
 test('resource provenance ignores mismatched pathname and stack-state transition frames', () => {
