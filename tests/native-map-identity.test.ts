@@ -13,6 +13,7 @@ import * as cities from '../src/lib/cities';
 import { createMapPriceFormatter } from '../src/lib/currency';
 import { perHalf } from '../src/lib/domain';
 import * as priceEstimates from '../src/lib/price-estimates';
+import * as priceDisplay from '../src/lib/price-display';
 import { offerTermsLabel } from '../src/lib/offer-terms';
 import { THEME } from '../src/lib/theme';
 import { cityForRoutePlace } from '../src/lib/routes';
@@ -73,6 +74,7 @@ function load(
     '@/lib/use-cities-revision': { useCitiesRevision: () => cities.getCitiesRevision() },
     '@/lib/domain': { perHalf },
     '@/lib/price-estimates': priceEstimates,
+    '@/lib/price-display': priceDisplay,
     '@/lib/offer-terms': { offerTermsLabel },
     '@/lib/currency': { createMapPriceFormatter },
     '@/lib/currency-context': {
@@ -748,6 +750,43 @@ test('native venue markers retain their identity when a catalogue refresh adds o
   assert.ok(markers(priced).some((marker) => marker.key === venue.id));
   reconcile(unpriced, priced);
   reconcile(priced, unpriced);
+});
+
+test('native dated historical markers show their year and confirmation warning and remain selectable', () => {
+  const venue = {
+    id: 'oslo-historical',
+    name: 'Historical Bar',
+    address: 'Oslo',
+    latitude: 59.91,
+    longitude: 10.75,
+    offers: [],
+  };
+  const selected: string[] = [];
+  const tree = load('beer-map')({
+    initialView: { ...venue, zoom: 14 },
+    points: [
+      {
+        venue,
+        comparisonEligible: false,
+        offer: {
+          price: 75,
+          ml: 500,
+          currency: 'NOK',
+          sourceKind: 'menu',
+          source: 'https://venue.example/photo.jpg',
+          sourceObservedAt: '2025-08-09',
+          condition: 'Historical operator photograph; current price unconfirmed',
+        },
+      },
+    ],
+    onSelect: (id: string) => selected.push(id),
+  });
+  const button = find(tree, 'View').find((node) => node.props.accessibilityRole === 'button');
+  assert.ok(button);
+  assert.match(button.props.accessibilityLabel, /75 \* 2025/);
+  assert.match(button.props.accessibilityLabel, /Price needs confirmation/);
+  button.props.onAccessibilityTap();
+  assert.deepEqual(selected, [venue.id]);
 });
 
 test('native map never renders preliminary price bubbles, including conditional estimates', () => {
