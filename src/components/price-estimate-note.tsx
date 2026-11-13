@@ -1,10 +1,8 @@
 import { View } from 'react-native';
-import { openURL } from 'expo-linking';
 import type { Offer } from '@/lib/domain';
 import { useCurrency } from '@/lib/currency-context';
 import { useTranslation } from '@/lib/language';
 import { Text } from './ui/text';
-import { Button } from './ui/button';
 
 export function PriceEstimateNote({
   offer,
@@ -25,21 +23,6 @@ export function PriceEstimateNote({
         <Text className="text-xs text-muted-foreground">
           {t('Estimated serving size')} · ≈ {number(offer.ml)} ml
         </Text>
-        {details && (
-          <>
-            <Text className="text-xs text-muted-foreground">
-              {t(volume.confidence === 'low' ? 'Low confidence' : 'Medium confidence')}
-            </Text>
-            <Text className="text-xs leading-5 text-muted-foreground">{volume.basis}</Text>
-            {volume.sources.map((source, index) => (
-              <Button key={source} variant="outline" onPress={() => void openURL(source)}>
-                <Text>
-                  {t('Serving size evidence')} {index + 1}
-                </Text>
-              </Button>
-            ))}
-          </>
-        )}
       </View>
     );
   if (!estimate) return null;
@@ -51,12 +34,7 @@ export function PriceEstimateNote({
         {t('Estimated price')} · ≈ {format(estimate.low, offer.currency || currency)}–
         {format(estimate.high, offer.currency || currency)} · {number(offer.ml)} ml
       </Text>
-      <Text className="text-xs text-muted-foreground">
-        {t(estimate.confidence === 'low' ? 'Low confidence' : 'Medium confidence')}
-        {' · '}
-        {t('Not a verified venue price')}
-      </Text>
-      <Text className="text-xs leading-5 text-muted-foreground">{estimate.basis}</Text>
+      <Text className="text-xs text-muted-foreground">{t('Not a verified venue price')}</Text>
     </View>
   );
 }

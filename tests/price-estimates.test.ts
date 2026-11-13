@@ -279,6 +279,27 @@ test('estimate details render the range, warning and precise actual-serving quan
       : typeof node === 'object'
         ? (node.children || []).map(flatten).join('')
         : String(node);
+  for (const details of [false, true]) {
+    const text = flatten(
+      module.exports.PriceEstimateNote({
+        offer: {
+          ml: 568,
+          volumeEstimate: {
+            basis: 'Internal research narrative',
+            confidence: 'low',
+            sources: ['https://example.org/proof'],
+            alternativesMl: [284],
+          },
+        },
+        currency: 'GBP',
+        details,
+      }),
+    );
+    assert.equal(text, 'Estimated serving size · ≈ 568 ml');
+    assert.ok(!text.includes('Internal research narrative'));
+    assert.ok(!text.includes('confidence'));
+    assert.ok(!text.includes('https://example.org/proof'));
+  }
   for (const ml of [330, 320]) {
     const text = flatten(
       module.exports.PriceEstimateNote({
@@ -290,7 +311,7 @@ test('estimate details render the range, warning and precise actual-serving quan
     assert.ok(text.includes('Estimated price · ≈ 100 NOK–145 NOK'));
     assert.ok(text.includes(ml + ' ml'), text);
     assert.ok(text.includes('Not a verified venue price'));
-    assert.ok(text.includes(estimated.priceEstimate!.basis));
+    assert.ok(!text.includes(estimated.priceEstimate!.basis));
     assert.ok(!text.includes('0.3 L'));
   }
 });

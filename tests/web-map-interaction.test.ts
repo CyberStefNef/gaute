@@ -308,7 +308,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
 // The Explore tab's selection, as tab-activity reports it to the web map.
 const tab = { selected: true };
 
-test('dated historical web markers show their year and confirmation warning and remain selectable', () => {
+test('historical web markers retain compact price bubbles and accessible source warnings', () => {
   const older = point('historical');
   older.comparisonEligible = false;
   older.offer = {
@@ -320,7 +320,9 @@ test('dated historical web markers show their year and confirmation warning and 
   const h = harness([older], 14);
   const marker = h.markers()[0];
   assert.ok(marker);
-  assert.match(marker.element.attributes['aria-label'], /75 \* 2025/);
+  assert.equal((marker.element.children[0] as any).textContent, '75');
+  assert.equal(marker.element.children[0].style.background, THEME.light.primary);
+  assert.equal(marker.element.children[0].style.color, THEME.light.primaryForeground);
   assert.match(marker.element.attributes['aria-label'], /Price needs confirmation/);
   marker.element.onclick!();
   assert.deepEqual(h.selected, ['historical']);
