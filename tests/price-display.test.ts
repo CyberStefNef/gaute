@@ -84,8 +84,24 @@ test('the map shows the latest dated historical observation separately from curr
   assert.equal(points.find((point) => point.venue.id === 'past')?.comparisonEligible, false);
   assert.equal(visibleMapPoints(points, [], 14).length, 2);
   assert.equal(groupMapPoints(points, 14).length, 2);
-  assert.equal(mapPriceLabel(newer, '90', false), '90 * 2025');
+  assert.equal(mapPriceLabel(newer, '90', false), '90');
   assert.equal(mapPriceLabel(newer, '90', true), '90');
+  assert.equal(
+    mapPriceLabel(
+      {
+        ...newer,
+        volumeEstimate: {
+          basis: 'Serving hypothesis',
+          confidence: 'low',
+          sources: ['https://example.org/menu'],
+          alternativesMl: [284],
+        },
+      },
+      '90',
+      false,
+    ),
+    '≈ 90',
+  );
   assert.equal(
     display.historicalPriceDate({
       ...newer,

@@ -8,11 +8,11 @@ import { historicalPriceDate } from './price-display';
 import { comparisonPriceLabel } from './price-estimates';
 export type MapPoint = { venue: Venue; offer: Offer; comparisonEligible?: boolean };
 export type MapVenuePoint = { venue: Venue; offer?: Offer; comparisonEligible?: boolean };
-export function mapPriceLabel(offer: Offer, formatted: string, comparisonEligible = true): string {
-  const label = comparisonPriceLabel(offer, formatted, comparisonEligible);
-  const date = !comparisonEligible && historicalPriceDate(offer);
-  return date ? label + ' ' + date.slice(0, 4) : label;
+/** Keep bubbles compact; source dates and serving qualifications belong in details. */
+export function mapPriceLabel(offer: Offer, formatted: string, _comparisonEligible = true): string {
+  return comparisonPriceLabel(offer, formatted);
 }
+
 export type Bounds = [number, number, number, number];
 export function mapPointsForResults<
   T extends { venue: Venue; offer?: Offer; displayOffer?: Offer },

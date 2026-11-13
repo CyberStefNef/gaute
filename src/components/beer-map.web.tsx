@@ -565,24 +565,15 @@ export default function BeerMap({
             position: 'absolute',
             left: '0',
             top: MAP_MARKER_TOP + 'px',
-            border:
-              '2px solid ' + (comparisonEligible === false ? colors.mutedForeground : colors.card),
+            border: '2px solid ' + colors.card,
             background:
-              venue.id === selected
-                ? colors.accent
-                : comparisonEligible === false
-                  ? colors.secondary
-                  : offer
-                    ? colors.primary
-                    : colors.card,
+              venue.id === selected ? colors.accent : offer ? colors.primary : colors.card,
             color:
               venue.id === selected
                 ? colors.accentForeground
-                : comparisonEligible === false
-                  ? colors.foreground
-                  : offer
-                    ? colors.primaryForeground
-                    : colors.primary,
+                : offer
+                  ? colors.primaryForeground
+                  : colors.primary,
             boxSizing: 'border-box',
             display: 'flex',
             alignItems: 'center',
