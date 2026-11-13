@@ -15,7 +15,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: cn(
-          'bg-primary active:bg-primary/90 shadow-xs shadow-black/5',
+          'bg-primary active:bg-primary/90',
           Platform.select({ web: 'hover:bg-primary/90' }),
         ),
         destructive: cn(
@@ -25,23 +25,23 @@ const buttonVariants = cva(
           }),
         ),
         outline: cn(
-          'border-border bg-background active:bg-accent dark:bg-input/30 dark:border-input dark:active:bg-input/50 border shadow-xs shadow-black/5',
+          'border-border bg-card active:bg-secondary dark:bg-input/30 dark:border-input dark:active:bg-input/50 border',
           Platform.select({
-            web: 'hover:bg-accent dark:hover:bg-input/50',
+            web: 'hover:bg-secondary dark:hover:bg-input/50',
           }),
         ),
         secondary: cn(
-          'bg-secondary active:bg-secondary/80 shadow-xs shadow-black/5',
+          'bg-secondary active:bg-secondary/80',
           Platform.select({ web: 'hover:bg-secondary/80' }),
         ),
         ghost: cn(
-          'active:bg-accent dark:active:bg-secondary',
-          Platform.select({ web: 'hover:bg-accent dark:hover:bg-secondary' }),
+          'bg-transparent active:bg-secondary',
+          Platform.select({ web: 'hover:bg-secondary' }),
         ),
         link: '',
       },
       size: {
-        default: cn('min-h-12 px-4 py-3', Platform.select({ web: 'has-[>svg]:px-3' })),
+        default: cn('min-h-11 px-4 py-2.5', Platform.select({ web: 'has-[>svg]:px-3' })),
         sm: cn(
           'min-h-11 gap-1.5 rounded-md px-3 py-2',
           Platform.select({ web: 'has-[>svg]:px-2.5' }),
@@ -69,13 +69,13 @@ const buttonTextVariants = cva(
         destructive: 'text-destructive-foreground',
         outline: cn(
           Platform.select({
-            web: 'group-hover:text-accent-foreground dark:group-hover:text-foreground',
+            web: 'group-hover:text-foreground',
           }),
         ),
         secondary: 'text-secondary-foreground',
         ghost: '',
         link: cn(
-          'text-primary',
+          'text-primary underline',
           Platform.select({
             web: 'underline-offset-4 hover:underline group-hover:underline',
           }),
@@ -117,7 +117,7 @@ function Button({
           (variant === 'link'
             ? 'underline'
             : variant === 'outline' || variant === 'ghost'
-              ? 'text-accent-foreground dark:text-foreground'
+              ? 'text-foreground'
               : ''),
       )}
     >

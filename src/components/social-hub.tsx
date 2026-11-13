@@ -24,10 +24,10 @@ export function SocialHub() {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   return (
-    <View className="gap-3">
+    <View className="gap-1">
       <View className="flex-row flex-wrap items-center gap-2">
-        <Text accessibilityRole="header" className="min-w-0 flex-1 text-lg font-semibold">
-          {t('Plans')}
+        <Text accessibilityRole="header" className="min-w-0 flex-1 text-base font-semibold">
+          {t('My plans')}
         </Text>
         <Button variant="ghost" size="sm" onPress={() => navigation.open('/ask-friends')}>
           <Plus size={16} color={colors.primary} />
@@ -59,7 +59,7 @@ function PlanningHub() {
   const [deviceZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const events = upcoming.data?.filter((event) => event.endsAt > now.getTime());
   return (
-    <View className="min-h-12">
+    <View className="min-h-8">
       {upcoming.error ? (
         <Text accessibilityRole="alert">{t(upcoming.error)}</Text>
       ) : !events ? (
@@ -71,7 +71,7 @@ function PlanningHub() {
           <Button
             key={event.id}
             variant="ghost"
-            className="justify-between rounded-none border-b border-border px-0 py-3"
+            className="justify-between rounded-none border-b border-border bg-transparent px-0 py-2"
             onPress={() =>
               navigation.open({
                 pathname: '/event/[id]',

@@ -22,33 +22,35 @@ export function PlanOptions({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <ModalSafeAreaProvider>
-        <SafeAreaView className="flex-1 items-center justify-center bg-black/60 p-4">
-          <View
-            accessibilityViewIsModal
-            className="bg-background border-border max-h-[90%] w-full max-w-sm rounded-xl border p-3"
-          >
-            <View className="flex-row items-center justify-between gap-2 pb-2">
-              <Text
-                accessibilityRole="header"
-                className="min-w-0 flex-1 px-2 text-lg font-semibold"
-              >
-                {title}
-              </Text>
-              <Button size="icon" variant="ghost" accessibilityLabel={t('Close')} onPress={close}>
-                <Icon as={X} size={20} />
-              </Button>
+        <SafeAreaView className="flex-1 bg-black/60">
+          <View className="flex-1 items-center justify-center p-4">
+            <View
+              accessibilityViewIsModal
+              className="bg-background border-border max-h-[90%] w-full max-w-sm rounded-xl border p-3"
+            >
+              <View className="flex-row items-center justify-between gap-2 pb-2">
+                <Text
+                  accessibilityRole="header"
+                  className="min-w-0 flex-1 px-2 text-lg font-semibold"
+                >
+                  {title}
+                </Text>
+                <Button size="icon" variant="ghost" accessibilityLabel={t('Close')} onPress={close}>
+                  <Icon as={X} size={20} />
+                </Button>
+              </View>
+              {scrollable ? (
+                <ScrollView
+                  style={{ flexGrow: 0, flexShrink: 1 }}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ gap: 8 }}
+                >
+                  {children}
+                </ScrollView>
+              ) : (
+                <View className="gap-2">{children}</View>
+              )}
             </View>
-            {scrollable ? (
-              <ScrollView
-                style={{ flexGrow: 0, flexShrink: 1 }}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ gap: 8 }}
-              >
-                {children}
-              </ScrollView>
-            ) : (
-              <View className="gap-2">{children}</View>
-            )}
           </View>
         </SafeAreaView>
       </ModalSafeAreaProvider>

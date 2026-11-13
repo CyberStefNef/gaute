@@ -31,7 +31,7 @@ import { restrictedVenue } from '@/lib/venue-access';
 import { UnsizedPrices } from '@/components/unsized-prices';
 import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
 import { useLinkedVenue } from '@/lib/use-linked-venue';
-import { SocialCheckIn } from '@/components/social-check-in';
+import { VenueActions } from '@/components/venue-actions';
 export default function VenueDetail() {
   const appNavigation = useAppNavigation();
   const { t, number: money, locale } = useTranslation();
@@ -117,12 +117,16 @@ export default function VenueDetail() {
 
   return (
     <Screen>
-      <ScreenHeader title={t('Venue details')} backLabel={t('Back')} />
+      <ScreenHeader
+        title={t('Venue details')}
+        backLabel={t('Back')}
+        action={<VenueActions venueId={venue.id} />}
+      />
       <ScreenScroll>
         <View className="flex-row items-start gap-2">
           <Text
             accessibilityRole="header"
-            className="min-w-0 flex-1 text-3xl font-bold tracking-tight"
+            className="min-w-0 flex-1 text-2xl font-semibold tracking-tight"
           >
             {venue.name}
           </Text>
@@ -153,7 +157,7 @@ export default function VenueDetail() {
           </Button>
         </View>
         {!!venue.address && (
-          <Text className="mt-2 text-muted-foreground">
+          <Text className="mt-1 text-sm text-muted-foreground">
             {venue.address} · {t(city.name)}
           </Text>
         )}
@@ -185,11 +189,11 @@ export default function VenueDetail() {
           <Text accessibilityRole="alert">{t(favoriteError || favoritesError)}</Text>
         ) : null}
         {offer ? (
-          <Card className="mb-4 gap-0 p-5">
+          <Card className="mb-3 gap-0 p-4">
             <View className="flex-row items-start justify-between gap-3">
-              <Text className="flex-1 text-lg font-bold">{offer.beer}</Text>
+              <Text className="min-w-0 flex-1 text-base font-semibold">{offer.beer}</Text>
               <View className="items-end">
-                <Text className="text-3xl font-bold">
+                <Text className="text-2xl font-semibold">
                   {comparisonPriceLabel(
                     offer,
                     format(perHalf(offer), offer.currency || city.currency),
@@ -198,11 +202,12 @@ export default function VenueDetail() {
                 <Text className="text-xs text-muted-foreground">{t('per 0.5 L')}</Text>
               </View>
             </View>
-            <Text className="mt-4 font-medium">
-              {offer.ml === 500
-                ? t('0.5 L')
-                : `${priceLabel(offer, format(offer.price, offer.currency || city.currency))} · ${money(offer.ml / 1000)} L`}
-            </Text>
+            {offer.ml !== 500 && (
+              <Text className="mt-1 text-sm text-muted-foreground">
+                {priceLabel(offer, format(offer.price, offer.currency || city.currency))} ·{' '}
+                {money(offer.ml / 1000)} L
+              </Text>
+            )}
             <PriceEstimateNote offer={offer} currency={city.currency} details />
             <PriceSourceNote offer={offer} details />
             {!!condition && <Text className="mt-2 text-sm text-muted-foreground">{condition}</Text>}
@@ -211,7 +216,7 @@ export default function VenueDetail() {
             )}
             {!readonly && (
               <Button
-                className="mt-4"
+                className="mt-3"
                 disabled={!ready || plan.some((p) => p.venueId === venue.id)}
                 onPress={() => {
                   setAdded(add(venue, offer));
@@ -257,7 +262,7 @@ export default function VenueDetail() {
             )}
             {!readonly && (
               <Button
-                className="mt-4"
+                className="mt-3"
                 disabled={!ready || plan.some((p) => p.venueId === venue.id)}
                 onPress={() => setAdded(add(venue))}
               >
@@ -270,7 +275,6 @@ export default function VenueDetail() {
             {hasLocation && <PriceProposal key={venue.id} venue={venue} />}
           </Card>
         )}
-        <SocialCheckIn key={`check-in:${venue.id}`} venueId={venue.id} />
         <VenueOffers
           key={venue.id}
           venue={venue}

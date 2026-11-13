@@ -2,11 +2,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
-import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { View, type ViewInstance } from 'react-native';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import Plus from 'lucide-react-native/icons/plus';
-import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Dices from 'lucide-react-native/icons/dices';
 import Footprints from 'lucide-react-native/icons/footprints';
 import { Button } from './ui/button';
@@ -15,7 +14,6 @@ import { Text } from './ui/text';
 import { useStore } from '@/lib/store';
 import { EmptyNote, EmptyState, contentStyle } from './screen';
 import { GroupJourney } from './group-journey';
-import SavedRoutes from './saved-routes';
 import { plannedBars } from '@/lib/tonight';
 import { connectionProblem } from '@/lib/group-connection-toast';
 import { TonightBarList } from './tonight-bar-list';
@@ -23,13 +21,17 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useGauteSpot } from './gaute-spot';
 import { useGaute } from '@/lib/gaute-context';
 import { CompanionScrollProvider, useCompanionScroll } from '@gaute/companion-engine/react-native';
-import { SocialHub } from './social-hub';
 import { Card } from './ui/card';
 import { CreateGroupButton } from './create-group-button';
 import { GroupButton } from './group-button';
+import { InviteButton } from './invite-button';
+import { useTourTarget } from './use-tour-target';
 
 export default function Tonight({ onExplore }: { onExplore: () => void }) {
   const appNavigation = useAppNavigation();
+  // In a group, the tour points at the group's name instead of Plan with friends.
+  const groupButton = useRef<ViewInstance>(null);
+  useTourTarget('group', groupButton);
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const s = useStore(
@@ -75,7 +77,10 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
   // only when it changes so unchanged bar rows keep their props and skip work.
   const { pending, completed } = useMemo(() => {
     const bars = plannedBars(s.plan);
-    return { pending: bars.filter((p) => !p.done), completed: bars.filter((p) => p.done) };
+    return {
+      pending: bars.filter((p) => !p.done),
+      completed: bars.filter((p) => p.done),
+    };
   }, [s.plan]);
   return (
     <View className="min-h-0 flex-1">
@@ -99,12 +104,11 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
           activity={scroll.activity}
           readOffset={scroll.readOffset}
         >
-          <View className="gap-5">
-            {!s.shared && !!s.plan.length ? (
+          <View className="gap-4">
+            {/* The first stop card says what is next; only a finished plan needs a line. */}
+            {!s.shared && s.plan.length > 0 && !pending.length ? (
               <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
-                {pending.length
-                  ? t('Next stop: %{venue}', { venue: pending[0].bar.venue })
-                  : t('All stops visited')}
+                {t('All stops visited')}
               </Text>
             ) : null}
             {s.removedFromGroup && !s.shared ? (
@@ -130,13 +134,14 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                 <View className="flex-row items-center justify-between gap-2">
                   {s.shared ? (
                     <Button
+                      ref={groupButton}
                       variant="ghost"
-                      className="min-w-0 flex-1 justify-start px-0"
+                      className="min-w-0 flex-1 justify-start bg-transparent px-0"
                       accessibilityLabel={t('Manage group')}
                       onPress={() => appNavigation.open('/group')}
                     >
                       <View className="min-w-0 flex-1 gap-0.5">
-                        <Text numberOfLines={1} className="text-left text-lg font-semibold">
+                        <Text numberOfLines={1} className="text-left text-base font-semibold">
                           {s.groupName || t('Tonight’s group')}
                         </Text>
                         <Text className="text-left text-xs text-muted-foreground">
@@ -144,10 +149,11 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                             ? t('Connection needed')
                             : s.groupMembers.length === 1
                               ? t('1 person')
-                              : t('%{count} people', { count: s.groupMembers.length })}
+                              : t('%{count} people', {
+                                  count: s.groupMembers.length,
+                                })}
                         </Text>
                       </View>
-                      <ChevronRight size={16} color={colors.mutedForeground} />
                     </Button>
                   ) : (
                     <Text
@@ -167,7 +173,9 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                       <MapPin size={20} color={colors.primary} />
                     </Button>
                   )}
-                  {!s.groupUnavailable && (
+                  {s.shared ? (
+                    !s.readonly && <InviteButton compact />
+                  ) : !s.groupUnavailable ? (
                     <View ref={addSpot} collapsable={false}>
                       <Button
                         variant="ghost"
@@ -178,7 +186,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                         <Plus size={22} color={colors.primary} />
                       </Button>
                     </View>
-                  )}
+                  ) : null}
                 </View>
                 {!s.plan.length && !s.groupUnavailable ? (
                   <Text className="text-sm text-muted-foreground">{t('No stops yet')}</Text>
@@ -243,35 +251,35 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
             ) : (
               <EmptyState
                 title={t('No stops yet')}
-                description={t('Add bars from Explore or Prices and they appear here in order.')}
+                description={t('Choose bars in Explore or Prices.')}
                 icon={<MapPin size={24} color={colors.primary} />}
               >
-                <Button onPress={onExplore}>
+                <Button size="sm" onPress={onExplore}>
                   <Text>{t('Find a bar')}</Text>
                 </Button>
               </EmptyState>
             )}
-            <View className="flex-row flex-wrap gap-2">
-              <GroupButton />
+            <GroupButton />
+            <View className="flex-row items-center gap-4">
               <Button
-                variant="outline"
-                className="flex-row gap-2"
+                variant="ghost"
+                size="sm"
+                className="min-w-0 flex-1 gap-2 px-0"
                 onPress={() => appNavigation.open('/games')}
               >
-                <Dices size={20} color={colors.primary} />
+                <Dices size={18} color={colors.mutedForeground} />
                 <Text>{t('Play a game')}</Text>
               </Button>
               <Button
-                variant="outline"
-                className="flex-row gap-2"
+                variant="ghost"
+                size="sm"
+                className="min-w-0 flex-1 gap-2 px-0"
                 onPress={() => appNavigation.open('/route')}
               >
-                <Footprints size={20} color={colors.primary} />
+                <Footprints size={18} color={colors.mutedForeground} />
                 <Text>{t('Plan a route')}</Text>
               </Button>
             </View>
-            {!s.groupUnavailable && <SocialHub />}
-            {!s.groupUnavailable && <SavedRoutes />}
           </View>
         </CompanionScrollProvider>
       </Animated.ScrollView>

@@ -6,6 +6,7 @@ import MapPin from 'lucide-react-native/icons/map-pin';
 import List from 'lucide-react-native/icons/list';
 import CheckCheck from 'lucide-react-native/icons/check-check';
 import Users from 'lucide-react-native/icons/users';
+import Rss from 'lucide-react-native/icons/rss';
 import { Text } from './ui/text';
 import { useGaute } from '@/lib/gaute-context';
 import { useAppTheme } from '@/lib/appearance';
@@ -22,6 +23,7 @@ import {
 } from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 import { plannedBars } from '@/lib/tonight';
+import { useTourTarget } from './use-tour-target';
 
 export function AppTabButton({
   tab,
@@ -35,8 +37,23 @@ export function AppTabButton({
     { t } = useTranslation(),
     count = useStore((state) => (tab === 'tonight' ? plannedBars(state.plan).length : 0));
   const button = useRef<ComponentRef<typeof View>>(null);
-  const Icon = { map: MapPin, list: List, tonight: CheckCheck, friends: Users }[tab];
-  const label = t({ map: 'Explore', list: 'Prices', tonight: 'Tonight', friends: 'Friends' }[tab]);
+  useTourTarget(`tab:${tab}`, button);
+  const Icon = {
+    map: MapPin,
+    list: List,
+    tonight: CheckCheck,
+    activity: Rss,
+    community: Users,
+  }[tab];
+  const label = t(
+    {
+      map: 'Explore',
+      list: 'Prices',
+      tonight: 'Tonight',
+      activity: 'Activity',
+      community: 'Community',
+    }[tab],
+  );
   return (
     <Pressable
       {...props}
@@ -51,25 +68,36 @@ export function AppTabButton({
       }}
       onLayout={() =>
         button.current?.measureInWindow((x, y, width, height) =>
-          gaute.setTabRect(tab, { left: x, right: x + width, top: y, bottom: y + height }),
+          gaute.setTabRect(tab, {
+            left: x,
+            right: x + width,
+            top: y,
+            bottom: y + height,
+          }),
         )
       }
       onPress={onPress}
       className={
-        'min-h-14 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl py-1 md:flex-row md:gap-2 ' +
+        'min-h-14 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl py-1 ' +
         (isFocused ? 'bg-secondary' : '')
       }
       style={{ maxWidth: 187 }}
     >
-      <Icon size={20} color={isFocused ? colors.primary : colors.mutedForeground} />
+      <View>
+        <Icon size={20} color={isFocused ? colors.primary : colors.mutedForeground} />
+        {tab === 'tonight' && count > 0 && (
+          <View className="absolute -right-3 -top-1 min-w-4 items-center rounded-full bg-primary px-1">
+            <Text className="text-[10px] leading-4 text-primary-foreground">{count}</Text>
+          </View>
+        )}
+      </View>
       <Text
         numberOfLines={1}
         className={
-          'text-xs ' + (isFocused ? 'font-semibold text-primary' : 'text-muted-foreground')
+          'text-[11px] ' + (isFocused ? 'font-semibold text-primary' : 'text-muted-foreground')
         }
       >
         {label}
-        {tab === 'tonight' && count ? ' · ' + count : ''}
       </Text>
     </Pressable>
   );

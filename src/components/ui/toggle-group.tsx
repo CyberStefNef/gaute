@@ -17,9 +17,9 @@ const toggleVariants = cva(
       variant: {
         default: 'bg-transparent',
         outline: cn(
-          'border-input active:bg-accent border bg-transparent shadow-xs shadow-black/5',
+          'border-0 bg-transparent active:bg-secondary',
           Platform.select({
-            web: 'hover:bg-accent hover:text-accent-foreground',
+            web: 'hover:bg-card hover:text-secondary-foreground dark:hover:bg-secondary',
           }),
         ),
       },
@@ -50,7 +50,7 @@ function ToggleGroup({
       className={cn(
         'flex flex-row items-center rounded-md shadow-none',
         Platform.select({ web: 'w-fit' }),
-        variant === 'outline' && 'shadow-xs shadow-black/5',
+        variant === 'outline' && 'gap-1 rounded-xl bg-muted/60 p-1',
         className,
       )}
       {...props}
@@ -116,17 +116,16 @@ function ToggleGroupItem({
           selected &&
             (outlined
               ? cn(
-                  'bg-secondary active:bg-secondary',
+                  'bg-card active:bg-card dark:bg-secondary dark:active:bg-secondary',
                   Platform.select({
-                    web: 'hover:bg-secondary hover:text-secondary-foreground',
+                    web: 'hover:bg-card hover:text-secondary-foreground dark:hover:bg-secondary',
                   }),
                 )
               : 'bg-accent active:bg-accent web:hover:bg-accent web:hover:text-accent-foreground'),
           'min-w-0 shrink-0 rounded-none shadow-none',
           isFirst && 'rounded-l-md',
           isLast && 'rounded-r-md',
-          outlined && 'border-l-0',
-          outlined && isFirst && 'border-l',
+          outlined && 'rounded-lg border-0',
           Platform.select({
             web: 'flex-1 focus:z-10 focus-visible:z-10',
           }),

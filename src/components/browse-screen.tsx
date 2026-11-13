@@ -9,7 +9,14 @@ import { BrowseHeader } from './browse-header';
 import { BrowseVenueLink } from './browse-venue-link';
 import { TabActivity } from './tab-activity';
 import { HiddenScreenFreeze } from './hidden-screen-freeze';
-import { View, ScrollView, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
+import {
+  View,
+  ScrollView,
+  Pressable,
+  RefreshControl,
+  ActivityIndicator,
+  type ViewInstance,
+} from 'react-native';
 import { SafeAreaView } from './ui/safe-area';
 import { CITY_AGGREGATE_ZOOM } from '@/lib/map-startup';
 import { Card } from './ui/card';
@@ -43,6 +50,7 @@ import {
 import { useBrowse } from '@/lib/browse-context';
 import type { AppTab } from '@/lib/navigation';
 import { useAppNavigation } from '@/lib/use-app-navigation';
+import { useTourTarget } from './use-tour-target';
 const AnimatedPricesList = createAnimatedComponent(FlashList<VenueResult>);
 // Prices, Explore and Tonight share this screen. Load the sortable plan only when
 // its tab first renders, so Prices does not wait for it (maps: see lazy-maps).
@@ -57,7 +65,7 @@ const resultType = (result: VenueResult) => (result.offer ? 'priced' : 'unpriced
 export const BrowseScreen = React.memo(function BrowseScreen({
   tab,
 }: {
-  tab: Exclude<AppTab, 'friends'>;
+  tab: Extract<AppTab, 'map' | 'list' | 'tonight'>;
 }) {
   const interactWithMap = useBrowse((state) => state.interactWithMap);
   return (
@@ -503,6 +511,8 @@ function PricesBrowseContent() {
   const pricesShown = useCatalogueData(catalogueFetched);
   const priceScrollRef = useAnimatedRef<typeof AnimatedPricesList>();
   const priceScroll = useCompanionScroll('list', priceScrollRef);
+  const sortRow = React.useRef<ViewInstance>(null);
+  useTourTarget('price-sort', sortRow);
   const noMatches = useResultsStatus();
   const { date, locating, position, sort, setSort, locate, results } = useBrowse(
     useShallow((state) => ({
@@ -545,7 +555,7 @@ function PricesBrowseContent() {
           />
         }
         ListHeaderComponent={
-          <View className="flex-row gap-2">
+          <View ref={sortRow} collapsable={false} className="flex-row gap-2 self-start">
             <Button
               variant={sort === 'price' ? 'secondary' : 'outline'}
               size="sm"

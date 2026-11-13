@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { SHARED_BASE_URL } from '@/lib/shared-protocol';
 import { SettingsSection } from './settings-section';
+import { MenuListItem } from './ui/menu-list';
 import { AnalyticsSettings } from '@/lib/analytics';
 import { useAppTheme } from '@/lib/appearance';
 import { useStore } from '@/lib/store';
@@ -19,6 +20,7 @@ import { PLAY_TESTING_URL } from '@/lib/native-release';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VenueVisibilitySettings } from '@/components/venue-visibility-settings';
 import { AndroidUpgradeActions } from './android-upgrade-actions';
+import { useAppTour } from '@/lib/app-tour';
 
 export function AccountSettings({ children }: { children?: React.ReactNode } = {}) {
   const {
@@ -93,7 +95,7 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
           <ToggleGroupItem
             value="system"
             isFirst
-            className="min-h-12 flex-[2] px-2"
+            className="min-h-12 flex-1 px-2"
             accessibilityLabel={t('System')}
           >
             <Text>{t('System')}</Text>
@@ -160,7 +162,7 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
         <SettingsSection title={t('Android app')}>
           <Button
             variant="outline"
-            className="mt-4"
+            className="mt-1"
             onPress={() => void Linking.openURL(PLAY_TESTING_URL)}
           >
             <Download size={16} color={colors.primary} />
@@ -171,7 +173,7 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
         <SettingsSection title={t('App updates')}>
           <Button
             variant="outline"
-            className="mt-4"
+            className="mt-1"
             disabled={updating || isChecking || isDownloading}
             onPress={() => void check()}
           >
@@ -214,20 +216,19 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
       )}
       <AnalyticsSettings />
       <SettingsSection title={t('Support and policy')}>
-        <Button
-          variant="ghost"
-          className="justify-start px-0"
+        <MenuListItem
+          title={t('Take the tour')}
+          description={t('A quick look at what Gaute can do.')}
+          onPress={() => useAppTour.getState().begin('/explore')}
+        />
+        <MenuListItem
+          title={t('Privacy policy')}
           onPress={() => void Linking.openURL(SHARED_BASE_URL + '/privacy.html')}
-        >
-          <Text>{t('Privacy policy')}</Text>
-        </Button>
-        <Button
-          variant="ghost"
-          className="justify-start px-0"
+        />
+        <MenuListItem
+          title={t('Contact support')}
           onPress={() => void Linking.openURL('mailto:stef.mue02@gmail.com')}
-        >
-          <Text>{t('Contact support')}</Text>
-        </Button>
+        />
       </SettingsSection>
       <Text className="mt-6 text-xs text-muted-foreground">Gaute · v{version}</Text>
     </>

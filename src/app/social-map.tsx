@@ -29,7 +29,7 @@ export default function SocialMapPage() {
     <Screen>
       <ScreenHeader
         title={t(mine ? 'My places' : 'Friends map')}
-        fallback={mine ? '/account' : '/friends'}
+        fallback={mine ? '/account' : '/community'}
         action={
           mine ? (
             <Button

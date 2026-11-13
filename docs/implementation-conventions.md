@@ -55,14 +55,17 @@ the selected currency's price formatting.
 Use one word per concept in English and Norwegian Bokmål, in headings, buttons,
 accessibility labels and errors.
 
-| Concept                          | English                       | Norwegian Bokmål       | Do not use                         |
-| -------------------------------- | ----------------------------- | ---------------------- | ---------------------------------- |
-| Shared group night               | Evening, group                | Kveld, gruppe          | Queue, shared plan (for the night) |
-| A dated private event            | Plan                          | Plan                   | Event (in UI copy)                 |
-| The list of bars for tonight     | Stops                         | Stopp                  | Queue                              |
-| Incoming updates and invitations | Inbox                         | Innboks                | Notifications, Group activity page |
-| Push settings                    | Notification settings, alerts | Varslingsinnstillinger | Friends notification settings      |
-| Any map                          | Map, with what it shows first | Kart                   | Unqualified "map" for a route      |
+| Concept                           | English                       | Norwegian Bokmål       | Do not use                         |
+| --------------------------------- | ----------------------------- | ---------------------- | ---------------------------------- |
+| Shared group night                | Evening, group                | Kveld, gruppe          | Queue, shared plan (for the night) |
+| A dated private event             | Plan                          | Plan                   | Event (in UI copy)                 |
+| The community planning collection | Events                        | Planer                 | Mixing its label with Tonight      |
+| Published social updates          | Activity                      | Aktivitet              | A second Inbox                     |
+| People and planning               | Community                     | Fellesskap             | A second Tonight                   |
+| The list of bars for tonight      | Stops                         | Stopp                  | Queue                              |
+| Incoming updates and invitations  | Inbox                         | Innboks                | Notifications, Group activity page |
+| Push settings                     | Notification settings, alerts | Varslingsinnstillinger | Friends notification settings      |
+| Any map                           | Map, with what it shows first | Kart                   | Unqualified "map" for a route      |
 
 Give two different destinations different labels. Keep an action's name the same
 in its button, confirmation and result.

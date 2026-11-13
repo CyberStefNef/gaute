@@ -19,7 +19,7 @@ import { AnalyticsProvider } from '@/lib/analytics';
 import { LocalUsageProvider } from '@/lib/local-usage';
 import { CurrencyProvider } from '@/lib/currency-context';
 import { LanguageProvider } from '@/lib/language';
-import { FirstRunTips } from '@/components/first-run-tips';
+import { AppTour } from '@/components/app-tour';
 import { UpdateBanner } from '@/components/update-banner';
 import { OfflineSetup } from '@/components/offline-setup';
 import { GauteProvider } from '@/lib/gaute-context';
@@ -74,7 +74,9 @@ function AppLayout() {
                           <Stack
                             screenOptions={{
                               headerShown: false,
-                              contentStyle: { backgroundColor: colors.background },
+                              contentStyle: {
+                                backgroundColor: colors.background,
+                              },
                             }}
                           >
                             <Stack.Screen name="index" options={{ animation: 'none' }} />
@@ -87,7 +89,9 @@ function AppLayout() {
                                   presentation: 'transparentModal',
                                   animation: 'none',
                                   gestureEnabled: false,
-                                  contentStyle: { backgroundColor: 'transparent' },
+                                  contentStyle: {
+                                    backgroundColor: 'transparent',
+                                  },
                                 }}
                               />
                             ))}
@@ -110,7 +114,7 @@ function AppLayout() {
                         <AppPrimaryNavigation />
                         <NotificationObserver />
                         <NotificationPrompt />
-                        <FirstRunTips />
+                        <AppTour />
                         <UpdateBanner />
                         <OfflineSetup />
                         <PortalHost />

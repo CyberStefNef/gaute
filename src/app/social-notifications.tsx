@@ -7,14 +7,12 @@ import { supportsPush, pushToken } from '@/lib/notifications';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { SocialEntry } from '@/components/social-entry';
 import { SettingsSection } from '@/components/settings-section';
-import { FieldStatus } from '@/components/ui/field-status';
 import { SettingToggle } from '@/components/setting-toggle';
 import { TimeInput } from '@/components/time-input';
 import { Icon } from '@/components/ui/icon';
 import X from 'lucide-react-native/icons/x';
 import { Text } from '@/components/ui/text';
-import { MenuListItem } from '@/components/ui/menu-list';
-import { useAppNavigation } from '@/lib/use-app-navigation';
+import { GroupNotificationSettings } from '@/components/group-notification-settings';
 import { Button } from '@/components/ui/button';
 import type { Doc } from '../../convex/_generated/dataModel';
 type Preferences = Pick<Doc<'socialNotificationPreferences'>, 'alerts' | 'quiet'> & {
@@ -24,18 +22,17 @@ type Preferences = Pick<Doc<'socialNotificationPreferences'>, 'alerts' | 'quiet'
 const mutation = (name: string) => makeFunctionReference<'mutation'>(name);
 export default function SocialNotifications() {
   const { t } = useTranslation();
-  const navigation = useAppNavigation();
   return (
     <Screen>
       <ScreenHeader title={t('Notification settings')} fallback="/social-inbox" />
       <ScreenScroll>
+        {!supportsPush && (
+          <Text className="mb-2 text-sm leading-5 text-muted-foreground">
+            {t('Push notifications require the mobile app.')}
+          </Text>
+        )}
         <SettingsSection title={t('Group')}>
-          <MenuListItem
-            divider
-            title={t('Group alerts')}
-            description={t('Alerts from the group you are in')}
-            onPress={() => navigation.open('/notifications')}
-          />
+          <GroupNotificationSettings />
         </SettingsSection>
         <SocialEntry requireName={false}>
           <PreferencesScreen />
@@ -65,11 +62,11 @@ function PreferencesScreen() {
     }
   }
   return (
-    <>
-      <SettingsSection title={t('This device')}>
+    <View>
+      <SettingsSection title={t('Friends and plans')}>
         {supportsPush && (!prefs || prefs.available) ? (
           <SettingToggle
-            label={t('Friends push alerts')}
+            label={t('Push notifications')}
             checked={prefs?.deviceEnabled}
             busy={busy}
             disabled={busy || !prefs?.available}
@@ -91,44 +88,41 @@ function PreferencesScreen() {
               })
             }
           />
-        ) : (
-          <FieldStatus
-            title={t('Friends push alerts')}
-            description={t(
-              supportsPush
-                ? 'Push notifications are unavailable.'
-                : 'Push notifications require the mobile app.',
-            )}
-          />
-        )}
+        ) : supportsPush ? (
+          <Text className="text-sm leading-5 text-muted-foreground">
+            {t('Push notifications are unavailable.')}
+          </Text>
+        ) : null}
+        {prefs ? (
+          <>
+            {(['invitations', 'reminders', 'checkIns'] as const).map((key) => (
+              <SettingToggle
+                key={key}
+                label={t(
+                  {
+                    invitations: 'Invitations and responses',
+                    reminders: 'Plan reminders',
+                    checkIns: 'Friend check-ins',
+                  }[key],
+                )}
+                checked={prefs.alerts[key]}
+                disabled={busy}
+                busy={busy}
+                onPress={() =>
+                  void run(() =>
+                    backend!.mutation(mutation('socialNotifications:save'), {
+                      alerts: { ...prefs.alerts, [key]: !prefs.alerts[key] },
+                      quiet: prefs.quiet,
+                    }),
+                  )
+                }
+              />
+            ))}
+          </>
+        ) : !value.error ? (
+          <Text className="py-2 text-sm text-muted-foreground">{t('Loading…')}</Text>
+        ) : null}
       </SettingsSection>
-      {prefs && (
-        <SettingsSection title={t('Alerts')}>
-          {(['invitations', 'reminders', 'checkIns'] as const).map((key) => (
-            <SettingToggle
-              key={key}
-              label={t(
-                {
-                  invitations: 'Invitations and responses',
-                  reminders: 'Event reminders',
-                  checkIns: 'Friend check-ins',
-                }[key],
-              )}
-              checked={prefs.alerts[key]}
-              disabled={busy}
-              busy={busy}
-              onPress={() =>
-                void run(() =>
-                  backend!.mutation(mutation('socialNotifications:save'), {
-                    alerts: { ...prefs.alerts, [key]: !prefs.alerts[key] },
-                    quiet: prefs.quiet,
-                  }),
-                )
-              }
-            />
-          ))}
-        </SettingsSection>
-      )}
       {prefs ? (
         <SettingsSection>
           <QuietHours
@@ -173,7 +167,7 @@ function PreferencesScreen() {
       ) : null}
       {devices.error ? <Text accessibilityRole="alert">{t(devices.error)}</Text> : null}
       {!!(error || value.error) && <Text accessibilityRole="alert">{t(error || value.error)}</Text>}
-    </>
+    </View>
   );
 }
 const time = (n: number) =>

@@ -88,6 +88,29 @@ test('friends activity excludes expired live states', () => {
   const history = socialActivity({ presence: [checkIn], intents: [], inbox: [inbox] }, 200);
   assert.equal(history[0].items[0].kind === 'check-in' && history[0].items[0].active, false);
 });
+
+test('Activity includes shared visits while addressed updates remain in Inbox', async () => {
+  const { publishedActivity } = await import('../src/lib/social-activity');
+  const rows = publishedActivity(
+    {
+      presence: [checkIn],
+      inbox: [
+        inbox,
+        ...[
+          'event-invite',
+          'event-response',
+          'event-reminder',
+          'event-update',
+          'friend-accepted',
+        ].map((kind) => ({ ...inbox, id: kind, kind, eventId: 'event', activityGroupKey: kind })),
+      ],
+    },
+    180,
+  );
+  assert.equal(rows.length, 1);
+  assert.ok(rows.every((row) => row.items.every((item) => item.kind === 'check-in')));
+  assert.equal(rows[0].items.length, 1);
+});
 test('friends activity is bounded and never collapses unrelated evenings', () => {
   const rows = socialActivity(
     {
