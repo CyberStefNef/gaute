@@ -39,7 +39,7 @@ const world: Catalogue = {
 const saved = (city: string) => ({
   version: 2,
   city,
-  currencies: 'NOK,SEK,DKK,EUR',
+  currencies: 'NOK,SEK,DKK,EUR,GBP',
   etag: `"${city}-1"`,
   ...world,
   venues: [venue(city)],

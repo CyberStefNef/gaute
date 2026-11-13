@@ -204,12 +204,15 @@ function offerApplicability(offer: Offer): Applicability | null {
     untimed: regular || estimated || /hele apningstiden|til stengetid/.test(c),
     // Standalone offers have no city context. The fallback is CET/CEST, which
     // also matches Hamburg/Berlin; EUR itself does not identify a time zone.
+    // GBP is only used in the UK, which keeps Europe/London time.
     timeZone:
       offer.currency === 'SEK'
         ? 'Europe/Stockholm'
         : offer.currency === 'DKK'
           ? 'Europe/Copenhagen'
-          : 'Europe/Oslo',
+          : offer.currency === 'GBP'
+            ? 'Europe/London'
+            : 'Europe/Oslo',
     schedule,
   };
 }
