@@ -81,7 +81,7 @@ export default function FriendInvite() {
             </View>
           </View>
           {!target ? (
-            <Button variant="outline" onPress={() => navigation.open('/friends', 'navigate')}>
+            <Button variant="outline" onPress={() => navigation.open('/community', 'navigate')}>
               <Text>{t('Open Friends')}</Text>
             </Button>
           ) : connected ? (
@@ -89,7 +89,7 @@ export default function FriendInvite() {
               <Text accessibilityLiveRegion="polite" className="text-center text-primary">
                 {t('Friend invitation accepted')}
               </Text>
-              <Button size="lg" onPress={() => navigation.open('/friends', 'navigate')}>
+              <Button size="lg" onPress={() => navigation.open('/community', 'navigate')}>
                 <Text>{t('Open Friends')}</Text>
                 <Icon as={ArrowRight} size={18} />
               </Button>

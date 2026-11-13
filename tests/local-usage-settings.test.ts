@@ -88,9 +88,11 @@ function mount(usage: LocalUsage) {
   };
   const mocks: Record<string, unknown> = {
     '@/lib/use-app-navigation': { useAppNavigation: () => ({ open() {} }) },
+    'expo-router': { useLocalSearchParams: () => ({}) },
     '@/lib/social-context': { useSocial: () => ({ enabled: false }) },
     '@/components/social-ghost': { SocialPrivacySettings: 'SocialPrivacySettings' },
     '@/components/ui/menu-list': { MenuListItem: 'MenuListItem' },
+    '@/components/settings-section': { SettingsSection: 'SettingsSection' },
     react,
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '@/lib/local-usage': { useLocalUsage: () => usage },

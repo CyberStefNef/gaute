@@ -74,7 +74,7 @@ function FriendList() {
     <Screen>
       <ScreenHeader
         title={t('Manage friends')}
-        fallback="/friends"
+        fallback="/community"
         action={
           <>
             <Button

@@ -48,12 +48,12 @@ export function AppHeader({
           <Text
             accessibilityRole="header"
             numberOfLines={1}
-            className="min-w-0 flex-1 px-1 text-lg font-semibold"
+            className="min-w-0 flex-1 px-1 text-xl font-semibold"
           >
             {title}
           </Text>
         )}
-        {action && <View className="flex-row items-center gap-1">{action}</View>}
+        {action && <View className="flex-row items-center">{action}</View>}
       </View>
     </View>
   );
@@ -79,7 +79,7 @@ export function AccountButton() {
       onPressIn={() => navigation.prepare()}
       onPress={() => navigation.open('/account')}
     >
-      <CircleUserRound size={22} color={colors.primary} />
+      <CircleUserRound size={22} color={colors.mutedForeground} />
     </Button>
   );
 }

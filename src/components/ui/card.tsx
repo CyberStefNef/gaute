@@ -27,7 +27,7 @@ function Card({
         collapsable={false}
         {...webAttributes({ companionPlatform: 'card' })}
         className={cn(
-          'bg-card border-border flex flex-col gap-6 rounded-xl border py-6 shadow-xs shadow-black/5',
+          'bg-card border-border flex flex-col gap-6 rounded-xl border py-6',
           className,
         )}
         {...props}

@@ -2,9 +2,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useCatalogueData } from '@/lib/catalogue-provider';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useTranslation } from '@/lib/language';
-import { Card } from '@/components/ui/card';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
@@ -29,14 +28,12 @@ export default function QueueMapScreen() {
   const citiesRevision = useCitiesRevision();
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
-  const { plan, ready, groupCurrentVenueId, groupCurrentVenueName, groupTravel, shared } = useStore(
+  const { plan, ready, groupCurrentVenueId, groupTravel } = useStore(
     useShallow((state) => ({
       plan: state.plan,
       ready: state.ready,
       groupCurrentVenueId: state.groupCurrentVenueId,
-      groupCurrentVenueName: state.groupCurrentVenueName,
       groupTravel: state.groupTravel,
-      shared: state.shared,
     })),
   );
   const catalogue = useCatalogueData();
@@ -54,27 +51,11 @@ export default function QueueMapScreen() {
     appNavigation.open({ pathname: '/venue/[id]', params: { id: visit.venueId } });
   return (
     <Screen>
-      <ScreenHeader title={t('Queue map')} fallback="/tonight" backLabel={t('Back')} />
+      <ScreenHeader title={t('Stops map')} fallback="/tonight" backLabel={t('Back')} />
       {!ready ? (
-        <ActivityIndicator accessibilityLabel={t('Loading queue')} color="#6A0DAD" />
+        <ActivityIndicator accessibilityLabel={t('Loading stops')} color="#6A0DAD" />
       ) : (
         <ScreenScroll>
-          {shared && (
-            <Button
-              variant="outline"
-              className="mb-3 h-auto min-h-14 justify-start"
-              accessibilityLabel={t('View tonight’s stops')}
-              onPress={() => appNavigation.open('/tonight')}
-            >
-              <Text>
-                {groupTravel
-                  ? t('On the way to %{venue}', { venue: groupTravel.venueName })
-                  : groupCurrentVenueName
-                    ? t('Here now') + ' · ' + groupCurrentVenueName
-                    : t('Tonight’s journey')}
-              </Text>
-            </Button>
-          )}
           {!visits.length ? (
             <View className="items-center rounded-2xl border border-dashed border-border p-8">
               <MapPin size={32} color="#75647D" />
@@ -112,60 +93,53 @@ export default function QueueMapScreen() {
               {visits.map((visit) => {
                 const done = visit.beers.filter((b) => b.done).length;
                 return (
-                  <Card
+                  <Pressable
                     key={visit.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Details for ') + visit.name}
+                    onPress={() => open(visit)}
                     className={
-                      'gap-0 ' +
-                      ('mt-3 rounded-2xl border bg-card p-4 ' +
-                        (!groupTravel && visit.venueId === groupCurrentVenueId
-                          ? 'border-amber-500'
-                          : 'border-border'))
+                      'mt-3 rounded-xl border bg-card p-3 outline-hidden active:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 ' +
+                      (!groupTravel && visit.venueId === groupCurrentVenueId
+                        ? 'border-primary'
+                        : 'border-border')
                     }
                   >
                     <View className="flex-row items-start gap-3">
                       <View
                         className={
-                          'h-9 w-9 items-center justify-center rounded-full ' +
+                          'h-7 w-7 items-center justify-center rounded-full ' +
                           (done === visit.beers.length ? 'bg-muted' : 'bg-primary')
                         }
                       >
                         <Text
                           className={
                             done === visit.beers.length
-                              ? 'font-bold'
-                              : 'font-bold text-primary-foreground'
+                              ? 'text-sm font-bold'
+                              : 'text-sm font-bold text-primary-foreground'
                           }
                         >
                           {visit.number}
                         </Text>
                       </View>
-                      <View className="flex-1">
-                        <Button
-                          variant="ghost"
-                          className="h-auto min-h-11 items-start justify-start px-0 py-2"
-                          onPress={() => open(visit)}
-                        >
-                          <Text className="font-semibold">{visit.name}</Text>
-                        </Button>
-                        {!groupTravel && visit.venueId === groupCurrentVenueId && (
-                          <View className="mt-2 self-start rounded-full bg-accent px-2 py-1">
-                            <Text className="text-xs font-semibold text-primary">
-                              {t('Here now')}
-                            </Text>
-                          </View>
-                        )}
+                      <View className="min-w-0 flex-1 gap-1">
+                        <Text className="text-left text-base font-semibold">{visit.name}</Text>
                         {!!visit.address && (
-                          <Text className="mt-1 text-xs text-muted-foreground">
+                          <Text className="text-left text-sm text-muted-foreground">
                             {visit.address}
                           </Text>
                         )}
-                        <Text className="mt-2 text-xs text-muted-foreground">
-                          {done === visit.beers.length ? t('Visited') : t('Planned')}
+                        <Text className="text-left text-xs text-muted-foreground">
+                          {!groupTravel && visit.venueId === groupCurrentVenueId
+                            ? t('Here now')
+                            : done === visit.beers.length
+                              ? t('Visited')
+                              : t('Planned')}
                           {visit.latitude === null ? t(' · No location') : ''}
                         </Text>
                       </View>
                     </View>
-                  </Card>
+                  </Pressable>
                 );
               })}
               <Text className="mt-5 text-xs text-muted-foreground">
@@ -218,7 +192,7 @@ function QueueWalk({
     new Set(points.map((point) => point.city ?? cityAtPosition(point)?.id)).size > 1;
   return (
     <>
-      <ExpandableMap title={t('Queue map')}>
+      <ExpandableMap title={t('Stops map')}>
         {({ expanded, close }) => (
           <QueueRouteMap
             expanded={expanded}
@@ -236,7 +210,7 @@ function QueueWalk({
         <View className="mt-3 flex-row items-center gap-2">
           <ActivityIndicator size="small" color="#6A0DAD" />
           <Text className="text-sm text-muted-foreground">
-            {t('Finding the walk in queue order…')}
+            {t('Finding the walk in stop order…')}
           </Text>
         </View>
       )}

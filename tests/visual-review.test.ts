@@ -79,6 +79,9 @@ test('registry covers every current screen route and excludes the removed memori
     '/social-safety',
     '/community',
     '/ask-friends',
+    '/games',
+    '/game',
+    '/play',
   ])
     assert.ok(routes.has(route), route);
   assert.ok(![...routes].some((r: any) => /recap|memories/.test(r)));

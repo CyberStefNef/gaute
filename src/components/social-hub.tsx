@@ -1,17 +1,9 @@
-import { GroupFriendInvitations } from './group-friend-invites';
+import { PendingInvitationsNotice } from './group-friend-invites';
 import { EmptyNote } from './screen';
 import { useShallow } from 'zustand/react/shallow';
 import { planWhenLabel } from '@/lib/event-display';
 import Plus from 'lucide-react-native/icons/plus';
-import Inbox from 'lucide-react-native/icons/inbox';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
-import Ellipsis from 'lucide-react-native/icons/ellipsis';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from './ui/dropdown-menu';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { useAppTheme } from '@/lib/appearance';
 import { useState } from 'react';
@@ -32,41 +24,26 @@ export function SocialHub() {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   return (
-    <View className="gap-3">
+    <View className="gap-1">
       <View className="flex-row flex-wrap items-center gap-2">
-        <Text accessibilityRole="header" className="min-w-0 flex-1 text-lg font-semibold">
-          {t('Plans')}
+        <Text accessibilityRole="header" className="min-w-0 flex-1 text-base font-semibold">
+          {t('My plans')}
         </Text>
         <Button variant="ghost" size="sm" onPress={() => navigation.open('/ask-friends')}>
           <Plus size={16} color={colors.primary} />
           <Text>{t('New plan')}</Text>
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" accessibilityLabel={t('Plan options')}>
-              <Ellipsis size={22} color={colors.mutedForeground} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem
-              accessibilityLabel={t('Invitations and updates')}
-              onPress={() => navigation.open('/social-inbox')}
-            >
-              <Inbox size={20} color={colors.primary} />
-              <Text>{t('Inbox')}</Text>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              accessibilityLabel={t('Calendar')}
-              onPress={() => navigation.open('/calendar')}
-            >
-              <CalendarDays size={20} color={colors.primary} />
-              <Text>{t('Calendar')}</Text>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button
+          variant="ghost"
+          size="icon"
+          accessibilityLabel={t('Calendar')}
+          onPress={() => navigation.open('/calendar')}
+        >
+          <CalendarDays size={22} color={colors.primary} />
+        </Button>
       </View>
       <SocialEntry requireName={false}>
-        <GroupFriendInvitations />
+        <PendingInvitationsNotice />
         <PlanningHub />
         <GroupEventInvitations />
       </SocialEntry>
@@ -82,7 +59,7 @@ function PlanningHub() {
   const [deviceZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const events = upcoming.data?.filter((event) => event.endsAt > now.getTime());
   return (
-    <View className="min-h-12">
+    <View className="min-h-8">
       {upcoming.error ? (
         <Text accessibilityRole="alert">{t(upcoming.error)}</Text>
       ) : !events ? (
@@ -94,8 +71,13 @@ function PlanningHub() {
           <Button
             key={event.id}
             variant="ghost"
-            className="justify-between rounded-none border-b border-border px-0 py-3"
-            onPress={() => navigation.open({ pathname: '/event/[id]', params: { id: event.id } })}
+            className="justify-between rounded-none border-b border-border bg-transparent px-0 py-2"
+            onPress={() =>
+              navigation.open({
+                pathname: '/event/[id]',
+                params: { id: event.id },
+              })
+            }
           >
             <View className="min-w-0 flex-1 gap-1">
               <Text className="text-left font-semibold">{event.title}</Text>

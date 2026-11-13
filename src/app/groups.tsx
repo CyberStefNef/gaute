@@ -21,7 +21,7 @@ export default function Groups() {
           <View className="items-start gap-4">
             <Text>{t('No saved groups yet')}</Text>
             <Button onPress={() => navigation.back('/group')}>
-              <Text>{t('Create shared plan')}</Text>
+              <Text>{t('Create group')}</Text>
             </Button>
           </View>
         )}

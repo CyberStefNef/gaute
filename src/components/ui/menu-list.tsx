@@ -32,7 +32,7 @@ export function MenuListItem({
       variant="ghost"
       {...props}
       className={cn(
-        'h-auto min-h-14 justify-start gap-3 rounded-none px-0 py-3',
+        'h-auto min-h-12 justify-start gap-3 rounded-none bg-transparent px-0 py-2.5',
         divider && 'border-b border-border',
         props.className,
       )}
@@ -42,14 +42,14 @@ export function MenuListItem({
         <Text
           className={cn(
             'text-left',
-            unread ? 'font-bold' : 'font-medium',
+            unread ? 'font-semibold' : 'font-medium',
             destructive && 'text-destructive',
           )}
         >
           {title}
         </Text>
         {description ? (
-          <Text className="text-left text-sm text-muted-foreground">{description}</Text>
+          <Text className="text-left text-sm leading-5 text-muted-foreground">{description}</Text>
         ) : null}
       </View>
       {chevron ? <Icon as={ChevronRight} size={18} className="text-muted-foreground" /> : null}

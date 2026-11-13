@@ -7,8 +7,9 @@ import Sortable, {
   type SortableGridRenderItemInfo,
 } from 'react-native-sortables';
 import { useStore } from '@/lib/store';
-import type { PlannedBar } from '@/lib/tonight';
+import { beerCount, PERSONAL_COUNTER, type PlannedBar } from '@/lib/tonight';
 import { TonightBar } from './tonight-bar';
+import { useActiveVisits } from './visit-check-in';
 
 const keyExtractor = (entry: PlannedBar) => entry.bar.venueId;
 
@@ -23,6 +24,16 @@ export function TonightBarList({
     useShallow((state) => ({ readonly: state.readonly, reorderBar: state.reorderBar })),
   );
   const [focused, setFocused] = useState(true);
+  // You are at a stop once you check in or count a beer there. The first
+  // upcoming stop you are not at is next; it leads only while you are nowhere.
+  const visits = useActiveVisits();
+  const here = (entry: PlannedBar) =>
+    !entry.done &&
+    (visits.some((row) => row.venueId === entry.bar.venueId) ||
+      beerCount(entry.entries, PERSONAL_COUNTER) > 0);
+  const nextId = entries.find((entry) => !entry.done && !here(entry))?.bar.venueId;
+  const nextRole: 'lead' | 'quiet' = entries.some(here) ? 'quiet' : 'lead';
+  const next = (entry: PlannedBar) => (entry.bar.venueId === nextId ? nextRole : undefined);
   // Recreate gesture detectors after a native screen is detached. RNGH 2 can
   // otherwise lose its recognizers when returning from a venue detail screen.
   useFocusEffect(
@@ -33,9 +44,15 @@ export function TonightBarList({
   );
   const renderItem = useCallback(
     ({ item, index }: SortableGridRenderItemInfo<PlannedBar>) => (
-      <TonightBar entry={item} first={index === 0} last={index === entries.length - 1} draggable />
+      <TonightBar
+        entry={item}
+        first={index === 0}
+        last={index === entries.length - 1}
+        next={item.bar.venueId === nextId ? nextRole : undefined}
+        draggable
+      />
     ),
-    [entries.length],
+    [entries.length, nextId, nextRole],
   );
   const onDragEnd = ({ key, fromIndex, toIndex, data }: SortableGridDragEndParams<PlannedBar>) => {
     if (fromIndex === toIndex) return;
@@ -49,6 +66,7 @@ export function TonightBarList({
         entry={entry}
         first={index === 0}
         last={index === entries.length - 1}
+        next={next(entry)}
       />
     ));
   }

@@ -93,12 +93,12 @@ function RoutePlannerContent() {
             title={t('Route unavailable')}
             description={
               !store.ready || store.sharedStatus === 'syncing'
-                ? t('Loading your queue…')
-                : t('This route is not available in the current queue.')
+                ? t('Loading your stops…')
+                : t('This route is not available among the current stops.')
             }
           />
           <Button variant="outline" onPress={() => void store.syncShared()}>
-            <Text>{t('Refresh queue')}</Text>
+            <Text>{t('Refresh stops')}</Text>
           </Button>
           <Button variant="ghost" onPress={() => appNavigation.open('/route', 'replace')}>
             <Text>{t('New route')}</Text>
@@ -704,9 +704,9 @@ function RoutePlanner({
                           {saving
                             ? t('Saving…')
                             : savedId
-                              ? t('Saved to queue')
+                              ? t('Added to Tonight')
                               : shared
-                                ? t('Save to queue')
+                                ? t('Add to Tonight')
                                 : t('Save with friends')}
                         </Text>
                       </Button>

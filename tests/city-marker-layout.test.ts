@@ -49,3 +49,67 @@ test('separated cities stay anchored and offscreen cities remain offscreen', () 
     { oslo: [0, 0], gothenburg: [0, 0], offscreen: [0, 0] },
   );
 });
+
+test('markers never move sideways and keep their north-to-south order', () => {
+  // Measured on the Explore map at zoom 4.5: Copenhagen, Lund and Malmö share a spot.
+  const markers = [
+    { id: 'lund', x: 743, y: 535, width: 130 },
+    { id: 'copenhagen', x: 723, y: 537, width: 170 },
+    { id: 'malmo', x: 737, y: 541, width: 140 },
+  ];
+  const offsets = cityMarkerOffsets(markers, { width: 1280, height: 674 });
+  const placed = markers
+    .map((marker) => ({ id: marker.id, y: marker.y + offsets[marker.id][1] }))
+    .sort((a, b) => a.y - b.y)
+    .map((marker) => marker.id);
+  assert.deepEqual(placed, ['lund', 'copenhagen', 'malmo']);
+  for (const marker of markers) {
+    assert.equal(offsets[marker.id][0], 0);
+    // A stack of three never moves a city further than one row from its real spot.
+    assert.ok(Math.abs(offsets[marker.id][1]) <= 48 + 6);
+  }
+});
+
+test('a city at the edge of the map is not dragged into the view', () => {
+  const offsets = cityMarkerOffsets(
+    [
+      { id: 'oslo', x: 674, y: 258, width: 140 },
+      { id: 'aalesund', x: 465, y: 16, width: 160 },
+      { id: 'lund', x: 635, y: 560, width: 130 },
+      { id: 'west', x: 10, y: 300, width: 160 },
+      { id: 'below', x: 300, y: 700, width: 150 },
+    ],
+    { width: 1280, height: 674 },
+  );
+  assert.deepEqual(offsets.aalesund, [0, 0]);
+  assert.deepEqual(offsets.west, [0, 0]);
+  assert.deepEqual(offsets.below, [0, 0]);
+});
+
+test('a stack is slid along the map as a whole to stay on screen', () => {
+  const size = { width: 400, height: 300 };
+  const offsets = cityMarkerOffsets(
+    [
+      { id: 'a', x: 200, y: 290, width: 100 },
+      { id: 'b', x: 205, y: 292, width: 100 },
+      { id: 'c', x: 210, y: 295, width: 100 },
+    ],
+    size,
+  );
+  const ys = [290, 292, 295].map((y, index) => y + offsets['abc'[index]][1]);
+  assert.ok(ys.every((y) => y >= 22 && y <= size.height - 22));
+  assert.ok(ys[1] - ys[0] >= 44 && ys[2] - ys[1] >= 44);
+});
+
+test('the layout is the same whatever order the cities are given in', () => {
+  const markers = [
+    { id: 'a', x: 100, y: 100, width: 120 },
+    { id: 'b', x: 110, y: 104, width: 120 },
+    { id: 'c', x: 90, y: 98, width: 120 },
+  ];
+  const size = { width: 800, height: 600 };
+  assert.deepEqual(
+    cityMarkerOffsets(markers, size),
+    cityMarkerOffsets([...markers].reverse(), size),
+  );
+});
