@@ -142,7 +142,10 @@ function BrowseEffects() {
     ),
     [] as BeerOption[],
   );
-  const points = useMemo(() => mapPointsForResults(results, date, false), [results, date]);
+  const points = useMemo(
+    () => mapPointsForResults(results, date, activeMapFilterCount(filters) ? false : 'historical'),
+    [results, date, filters],
+  );
   const unpricedVenues = useMemo(
     () =>
       results
