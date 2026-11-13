@@ -377,8 +377,6 @@
   "Extra walking time": "Ekstra gangtid",
   " minutes extra walking": " minutter ekstra gange",
   "min extra walking": "min ekstra gange",
-  "Spread out": "God avstand",
-  "Stop selection": "Valg av stopp",
   "At least": "Minst",
   "m walking between bars": "m gange mellom barene",
   "Finding your walking route…": "Finner gåruten din …",
@@ -573,16 +571,6 @@
       "other": "%{count} stopp mangler posisjon. Gåruten viser bare barer med posisjon."
     }
   },
-  "spacedStopCount": {
-    "en": {
-      "one": "Only %{count} spaced stop fits. Allow more walking time.",
-      "other": "Only %{count} spaced stops fit. Allow more walking time."
-    },
-    "nb": {
-      "one": "Bare %{count} stopp med god avstand passer. Tillat mer gangtid.",
-      "other": "Bare %{count} stopp med god avstand passer. Tillat mer gangtid."
-    }
-  },
   "See all %{count} results": "Se alle %{count} treff",
   "%{submitted} of %{total} rated": "%{submitted} av %{total} har vurdert",
   "Checked in %{time}": "Sjekket inn %{time}",
@@ -643,7 +631,6 @@
   "Tap the map to set your %{v0}.": "Trykk på kartet for å velge %{v0}.",
   "Beyond the direct walk": "I tillegg til den direkte ruten",
   "Walking time excludes stops": "Gangtid uten stopp",
-  "No stops fit. Try Cheapest or more walking time.": "Ingen stopp passer. Prøv Billigst eller mer gangtid.",
   "No stops fit. Allow more walking time.": "Ingen stopp passer. Tillat mer gangtid.",
   "Fewer stops fit. Allow more walking time.": "Færre stopp passer. Tillat mer gangtid.",
   "Route unavailable. Showing bar locations.": "Ruten er utilgjengelig. Viser barene.",
@@ -663,8 +650,6 @@
   "My location": "Min posisjon",
   "Searching places…": "Søker etter steder …",
   "All serving sizes": "Alle serveringsstørrelser",
-  "At least %{distance} m walking between bars": "Minst %{distance} m gange mellom barene",
-  "Choose the cheapest stops along the walk.": "Velg de billigste stoppene langs ruten.",
   "Your route": "Ruten din",
   "walking": "gange",
   "Beer total": "Øl totalt",
@@ -1944,5 +1929,6 @@
   "Friends’ check-ins and status updates, and routes your group shares, in one feed.": "Vennenes innsjekkinger og statusoppdateringer, og ruter gruppen din deler, i én strøm.",
   "Invitations to a group or a plan arrive here, where you join or decline. So do replies and updates from friends.": "Invitasjoner til en gruppe eller en plan kommer hit, der du blir med eller avslår. Det gjør også svar og oppdateringer fra venner.",
   "Turn on Ghost to hide tonight’s sharing from friends. Hold it to open privacy settings. What friends have already seen cannot be recalled.": "Slå på Ghost for å skjule kveldens deling for venner. Hold inne for å åpne personverninnstillinger. Det venner allerede har sett, kan ikke trekkes tilbake.",
-  "Share your invite link or QR code from Manage friends. Your friend accepts the invitation to connect.": "Del invitasjonslenken eller QR-koden fra Administrer venner. Vennen din godtar invitasjonen for å koble dere sammen."
+  "Share your invite link or QR code from Manage friends. Your friend accepts the invitation to connect.": "Del invitasjonslenken eller QR-koden fra Administrer venner. Vennen din godtar invitasjonen for å koble dere sammen.",
+  "Choose where you start and finish, how many beer stops you want and how much extra walking is fine. Gaute finds the cheapest bars along the way. Allow more walking time to fit more stops.": "Velg hvor du starter og slutter, hvor mange ølstopp du vil ha og hvor mye ekstra gange som er greit. Gaute finner de billigste barene underveis. Tillat mer gangtid for å få plass til flere stopp."
 }
