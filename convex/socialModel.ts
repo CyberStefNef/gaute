@@ -1166,6 +1166,17 @@ export class SocialModel {
     }
     return result;
   }
+  /** Opening the inbox acknowledges every update it lists. */
+  async readAllInbox() {
+    const now = Date.now();
+    const rows = await this.ctx.db
+      .query('socialInbox')
+      .withIndex('recipient', (q) => q.eq('recipientId', this.person._id))
+      .order('desc')
+      .take(100);
+    for (const row of rows)
+      if (row.readAt === undefined) await this.writer.db.patch(row._id, { readAt: now });
+  }
   async readInbox(id: Id<'socialInbox'>) {
     const row = await this.ctx.db.get(id);
     if (!row || row.recipientId !== this.person._id) throw new ConvexError('Update unavailable.');

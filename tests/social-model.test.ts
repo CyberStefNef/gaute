@@ -290,6 +290,17 @@ test('other guests cannot delete visits or acknowledge someone else’s inbox it
   assert.equal((await as(a, (model) => model.inbox()))[0].read, true);
 });
 
+test('opening the inbox reads only the opener’s own updates', async (context) => {
+  const { as, a, b, connect, checkIn } = await database(context);
+  await connect();
+  await checkIn();
+  assert.ok((await as(a, (model) => model.inbox())).some((item) => !item.read));
+  await as(b, (model) => model.readAllInbox());
+  assert.ok((await as(a, (model) => model.inbox())).some((item) => !item.read));
+  await as(a, (model) => model.readAllInbox());
+  assert.ok((await as(a, (model) => model.inbox())).every((item) => item.read));
+});
+
 test('offline Ghost retry hides the original night, is idempotent and cannot hide a new night by replay', async (context) => {
   const { t, as, a, b, connect, checkIn } = await database(context);
   await connect();

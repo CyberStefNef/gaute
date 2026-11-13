@@ -4,7 +4,7 @@ import InboxIcon from 'lucide-react-native/icons/inbox';
 import { Icon } from '@/components/ui/icon';
 import { activityTime } from '@/lib/activity-time';
 import { useNow } from '@/lib/use-now';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
@@ -58,6 +58,17 @@ function Inbox() {
   );
   const inbox = useSocialQuery(api.social.inbox, {}),
     [error, setError] = useState('');
+  // Opening the inbox reads it: the header badge clears, while rows that were
+  // new on arrival keep their marker for the rest of this visit.
+  const unreadIds = inbox.data?.filter((item) => !item.read).map((item) => item.id) ?? [];
+  const [newOnOpen, setNewOnOpen] = useState<ReadonlySet<string>>(() => new Set());
+  if (unreadIds.some((id) => !newOnOpen.has(id)))
+    setNewOnOpen(new Set([...newOnOpen, ...unreadIds]));
+  const unreadKey = unreadIds.join();
+  useEffect(() => {
+    if (!unreadKey || !backend) return;
+    backend.mutation(api.social.readAllInbox, {}).catch((value: Error) => setError(value.message));
+  }, [unreadKey, backend]);
   return (
     <>
       {error || inbox.error ? (
@@ -88,7 +99,7 @@ function Inbox() {
             divider
 
             key={item.id}
-            unread={!item.read}
+            unread={!item.read || newOnOpen.has(item.id)}
             title={t(
               // Each row is a sentence about a person, in the app's plan vocabulary.
               item.kind === 'friend-accepted'
@@ -141,34 +152,31 @@ function GroupActivity() {
     })),
   );
   const [error, setError] = useState('');
-  if (!s.shared || s.readonly || !s.items.length) return null;
-  const unread = s.items.filter((n) => n.revision > s.read).length;
-  const markRead = (revision: number) =>
-    s.readNotifications(revision).catch((e: unknown) => {
+  // As with personal updates, opening the inbox reads group activity; rows keep
+  // their unread marker against the revision that was read on arrival.
+  const [readOnOpen] = useState(s.read);
+  const latest = s.items.reduce((max, n) => Math.max(max, n.revision), 0);
+  const { readNotifications } = s;
+  const canRead = s.shared && !s.readonly;
+  useEffect(() => {
+    if (!canRead || latest <= s.read) return;
+    readNotifications(latest).catch((e: unknown) => {
       setError(e instanceof Error ? e.message : 'Could not update notifications. Try again.');
     });
+  }, [canRead, latest, s.read, readNotifications]);
+  if (!s.shared || s.readonly || !s.items.length) return null;
+  const isNew = (revision: number) => revision > Math.min(readOnOpen, s.read);
   return (
     <View className="gap-1">
-      <View className="flex-row items-center gap-2">
-        <Text accessibilityRole="header" className="min-w-0 flex-1 text-lg font-semibold">
-          {t('Group activity')}
-        </Text>
-        {!!unread && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onPress={() => void markRead(Math.max(...s.items.map((n) => n.revision)))}
-          >
-            <Text>{t('Mark all read')}</Text>
-          </Button>
-        )}
-      </View>
+      <Text accessibilityRole="header" className="text-lg font-semibold">
+        {t('Group activity')}
+      </Text>
       {!!error && <Text accessibilityRole="alert">{t(error)}</Text>}
       {[...s.items].reverse().map((n) => (
         <MenuListItem
           divider
           key={n.id}
-          unread={n.revision > s.read}
+          unread={isNew(n.revision)}
           title={t(
             n.kind === 'come-here'
               ? '%{name} wants you to join them at %{venue}.'
@@ -182,7 +190,6 @@ function GroupActivity() {
             minute: '2-digit',
           })}
           onPress={() => {
-            if (n.revision > s.read) void markRead(n.revision);
             navigation.open({
               pathname: '/explore',
               params: { venue: n.venueId },
