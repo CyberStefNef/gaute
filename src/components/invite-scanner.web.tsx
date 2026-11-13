@@ -39,7 +39,7 @@ export function InviteScanner() {
           }
         }}
       >
-        <Text>{t('Open shared plan')}</Text>
+        <Text>{t('Open group')}</Text>
       </Button>
       <Button variant="ghost" onPress={() => appNavigation.open('/tonight', 'replace')}>
         <Text>{t('Go to my Tonight')}</Text>

@@ -43,11 +43,15 @@ const bar: PlannedBeer = {
   },
 };
 type Element = { type: any; props: Record<string, any> };
-function component() {
+let activeVisit: unknown;
+function component(overrides = {}) {
   const formatted: string[] = [];
   const state: unknown[] = [];
   let index = 0;
-  const jsx = (type: any, props: Record<string, any>): Element => ({ type, props });
+  const jsx = (type: any, props: Record<string, any>): Element => ({
+    type,
+    props,
+  });
   const mocks: Record<string, unknown> = {
     'zustand/react/shallow': { useShallow: (select: unknown) => select },
     react: {
@@ -65,14 +69,20 @@ function component() {
       },
     },
     'react/jsx-runtime': { jsx, jsxs: jsx },
-    'react-native': { Platform: { OS: 'android' }, Pressable: 'Pressable', View: 'View' },
+    'react-native': {
+      Platform: { OS: 'android' },
+      Pressable: 'Pressable',
+      View: 'View',
+    },
     'react-native-sortables': {
       __esModule: true,
       default: { Handle: 'Handle', Touchable: 'Touchable' },
     },
     '@/lib/use-app-navigation': { useAppNavigation: () => ({ open() {} }) },
     '@/lib/appearance': { useAppTheme: () => ({ colors: {} }) },
-    '@/lib/language': { useTranslation: () => ({ t: (value: string) => value, number: String }) },
+    '@/lib/language': {
+      useTranslation: () => ({ t: (value: string) => value, number: String }),
+    },
     '@/lib/store': {
       useStore: () => ({
         readonly: true,
@@ -80,6 +90,7 @@ function component() {
         currentMemberId: 'member',
         groupMembers: [],
         groupRounds: [{ venueId: bar.venueId, status: 'revealed' }],
+        ...overrides,
       }),
     },
     '@/lib/tonight': tonight,
@@ -99,12 +110,21 @@ function component() {
     '@/lib/price-estimates': { priceLabel },
     './ui/button': { Button: 'Button' },
     './ui/card': { Card: 'Card' },
-    './ui/checkbox': { Checkbox: 'Checkbox' },
+    './ui/dropdown-menu': Object.fromEntries(
+      ['DropdownMenu', 'DropdownMenuTrigger', 'DropdownMenuContent', 'DropdownMenuItem'].map(
+        (name) => [name, name],
+      ),
+    ),
     './ui/text': { Text: 'Text' },
     './gaute-spot': { useGauteSpot: () => null },
     './price-estimate-note': { PriceEstimateNote: 'PriceEstimateNote' },
     './group-ratings': { GroupRatings: () => null },
     './plan-options': { PlanOptions: 'PlanOptions' },
+    './visit-check-in': {
+      VisitCheckIn: 'VisitCheckIn',
+      useActiveVisit: () => activeVisit,
+    },
+    './social-intent': { SocialIntent: 'SocialIntent' },
   };
   const module = { exports: {} as { TonightBar: (props: any) => Element } };
   new Function('require', 'module', 'exports', code)(
@@ -118,7 +138,16 @@ function component() {
     module.exports,
   );
   let lastTree: Element;
-  function render(record: PlannedBeer, presentation: { compact?: boolean; stage?: string } = {}) {
+  function render(
+    record: PlannedBeer,
+    presentation: {
+      compact?: boolean;
+      stage?: string;
+      first?: boolean;
+      last?: boolean;
+      next?: 'lead' | 'quiet';
+    } = {},
+  ) {
     index = 0;
     const tree = module.exports.TonightBar({
       entry: { bar: record, entries: [record], done: false },
@@ -157,7 +186,9 @@ test('Tonight renders incoming future-city group items with their explicit curre
 test('Tonight displays new city metadata on its next context render and retains historical city context after retirement', (t) => {
   bootstrap(t);
   const view = component();
-  cities.installCatalogueCities({ cities: [...Object.values(cities.BOOTSTRAP_CITIES), city] });
+  cities.installCatalogueCities({
+    cities: [...Object.values(cities.BOOTSTRAP_CITIES), city],
+  });
   const loaded = view.render(bar);
   assert.match(loaded, /Future City/);
   assert.match(loaded, /50 SEK/);
@@ -187,7 +218,7 @@ test('an estimated item without known city metadata or currency remains readable
   assert.deepEqual(view.formatted, []);
 });
 
-test('later shared stops use a simple row while the current stop retains its card and venue access', () => {
+test('shared stops retain venue access inside the journey panel', () => {
   const view = component();
   const summary = view.render(bar, { compact: true, stage: 'Later' });
   assert.equal(view.tree().type, 'View');
@@ -200,7 +231,7 @@ test('later shared stops use a simple row while the current stop retains its car
   assert.equal(title.props.label, 'Details for Future pub');
   assert.equal(typeof title.props.onPress, 'function');
   view.render(bar, { stage: 'Here now' });
-  assert.equal(view.tree().type, 'Card');
+  assert.equal(view.tree().type, 'View');
 });
 
 test('ratings stay behind one action and their panel opens and closes explicitly', () => {
@@ -225,4 +256,122 @@ test('ratings stay behind one action and their panel opens and closes explicitly
   panel.props.close();
   view.render(bar, { stage: 'Here now' });
   assert.ok(!nodes(view.tree()).some((node) => node.type === 'PlanOptions'));
+});
+
+test('editable stops open ratings from their overflow menu', () => {
+  const view = component({ readonly: false, isGroupAdmin: true });
+  view.render(bar, { stage: 'Here now' });
+  const rating = nodes(view.tree()).find(
+    (x) => x.type === 'DropdownMenuItem' && nodes(x).some((y) => y.props.children === 'Ratings'),
+  );
+  assert.ok(rating);
+  rating.props.onPress();
+  view.render(bar, { stage: 'Here now' });
+  assert.ok(nodes(view.tree()).some((x) => x.type === 'PlanOptions'));
+});
+
+function nodes(node: any): any[] {
+  return Array.isArray(node)
+    ? node.flatMap(nodes)
+    : node?.props
+      ? [node, ...nodes(node.props.children)]
+      : [];
+}
+function menu(view: ReturnType<typeof component>, label: string) {
+  return nodes(view.tree()).find(
+    (x) => x.type === 'DropdownMenuItem' && nodes(x).some((y) => y.props.children === label),
+  )!;
+}
+
+test('personal heading and arrival are direct; groups keep only their journey arrival', () => {
+  for (const shared of [false, true]) {
+    const view = component({ readonly: false, shared });
+    view.render(bar, { next: 'lead' });
+    const arrival = nodes(view.tree()).find((x) => x.type === 'VisitCheckIn');
+    assert.equal(Boolean(arrival), !shared);
+    if (arrival) assert.equal(arrival.props.primary, true);
+    assert.ok(!nodes(view.tree()).some((x) => x.type === 'Checkbox'));
+    assert.equal(menu(view, 'Sharing options'), undefined);
+    assert.equal(
+      nodes(view.tree()).some((x) => x.type === 'SocialIntent'),
+      !shared,
+    );
+  }
+});
+
+test('finishing a personal stop changes the plan only and removal requires confirmation', () => {
+  const toggled: string[] = [],
+    removed: string[] = [];
+  const access = {
+    readonly: false,
+    shared: false,
+    toggle: (id: string) => toggled.push(id),
+    remove: (id: string) => removed.push(id),
+  };
+  const view = component(access);
+  view.render(bar);
+  menu(view, 'Finish stop').props.onPress();
+  assert.deepEqual(toggled, [bar.id]);
+  menu(view, 'Remove stop').props.onPress();
+  assert.deepEqual(removed, []);
+  access.readonly = true;
+  view.render(bar);
+  assert.ok(!nodes(view.tree()).some((x) => x.type === 'PlanOptions'));
+  access.readonly = false;
+  view.render(bar);
+  const confirmation = nodes(view.tree()).find((x) => x.type === 'PlanOptions');
+  const remove = nodes(confirmation).find(
+    (x) => x.type === 'Button' && x.props.variant === 'destructive',
+  );
+  remove.props.onPress();
+  assert.deepEqual(removed, [bar.id]);
+});
+
+test('reorder actions appear only when there is a stop in that direction', () => {
+  const moved: unknown[] = [];
+  const view = component({
+    readonly: false,
+    moveBar: (...args: unknown[]) => moved.push(args),
+  });
+  view.render(bar);
+  assert.equal(menu(view, 'Move earlier'), undefined);
+  assert.equal(menu(view, 'Move later'), undefined);
+  view.render(bar, { first: false, last: false });
+  menu(view, 'Move earlier').props.onPress();
+  menu(view, 'Move later').props.onPress();
+  assert.deepEqual(moved, [
+    [bar.venueId, -1],
+    [bar.venueId, 1],
+  ]);
+  assert.equal(menu(view, 'Finish stop'), undefined);
+});
+
+test('a personal plan leads with its next stop and turns the stop you are at into the counter', (t) => {
+  t.after(() => {
+    activeVisit = undefined;
+  });
+  const view = component({ readonly: false, shared: false });
+  let text = view.render(bar);
+  assert.doesNotMatch(text, /Up next|Here now|Your beers/);
+  assert.ok(
+    !nodes(view.tree()).some((x) => x.type === 'VisitCheckIn' || x.type === 'SocialIntent'),
+  );
+  text = view.render(bar, { next: 'lead' });
+  assert.match(text, /Up next/);
+  assert.match(text, /Your beers/);
+  assert.equal(nodes(view.tree()).find((x) => x.type === 'VisitCheckIn').props.primary, true);
+  // While you are at another stop, the next one keeps its actions without leading.
+  text = view.render(bar, { next: 'quiet' });
+  assert.match(text, /Up next/);
+  assert.doesNotMatch(text, /Your beers/);
+  assert.equal(nodes(view.tree()).find((x) => x.type === 'VisitCheckIn').props.primary, false);
+  activeVisit = { venueId: bar.venueId };
+  text = view.render(bar, { next: 'lead' });
+  assert.match(text, /Here now/);
+  assert.equal(nodes(view.tree()).find((x) => x.type === 'VisitCheckIn').props.status, true);
+  assert.ok(!nodes(view.tree()).some((x) => x.type === 'SocialIntent'));
+  const more = nodes(view.tree()).find(
+    (x) => x.type === 'Button' && x.props.accessibilityLabel === 'One more beer at %{bar}',
+  );
+  assert.match(more.props.className, /rounded-full/);
 });

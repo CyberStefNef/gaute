@@ -215,9 +215,7 @@ export default function JoinQueue() {
                 onPress={openInvite}
               >
                 {busy && <ActivityIndicator size="small" color={colors.primaryForeground} />}
-                <Text>
-                  {error ? t('Try again') : viewer ? t('Open shared plan') : t('Join group')}
-                </Text>
+                <Text>{error ? t('Try again') : viewer ? t('Open group') : t('Join group')}</Text>
               </Button>
               {Platform.OS === 'web' && (
                 <Button

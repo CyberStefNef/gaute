@@ -122,6 +122,11 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     project: () => ({ x: 100, y: 100 }),
     on: (name: string, listener: (event?: any) => void) =>
       listeners.set(name, [...(listeners.get(name) ?? []), listener]),
+    off: (name: string, listener: (event?: any) => void) =>
+      listeners.set(
+        name,
+        (listeners.get(name) ?? []).filter((other) => other !== listener),
+      ),
     flyTo: (view: (typeof flights)[number]) => flights.push(view),
     // MapLibre 5/6 resize() always resets the canvas and fires a full camera
     // move, even when the container kept its size.

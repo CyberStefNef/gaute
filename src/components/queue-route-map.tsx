@@ -54,7 +54,7 @@ export default function QueueRouteMap({
       .map((visit) => [visit.longitude!, visit.latitude!]);
   return (
     <JourneyMap
-      label={t('Queue route map')}
+      label={t('Stops route map')}
       coordinates={coordinates}
       walk={walk?.coordinates}
       markers={markers}

@@ -1,6 +1,6 @@
 import { uniqueId } from '@/lib/unique-id';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { View, type ViewInstance } from 'react-native';
 import Ghost from 'lucide-react-native/icons/ghost';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import Clock from 'lucide-react-native/icons/clock';
@@ -17,6 +17,7 @@ import { Button } from './ui/button';
 import { SettingsSection } from './settings-section';
 import { SettingToggle } from './setting-toggle';
 import { Text } from './ui/text';
+import { useTourTarget } from './use-tour-target';
 
 function useGhostControl() {
   const { backend, privacyBackend } = useSocial();
@@ -82,6 +83,8 @@ export function SocialGhost() {
   const { t, locale } = useTranslation();
   const { colors } = useAppTheme();
   const navigation = useAppNavigation();
+  const button = useRef<ViewInstance>(null);
+  useTourTarget('ghost', button);
   const loading = session === null || connecting || control.loading;
   const unavailable = !loading && !control.canRestrict && !control.active && !control.busy;
   const problem = Boolean(control.error) || unavailable;
@@ -99,11 +102,13 @@ export function SocialGhost() {
       ? t('Invisible until you turn it off')
       : t('Tonight ends at %{v0}', {
           v0:
-            new Date(control.until).toLocaleString(locale, { timeZone: control.timeZone }) +
-            ` · ${control.timeZone}`,
+            new Date(control.until).toLocaleString(locale, {
+              timeZone: control.timeZone,
+            }) + ` · ${control.timeZone}`,
         });
   return (
     <Button
+      ref={button}
       variant="ghost"
       size="icon"
       className={control.active ? 'relative bg-secondary p-0' : 'relative p-0'}
@@ -130,9 +135,18 @@ export function SocialGhost() {
         .filter(Boolean)
         .join('. ')}
       disabled={control.busy || loading || (control.active && !control.canTurnOff)}
-      onLongPress={() => navigation.open('/settings')}
+      onLongPress={() =>
+        navigation.open({
+          pathname: '/settings',
+          params: { section: 'privacy' },
+        })
+      }
       onPress={() => {
-        if (problem) navigation.open('/settings');
+        if (problem)
+          navigation.open({
+            pathname: '/settings',
+            params: { section: 'privacy' },
+          });
         else void control.change(control.active ? 'off' : 'tonight');
       }}
     >
@@ -205,7 +219,9 @@ export function SocialPrivacySettings() {
                   variant={control.mode === 'indefinite' ? 'secondary' : 'outline'}
                   size="sm"
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: control.mode === 'indefinite' }}
+                  accessibilityState={{
+                    checked: control.mode === 'indefinite',
+                  }}
                   disabled={
                     control.loading || !control.canRestrict || control.mode === 'indefinite'
                   }

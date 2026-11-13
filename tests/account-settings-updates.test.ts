@@ -89,11 +89,13 @@ function settings(platform = 'android') {
     '@/components/ui/button': { Button: 'Button' },
     '@/components/ui/card': { Card: 'Card' },
     './settings-section': { SettingsSection: 'Section' },
+    './ui/menu-list': { MenuListItem: 'MenuListItem' },
     '@/components/ui/toggle-group': {
       ToggleGroup: 'ToggleGroup',
       ToggleGroupItem: 'ToggleGroupItem',
     },
     './android-upgrade-actions': { AndroidUpgradeActions: 'AndroidUpgradeActions' },
+    '@/lib/app-tour': { useAppTour: { getState: () => ({ begin() {} }) } },
   };
   const module = { exports: {} as { AccountSettings: () => any } };
   vm.runInNewContext(

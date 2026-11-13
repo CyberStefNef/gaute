@@ -148,7 +148,7 @@ export function SharedQueueControls({
                     })
                   }
                 >
-                  <Text>{busy ? t('Creating…') : t('Create shared plan')}</Text>
+                  <Text>{busy ? t('Creating…') : t('Create group')}</Text>
                 </Button>
               )}
               <View className="gap-3 border-t border-border pt-3">
@@ -194,7 +194,7 @@ export function SharedQueueControls({
                           })
                         }
                       >
-                        <Text>{busy ? t('Opening…') : t('Open shared plan')}</Text>
+                        <Text>{busy ? t('Opening…') : t('Open group')}</Text>
                       </Button>
                     </>
                   )}
