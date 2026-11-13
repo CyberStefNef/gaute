@@ -63,7 +63,14 @@ function load(
       TransformRequestManager: { addHeader: () => {} },
     },
     '@/lib/language': {
-      useTranslation: () => ({ t: (s: string) => s, number: String, locale: 'en' }),
+      useTranslation: () => ({
+        t: (s: string, values: Record<string, unknown> = {}) =>
+          s.replace(/%\{(\w+)\}/g, (token, name) =>
+            name in values ? String(values[name]) : token,
+          ),
+        number: String,
+        locale: 'en',
+      }),
     },
     '@/lib/appearance': { useAppTheme: () => ({ isDark: false, colors: THEME.light }) },
     '@/lib/map-startup': mapStartup,
@@ -783,7 +790,10 @@ test('native dated historical markers show their year and confirmation warning a
   });
   const button = find(tree, 'View').find((node) => node.props.accessibilityRole === 'button');
   assert.ok(button);
-  assert.match(button.props.accessibilityLabel, /75 \* 2025/);
+  assert.match(
+    button.props.accessibilityLabel,
+    /75 \* NOK per half litre, Price needs confirmation\. Price from 2025\./,
+  );
   assert.match(button.props.accessibilityLabel, /Price needs confirmation/);
   button.props.onAccessibilityTap();
   assert.deepEqual(selected, [venue.id]);

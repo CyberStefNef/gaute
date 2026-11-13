@@ -5,14 +5,8 @@ import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP, mapMarkerBounds } from './map-marker
 import { restrictedVenue } from './venue-access';
 import { compareText } from './sort-text';
 import { historicalPriceDate } from './price-display';
-import { comparisonPriceLabel } from './price-estimates';
 export type MapPoint = { venue: Venue; offer: Offer; comparisonEligible?: boolean };
 export type MapVenuePoint = { venue: Venue; offer?: Offer; comparisonEligible?: boolean };
-export function mapPriceLabel(offer: Offer, formatted: string, comparisonEligible = true): string {
-  const label = comparisonPriceLabel(offer, formatted, comparisonEligible);
-  const date = !comparisonEligible && historicalPriceDate(offer);
-  return date ? label + ' ' + date.slice(0, 4) : label;
-}
 export type Bounds = [number, number, number, number];
 export function mapPointsForResults<
   T extends { venue: Venue; offer?: Offer; displayOffer?: Offer },

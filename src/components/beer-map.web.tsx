@@ -28,14 +28,13 @@ import { GauteMapCompanion } from './gaute-map-companion.web';
 import type { MapProps } from './beer-map';
 import { useTabSelected } from './tab-activity';
 import { perHalf, type Venue } from '@/lib/domain';
-import { priceAccessibilityLabel } from '@/lib/price-estimates';
-import { priceAvailabilityLabel } from '@/lib/price-display';
+import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { historicalPriceYearLabel, priceAvailabilityLabel } from '@/lib/price-display';
 import { offerTermsLabel } from '@/lib/offer-terms';
 import { CITIES, cityForVenue } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
 import {
   groupMapPoints,
-  mapPriceLabel,
   mapCompanionVenues,
   mapClusterExpansion,
   visibleMapPoints,
@@ -103,7 +102,7 @@ export default function BeerMap({
     // Currency defaults are read from the external city registry.
     void citiesRevision;
     return points.map((point) =>
-      mapPriceLabel(
+      comparisonPriceLabel(
         point.offer,
         mapPrice(
           price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
@@ -157,7 +156,7 @@ export default function BeerMap({
         perHalf(point.offer),
         point.offer.currency || cityForVenue(point.venue).currency,
       );
-      return mapPriceLabel(
+      return comparisonPriceLabel(
         point.offer,
         mapPrice(value.amount, value.currency),
         point.comparisonEligible !== false,
@@ -433,7 +432,7 @@ export default function BeerMap({
         : undefined;
       const label =
         value && offer
-          ? mapPriceLabel(
+          ? comparisonPriceLabel(
               offer,
               mapPrice(value.amount, value.currency),
               comparisonEligible !== false,
@@ -537,6 +536,7 @@ export default function BeerMap({
                     ? ', ' +
                       t(priceAvailabilityLabel(offer, null) || 'Check access and availability') +
                       '. ' +
+                      historicalPriceYearLabel(offer, t) +
                       offerTermsLabel(offer.condition, t, locale)
                     : '')
                 : t('No price yet')),
@@ -565,24 +565,15 @@ export default function BeerMap({
             position: 'absolute',
             left: '0',
             top: MAP_MARKER_TOP + 'px',
-            border:
-              '2px solid ' + (comparisonEligible === false ? colors.mutedForeground : colors.card),
+            border: '2px solid ' + colors.card,
             background:
-              venue.id === selected
-                ? colors.accent
-                : comparisonEligible === false
-                  ? colors.secondary
-                  : offer
-                    ? colors.primary
-                    : colors.card,
+              venue.id === selected ? colors.accent : offer ? colors.primary : colors.card,
             color:
               venue.id === selected
                 ? colors.accentForeground
-                : comparisonEligible === false
-                  ? colors.foreground
-                  : offer
-                    ? colors.primaryForeground
-                    : colors.primary,
+                : offer
+                  ? colors.primaryForeground
+                  : colors.primary,
             boxSizing: 'border-box',
             display: 'flex',
             alignItems: 'center',
