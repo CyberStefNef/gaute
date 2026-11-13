@@ -32,6 +32,8 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
   // In a group, the tour points at the group's name instead of Plan with friends.
   const groupButton = useRef<ViewInstance>(null);
   useTourTarget('group', groupButton);
+  const routeButton = useRef<ViewInstance>(null);
+  useTourTarget('route-planner', routeButton);
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const s = useStore(
@@ -271,6 +273,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                 <Text>{t('Play a game')}</Text>
               </Button>
               <Button
+                ref={routeButton}
                 variant="ghost"
                 size="sm"
                 className="min-w-0 flex-1 gap-2 px-0"
