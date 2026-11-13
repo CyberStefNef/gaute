@@ -14,7 +14,6 @@ import { Text } from '@/components/ui/text';
 import { FieldStatus } from '@/components/ui/field-status';
 import { GameHost, gameError } from '@/components/game-host';
 import { gameFrameAvailable } from '@/components/game-frame';
-import { GameMenu } from '@/components/game-menu';
 import {
   GameCard,
   GameCardPlaceholder,
@@ -83,6 +82,7 @@ function GamesHub() {
   const proofToken = proof?.token;
   const proofMember = proof?.memberToken;
   const sessionId = session?.id;
+  const bundleHash = session?.bundle;
   const act = useCallback(
     async (action: string, payload: Json) => {
       if (!backend || !proofToken || !proofMember || !sessionId) throw Error('Connection needed');
@@ -90,11 +90,12 @@ function GamesHub() {
         token: proofToken,
         memberToken: proofMember,
         sessionId,
+        bundleHash,
         action,
         payload,
       });
     },
-    [backend, proofToken, proofMember, sessionId],
+    [backend, proofToken, proofMember, sessionId, bundleHash],
   );
   const snapshot = useMemo<Snapshot | null>(
     () =>
@@ -126,54 +127,67 @@ function GamesHub() {
     const game = gameOf(session.game);
     const title = game ? text(game).name : t('Games');
     const ended = session.status === 'ended';
-    const run = (fn: typeof api.games.leave | typeof api.games.end) =>
-      call(() => backend!.action(fn, { ...proof!, sessionId: session.id }));
     return (
-      <Screen>
-        <ScreenHeader
-          title={title}
-          fallback="/tonight"
-          action={
-            ended ? null : (
-              <GameMenu
-                items={[
-                  { label: t('Leave game'), disabled: busy, onPress: () => run(api.games.leave) },
-                  ...(session.host
-                    ? [{ label: t('End game'), disabled: busy, onPress: () => run(api.games.end) }]
-                    : []),
-                ]}
-              />
-            )
-          }
-        />
-        {/* Gaute stands on the tab bar (48 pt): the game ends above him, as screens do. */}
-        <View className="min-h-0 w-full max-w-[760px] flex-1 self-center pb-12">
+      <Screen game>
+        <View className="min-h-0 w-full flex-1">
           {bundle.data && bundle.data.hash === session.bundle ? (
-            <GameHost snapshot={snapshot} client={bundle.data.client} label={title} act={act} />
+            <GameHost
+              snapshot={snapshot}
+              client={bundle.data.client}
+              label={title}
+              act={act}
+              controls={{
+                back: () => {
+                  if (ended) setBrowsing(true);
+                  else navigation.back('/tonight');
+                },
+                ...(ended
+                  ? {}
+                  : {
+                      leave: () =>
+                        backend!.action(api.games.leave, {
+                          ...proof!,
+                          sessionId: session.id,
+                          bundleHash: session.bundle,
+                        }),
+                      ...(session.host
+                        ? {
+                            end: () =>
+                              backend!.action(api.games.end, {
+                                ...proof!,
+                                sessionId: session.id,
+                                bundleHash: session.bundle,
+                              }),
+                          }
+                        : {}),
+                    }),
+              }}
+            />
           ) : bundle.data !== undefined ? (
             // The version this game started with was replaced or withdrawn; the
             // server ends it, and the reason shows below.
-            <View className="min-h-0 flex-1" />
+            <GameNotice
+              icon={WifiOff}
+              title={t(endMessage(session.endedReason))}
+              description={t('It may have been removed. Pick another game.')}
+            >
+              <Button onPress={() => setBrowsing(true)}>
+                <Text>{t('Back')}</Text>
+              </Button>
+            </GameNotice>
           ) : bundle.error ? (
             <GameNotice
               icon={WifiOff}
               title={t('Connection needed')}
               description={t('The game continues when you are back online.')}
-            />
+            >
+              <Button onPress={() => navigation.back('/tonight')}>
+                <Text>{t('Back')}</Text>
+              </Button>
+            </GameNotice>
           ) : (
             <GameLoading label={t('Loading the game…')} />
           )}
-          {ended || error ? (
-            <View className="gap-3 border-t border-border px-4 pt-3 pb-4">
-              {ended ? <FieldStatus description={t(endMessage(session.endedReason))} /> : null}
-              {error ? <FieldStatus error description={t(error)} /> : null}
-              {ended ? (
-                <Button onPress={() => setBrowsing(true)}>
-                  <Text>{t('Play another game')}</Text>
-                </Button>
-              ) : null}
-            </View>
-          ) : null}
         </View>
       </Screen>
     );
@@ -195,6 +209,7 @@ function GamesHub() {
                   backend!.action(api.games.join, {
                     ...proof!,
                     sessionId: lobby.id,
+                    bundleHash: lobby.bundle,
                     scene3d: true,
                   }),
                 )
@@ -204,6 +219,7 @@ function GamesHub() {
                   backend!.action(api.games.leave, {
                     ...proof!,
                     sessionId: lobby.id,
+                    bundleHash: lobby.bundle,
                   }),
                 )
               }
@@ -212,11 +228,18 @@ function GamesHub() {
                   backend!.action(api.games.start, {
                     ...proof!,
                     sessionId: lobby.id,
+                    bundleHash: lobby.bundle,
                   }),
                 )
               }
               onEnd={() =>
-                call(() => backend!.action(api.games.end, { ...proof!, sessionId: lobby.id }))
+                call(() =>
+                  backend!.action(api.games.end, {
+                    ...proof!,
+                    sessionId: lobby.id,
+                    bundleHash: lobby.bundle,
+                  }),
+                )
               }
             />
           ) : null}

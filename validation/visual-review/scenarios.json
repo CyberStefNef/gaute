@@ -682,8 +682,8 @@
       "state": "Pass the phone",
       "route": "/play",
       "expect": ["Back"],
-      "avoid": ["Connection needed"],
-      "setup": "Start a pass-the-phone game from its game page."
+      "avoid": ["Connection needed", "Main navigation", "Gaute, your companion"],
+      "setup": "Start a pass-the-phone game from its game page. Verify full-width play without reserved companion space. The game supplies Back and session controls; there is no app header. Leaving play restores navigation and Gaute."
     },
     {
       "id": "FRI-01",
@@ -2163,6 +2163,26 @@
       "expect": ["Manage group", "Invite", "View stops map"],
       "avoid": ["Add a bar"],
       "setup": "Use a synthetic active group with stops. The people-plus header action opens the existing Invite sheet. Verify its friend picker and sharing actions, then close it before capture so no invitation QR or capability is published."
+    },
+    {
+      "id": "GMS-04",
+      "section": "Tonight",
+      "screen": "Group game",
+      "state": "Quiz with own phones",
+      "route": "/games",
+      "expect": ["Pause menu"],
+      "avoid": ["Main navigation", "Connection needed"],
+      "setup": "Start Quiz Night with synthetic players on separate clients. Verify the game fills the available screen and an answer highlights immediately while pending; keep other players’ answers private until reveal."
+    },
+    {
+      "id": "GMS-05",
+      "section": "Tonight",
+      "screen": "Local play",
+      "state": "Game-owned pause menu",
+      "route": "/play",
+      "expect": ["Pause menu", "Resume", "Back to games"],
+      "avoid": ["Main navigation"],
+      "setup": "Start a synthetic shared-phone game and open its SDK pause menu. Verify Resume, Back and End, Android Back closes the open menu, and leaving play restores Gaute and primary navigation. Native safe areas must protect controls."
     }
   ]
 }
