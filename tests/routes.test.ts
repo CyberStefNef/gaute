@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   chooseStops,
   corridorStops,
+  MAX_ROUTE_STOPS,
   planBeerRoute,
   walkingDirectionsUrl,
+  type RoutePlace,
   type RouteStop,
   type WalkingClient,
   type WalkingMatrix,
@@ -46,8 +48,8 @@ test('walking-time budget excludes a cheap but unreachable detour and selects th
     [35, 200, 20, 0, 65],
     [100, 200, 70, 65, 0],
   ]);
-  assert.deepEqual(chooseStops(candidates, m, 2, 140, 0).sort(), [1, 2]);
-  assert.deepEqual(chooseStops(candidates, m, 1, 140, 0), [1]);
+  assert.deepEqual(chooseStops(candidates, m, 2, 140).sort(), [1, 2]);
+  assert.deepEqual(chooseStops(candidates, m, 1, 140), [1]);
 });
 test('uses directed walking costs and finds the efficient stop order without duplicates', () => {
   const m = matrix([
@@ -57,8 +59,8 @@ test('uses directed walking costs and finds the efficient stop order without dup
     [200, 100, 100, 0, 200],
     [100, 100, 100, 200, 0],
   ]);
-  assert.deepEqual(chooseStops(candidates, m, 2, 35, 0), [1, 0]);
-  assert.equal(new Set(chooseStops(candidates, m, 5, 1000, 0)).size, 3);
+  assert.deepEqual(chooseStops(candidates, m, 2, 35), [1, 0]);
+  assert.equal(new Set(chooseStops(candidates, m, 5, 1000)).size, 3);
 });
 test('unreachable/null routes and impossible budgets never produce a stop', () => {
   const m = matrix([
@@ -66,7 +68,7 @@ test('unreachable/null routes and impossible budgets never produce a stop', () =
     [null, 0, null],
     [200, null, 0],
   ]);
-  assert.deepEqual(chooseStops(candidates.slice(0, 1), m, 1, 1000, 0), []);
+  assert.deepEqual(chooseStops(candidates.slice(0, 1), m, 1, 1000), []);
 });
 test('corridor follows a bent walking path rather than its straight endpoint chord', () => {
   const walk = {
@@ -134,8 +136,6 @@ test('final foot route is rechecked against budget and removes stops if snapping
   assert.equal(result.stops.length, 0);
   assert.equal(result.walk.duration, 800);
   assert.equal(calls, 2);
-  assert.equal(result.minSpacingMeters, 0);
-  assert.equal(result.mode, 'cheapest');
 });
 test('route request fails clearly without a walking service and directions keep walking mode and waypoint order', async () => {
   const start = { id: 'a', name: 'A', latitude: 59.91, longitude: 10.74 },
@@ -192,56 +192,60 @@ test('route request fails clearly without a walking service and directions keep 
   );
 });
 
-test('spread mode prefers separated bars over adjacent cheaper bars using walking distances', () => {
-  const venues = [venue('cheap-a', 50), venue('cheap-b', 51), venue('further', 70)].map(
-    (venue) => ({ venue, offer: venue.offers[0] }),
-  );
-  const m = matrix([
-    [0, 10, 11, 30, 60],
-    [10, 0, 1, 20, 50],
-    [11, 1, 0, 19, 49],
-    [30, 20, 19, 0, 30],
-    [60, 50, 49, 30, 0],
-  ]);
-  m.distances = [
-    [0, 100, 110, 600, 1000],
-    [100, 0, 20, 600, 900],
-    [110, 20, 0, 580, 890],
-    [600, 600, 580, 0, 500],
-    [1000, 900, 890, 500, 0],
-  ];
-  assert.deepEqual(chooseStops(venues, m, 2, 100, 0).sort(), [0, 1]);
-  assert.deepEqual(chooseStops(venues, m, 2, 100, 500).sort(), [0, 2]);
-  // Identical venue coordinates do not override genuine walking-network distances.
-  assert.equal(chooseStops(venues, m, 3, 100, 500).length, 2);
-  assert.equal(chooseStops(venues, m, 3, 100, 800).length, 1);
+test('chooses as many stops as fit, then the cheapest set, like an exhaustive search', () => {
+  let seed = 3;
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+  for (let run = 0; run < 40; run++) {
+    const n = 9,
+      points = [
+        { x: 0, y: 0 },
+        ...Array.from({ length: n }, () => ({
+          x: random() * 2000,
+          y: (random() - 0.5) * 800,
+        })),
+        { x: 2000, y: 0 },
+      ];
+    const m = matrix(
+      points.map((a) => points.map((b) => (Math.abs(a.x - b.x) + Math.abs(a.y - b.y)) / 1.4)),
+    );
+    const stops = Array.from({ length: n }, (_, i) =>
+      venue('v' + i, 50 + Math.floor(random() * 60)),
+    ).map((venue) => ({ venue, offer: venue.offers[0] }));
+    const wanted = 2 + (run % 6),
+      budget = 2000 / 1.4 + 120 + random() * 600;
+    // Quickest walk through every subset ending at each stop.
+    const quickest = Array.from({ length: 1 << n }, () => Array(n).fill(Infinity));
+    for (let i = 0; i < n; i++) quickest[1 << i][i] = m.durations[0][i + 1]!;
+    for (let mask = 1; mask < 1 << n; mask++)
+      for (let i = 0; i < n; i++)
+        if (quickest[mask][i] < Infinity)
+          for (let j = 0; j < n; j++)
+            if (!(mask & (1 << j)))
+              quickest[mask | (1 << j)][j] = Math.min(
+                quickest[mask | (1 << j)][j],
+                quickest[mask][i] + m.durations[i + 1][j + 1]!,
+              );
+    let most = 0,
+      cheapest = 0;
+    for (let mask = 1; mask < 1 << n; mask++) {
+      const members = stops.filter((_, i) => mask & (1 << i)),
+        fits = quickest[mask].some((t, i) => t + m.durations[i + 1][n + 1]! <= budget);
+      if (!fits || members.length > wanted) continue;
+      const cost = members.reduce((sum, s) => sum + s.offer.price, 0);
+      if (members.length > most || (members.length === most && cost < cheapest))
+        [most, cheapest] = [members.length, cost];
+    }
+    const chosen = chooseStops(stops, m, wanted, budget);
+    assert.equal(chosen.length, most);
+    assert.equal(
+      chosen.reduce((sum, i) => sum + stops[i].offer.price, 0),
+      cheapest,
+    );
+    const rows = [0, ...chosen.map((i) => i + 1), n + 1];
+    assert.ok(rows.slice(1).reduce((t, row, i) => t + m.durations[rows[i]][row]!, 0) <= budget);
+  }
 });
-test('spacing never relaxes for null or short walking paths, even for nonconsecutive stops', () => {
-  const m = matrix(Array.from({ length: 5 }, () => Array(5).fill(10)));
-  m.distances = [
-    [0, 100, 600, 900, 1000],
-    [100, 0, 600, 100, 900],
-    [600, 600, 0, 600, 600],
-    [900, 100, 600, 0, 100],
-    [1000, 900, 600, 100, 0],
-  ];
-  assert.equal(chooseStops(candidates, m, 3, 100, 500).length, 2);
-  m.distances[1][2] = null;
-  assert.deepEqual(
-    chooseStops(
-      candidates.slice(0, 2),
-      {
-        durations: m.durations.map((r) => r.slice(0, 4)).slice(0, 4),
-        distances: m.distances.map((r) => r.slice(0, 4)).slice(0, 4),
-      },
-      2,
-      100,
-      500,
-    ),
-    [0],
-  );
-});
-test('spread shortlist includes bars further along the route beyond the cheapest cluster', () => {
+test('the shortlist keeps bars on the walk when cheaper bars need long detours', () => {
   const walk = {
     coordinates: [
       [10.73, 59.91],
@@ -250,17 +254,77 @@ test('spread shortlist includes bars further along the route beyond the cheapest
     distance: 3400,
     duration: 2400,
   };
-  const venues = Array.from({ length: 30 }, (_, i) =>
-    venue('cluster-' + i, 40 + i / 10, 59.91, 10.731 + i * 0.00001),
+  // 450 m north of the walk: inside the +10 min corridor, but one detour uses the budget.
+  const far = Array.from({ length: 30 }, (_, i) =>
+    venue('far-' + i, 40 + i / 10, 59.914, 10.731 + i * 0.0019),
   );
-  venues.push(venue('middle', 80, 59.91, 10.76), venue('finish', 90, 59.91, 10.785));
-  const spread = corridorStops(venues, walk, new Date(), 600, false, 500);
-  assert.equal(spread.length, 24);
-  assert.ok(spread.some((s) => s.venue.id === 'middle'));
-  assert.ok(spread.some((s) => s.venue.id === 'finish'));
-  assert.ok(
-    !corridorStops(venues, walk, new Date(), 600, false, 0).some((s) => s.venue.id === 'middle'),
+  const near = Array.from({ length: 8 }, (_, i) =>
+    venue('near-' + i, 80 + i, 59.91, 10.735 + i * 0.006),
   );
+  const ids = (wanted: number) =>
+    corridorStops([...far, ...near], walk, new Date(), 600, false, undefined, wanted).map(
+      (s) => s.venue.id,
+    );
+  assert.equal(ids(8).length, 24);
+  assert.deepEqual(
+    ids(8).filter((id) => id.startsWith('near')),
+    near.map((v) => v.id),
+  );
+  // One stop needs no reserved bars on the walk beyond the cheapest close one.
+  assert.deepEqual(
+    ids(1).filter((id) => id.startsWith('near')),
+    ['near-0'],
+  );
+});
+test('fills the requested stops along the walk when cheaper bars sit up long side streets', async () => {
+  const start = {
+    id: 'start',
+    name: 'Start',
+    latitude: 59.91,
+    longitude: 10.73,
+  };
+  const end = { id: 'end', name: 'End', latitude: 59.91, longitude: 10.79 };
+  const far = Array.from({ length: 30 }, (_, i) =>
+    venue('far-' + i, 40 + i, 59.914, 10.731 + i * 0.0019),
+  );
+  const near = Array.from({ length: 8 }, (_, i) =>
+    venue('near-' + i, 80 + i, 59.91, 10.735 + i * 0.006),
+  );
+  // Each far bar is a separate 5 minute walk off the route, each way.
+  const seconds = (a: RoutePlace, b: RoutePlace) =>
+    a === b
+      ? 0
+      : (Math.abs(a.longitude - b.longitude) * 55800) / 1.4 +
+        300 * (Number(a.id.startsWith('venue-far')) + Number(b.id.startsWith('venue-far')));
+  const client: WalkingClient = {
+    walk: async (points) => ({
+      coordinates: points.map((p) => [p.longitude, p.latitude]),
+      distance: 3400,
+      duration: points.slice(1).reduce((t, p, i) => t + seconds(points[i], p), 0),
+    }),
+    matrix: async (points) => matrix(points.map((a) => points.map((b) => seconds(a, b)))),
+  };
+  const plan = await planBeerRoute(
+    {
+      start,
+      end,
+      venues: [...far, ...near],
+      stopCount: 8,
+      maxExtraMinutes: 10,
+    },
+    client,
+  );
+  assert.equal(plan.stops.length, 8);
+  assert.deepEqual(
+    plan.stops.map((s) => s.venue.id),
+    ['far-0', 'near-0', 'near-1', 'near-2', 'near-3', 'near-4', 'near-5', 'near-6'],
+  );
+  assert.ok(plan.walk.duration <= plan.direct.duration + plan.maxExtraSeconds);
+  const capped = await planBeerRoute(
+    { start, end, venues: near, stopCount: 40, maxExtraMinutes: 10 },
+    client,
+  );
+  assert.equal(capped.requestedStops, MAX_ROUTE_STOPS);
 });
 
 test('dismissing pubs replans with alternatives and never restores earlier dismissals', async () => {
@@ -292,7 +356,6 @@ test('dismissing pubs replans with alternatives and never restores earlier dismi
     venues,
     stopCount: 2,
     maxExtraMinutes: 5,
-    minSpacingMeters: 0,
     exactHalf: true,
   };
   const first = await planBeerRoute(options, client);
@@ -355,7 +418,6 @@ test('dismissals are applied before the candidate limit so another pub can fill 
       venues,
       stopCount: 1,
       maxExtraMinutes: 5,
-      minSpacingMeters: 0,
       excludedVenueIds: venues.slice(0, 24).map((v) => v.id),
     },
     client,
@@ -373,7 +435,7 @@ test('planning, sharing and server validation retain eight stops instead of sile
     venue('stop-' + i, 50 + i, 59.91, 10.741 + i * 0.001),
   );
   const plan = await planBeerRoute(
-    { start, end, venues, stopCount: 8, maxExtraMinutes: 30, minSpacingMeters: 0 },
+    { start, end, venues, stopCount: 8, maxExtraMinutes: 30 },
     {
       walk: async (points) => ({
         coordinates: points.map((p) => [p.longitude, p.latitude]),
@@ -423,6 +485,5 @@ test('by default the planner fills ten requested stops when they fit the walking
       }),
     },
   );
-  assert.equal(plan.minSpacingMeters, 0);
   assert.equal(plan.stops.length, 10);
 });

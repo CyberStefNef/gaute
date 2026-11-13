@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
+import { MAX_ROUTE_STOPS } from '@/lib/routes';
 import Minus from 'lucide-react-native/icons/minus';
 import Plus from 'lucide-react-native/icons/plus';
 import { useState, type Dispatch, type SetStateAction } from 'react';
@@ -62,8 +63,9 @@ export function RoutePreferences({
             variant="ghost"
             size="icon"
             className="h-11 w-11 rounded-l-none"
+            disabled={stops >= MAX_ROUTE_STOPS}
             accessibilityLabel={t('More beer stops')}
-            onPress={() => onStopsChange((current) => current + 1)}
+            onPress={() => onStopsChange((current) => Math.min(MAX_ROUTE_STOPS, current + 1))}
           >
             <Plus size={16} color={colors.foreground} />
           </Button>

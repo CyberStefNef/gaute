@@ -44,6 +44,7 @@ import { CITIES, cityAtPosition, cityForVenue, type CityId } from '@/lib/cities'
 import {
   cityPlaces,
   cityForRoutePlace,
+  MAX_ROUTE_STOPS,
   planBeerRoute,
   selectRouteEndpoint,
   walkingDirectionsUrl,
@@ -197,7 +198,7 @@ function RoutePlanner({
     void citiesRevision;
     return visibleVenues.filter((venue) => cityForVenue(venue).id === city);
   }, [visibleVenues, city, citiesRevision]);
-  const [stops, setStops] = useState(initialPlan?.requestedStops || 3),
+  const [stops, setStops] = useState(Math.min(MAX_ROUTE_STOPS, initialPlan?.requestedStops || 3)),
     [extra, setExtra] = useState(initialPlan ? initialPlan.maxExtraSeconds / 60 : 10),
     [exact, setExact] = useState(initialPlan?.exactHalf ?? false),
     [plan, setPlan] = useState<RoutePlan | undefined>(initialPlan),
@@ -338,7 +339,6 @@ function RoutePlanner({
         stopCount: stops,
         maxExtraMinutes: extra,
         exactHalf: exact,
-        minSpacingMeters: 0,
         signal: controller.signal,
       });
       if (!controller.signal.aborted) {

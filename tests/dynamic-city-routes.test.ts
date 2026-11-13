@@ -127,10 +127,7 @@ test('published route assignments survive overlapping city centres and corridor 
     distance: 600,
     duration: 500,
   };
-  assert.equal(
-    corridorStops([pub], walk, new Date(), 0, false, undefined, futureCity.id).length,
-    1,
-  );
+  assert.equal(corridorStops([pub], walk, new Date(), 0, false, futureCity.id).length, 1);
   const result = await planBeerRoute(
     { start, end, venues: [pub], stopCount: 1, maxExtraMinutes: 10 },
     {
