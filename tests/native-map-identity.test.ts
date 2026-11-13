@@ -752,7 +752,7 @@ test('native venue markers retain their identity when a catalogue refresh adds o
   reconcile(priced, unpriced);
 });
 
-test('native dated historical markers show their year and confirmation warning and remain selectable', () => {
+test('native historical markers retain compact price bubbles and accessible source warnings', () => {
   const venue = {
     id: 'oslo-historical',
     name: 'Historical Bar',
@@ -783,7 +783,9 @@ test('native dated historical markers show their year and confirmation warning a
   });
   const button = find(tree, 'View').find((node) => node.props.accessibilityRole === 'button');
   assert.ok(button);
-  assert.match(button.props.accessibilityLabel, /75 \* 2025/);
+  const price = find(tree, 'Text').find((node) => node.children.includes('75'));
+  assert.ok(price);
+  assert.equal(price.props.style.color, THEME.light.primaryForeground);
   assert.match(button.props.accessibilityLabel, /Price needs confirmation/);
   button.props.onAccessibilityTap();
   assert.deepEqual(selected, [venue.id]);

@@ -654,18 +654,13 @@ export default function BeerMap({
                           paddingHorizontal: 4,
                           borderRadius: 12,
                           borderWidth: 2,
-                          borderColor:
-                            point.comparisonEligible === false
-                              ? colors.mutedForeground
-                              : colors.card,
+                          borderColor: colors.card,
                           backgroundColor:
                             point.venue.id === selected
                               ? colors.accent
-                              : point.comparisonEligible === false
-                                ? colors.secondary
-                                : point.offer
-                                  ? colors.primary
-                                  : colors.card,
+                              : point.offer
+                                ? colors.primary
+                                : colors.card,
                           alignItems: 'center',
                           justifyContent: 'center',
                           elevation: 2,
@@ -682,11 +677,9 @@ export default function BeerMap({
                             color:
                               point.venue.id === selected
                                 ? colors.accentForeground
-                                : point.comparisonEligible === false
-                                  ? colors.foreground
-                                  : point.offer
-                                    ? colors.primaryForeground
-                                    : colors.primary,
+                                : point.offer
+                                  ? colors.primaryForeground
+                                  : colors.primary,
                           }}
                         >
                           {label(point)}
