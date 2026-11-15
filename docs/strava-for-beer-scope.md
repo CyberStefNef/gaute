@@ -50,3 +50,10 @@ follow-up work, and `GAUTE_SHARING_PAUSED=1` withholds output in an incident.
 Only the explicitly isolated local phone-test backend is updated for testing.
 Earlier entries describe local-only work; the 6 November cutover is released. Historical proof files and review entries describe the candidate
 they actually tested; recap evidence is no longer current feature acceptance.
+
+Pending proposal, 15 November 2026: [evening summaries, records, popular routes
+and open evenings](strava-evenings-proposal.md) is awaiting review by the
+collaborators. If approved, its decision D1 would override the plan's exclusion
+of public individual presence, letting anyone in the city ask to join an
+evening whose host has opened it. Nothing in that proposal is a scope decision
+until the review accepts it and records it here.
