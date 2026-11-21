@@ -45,7 +45,7 @@ jobs:
     timeout-minutes: 20
     services:
       convex:
-        image: ghcr.io/convex/convex-backend@sha256:d715e9ec088784407ca4ba2d3db592702cd328d02c76cdca3852c0018f2a76b4
+        image: ghcr.io/convex/convex-backend@sha256:6644f704e3a22444d5e166c3071a97be429915db962b38d1df1776876b102320
         ports: ['3210:3210', '3211:3211']
         env:
           INSTANCE_NAME: gaute-ci
