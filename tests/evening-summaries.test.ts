@@ -3,10 +3,14 @@ import test, { type TestContext } from 'node:test';
 import { convexTest } from 'convex-test';
 import schema from '../convex/schema';
 import { SocialModel, type CheckInInput } from '../convex/socialModel';
+import { exportPersonPage } from '../convex/personalData';
 import { ensurePerson } from '../convex/personIdentity';
 import {
+  cheerEvening,
   eveningSummaries,
+  expireCheers,
   shareEvening,
+  uncheerEvening,
   summarizeNight,
   unshareEvening,
 } from '../convex/eveningModel';
@@ -248,4 +252,105 @@ test('distance sums straight lines between known bars and skips unplaced stops',
   assert.ok(abc > ab && abc < ab + 1.2);
   assert.equal(eveningDistanceKm(stops('a'), venues), null);
   assert.equal(eveningDistanceKm(stops('a', 'unknown'), venues), null);
+});
+
+test('friends who can see an evening can cheer it once; the owner sees who', async (context) => {
+  const { t, a, b, c, connect, checkIn, evenings, advance } = await database(context);
+  await connect();
+  await connect(a, c);
+  await checkIn('oslo:one');
+  advance(HOUR);
+  await checkIn('oslo:two');
+  const [evening] = await evenings(b);
+  const cheer = (viewer: Id<'people'>, ghostOff = true) =>
+    t.run(async (ctx) => {
+      const person = (await ctx.db.get(viewer))!;
+      const friends = await new SocialModel(ctx, person).friends();
+      await cheerEvening(ctx, person, friends, a, evening.nightStartsAt, ghostOff);
+    });
+  const inbox = () =>
+    t.run((ctx) =>
+      ctx.db
+        .query('socialInbox')
+        .withIndex('recipient', (q) => q.eq('recipientId', a))
+        .collect(),
+    );
+  await cheer(b);
+  await cheer(b);
+  await cheer(c);
+  assert.deepEqual((await evenings(a))[0].cheers.sort(), ['Bob', 'Carol']);
+  assert.equal((await evenings(b))[0].cheered, true);
+  const entries = (await inbox()).filter((row) => row.kind === 'cheer');
+  assert.equal(entries.length, 1, 'cheers collapse into one Inbox entry per evening');
+  assert.equal(entries[0].actorId, b);
+  assert.deepEqual(
+    await t.run((ctx) => ctx.db.query('socialPushJobs').collect()),
+    [],
+    'cheers never send a push notification',
+  );
+  await assert.rejects(cheer(b, false), /Ghost mode/);
+
+  await t.run(async (ctx) => uncheerEvening(ctx, (await ctx.db.get(b))!, a, evening.nightStartsAt));
+  assert.deepEqual((await evenings(a))[0].cheers, ['Carol']);
+  assert.equal((await inbox()).find((row) => row.kind === 'cheer')?.actorId, c);
+
+  // Export lists cheers given and received without the other person.
+  const given = await t.run(async (ctx) =>
+    exportPersonPage(ctx, (await ctx.db.get(c))!, 'cheers-given', { numItems: 10, cursor: null }),
+  );
+  assert.deepEqual(given.page, [{ nightStartsAt: evening.nightStartsAt, createdAt: Date.now() }]);
+  const received = await t.run(async (ctx) =>
+    exportPersonPage(ctx, (await ctx.db.get(a))!, 'cheers-received', {
+      numItems: 10,
+      cursor: null,
+    }),
+  );
+  assert.equal(received.page.length, 1);
+
+  advance(9 * 24 * HOUR);
+  await t.run((ctx) => expireCheers(ctx));
+  assert.deepEqual(
+    await t.run((ctx) => ctx.db.query('eveningCheers').collect()),
+    [],
+    'cheers end when Activity stops showing the evening',
+  );
+  assert.equal((await inbox()).filter((row) => row.kind === 'cheer').length, 0);
+});
+
+test('former friends cannot cheer; unfriending and blocking remove cheers', async (context) => {
+  const { t, a, b, c, as, connect, checkIn, evenings, advance } = await database(context);
+  await connect();
+  await connect(a, c);
+  await checkIn('oslo:one');
+  advance(HOUR);
+  await checkIn('oslo:two');
+  const [evening] = await evenings(b);
+  const cheer = (viewer: Id<'people'>) =>
+    t.run(async (ctx) => {
+      const person = (await ctx.db.get(viewer))!;
+      const friends = await new SocialModel(ctx, person).friends();
+      await cheerEvening(ctx, person, friends, a, evening.nightStartsAt, true);
+    });
+  const cheers = () => t.run((ctx) => ctx.db.query('eveningCheers').collect());
+  await cheer(b);
+  await cheer(c);
+  await as(a, (model) => model.removeFriend(b));
+  assert.deepEqual(
+    (await cheers()).map((row) => row.cheererId),
+    [c],
+  );
+  await assert.rejects(cheer(b), /unavailable/, 'a former friend cannot cheer');
+  await as(c, (model) => model.setBlock(a, true));
+  assert.deepEqual(await cheers(), []);
+  assert.deepEqual(
+    (
+      await t.run((ctx) =>
+        ctx.db
+          .query('socialInbox')
+          .withIndex('recipient', (q) => q.eq('recipientId', a))
+          .collect(),
+      )
+    ).filter((row) => row.kind === 'cheer'),
+    [],
+  );
 });

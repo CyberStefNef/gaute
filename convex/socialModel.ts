@@ -12,6 +12,7 @@ import { resolveSocialNight } from '../src/lib/social-night';
 import { SharedQueue } from './model';
 import { advanceLiveStatus } from './personLiveStatus';
 import { refreshAchievements } from './achievementModel';
+import { removeCheersBetween } from './eveningModel';
 
 type Ctx = QueryCtx | MutationCtx;
 export type CheckInInput = {
@@ -576,6 +577,7 @@ export class SocialModel {
     const relation = await friendship(this.ctx, this.person._id, otherId);
     if (relation)
       await this.writer.db.patch(relation._id, { state: 'removed', updatedAt: Date.now() });
+    await removeCheersBetween(this.writer, this.person._id, otherId);
   }
   async setBlock(otherId: Id<'people'>, value: boolean, label?: string) {
     if (label !== undefined && (label.length > 40 || /[\u0000-\u001f\u007f]/.test(label)))

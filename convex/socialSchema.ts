@@ -192,6 +192,17 @@ export const socialTables = {
     shareRevision: v.number(),
     createdAt: v.number(),
   }).index('owner', ['ownerId', 'nightStartsAt']),
+  // A friend's "Cheers" on an evening they may see. One per friend and evening;
+  // removed by undoing it, unfriending, blocking or deletion, and after a week.
+  eveningCheers: defineTable({
+    ownerId: v.id('people'),
+    nightStartsAt: v.number(),
+    cheererId: v.id('people'),
+    createdAt: v.number(),
+  })
+    .index('ownerNight', ['ownerId', 'nightStartsAt', 'cheererId'])
+    .index('cheerer', ['cheererId', 'ownerId'])
+    .index('night', ['nightStartsAt']),
   // Exploration achievements only: never drinks, money, streaks or rankings.
   achievements: defineTable({
     ownerId: v.id('people'),
@@ -281,6 +292,7 @@ export const socialTables = {
       v.literal('join-request'),
       v.literal('join-approved'),
       v.literal('join-declined'),
+      v.literal('cheer'),
     ),
     sourceKey: v.string(),
     visitId: v.optional(v.id('visits')),

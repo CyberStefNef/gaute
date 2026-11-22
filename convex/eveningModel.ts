@@ -25,6 +25,10 @@ export type EveningSummary = {
   shareable: boolean;
   /** Own group evening that the owner shared with friends. */
   shared: boolean;
+  /** Own evening: names of current friends who cheered it. */
+  cheers: string[];
+  /** Friend's evening: the viewer cheered it. */
+  cheered: boolean;
 };
 
 /** Ordered stops without repeated consecutive check-ins at the same venue. */
@@ -114,6 +118,14 @@ export async function eveningSummaries(
       if (night.bars < 2) continue;
       const hasGroup = visits.some((visit) => visit.audience === 'group');
       const shared = shares.has(nightStartsAt);
+      const cheers = owner.own
+        ? await ctx.db
+            .query('eveningCheers')
+            .withIndex('ownerNight', (q) =>
+              q.eq('ownerId', viewer._id).eq('nightStartsAt', nightStartsAt),
+            )
+            .take(50)
+        : [];
       result.push({
         key: `night:${owner.id}:${nightStartsAt}:${visits[0].night.expiresAt}`,
         personId: owner.id,
@@ -123,6 +135,12 @@ export async function eveningSummaries(
         ...night,
         shareable: owner.own && hasGroup && !shared && !night.live,
         shared: owner.own && shared,
+        // Only people who are still friends; blocking and unfriending also delete.
+        cheers: cheers.flatMap((row) => {
+          const friend = friends.find((candidate) => candidate.id === row.cheererId);
+          return friend ? [friend.displayName] : [];
+        }),
+        cheered: !owner.own && Boolean(await cheerRow(ctx, owner.id, nightStartsAt, viewer._id)),
       });
     }
   }
@@ -185,4 +203,130 @@ export async function unshareEvening(
     .withIndex('owner', (q) => q.eq('ownerId', person._id).eq('nightStartsAt', nightStartsAt))
     .unique();
   if (existing) await ctx.db.delete(existing._id);
+}
+
+/** Inbox entries for cheers collapse into one per evening. */
+const cheerSource = (nightStartsAt: number) => `cheer:${nightStartsAt}`;
+
+async function cheerRow(
+  ctx: Pick<QueryCtx, 'db'>,
+  owner: Id<'people'>,
+  nightStartsAt: number,
+  cheerer: Id<'people'>,
+) {
+  return ctx.db
+    .query('eveningCheers')
+    .withIndex('ownerNight', (q) =>
+      q.eq('ownerId', owner).eq('nightStartsAt', nightStartsAt).eq('cheererId', cheerer),
+    )
+    .unique();
+}
+
+/** Keeps the owner's one inbox entry for an evening on its earliest remaining cheer. */
+async function syncCheerInbox(
+  ctx: Pick<MutationCtx, 'db'>,
+  owner: Id<'people'>,
+  nightStartsAt: number,
+) {
+  const entry = await ctx.db
+    .query('socialInbox')
+    .withIndex('source', (q) =>
+      q.eq('recipientId', owner).eq('sourceKey', cheerSource(nightStartsAt)),
+    )
+    .unique();
+  const first = await ctx.db
+    .query('eveningCheers')
+    .withIndex('ownerNight', (q) => q.eq('ownerId', owner).eq('nightStartsAt', nightStartsAt))
+    .first();
+  if (entry && entry.actorId === first?.cheererId) return;
+  if (entry) await ctx.db.delete(entry._id);
+  // Cheers are an Inbox entry only: they never send a push notification.
+  if (first)
+    await ctx.db.insert('socialInbox', {
+      recipientId: owner,
+      actorId: first.cheererId,
+      kind: 'cheer',
+      sourceKey: cheerSource(nightStartsAt),
+      createdAt: first.createdAt,
+    });
+}
+
+/**
+ * A friend cheers an evening they may see right now, using the same rules as
+ * Activity. Cheering never reveals more than the evening already shows.
+ */
+export async function cheerEvening(
+  ctx: MutationCtx,
+  viewer: Doc<'people'>,
+  friends: { id: Id<'people'>; displayName: string; muted: boolean }[],
+  owner: Id<'people'>,
+  nightStartsAt: number,
+  ghostOff: boolean,
+  now = Date.now(),
+) {
+  assertPersonMayShare(viewer);
+  if (!ghostOff) throw new ConvexError('Turn off Ghost mode to cheer.');
+  const evenings = await eveningSummaries(ctx, viewer, friends, now);
+  if (
+    !evenings.some(
+      (evening) =>
+        !evening.own && evening.personId === owner && evening.nightStartsAt === nightStartsAt,
+    )
+  )
+    throw new ConvexError('This evening is unavailable.');
+  if (await cheerRow(ctx, owner, nightStartsAt, viewer._id)) return;
+  await ctx.db.insert('eveningCheers', {
+    ownerId: owner,
+    nightStartsAt,
+    cheererId: viewer._id,
+    createdAt: now,
+  });
+  await syncCheerInbox(ctx, owner, nightStartsAt);
+}
+
+export async function uncheerEvening(
+  ctx: MutationCtx,
+  viewer: Doc<'people'>,
+  owner: Id<'people'>,
+  nightStartsAt: number,
+) {
+  const row = await cheerRow(ctx, owner, nightStartsAt, viewer._id);
+  if (!row) return;
+  await ctx.db.delete(row._id);
+  await syncCheerInbox(ctx, owner, nightStartsAt);
+}
+
+/** Unfriending or blocking removes the cheers between two people, both ways. */
+export async function removeCheersBetween(
+  ctx: Pick<MutationCtx, 'db'>,
+  a: Id<'people'>,
+  b: Id<'people'>,
+) {
+  for (const [cheerer, owner] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    const rows = await ctx.db
+      .query('eveningCheers')
+      .withIndex('cheerer', (q) => q.eq('cheererId', cheerer).eq('ownerId', owner))
+      .take(50);
+    for (const row of rows) {
+      await ctx.db.delete(row._id);
+      await syncCheerInbox(ctx, owner, row.nightStartsAt);
+    }
+  }
+}
+
+/** Cheers last as long as Activity shows the evening. Bounded per run. */
+export async function expireCheers(ctx: MutationCtx, now = Date.now()) {
+  const rows = await ctx.db
+    .query('eveningCheers')
+    .withIndex('night', (q) => q.lt('nightStartsAt', now - EVENING_WINDOW - DAY))
+    .take(200);
+  for (const row of rows) await ctx.db.delete(row._id);
+  const nights = new Set(rows.map((row) => `${row.ownerId}:${row.nightStartsAt}`));
+  for (const key of nights) {
+    const [owner, night] = key.split(':');
+    await syncCheerInbox(ctx, owner as Id<'people'>, Number(night));
+  }
 }

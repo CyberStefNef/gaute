@@ -6,7 +6,14 @@ import { paginationOptsValidator } from 'convex/server';
 import { currentPerson } from './people';
 import { SocialModel } from './socialModel';
 import { SharedQueue } from './model';
-import { eveningSummaries, shareEvening, unshareEvening } from './eveningModel';
+import {
+  cheerEvening as cheer,
+  eveningSummaries,
+  expireCheers,
+  shareEvening,
+  uncheerEvening as uncheer,
+  unshareEvening,
+} from './eveningModel';
 import { expireOpenEvenings } from './openEveningModel';
 
 export const ghost = query({
@@ -259,6 +266,7 @@ export const expire = internalMutation({
     if (process.env.GAUTE_RESTORE_MODE === '1') return;
     const now = Date.now();
     await expireOpenEvenings(ctx, now);
+    await expireCheers(ctx, now);
     for (const intent of await ctx.db
       .query('socialIntents')
       .withIndex('expiry', (q) => q.lte('expiresAt', now))
@@ -305,6 +313,20 @@ export const shareEveningWithFriends = mutation({
     const ghost = await new SocialModel(ctx, person).ghostStatus();
     await shareEvening(ctx, person, nightStartsAt, ghost.mode === 'off');
   },
+});
+export const cheerEvening = mutation({
+  args: { ownerId: v.id('people'), nightStartsAt: v.number() },
+  handler: async (ctx, { ownerId, nightStartsAt }) => {
+    const person = await currentPerson(ctx);
+    const model = new SocialModel(ctx, person);
+    const ghost = await model.ghostStatus();
+    await cheer(ctx, person, await model.friends(), ownerId, nightStartsAt, ghost.mode === 'off');
+  },
+});
+export const uncheerEvening = mutation({
+  args: { ownerId: v.id('people'), nightStartsAt: v.number() },
+  handler: async (ctx, { ownerId, nightStartsAt }) =>
+    uncheer(ctx, await currentPerson(ctx), ownerId, nightStartsAt),
 });
 export const unshareEveningWithFriends = mutation({
   args: { nightStartsAt: v.number() },

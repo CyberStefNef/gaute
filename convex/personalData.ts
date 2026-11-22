@@ -195,6 +195,26 @@ export async function exportPersonPage(
       })),
     };
   }
+  if (section === 'cheers-given' || section === 'cheers-received') {
+    const result =
+      section === 'cheers-given'
+        ? await ctx.db
+            .query('eveningCheers')
+            .withIndex('cheerer', (q) => q.eq('cheererId', owner))
+            .paginate(opts)
+        : await ctx.db
+            .query('eveningCheers')
+            .withIndex('ownerNight', (q) => q.eq('ownerId', owner))
+            .paginate(opts);
+    // Who cheered, or whose evening it was, is the other person's data.
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        nightStartsAt: row.nightStartsAt,
+        createdAt: row.createdAt,
+      })),
+    };
+  }
   if (section === 'evening-shares') {
     const result = await ctx.db
       .query('eveningShares')

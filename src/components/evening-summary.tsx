@@ -87,6 +87,7 @@ export function EveningSummary({
         {area ? <Stat value={area} label={t('area')} /> : null}
       </View>
       {evening.own ? <RecordChip nightStartsAt={evening.nightStartsAt} /> : null}
+      {evening.own ? <CheeredBy names={evening.cheers} /> : <CheersButton evening={evening} />}
       {evening.own ? <EveningShareControl evening={evening} /> : null}
       {evening.own && !evening.live ? (
         <ShareEveningOutside
@@ -110,6 +111,71 @@ export function EveningSummary({
         />
       ) : null}
       {footer}
+    </View>
+  );
+}
+
+function CheeredBy({ names }: { names: string[] }) {
+  const { t } = useTranslation();
+  if (!names.length) return null;
+  return (
+    <Text className="text-sm text-muted-foreground">
+      🍻{' '}
+      {names.length === 1
+        ? t('Cheered by %{v0}', { v0: names[0] })
+        : names.length === 2
+          ? t('Cheered by %{v0} and %{v1}', { v0: names[0], v1: names[1] })
+          : t('Cheered by %{v0} and %{count} others', {
+              v0: names[0],
+              count: names.length - 1,
+            })}
+    </Text>
+  );
+}
+
+/** A friend's one-tap "Cheers" on an evening they can see. Tap again to undo. */
+function CheersButton({ evening }: { evening: Evening }) {
+  const { t } = useTranslation();
+  const { backend } = useSocial();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function toggle() {
+    if (!backend) return;
+    setBusy(true);
+    setError('');
+    try {
+      await backend.mutation(
+        evening.cheered ? api.social.uncheerEvening : api.social.cheerEvening,
+        { ownerId: evening.personId, nightStartsAt: evening.nightStartsAt },
+      );
+    } catch (value) {
+      setError(value instanceof Error ? value.message : 'Action unavailable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View className="gap-1">
+      <Button
+        variant={evening.cheered ? 'secondary' : 'outline'}
+        size="sm"
+        className="self-start"
+        disabled={busy || !backend}
+        accessibilityState={{ selected: evening.cheered }}
+        accessibilityLabel={
+          evening.cheered
+            ? t('Undo cheers for %{v0}', { v0: evening.displayName })
+            : t('Cheers to %{v0}', { v0: evening.displayName })
+        }
+        onPress={() => void toggle()}
+      >
+        <Text>🍻 {evening.cheered ? t('Cheered') : t('Cheers')}</Text>
+      </Button>
+      {error ? (
+        <Text accessibilityRole="alert" className="text-sm text-destructive">
+          {t(error)}
+        </Text>
+      ) : null}
     </View>
   );
 }

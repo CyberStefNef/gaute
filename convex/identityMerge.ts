@@ -377,6 +377,11 @@ const phases = [
   ['joinRequests', 'host', 'hostId', 'delete'],
   ['openEvenings', 'host', 'hostId', 'delete'],
   ['openEvenings', 'host', 'hostId', 'delete-target'],
+  // Cheers belong to an evening's visibility, which a merge makes private.
+  ['eveningCheers', 'ownerNight', 'ownerId', 'delete'],
+  ['eveningCheers', 'ownerNight', 'ownerId', 'delete-target'],
+  ['eveningCheers', 'cheerer', 'cheererId', 'delete'],
+  ['eveningCheers', 'cheerer', 'cheererId', 'delete-target'],
 ] as const;
 export async function advanceMerge(
   ctx: MutationCtx,
