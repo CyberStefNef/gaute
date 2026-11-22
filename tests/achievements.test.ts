@@ -166,3 +166,23 @@ test('another person cannot share my record', async (context) => {
     /unavailable/,
   );
 });
+
+test('history from before records existed sets the first record threshold', async (context) => {
+  const { t, a, checkIn, mine, tick } = await database(context);
+  for (const index of [0, 1, 2, 3]) await checkIn(index);
+  // Simulate history recorded before achievements existed.
+  await t.run(async (ctx) => {
+    for (const row of await ctx.db.query('achievements').collect()) await ctx.db.delete(row._id);
+  });
+  tick(24 * HOUR);
+  for (const index of [10, 11, 12]) await checkIn(index);
+  assert.deepEqual(await mine(), [], 'three bars does not beat an earlier night of four');
+  await checkIn(13);
+  assert.deepEqual(await mine(), [], 'equalling it is not a record either');
+  await checkIn(14);
+  assert.deepEqual(
+    (await mine()).map((row) => row.value),
+    [5],
+  );
+  void a;
+});

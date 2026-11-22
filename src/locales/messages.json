@@ -2026,5 +2026,7 @@
   "Hosting for anyone nearby needs an account that is a week old or a linked sign-in.": "For å åpne kvelden for alle i nærheten trenger du en konto som er minst en uke gammel, eller en tilknyttet pålogging.",
   "This evening has too many requests right now.": "Denne kvelden har for mange forespørsler akkurat nå.",
   "Wait for an answer before asking to join more evenings.": "Vent på svar før du spør om å bli med på flere kvelder.",
-  "This request is unavailable.": "Denne forespørselen er ikke tilgjengelig."
+  "This request is unavailable.": "Denne forespørselen er ikke tilgjengelig.",
+  "Your group already has stops.": "Gruppen din har allerede stopp.",
+  "Add to the group’s stops": "Legg til i gruppens stopp"
 }

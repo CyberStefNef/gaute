@@ -82,6 +82,44 @@ export async function maySeeFriendShare(
   );
 }
 
+/**
+ * The per-owner part of maySeeFriendShare, evaluated once for many shares:
+ * the owner, block and friendship checks, the newest revision cutoff and the
+ * owner's Ghost periods since `since`. Returns null when nothing is visible.
+ */
+export async function friendShareGate(
+  ctx: Pick<QueryCtx, 'db'>,
+  viewer: Id<'people'>,
+  ownerId: Id<'people'>,
+  since: number,
+) {
+  if (!sharingEnabled()) return null;
+  const owner = await ctx.db.get(ownerId);
+  if (
+    !owner ||
+    owner.deletedAt !== undefined ||
+    owner.mergingAt !== undefined ||
+    owner.suspendedAt !== undefined ||
+    (await blocked(ctx, viewer, ownerId))
+  )
+    return null;
+  const relation = await friendship(ctx, viewer, ownerId);
+  if (relation?.state !== 'accepted') return null;
+  const cutoff = Math.max(
+    owner.publicCutoff ?? 0,
+    relation.left === ownerId ? relation.leftCutoff : relation.rightCutoff,
+  );
+  const periods = await ctx.db
+    .query('hiddenPeriods')
+    .withIndex('ownerEnd', (q) => q.eq('ownerId', ownerId).gt('endsAt', since))
+    .take(100);
+  return {
+    visible: (shareRevision: number, occurredAt: number) =>
+      shareRevision > cutoff &&
+      !periods.some((period) => period.startsAt <= occurredAt && occurredAt < period.endsAt),
+  };
+}
+
 export async function sharedFriendHistory(
   ctx: Pick<QueryCtx, 'db'>,
   viewer: Id<'people'>,
