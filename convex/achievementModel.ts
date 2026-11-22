@@ -3,6 +3,7 @@ import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
 import { sharingEnabled, assertPersonMayShare } from './sharingPolicy';
 import { venueById } from './venueIdentity';
+import { popularRouteKeys, ROUTE_STOPS } from './communityModel';
 
 const DAY = 86_400_000;
 /** Distinct-place milestones. Exploration only: never drinks, money or streaks. */
@@ -212,6 +213,69 @@ async function updateFirstCities(ctx: MutationCtx, owner: Id<'people'>, now: num
   return created;
 }
 
+const ROUTE_PREFIX = 'route-completed:';
+/** Venue IDs of a completed route, from its achievement key. */
+export const routeVenueIds = (key: string) =>
+  key.startsWith(ROUTE_PREFIX) ? key.slice(ROUTE_PREFIX.length).split('>') : [];
+
+/**
+ * A night completes a popular route when its consecutive stops contain one.
+ * Each route counts once, on the first night it was walked; a night earns at
+ * most its longest route. Corrections re-check the night and withdraw it.
+ */
+async function updateCompletedRoute(
+  ctx: MutationCtx,
+  owner: Id<'people'>,
+  nightStartsAt: number,
+  now: number,
+) {
+  const visits = (await nightVisits(ctx, owner, nightStartsAt)).sort(
+    (a, b) => a.occurredAt - b.occurredAt,
+  );
+  const stops: string[] = [];
+  for (const visit of visits) if (stops.at(-1) !== visit.venueId) stops.push(visit.venueId);
+  const windows: string[] = [];
+  for (let length = ROUTE_STOPS.max; length >= ROUTE_STOPS.min; length--)
+    for (let start = 0; start + length <= stops.length; start++) {
+      const venueIds = stops.slice(start, start + length);
+      // Popular routes never revisit a stop, so neither does a completion.
+      if (new Set(venueIds).size === length) windows.push(venueIds.join('>'));
+    }
+  const earned = await ctx.db
+    .query('achievements')
+    .withIndex('ownerKind', (q) => q.eq('ownerId', owner).eq('kind', 'route-completed'))
+    .take(200);
+  const popular = windows.length ? await popularRouteKeys(ctx, windows) : new Set<string>();
+  // A route walked inside a longer one on another night is already done.
+  const done = (key: string) =>
+    earned.some(
+      (row) =>
+        row.nightStartsAt !== nightStartsAt &&
+        `>${row.key.slice(ROUTE_PREFIX.length)}>`.includes(`>${key}>`),
+    );
+  // Longest first: `windows` is ordered by length, then by position.
+  const routeKey = windows.find((key) => popular.has(key) && !done(key));
+  for (const row of earned)
+    if (row.nightStartsAt === nightStartsAt && row.key !== ROUTE_PREFIX + routeKey)
+      await removeAchievement(ctx, row);
+  if (!routeKey || earned.some((row) => row.key === ROUTE_PREFIX + routeKey)) return null;
+  const venueIds = routeKey.split('>');
+  const night = visits[0].night;
+  return ctx.db.insert('achievements', {
+    ownerId: owner,
+    kind: 'route-completed',
+    key: ROUTE_PREFIX + routeKey,
+    value: venueIds.length,
+    nightStartsAt,
+    nightExpiresAt: night.expiresAt,
+    nightDate: night.date,
+    occurredAt: Math.max(
+      ...visits.filter((visit) => venueIds.includes(visit.venueId)).map((v) => v.occurredAt),
+    ),
+    createdAt: now,
+  });
+}
+
 /**
  * Recalculates after a visit is added, corrected or removed. Corrections and
  * removals can withdraw an achievement and its public links, never add a toast.
@@ -226,6 +290,8 @@ export async function refreshAchievements(
   for (const night of new Set(nights)) {
     const id = await updateNightRecord(ctx, owner, night, now);
     if (id) created.push(id);
+    const route = await updateCompletedRoute(ctx, owner, night, now);
+    if (route) created.push(route);
   }
   created.push(...(await updateMilestones(ctx, owner, now)));
   created.push(...(await updateFirstCities(ctx, owner, now)));
@@ -287,7 +353,8 @@ export async function shareAchievement(
     ownerId: person._id,
     achievementId,
     tokenHash: await hash(token),
-    showVenues: achievement.kind === 'night-record' && showVenues,
+    showVenues:
+      (achievement.kind === 'night-record' || achievement.kind === 'route-completed') && showVenues,
     createdAt: now,
   });
   return { token };
@@ -333,17 +400,27 @@ export async function publicRecord(ctx: Pick<QueryCtx, 'db'>, token: string, now
   )
     return null;
   const ended = achievement.nightExpiresAt === undefined || achievement.nightExpiresAt <= now;
+  const routeIds = routeVenueIds(achievement.key);
   const venues =
-    share.showVenues && ended && achievement.nightStartsAt !== undefined
-      ? [
-          ...new Set(
-            (await nightVisits(ctx, owner._id, achievement.nightStartsAt))
-              .filter((visit) => visit.audience !== 'private' && visit.withdrawnAt === undefined)
-              .sort((a, b) => a.occurredAt - b.occurredAt)
-              .map((visit) => visit.venueName),
-          ),
-        ]
-      : [];
+    !share.showVenues || !ended
+      ? []
+      : routeIds.length
+        ? // A completed route names only the route's stops, never the rest of the night.
+          (await Promise.all(routeIds.map((id) => venueById(ctx, id))))
+            .map((venue) => venue?.name ?? '')
+            .filter(Boolean)
+        : achievement.nightStartsAt !== undefined
+          ? [
+              ...new Set(
+                (await nightVisits(ctx, owner._id, achievement.nightStartsAt))
+                  .filter(
+                    (visit) => visit.audience !== 'private' && visit.withdrawnAt === undefined,
+                  )
+                  .sort((a, b) => a.occurredAt - b.occurredAt)
+                  .map((visit) => visit.venueName),
+              ),
+            ]
+          : [];
   return {
     firstName: owner.displayName.trim().split(/\s+/)[0],
     kind: achievement.kind,

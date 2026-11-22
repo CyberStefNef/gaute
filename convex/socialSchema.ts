@@ -195,7 +195,12 @@ export const socialTables = {
   // Exploration achievements only: never drinks, money, streaks or rankings.
   achievements: defineTable({
     ownerId: v.id('people'),
-    kind: v.union(v.literal('night-record'), v.literal('milestone'), v.literal('first-city')),
+    kind: v.union(
+      v.literal('night-record'),
+      v.literal('milestone'),
+      v.literal('first-city'),
+      v.literal('route-completed'),
+    ),
     key: v.string(),
     value: v.number(),
     nightStartsAt: v.optional(v.number()),

@@ -256,3 +256,76 @@ test('withdrawing the last visit in a city removes that achievement and its link
   assert.deepEqual(await mine(), []);
   assert.equal(await t.run((ctx) => publicRecord(ctx, token)), null);
 });
+
+async function publishRoutes(
+  t: Awaited<ReturnType<typeof database>>['t'],
+  routes: { venues: number[]; contributors: number }[],
+) {
+  await t.run(async (ctx) => {
+    const buildId = await ctx.db.insert('communityBuilds', {
+      epoch: 1,
+      startedAt: START,
+      coveredFrom: 0,
+      coveredUntil: START,
+      cursor: null,
+      state: 'published',
+    });
+    await ctx.db.insert('communityState', { key: 'all-time', epoch: 1, publishedBuild: buildId });
+    for (const route of routes) {
+      const venueIds = route.venues.map((index) => 'oslo:v' + index);
+      await ctx.db.insert('communityRoutes', {
+        buildId,
+        routeKey: venueIds.join('>'),
+        venueIds,
+        contributors: route.contributors,
+      });
+    }
+  });
+}
+
+test('walking a popular route completes it once; routes under the threshold do not count', async (context) => {
+  const { t, checkIn, mine, tick } = await database(context);
+  await publishRoutes(t, [
+    { venues: [1, 2], contributors: 9 },
+    { venues: [1, 2, 3], contributors: 5 },
+    { venues: [4, 5], contributors: 4 },
+  ]);
+  const routes = async () =>
+    (await mine()).filter((row) => row.kind === 'route-completed').map((row) => row.value);
+  await checkIn(4);
+  await checkIn(5);
+  assert.deepEqual(await routes(), [], 'four contributors is not a popular route');
+  await checkIn(1);
+  await checkIn(2);
+  assert.deepEqual(await routes(), [2]);
+  await checkIn(3);
+  assert.deepEqual(await routes(), [3], 'a night earns only its longest route');
+
+  tick(24 * HOUR);
+  for (const index of [1, 2, 3]) await checkIn(index);
+  assert.deepEqual(await routes(), [3], 'a route counts once, on the first night');
+});
+
+test('a withdrawn stop removes a completed route; its page names only the route', async (context) => {
+  const { t, a, as, checkIn, mine, tick } = await database(context);
+  await publishRoutes(t, [{ venues: [1, 2], contributors: 6 }]);
+  await checkIn(7);
+  const first = await checkIn(1);
+  await checkIn(2);
+  const [route] = (await mine()).filter((row) => row.kind === 'route-completed');
+  const { token } = await t.run(async (ctx) =>
+    shareAchievement(ctx, (await ctx.db.get(a))!, route.id, true),
+  );
+  const live = await t.run((ctx) => publicRecord(ctx, token));
+  assert.equal(live?.kind, 'route-completed');
+  assert.deepEqual(live?.venues, [], 'no stops while the evening is live');
+  tick(24 * HOUR);
+  assert.deepEqual((await t.run((ctx) => publicRecord(ctx, token)))?.venues, ['Bar 1', 'Bar 2']);
+
+  await as((model) => model.withdrawVisit(first!, true));
+  assert.deepEqual(
+    (await mine()).filter((row) => row.kind === 'route-completed'),
+    [],
+  );
+  assert.equal(await t.run((ctx) => publicRecord(ctx, token)), null);
+});

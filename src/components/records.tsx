@@ -30,6 +30,8 @@ export function achievementText(
       ? t('First evening in %{city}', { city: CITIES[achievement.city!].localName })
       : t('First evening in a new city');
   }
+  if (achievement.kind === 'route-completed')
+    return t('Completed a popular %{count}-stop route', { count: achievement.value });
   return achievement.kind === 'night-record'
     ? t('New record: %{count} different bars in one evening', { count: achievement.value })
     : t('%{count} different places explored', { count: achievement.value });
@@ -106,7 +108,9 @@ export function Records() {
                 ? t('Record')
                 : record.kind === 'first-city'
                   ? t('New city')
-                  : t('Milestone')}
+                  : record.kind === 'route-completed'
+                    ? t('Popular route')
+                    : t('Milestone')}
             </Text>
           </Badge>
           <Text className="font-semibold">{achievementText(t, record)}</Text>
@@ -165,7 +169,7 @@ function RecordShare({ record }: { record: Achievement }) {
   }
   return (
     <View className="gap-2">
-      {record.kind === 'night-record' ? (
+      {record.kind === 'night-record' || record.kind === 'route-completed' ? (
         <SettingToggle
           label={t('Show bar names after the evening ends')}
           checked={showVenues}

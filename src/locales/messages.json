@@ -1954,6 +1954,8 @@
   "Records": "Rekorder",
   "Record": "Rekord",
   "Milestone": "Milepæl",
+  "Popular route": "Populær rute",
+  "Completed a popular %{count}-stop route": "Fullførte en populær rute med %{count} stopp",
   "Only you can see these unless you share one.": "Bare du ser disse, med mindre du deler en.",
   "Show bar names after the evening ends": "Vis barnavn når kvelden er over",
   "Anyone with the link can see this.": "Alle som har lenken, kan se dette.",
