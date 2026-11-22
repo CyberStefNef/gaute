@@ -26,6 +26,7 @@ import { CreateGroupButton } from './create-group-button';
 import { GroupButton } from './group-button';
 import { InviteButton } from './invite-button';
 import { useTourTarget } from './use-tour-target';
+import { WhoCanJoin } from './open-evenings';
 
 export default function Tonight({ onExplore }: { onExplore: () => void }) {
   const appNavigation = useAppNavigation();
@@ -190,6 +191,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                     </View>
                   ) : null}
                 </View>
+                {s.shared && !s.readonly && !s.groupUnavailable ? <WhoCanJoin /> : null}
                 {!s.plan.length && !s.groupUnavailable ? (
                   <Text className="text-sm text-muted-foreground">{t('No stops yet')}</Text>
                 ) : null}

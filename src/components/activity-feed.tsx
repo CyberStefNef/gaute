@@ -16,6 +16,7 @@ import { ActivityDetail } from './friends-hub';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
 import { EveningSummary } from './evening-summary';
+import { FriendsOpenEvenings } from './open-evenings';
 
 export function ActivityFeed() {
   const { t, locale } = useTranslation();
@@ -79,6 +80,7 @@ export function ActivityFeed() {
           </Button>
         </EmptyState>
       ) : null}
+      {!loading ? <FriendsOpenEvenings /> : null}
       {!loading &&
         feed.map((item) => {
           const name =

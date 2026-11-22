@@ -18,6 +18,7 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Text } from './ui/text';
 import { useAppNavigation } from '@/lib/use-app-navigation';
+import { OpenTonight } from './open-evenings';
 
 export function SocialHub() {
   const navigation = useAppNavigation();
@@ -46,6 +47,9 @@ export function SocialHub() {
         <PendingInvitationsNotice />
         <PlanningHub />
         <GroupEventInvitations />
+        <View className="mt-6">
+          <OpenTonight />
+        </View>
       </SocialEntry>
     </View>
   );
