@@ -165,6 +165,35 @@ export async function exportPersonPage(
       })),
     };
   }
+  if (section === 'open-evenings') {
+    const result = await ctx.db
+      .query('openEvenings')
+      .withIndex('host', (q) => q.eq('hostId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        visibility: row.visibility,
+        city: row.city,
+        createdAt: row.createdAt,
+        expiresAt: row.expiresAt,
+      })),
+    };
+  }
+  if (section === 'join-requests') {
+    const result = await ctx.db
+      .query('joinRequests')
+      .withIndex('requester', (q) => q.eq('requesterId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        state: row.state,
+        createdAt: row.createdAt,
+        decidedAt: row.decidedAt ?? null,
+      })),
+    };
+  }
   if (section === 'evening-shares') {
     const result = await ctx.db
       .query('eveningShares')

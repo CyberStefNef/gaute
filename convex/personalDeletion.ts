@@ -170,6 +170,9 @@ function privateCollections(ctx: MutationCtx, owner: Id<'people'>) {
     () => ctx.db.query('achievements').withIndex('owner', (q) => q.eq('ownerId', owner)),
     () =>
       ctx.db.query('communityRouteContributors').withIndex('owner', (q) => q.eq('ownerId', owner)),
+    () => ctx.db.query('joinRequests').withIndex('requester', (q) => q.eq('requesterId', owner)),
+    () => ctx.db.query('joinRequests').withIndex('host', (q) => q.eq('hostId', owner)),
+    () => ctx.db.query('openEvenings').withIndex('host', (q) => q.eq('hostId', owner)),
   ];
 }
 async function connections(ctx: MutationCtx, owner: Id<'people'>) {

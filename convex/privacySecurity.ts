@@ -31,6 +31,8 @@ export const securityTables = [
   'eveningShares',
   'achievements',
   'achievementShares',
+  'openEvenings',
+  'joinRequests',
   'hiddenPeriods',
   'privacyOperations',
   'intentOperations',
