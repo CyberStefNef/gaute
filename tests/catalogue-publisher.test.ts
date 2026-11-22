@@ -150,7 +150,9 @@ test('activation imports the venue index before atomically switching the catalog
           f.root,
           'Previous catalogue remains active during import',
         );
-        assert.deepEqual(venues, [{ key: 'helsingborg-new-pub', name: 'New pub' }]);
+        assert.deepEqual(venues, [
+          { key: 'helsingborg-new-pub', name: 'New pub', city: 'helsingborg' },
+        ]);
         assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), venues);
       },
     });

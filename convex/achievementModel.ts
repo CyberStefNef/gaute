@@ -2,6 +2,7 @@ import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
 import { sharingEnabled, assertPersonMayShare } from './sharingPolicy';
+import { venueById } from './venueIdentity';
 
 const DAY = 86_400_000;
 /** Distinct-place milestones. Exploration only: never drinks, money or streaks. */
@@ -143,6 +144,74 @@ async function updateMilestones(ctx: MutationCtx, owner: Id<'people'>, now: numb
   return created;
 }
 
+/** Places read when grouping by city; enough for any real visit history. */
+const CITY_PLACE_LIMIT = 1000;
+
+/**
+ * One achievement per city: the first evening there, including a person's
+ * first city. Places learn their city from the catalogue's venue index once;
+ * a venue the index cannot place does not count.
+ */
+async function updateFirstCities(ctx: MutationCtx, owner: Id<'people'>, now: number) {
+  const places = await ctx.db
+    .query('personalPlaces')
+    .withIndex('ownerLast', (q) => q.eq('ownerId', owner))
+    .take(CITY_PLACE_LIMIT);
+  const first = new Map<string, Doc<'personalPlaces'>>();
+  for (const place of places) {
+    let city = place.city;
+    if (city === undefined) {
+      city = (await venueById(ctx, place.venueId))?.city;
+      if (city) await ctx.db.patch(place._id, { city });
+    }
+    if (!city) continue;
+    const earliest = first.get(city);
+    if (!earliest || place.firstVisitAt < earliest.firstVisitAt) first.set(city, place);
+  }
+  const order = [...first.entries()].sort(([, a], [, b]) => a.firstVisitAt - b.firstVisitAt);
+  const existing = await ctx.db
+    .query('achievements')
+    .withIndex('ownerKind', (q) => q.eq('ownerId', owner).eq('kind', 'first-city'))
+    .take(CITY_PLACE_LIMIT);
+  const created: Id<'achievements'>[] = [];
+  for (const row of existing)
+    if (!row.city || !first.has(row.city)) await removeAchievement(ctx, row);
+  for (const [index, [city, place]] of order.entries()) {
+    const row = existing.find((candidate) => candidate.city === city);
+    if (row?.occurredAt === place.firstVisitAt) {
+      if (row.value !== index + 1) await ctx.db.patch(row._id, { value: index + 1 });
+      continue;
+    }
+    const visit = await ctx.db
+      .query('visits')
+      .withIndex('ownerVenueTime', (q) =>
+        q.eq('ownerId', owner).eq('venueId', place.venueId).eq('occurredAt', place.firstVisitAt),
+      )
+      .first();
+    const fields = {
+      value: index + 1,
+      occurredAt: place.firstVisitAt,
+      nightStartsAt: visit?.night.startsAt,
+      nightExpiresAt: visit?.night.expiresAt,
+      nightDate: visit?.night.date,
+    };
+    // An earlier visit found later (a correction) moves the date, not the link.
+    if (row) await ctx.db.patch(row._id, fields);
+    else
+      created.push(
+        await ctx.db.insert('achievements', {
+          ownerId: owner,
+          kind: 'first-city',
+          key: 'first-city:' + city,
+          city,
+          createdAt: now,
+          ...fields,
+        }),
+      );
+  }
+  return created;
+}
+
 /**
  * Recalculates after a visit is added, corrected or removed. Corrections and
  * removals can withdraw an achievement and its public links, never add a toast.
@@ -159,6 +228,7 @@ export async function refreshAchievements(
     if (id) created.push(id);
   }
   created.push(...(await updateMilestones(ctx, owner, now)));
+  created.push(...(await updateFirstCities(ctx, owner, now)));
   return created;
 }
 
@@ -169,6 +239,7 @@ export function publicAchievement(row: Doc<'achievements'>) {
     value: row.value,
     nightDate: row.nightDate ?? null,
     nightStartsAt: row.nightStartsAt ?? null,
+    city: row.city ?? null,
     occurredAt: row.occurredAt,
     createdAt: row.createdAt,
   };
@@ -279,6 +350,8 @@ export async function publicRecord(ctx: Pick<QueryCtx, 'db'>, token: string, now
     value: achievement.value,
     date: achievement.nightDate ?? new Date(achievement.occurredAt).toISOString().slice(0, 10),
     live: !ended,
+    // A new city says where someone is, so it waits for the evening to end.
+    city: ended ? (achievement.city ?? null) : null,
     venues,
   };
 }

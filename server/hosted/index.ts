@@ -421,7 +421,9 @@ export function createHostedApp(
     c.header('X-Robots-Tag', 'noindex, nofollow');
     try {
       const record = await fetchPublicRecord(config.convexUrl ?? 'http://127.0.0.1:3210', token);
-      return c.html(recordPage(record, token), record ? 200 : 404);
+      const cities = loadCatalogue().data.cities ?? [];
+      const cityName = (id: string) => cities.find((city) => city.id === id)?.localName;
+      return c.html(recordPage(record, token, cityName), record ? 200 : 404);
     } catch {
       return c.text('Shared records are temporarily unavailable.', 503);
     }

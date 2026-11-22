@@ -178,6 +178,8 @@ export const socialTables = {
     firstVisitAt: v.number(),
     lastVisitAt: v.number(),
     visits: v.number(),
+    // Filled from the venue index when achievements are refreshed.
+    city: v.optional(v.string()),
   })
     .index('ownerVenue', ['ownerId', 'venueId'])
     .index('ownerLast', ['ownerId', 'lastVisitAt']),
@@ -193,12 +195,13 @@ export const socialTables = {
   // Exploration achievements only: never drinks, money, streaks or rankings.
   achievements: defineTable({
     ownerId: v.id('people'),
-    kind: v.union(v.literal('night-record'), v.literal('milestone')),
+    kind: v.union(v.literal('night-record'), v.literal('milestone'), v.literal('first-city')),
     key: v.string(),
     value: v.number(),
     nightStartsAt: v.optional(v.number()),
     nightExpiresAt: v.optional(v.number()),
     nightDate: v.optional(v.string()),
+    city: v.optional(v.string()),
     occurredAt: v.number(),
     createdAt: v.number(),
   })

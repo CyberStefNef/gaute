@@ -123,6 +123,7 @@ test('a public record shows only safe fields and hides venues while the evening 
     value: 4,
     date: page!.date,
     live: true,
+    city: null,
     venues: [],
   });
   assert.equal(await read(hidden.token.replace(/.$/, '0')), null);
@@ -185,4 +186,73 @@ test('history from before records existed sets the first record threshold', asyn
     [5],
   );
   void a;
+});
+
+test('the first evening in each city is an achievement, and the city stays hidden while live', async (context) => {
+  const { t, a, as, checkIn, mine, tick } = await database(context);
+  await t.run(async (ctx) => {
+    await ctx.db.insert('venues', { key: 'oslo-a', name: 'Oslo A', city: 'oslo' });
+    await ctx.db.insert('venues', { key: 'bergen-a', name: 'Bergen A', city: 'bergen' });
+    await ctx.db.insert('venues', { key: 'bergen-b', name: 'Bergen B', city: 'bergen' });
+  });
+  const cities = async () =>
+    (await mine())
+      .filter((row) => row.kind === 'first-city')
+      .map((row) => [row.city, row.value])
+      .sort();
+  await checkIn(0);
+  assert.deepEqual(await cities(), [], 'a venue the index cannot place does not count');
+  await checkIn(0, { venueId: 'oslo-a' });
+  assert.deepEqual(await cities(), [['oslo', 1]], 'the first city counts too');
+
+  tick(48 * HOUR);
+  const bergen = await checkIn(0, { venueId: 'bergen-a' });
+  await checkIn(0, { venueId: 'bergen-b' });
+  assert.deepEqual(await cities(), [
+    ['bergen', 2],
+    ['oslo', 1],
+  ]);
+  const row = (await mine()).find((candidate) => candidate.city === 'bergen')!;
+  const { token } = await t.run(async (ctx) =>
+    shareAchievement(ctx, (await ctx.db.get(a))!, row.id, true),
+  );
+  const read = () => t.run((ctx) => publicRecord(ctx, token));
+  assert.equal((await read())!.city, null, 'a live evening does not reveal the city');
+  assert.equal((await read())!.live, true);
+  tick(24 * HOUR);
+  assert.equal((await read())!.city, 'bergen');
+  assert.deepEqual((await read())!.venues, [], 'only night records list venues');
+
+  // Removing the first Bergen visit moves the date to the next one and keeps the link.
+  await as((model) => model.withdrawVisit(bergen!, true));
+  assert.ok(await read());
+  assert.deepEqual(await cities(), [
+    ['bergen', 2],
+    ['oslo', 1],
+  ]);
+  const visits = await t.run((ctx) =>
+    ctx.db
+      .query('personalPlaces')
+      .withIndex('ownerLast', (q) => q.eq('ownerId', a))
+      .collect(),
+  );
+  assert.deepEqual(
+    visits.map((place) => place.city ?? null).sort(),
+    ['bergen', null, 'oslo'],
+    'places learn their city once',
+  );
+});
+
+test('withdrawing the last visit in a city removes that achievement and its link', async (context) => {
+  const { t, a, as, checkIn, mine } = await database(context);
+  await t.run((ctx) => ctx.db.insert('venues', { key: 'voss-a', name: 'Voss A', city: 'voss' }));
+  const id = await checkIn(0, { venueId: 'voss-a' });
+  const [row] = await mine();
+  assert.equal(row.kind, 'first-city');
+  const { token } = await t.run(async (ctx) =>
+    shareAchievement(ctx, (await ctx.db.get(a))!, row.id, false),
+  );
+  await as((model) => model.withdrawVisit(id!, true));
+  assert.deepEqual(await mine(), []);
+  assert.equal(await t.run((ctx) => publicRecord(ctx, token)), null);
 });

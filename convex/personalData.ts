@@ -145,6 +145,7 @@ export async function exportPersonPage(
         kind: row.kind,
         value: row.value,
         nightDate: row.nightDate ?? null,
+        city: row.city ?? null,
         occurredAt: row.occurredAt,
         createdAt: row.createdAt,
       })),
@@ -221,6 +222,7 @@ export async function exportPersonPage(
         firstVisitAt: row.firstVisitAt,
         lastVisitAt: row.lastVisitAt,
         visits: row.visits,
+        city: row.city ?? null,
       })),
     };
   }

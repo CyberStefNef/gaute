@@ -49,3 +49,20 @@ test('the page reads only the public Convex query and rejects malformed tokens l
   const failing = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch;
   await assert.rejects(fetchPublicRecord('http://127.0.0.1:3210', token, failing));
 });
+
+test('a first-city page names the city only when the server sent it', () => {
+  const city: PublicRecord = {
+    ...record,
+    kind: 'first-city',
+    value: 2,
+    city: 'bergen',
+    venues: [],
+  };
+  const names = (id: string) => ({ bergen: 'Bergen' })[id];
+  const html = recordPage(city, token, names);
+  assert.match(html, /First evening in Bergen/);
+  assert.match(html, /explored a new city on Gaute/);
+  assert.match(html, /New city/);
+  assert.match(recordPage({ ...city, city: null }, token, names), /First evening in a new city/);
+  assert.match(recordPage({ ...city, city: 'unknown' }, token, names), /a new city/);
+});

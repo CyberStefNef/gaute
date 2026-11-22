@@ -5,12 +5,16 @@
  */
 export type PublicRecord = {
   firstName: string;
-  kind: 'night-record' | 'milestone';
+  kind: 'night-record' | 'milestone' | 'first-city';
   value: number;
   date: string;
   live: boolean;
+  /** A city ID, present only after the evening ended. */
+  city?: string | null;
   venues: string[];
 };
+/** Resolves a city ID from the active catalogue; unknown IDs are not shown. */
+export type CityName = (id: string) => string | undefined;
 
 const ORIGIN = 'https://gaute.beer';
 const escape = (value: string) =>
@@ -19,16 +23,22 @@ const escape = (value: string) =>
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
   );
 
-export function recordText(record: PublicRecord) {
+export function recordText(record: PublicRecord, cityName: CityName = () => undefined) {
+  if (record.kind === 'first-city') {
+    const city = record.city ? cityName(record.city) : undefined;
+    return city ? `First evening in ${city}` : 'First evening in a new city';
+  }
   return record.kind === 'night-record'
     ? `${record.value} different bars in one evening`
     : `${record.value} different places explored`;
 }
 function recordTitle(record: PublicRecord) {
+  if (record.kind === 'first-city') return `${record.firstName} explored a new city on Gaute`;
   return record.kind === 'night-record'
     ? `${record.firstName} set a new record on Gaute`
     : `${record.firstName} reached a milestone on Gaute`;
 }
+const CHIPS = { 'night-record': 'New record', milestone: 'Milestone', 'first-city': 'New city' };
 function formatDate(date: string) {
   const parsed = new Date(date + 'T12:00:00Z');
   return Number.isNaN(parsed.getTime())
@@ -84,7 +94,11 @@ a.primary{background:var(--primary);color:var(--bg)}a.secondary{border:1px solid
 
 const actions = `<div class="actions"><a class="button primary" href="${ORIGIN}/">Open in Gaute</a><a class="button secondary" href="${ORIGIN}/">Get the app</a></div>`;
 
-export function recordPage(record: PublicRecord | null, token: string) {
+export function recordPage(
+  record: PublicRecord | null,
+  token: string,
+  cityName: CityName = () => undefined,
+) {
   const url = `${ORIGIN}/r/${encodeURIComponent(token)}`;
   if (!record)
     return page(
@@ -93,7 +107,7 @@ export function recordPage(record: PublicRecord | null, token: string) {
       `<h1>This record is no longer shared.</h1><p class="muted">The link was revoked or has expired.</p>${actions}`,
       url,
     );
-  const text = recordText(record);
+  const text = recordText(record, cityName);
   const date = formatDate(record.date);
   const venues = record.venues.length
     ? `<ol>${record.venues.map((venue) => `<li>${escape(venue)}</li>`).join('')}</ol>`
@@ -101,7 +115,7 @@ export function recordPage(record: PublicRecord | null, token: string) {
   return page(
     recordTitle(record),
     `${text}${date ? ' · ' + date : ''}`,
-    `<span class="chip">${record.kind === 'night-record' ? 'New record' : 'Milestone'}</span>
+    `<span class="chip">${CHIPS[record.kind] ?? 'Milestone'}</span>
 <h1>${escape(record.firstName)}: ${escape(text)}</h1>
 ${date ? `<p class="muted">${escape(date)}</p>` : ''}${venues}
 <p class="muted">Gaute helps friends plan an evening between bars.</p>${actions}`,

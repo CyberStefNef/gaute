@@ -4,6 +4,7 @@ import Share2 from 'lucide-react-native/icons/share-2';
 import type { FunctionReturnType } from 'convex/server';
 import { api } from '../../convex/_generated/api';
 import { useAppTheme } from '@/lib/appearance';
+import { CITIES } from '@/lib/cities';
 import { useTranslation } from '@/lib/language';
 import { shareLink } from '@/lib/link-actions';
 import { SHARED_BASE_URL } from '@/lib/shared-protocol';
@@ -19,7 +20,16 @@ import { Text } from './ui/text';
 export type Achievement = FunctionReturnType<typeof api.records.mine>[number];
 type Translate = ReturnType<typeof useTranslation>['t'];
 
-export function achievementText(t: Translate, achievement: Pick<Achievement, 'kind' | 'value'>) {
+export function achievementText(
+  t: Translate,
+  achievement: Pick<Achievement, 'kind' | 'value' | 'city'>,
+) {
+  if (achievement.kind === 'first-city') {
+    const city = achievement.city && Object.hasOwn(CITIES, achievement.city);
+    return city
+      ? t('First evening in %{city}', { city: CITIES[achievement.city!].localName })
+      : t('First evening in a new city');
+  }
   return achievement.kind === 'night-record'
     ? t('New record: %{count} different bars in one evening', { count: achievement.value })
     : t('%{count} different places explored', { count: achievement.value });
@@ -91,7 +101,13 @@ export function Records() {
       {records.data.map((record) => (
         <View key={record.id} className="gap-2 border-b border-border py-3">
           <Badge variant="accent" className="self-start">
-            <Text>{record.kind === 'night-record' ? t('Record') : t('Milestone')}</Text>
+            <Text>
+              {record.kind === 'night-record'
+                ? t('Record')
+                : record.kind === 'first-city'
+                  ? t('New city')
+                  : t('Milestone')}
+            </Text>
           </Badge>
           <Text className="font-semibold">{achievementText(t, record)}</Text>
           <Text className="text-sm text-muted-foreground">
