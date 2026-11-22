@@ -2225,6 +2225,56 @@
       "setup": "Sign in as Maja after the evenings seed."
     },
     {
+      "id": "ACT-07",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Share evening menu (activity-share-menu)",
+      "route": "/activity",
+      "expect": ["Share evening", "Share as text", "Share as image"],
+      "avoid": [],
+      "setup": "Run the friends seed, then `node scripts/review-seed.mjs evenings`. Sign in as Maja after the evening ends and open Share evening on her own summary."
+    },
+    {
+      "id": "ACT-08",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Share as image preview (activity-share-image)",
+      "route": "/activity",
+      "expect": ["Share as image", "Only your own stops are in the image.", "Share image"],
+      "avoid": ["drinks"],
+      "setup": "After ACT-07, choose Share as image."
+    },
+    {
+      "id": "ACT-09",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Long evening across two cities (activity-evening-extreme)",
+      "route": "/activity",
+      "expect": ["more", "km between bars", "area"],
+      "avoid": [],
+      "setup": "A friend's evening of twelve stops with long bar names ending in a second city. Check that the stop strip and stats wrap without overflow."
+    },
+    {
+      "id": "ACT-10",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Cheers on a friend's evening (activity-cheers)",
+      "route": "/activity",
+      "expect": ["Cheers"],
+      "avoid": [],
+      "setup": "Run the friends seed, then `node scripts/review-seed.mjs evenings`. Open Activity as a friend of Maja; tap Cheers once to capture Cheered too."
+    },
+    {
+      "id": "ACT-11",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Own evening cheered by friends (activity-cheered-by)",
+      "route": "/activity",
+      "expect": ["Cheered by"],
+      "avoid": [],
+      "setup": "After ACT-10, sign in as Maja."
+    },
+    {
       "id": "COM-03",
       "section": "Friends",
       "screen": "Community routes",
@@ -2311,6 +2361,16 @@
       "gate": "Public open evenings / safety approval"
     },
     {
+      "id": "INB-04",
+      "section": "Friends",
+      "screen": "Inbox",
+      "state": "Cheer entry (inbox-cheer)",
+      "route": "/social-inbox",
+      "expect": ["cheered your evening"],
+      "avoid": [],
+      "setup": "After ACT-10, open Maja's Inbox."
+    },
+    {
       "id": "MPL-04",
       "section": "Account",
       "screen": "My places",
@@ -2319,6 +2379,38 @@
       "expect": ["Records", "Share link", "Anyone with the link can see this."],
       "avoid": [],
       "setup": "Sign in as Maja after the evenings seed."
+    },
+    {
+      "id": "MPL-05",
+      "section": "Account",
+      "screen": "My places",
+      "state": "First evening in a city (record-first-city)",
+      "route": "/social-map?mode=mine",
+      "expect": ["New city", "First evening in"],
+      "avoid": [],
+      "setup": "An account whose visits include a first evening in a second city."
+    },
+    {
+      "id": "MPL-06",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Your year (record-your-year)",
+      "route": "/social-map?mode=mine",
+      "expect": ["in Gaute", "places", "evenings", "Share as image"],
+      "avoid": ["drinks", "NOK"],
+      "setup": "From 1 November, an account with visits this year.",
+      "gate": "Shown from 1 November"
+    },
+    {
+      "id": "MPL-07",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Your year as an image (record-your-year-image)",
+      "route": "/social-map?mode=mine",
+      "expect": ["Share as image", "The image shows only these totals and highlights."],
+      "avoid": ["drinks"],
+      "setup": "After MPL-06, choose Share as image.",
+      "gate": "Shown from 1 November"
     },
     {
       "id": "GRP-16",
