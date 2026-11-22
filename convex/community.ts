@@ -11,6 +11,7 @@ import {
   advanceCommunityBuild,
   readCommunityPage,
   cleanupCommunity,
+  readPopularRoutes,
 } from './communityModel';
 export const preference = query({
   args: {},
@@ -43,6 +44,10 @@ export const page = query({
     if (cursor && cursor.length > 5000) throw new ConvexError('Map page unavailable.');
     return readCommunityPage(ctx, cursor);
   },
+});
+export const popularRoutes = query({
+  args: {},
+  handler: async (ctx) => readPopularRoutes(ctx),
 });
 const continueRef = makeFunctionReference<'mutation'>('community:continueBuild');
 export const continueBuild = internalMutation({

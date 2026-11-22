@@ -1958,5 +1958,17 @@
   "Anyone with the link can see this.": "Alle som har lenken, kan se dette.",
   "Share new link": "Del ny lenke",
   "This record is unavailable.": "Denne rekorden er ikke tilgjengelig.",
-  "Sharing could not be updated.": "Delingen kunne ikke oppdateres."
+  "Sharing could not be updated.": "Delingen kunne ikke oppdateres.",
+  "Popular routes": "Populære ruter",
+  "Popular routes appear once enough people share their evenings.": "Populære ruter vises når nok folk deler kveldene sine.",
+  "Your evening already has stops.": "Kvelden din har allerede stopp.",
+  "Add to my stops": "Legg til i stoppene mine",
+  "Replace my stops": "Erstatt stoppene mine",
+  "Start evening with these stops": "Start kvelden med disse stoppene",
+  "Some stops could not be added.": "Noen stopp kunne ikke legges til.",
+  "Loading venues…": "Laster steder …",
+  "5–9 contributing profiles": "5–9 bidragsprofiler",
+  "10–19 contributing profiles": "10–19 bidragsprofiler",
+  "20–49 contributing profiles": "20–49 bidragsprofiler",
+  "50+ contributing profiles": "50+ bidragsprofiler"
 }
