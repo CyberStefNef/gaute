@@ -1940,6 +1940,7 @@
   "%{v0} h %{v1}": "%{v0} t %{v1}",
   "time": "tid",
   "area": "område",
+  "km between bars": "km mellom barene",
   "Friends can see your stops from this evening.": "Venner kan se stoppene dine fra denne kvelden.",
   "Only your group saw this evening. Sharing shows friends your own stops.": "Bare gruppen din så denne kvelden. Deling viser vennene dine dine egne stopp.",
   "Share with friends": "Del med venner",

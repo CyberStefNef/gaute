@@ -1,4 +1,5 @@
 import { findCityForVenue } from './cities';
+import { distanceKm } from './domain';
 
 export type StripStop = { key: string; name: string };
 export type StripSlot =
@@ -25,4 +26,28 @@ export function eveningArea(stops: { venueId: string }[]) {
     ...new Set(stops.map((stop) => findCityForVenue({ id: stop.venueId })?.localName)),
   ].filter((name): name is string => Boolean(name));
   return cities.join(' · ');
+}
+
+type Located = { latitude: number | null; longitude: number | null };
+
+/**
+ * Straight-line kilometres between consecutive bars, skipping stops without
+ * catalogue coordinates. It is not the walked path, so the UI says "km between
+ * bars". Null when fewer than two stops can be placed.
+ */
+export function eveningDistanceKm(
+  stops: readonly { venueId: string }[],
+  venues: ReadonlyMap<string, Located>,
+): number | null {
+  const points = stops
+    .map((stop) => venues.get(stop.venueId))
+    .filter(
+      (venue): venue is { latitude: number; longitude: number } =>
+        venue?.latitude != null && venue.longitude != null,
+    );
+  if (points.length < 2) return null;
+  let total = 0;
+  for (let index = 1; index < points.length; index++)
+    total += distanceKm(points[index - 1], points[index]);
+  return total;
 }

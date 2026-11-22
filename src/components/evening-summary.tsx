@@ -3,9 +3,9 @@ import { View, type ViewInstance } from 'react-native';
 import Share2 from 'lucide-react-native/icons/share-2';
 import { useAppTheme } from '@/lib/appearance';
 import { useCatalogueData } from '@/lib/catalogue-provider';
-import type { Catalogue } from '@/lib/domain';
+import type { Catalogue, Venue } from '@/lib/domain';
 import { eveningCard, eveningShareText, googleWalkingUrl } from '@/lib/evening-share';
-import { eveningArea, eveningDuration } from '@/lib/evening-stats';
+import { eveningArea, eveningDistanceKm, eveningDuration } from '@/lib/evening-stats';
 import { useTranslation } from '@/lib/language';
 import { shareLink } from '@/lib/link-actions';
 import { SHARED_BASE_URL } from '@/lib/shared-protocol';
@@ -29,6 +29,13 @@ import {
 
 export type Evening = FunctionReturnType<typeof api.social.evenings>[number];
 const selectVenues = (catalogue: Catalogue) => catalogue.venues;
+// Every evening row reads the same catalogue: index it once per catalogue.
+const venueIndexes = new WeakMap<readonly Venue[], Map<string, Venue>>();
+function venueIndex(venues: readonly Venue[]) {
+  let index = venueIndexes.get(venues);
+  if (!index) venueIndexes.set(venues, (index = new Map(venues.map((venue) => [venue.id, venue]))));
+  return index;
+}
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -52,12 +59,15 @@ export function EveningSummary({
   now: number;
   footer?: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, number } = useTranslation();
+  const venues = venueIndex(useCatalogueData(selectVenues));
   const { hours, minutes } = eveningDuration(evening, now);
   const area = eveningArea(evening.stops);
+  const km = eveningDistanceKm(evening.stops, venues);
   const time = hours
     ? t('%{v0} h %{v1}', { v0: hours, v1: minutes })
     : t('%{v0} min', { v0: minutes });
+  const distance = km === null ? null : { value: number(km), label: t('km between bars') };
   return (
     <View className="gap-3">
       <Text className="text-sm text-muted-foreground">
@@ -73,6 +83,7 @@ export function EveningSummary({
       <View className="flex-row flex-wrap gap-x-3 gap-y-2">
         <Stat value={String(evening.bars)} label={t('barsLabel', { count: evening.bars })} />
         <Stat value={time} label={t('time')} />
+        {distance ? <Stat {...distance} /> : null}
         {area ? <Stat value={area} label={t('area')} /> : null}
       </View>
       {evening.own ? <RecordChip nightStartsAt={evening.nightStartsAt} /> : null}
@@ -85,11 +96,13 @@ export function EveningSummary({
           stats={[
             { value: String(evening.bars), label: t('barsLabel', { count: evening.bars }) },
             { value: time, label: t('time') },
+            ...(distance ? [distance] : []),
           ]}
           summary={[
             t('My evening on Gaute'),
             `${evening.bars} ${t('barsLabel', { count: evening.bars })}`,
             time,
+            distance && `${distance.value} ${distance.label}`,
             area,
           ]
             .filter(Boolean)
@@ -203,7 +216,7 @@ function ShareEveningOutside({
     footer: 'gaute.beer',
   });
   async function shareText() {
-    const byId = new Map(venues.map((venue) => [venue.id, venue]));
+    const byId = venueIndex(venues);
     const url =
       googleWalkingUrl(evening.stops.map((stop) => byId.get(stop.venueId))) ?? SHARED_BASE_URL;
     const text = eveningShareText(

@@ -11,7 +11,12 @@ import {
   unshareEvening,
 } from '../convex/eveningModel';
 import { resolveSocialNight } from '../src/lib/social-night';
-import { eveningArea, eveningDuration, stripSlots } from '../src/lib/evening-stats';
+import {
+  eveningArea,
+  eveningDistanceKm,
+  eveningDuration,
+  stripSlots,
+} from '../src/lib/evening-stats';
 import type { Id } from '../convex/_generated/dataModel';
 
 const START = Date.UTC(2026, 9, 23, 18);
@@ -227,4 +232,20 @@ test('the stop strip folds long evenings and stats use cities as areas', () => {
     minutes: 40,
   });
   assert.equal(eveningArea([{ venueId: 'gothenburg-a' }, { venueId: 'gothenburg-b' }]), 'Göteborg');
+});
+
+test('distance sums straight lines between known bars and skips unplaced stops', () => {
+  const venues = new Map([
+    ['a', { latitude: 59.91, longitude: 10.75 }],
+    ['b', { latitude: 59.92, longitude: 10.75 }],
+    ['c', { latitude: 59.92, longitude: 10.77 }],
+    ['nowhere', { latitude: null, longitude: null }],
+  ]);
+  const stops = (...ids: string[]) => ids.map((venueId) => ({ venueId }));
+  const ab = eveningDistanceKm(stops('a', 'b'), venues)!;
+  assert.ok(Math.abs(ab - 1.11) < 0.01, `a→b is about 1.1 km, got ${ab}`);
+  const abc = eveningDistanceKm(stops('a', 'unknown', 'b', 'nowhere', 'c'), venues)!;
+  assert.ok(abc > ab && abc < ab + 1.2);
+  assert.equal(eveningDistanceKm(stops('a'), venues), null);
+  assert.equal(eveningDistanceKm(stops('a', 'unknown'), venues), null);
 });
