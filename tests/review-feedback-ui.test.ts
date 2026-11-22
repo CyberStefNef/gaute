@@ -250,12 +250,20 @@ test('Group puts member removal beside each person and moves saved groups to its
   let tree = h.render();
   assert.equal(h.button(tree, 'Group activity'), undefined);
   assert.equal(h.button(tree, 'Group safety'), undefined);
-  assert.equal(h.button(tree, 'Remove Host'), undefined);
-  h.button(tree, 'Remove Maja').props.onPress();
+  assert.equal(h.button(tree, 'Options for Host'), undefined);
+  assert.ok(h.button(tree, 'Options for Maja'));
+  h.button(tree, 'Remove from evening').props.onPress();
   tree = h.render();
   h.button(tree, 'Confirm removal').props.onPress();
   await h.flush();
   assert.deepEqual(h.calls[0], ['safety', 'remove-member', 'peer']);
+  h.button(h.render(), 'Block').props.onPress();
+  h.button(h.render(), 'Block and remove').props.onPress();
+  await h.flush();
+  assert.deepEqual(h.calls.slice(1, 3), [
+    ['safety', 'block', 'peer'],
+    ['safety', 'remove-member', 'peer'],
+  ]);
   h.button(h.render(), 'Your groups').props.onPress();
   assert.deepEqual(h.calls.at(-1), ['open', '/groups']);
   h.button(h.render(), 'Rename group').props.onPress();

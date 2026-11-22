@@ -1,3 +1,4 @@
+import { JoinRequests } from '@/components/open-evenings';
 import { GroupFriendInvitations } from '@/components/group-friend-invites';
 import Settings from 'lucide-react-native/icons/settings';
 import InboxIcon from 'lucide-react-native/icons/inbox';
@@ -81,8 +82,9 @@ function Inbox() {
         </Text>
       ) : null}
       <GroupFriendInvitations />
+      <JoinRequests />
       {inbox.data
-        ?.filter((item) => !item.groupInvitation)
+        ?.filter((item) => !item.groupInvitation && item.kind !== 'join-request')
         .map((item) => (
           <MenuListItem
             divider
@@ -101,7 +103,11 @@ function Inbox() {
                       ? 'Reminder for %{v0}’s plan'
                       : item.kind === 'event-response'
                         ? '%{v0} replied to your plan'
-                        : '%{v0} updated a plan',
+                        : item.kind === 'join-approved'
+                          ? '%{v0} accepted your request to join'
+                          : item.kind === 'join-declined'
+                            ? 'Request not accepted'
+                            : '%{v0} updated a plan',
               { v0: item.displayName },
             )}
             description={activityTime(item.createdAt, now.getTime(), locale)}
@@ -119,6 +125,8 @@ function Inbox() {
                   pathname: '/venue/[id]',
                   params: { id: item.venueId },
                 });
+              else if (item.kind === 'join-approved' || item.kind === 'join-declined')
+                navigation.open({ pathname: '/community', params: { section: 'events' } });
               else navigation.open('/community');
             }}
           />
