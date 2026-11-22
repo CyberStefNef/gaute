@@ -14,7 +14,7 @@ import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { api } from '../../convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
 import { CopyLink } from './copy-link';
-import { EveningCardView } from './evening-card';
+import { FittedEveningCard } from './evening-card';
 import { PlanOptions } from './plan-options';
 import { StopStrip } from './stop-strip';
 import { Button } from './ui/button';
@@ -81,10 +81,10 @@ export function EveningSummary({
         <ShareEveningOutside
           evening={evening}
           heading={area ? t('%{v0} evening', { v0: area }) : t('Evening out')}
+          // The heading names the area, so the image's narrow stat columns skip it.
           stats={[
             { value: String(evening.bars), label: t('barsLabel', { count: evening.bars }) },
             { value: time, label: t('time') },
-            ...(area ? [{ value: area, label: t('area') }] : []),
           ]}
           summary={[
             t('My evening on Gaute'),
@@ -260,7 +260,7 @@ function ShareEveningOutside({
       {previewing ? (
         <PlanOptions title={t('Share as image')} close={() => setPreviewing(false)}>
           <View className="items-center gap-3 pb-2">
-            <EveningCardView ref={view} card={card} />
+            <FittedEveningCard ref={view} card={card} />
             <Text className="text-xs text-muted-foreground">
               {t('Only your own stops are in the image.')}
             </Text>
