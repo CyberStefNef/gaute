@@ -23,7 +23,8 @@ const bergen: City = {
   currency: 'NOK',
   timeZone: 'Europe/Oslo',
   center: { latitude: 60.3928, longitude: 5.3239 },
-  bounds: [5.15, 60.25, 5.65, 60.55],
+  // Bergen municipality, OSM relation 404159 (Nominatim bounding box, rounded outward).
+  bounds: [5.14, 60.17, 5.69, 60.54],
 };
 const voss: City = {
   id: 'voss',
@@ -35,6 +36,7 @@ const voss: City = {
   currency: 'NOK',
   timeZone: 'Europe/Oslo',
   center: { latitude: 60.6289, longitude: 6.4135 },
+  // Vossavangen with Bømoen and Skulestadmo; not the whole rural municipality.
   bounds: [6.25, 60.55, 6.65, 60.72],
 };
 
