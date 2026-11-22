@@ -371,6 +371,7 @@ const phases = [
   ['achievementShares', 'owner', 'ownerId', 'delete-target'],
   ['achievements', 'owner', 'ownerId', 'delete'],
   ['achievements', 'owner', 'ownerId', 'delete-target'],
+  ['communityRouteContributors', 'owner', 'ownerId', 'delete'],
 ] as const;
 export async function advanceMerge(
   ctx: MutationCtx,

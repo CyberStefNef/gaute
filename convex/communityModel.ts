@@ -109,6 +109,78 @@ async function eligible(
     !(await hiddenAt(ctx, row.ownerId, row.occurredAt)),
   );
 }
+export const ROUTE_STOPS = { min: 2, max: 4 } as const;
+/**
+ * The ordered bars an eligible contributor visited before this visit on the
+ * same evening, ending here. Every earlier stop must itself be eligible.
+ */
+async function routeEndingAt(
+  ctx: Pick<QueryCtx, 'db'>,
+  row: Doc<'communityLedger'>,
+  build: Doc<'communityBuilds'>,
+) {
+  const visit = (await ctx.db.get(row.visitId))!;
+  const earlier = await ctx.db
+    .query('visits')
+    .withIndex('ownerTime', (q) =>
+      q
+        .eq('ownerId', row.ownerId)
+        .gte('occurredAt', visit.night.startsAt)
+        .lt('occurredAt', visit.occurredAt),
+    )
+    .order('desc')
+    .take(20);
+  const venues = [visit.venueId];
+  for (const candidate of earlier) {
+    if (candidate.night.startsAt !== visit.night.startsAt) continue;
+    if (venues.length >= ROUTE_STOPS.max) break;
+    const ledger = await ctx.db
+      .query('communityLedger')
+      .withIndex('visit', (q) => q.eq('visitId', candidate._id))
+      .unique();
+    // An ineligible stop breaks the chain: nothing before it can be joined.
+    if (!ledger || !(await eligible(ctx, ledger, build))) break;
+    if (candidate.venueId === venues[0]) continue;
+    if (venues.includes(candidate.venueId)) break;
+    venues.unshift(candidate.venueId);
+  }
+  return venues;
+}
+async function collectRoutes(
+  ctx: MutationCtx,
+  row: Doc<'communityLedger'>,
+  build: Doc<'communityBuilds'>,
+) {
+  const venues = await routeEndingAt(ctx, row, build);
+  for (let length = ROUTE_STOPS.min; length <= venues.length; length++) {
+    const venueIds = venues.slice(-length);
+    const routeKey = venueIds.join('>');
+    const seen = await ctx.db
+      .query('communityRouteContributors')
+      .withIndex('pair', (q) =>
+        q.eq('buildId', build._id).eq('routeKey', routeKey).eq('ownerId', row.ownerId),
+      )
+      .unique();
+    if (seen) continue;
+    await ctx.db.insert('communityRouteContributors', {
+      buildId: build._id,
+      routeKey,
+      ownerId: row.ownerId,
+    });
+    const route = await ctx.db
+      .query('communityRoutes')
+      .withIndex('route', (q) => q.eq('buildId', build._id).eq('routeKey', routeKey))
+      .unique();
+    if (route) await ctx.db.patch(route._id, { contributors: route.contributors + 1 });
+    else
+      await ctx.db.insert('communityRoutes', {
+        buildId: build._id,
+        routeKey,
+        venueIds,
+        contributors: 1,
+      });
+  }
+}
 export async function startCommunityBuild(ctx: MutationCtx, now = Date.now()) {
   const from = collectionStart();
   let state = await currentState(ctx);
@@ -151,6 +223,7 @@ export async function advanceCommunityBuild(ctx: MutationCtx, id: Id<'communityB
     const venue = await venueById(ctx, row.venueId);
     if (!venue) continue;
     const venueId = venue.key;
+    await collectRoutes(ctx, row, build);
     const existing = await ctx.db
       .query('communityContributors')
       .withIndex('pair', (q) =>
@@ -228,6 +301,38 @@ export async function readCommunityPage(ctx: Pick<QueryCtx, 'db'>, cursor: strin
     updatedAt: build.startedAt,
   };
 }
+/** Routes reach the same five-contributor threshold and epoch fence as venues. */
+export async function readPopularRoutes(ctx: Pick<QueryCtx, 'db'>) {
+  await assertRestoreAccess(ctx);
+  const state = await currentState(ctx),
+    build = state?.publishedBuild ? await ctx.db.get(state.publishedBuild) : null;
+  if (
+    !sharingEnabled() ||
+    !state ||
+    !build ||
+    build.epoch !== state.epoch ||
+    build.state !== 'published'
+  )
+    return [];
+  const rows = await ctx.db
+    .query('communityRoutes')
+    .withIndex('build', (q) => q.eq('buildId', build._id).gte('contributors', 5))
+    .order('desc')
+    .take(40);
+  const result = [];
+  for (const row of rows) {
+    const names = [];
+    for (const venueId of row.venueIds) names.push((await venueById(ctx, venueId))?.name ?? null);
+    if (names.some((name) => name === null)) continue;
+    result.push({
+      routeKey: row.routeKey,
+      venueIds: row.venueIds,
+      venueNames: names as string[],
+      label: popularityBand(row.contributors)!.label,
+    });
+  }
+  return result;
+}
 export async function cleanupCommunity(ctx: MutationCtx) {
   // Retired build evidence never becomes public and is removed in bounded work.
   const build = await ctx.db
@@ -242,9 +347,18 @@ export async function cleanupCommunity(ctx: MutationCtx) {
       points = await ctx.db
         .query('communityPoints')
         .withIndex('build', (q) => q.eq('buildId', build._id))
+        .take(50),
+      routeContributors = await ctx.db
+        .query('communityRouteContributors')
+        .withIndex('build', (q) => q.eq('buildId', build._id))
+        .take(100),
+      routes = await ctx.db
+        .query('communityRoutes')
+        .withIndex('build', (q) => q.eq('buildId', build._id))
         .take(50);
-    for (const row of [...contributors, ...points]) await ctx.db.delete(row._id);
-    if (!contributors.length && !points.length) await ctx.db.delete(build._id);
+    const rows = [...contributors, ...points, ...routeContributors, ...routes];
+    for (const row of rows) await ctx.db.delete(row._id);
+    if (!rows.length) await ctx.db.delete(build._id);
   }
   // Opt-out or a later opt-in never backfills records from a previous grant.
   const state = await currentState(ctx);

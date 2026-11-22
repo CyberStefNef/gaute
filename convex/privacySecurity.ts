@@ -66,6 +66,8 @@ export const securityTables = [
   'communityBuilds',
   'communityContributors',
   'communityPoints',
+  'communityRouteContributors',
+  'communityRoutes',
   'socialPushJobs',
   'items',
   'rounds',
