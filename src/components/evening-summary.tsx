@@ -64,9 +64,13 @@ export function EveningSummary({
   const area = eveningArea(evening.stops);
   const km = eveningDistanceKm(evening.stops, venues);
   const time = hours
-    ? t('%{v0} h %{v1}', { v0: hours, v1: minutes })
+    ? minutes
+      ? t('%{v0} h %{v1}', { v0: hours, v1: minutes })
+      : t('%{v0} h', { v0: hours })
     : t('%{v0} min', { v0: minutes });
-  const distance = km === null ? null : { value: number(km), label: t('km between bars') };
+  // Under 100 m is not a walk between bars (or venues share coordinates).
+  const distance =
+    km === null || km < 0.1 ? null : { value: number(km), label: t('km between bars') };
   return (
     <View className="gap-3">
       <Text className="text-sm text-muted-foreground">

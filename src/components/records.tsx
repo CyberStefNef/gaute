@@ -105,9 +105,11 @@ function YourYear() {
     t,
     (id) => (Object.hasOwn(CITIES, id) ? CITIES[id as keyof typeof CITIES].localName : undefined),
     (minutes) =>
-      minutes >= 60
-        ? t('%{v0} h %{v1}', { v0: Math.floor(minutes / 60), v1: minutes % 60 })
-        : t('%{v0} min', { v0: minutes }),
+      minutes < 60
+        ? t('%{v0} min', { v0: minutes })
+        : minutes % 60
+          ? t('%{v0} h %{v1}', { v0: Math.floor(minutes / 60), v1: minutes % 60 })
+          : t('%{v0} h', { v0: minutes / 60 }),
   );
   const stats = [
     { value: number(data.places), label: t('placesLabel', { count: data.places }) },

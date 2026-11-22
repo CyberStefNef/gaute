@@ -1938,6 +1938,7 @@
   "%{v0} evening": "Kveld i %{v0}",
   "Evening out": "Kveld ute",
   "%{v0} h %{v1}": "%{v0} t %{v1}",
+  "%{v0} h": "%{v0} t",
   "time": "tid",
   "area": "område",
   "km between bars": "km mellom barene",
