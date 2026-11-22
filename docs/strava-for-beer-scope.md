@@ -51,9 +51,40 @@ Only the explicitly isolated local phone-test backend is updated for testing.
 Earlier entries describe local-only work; the 6 November cutover is released. Historical proof files and review entries describe the candidate
 they actually tested; recap evidence is no longer current feature acceptance.
 
-Pending proposal, 15 November 2026: [evening summaries, records, popular routes
-and open evenings](strava-evenings-proposal.md) is awaiting review by the
-collaborators. If approved, its decision D1 would override the plan's exclusion
-of public individual presence, letting anyone in the city ask to join an
-evening whose host has opened it. Nothing in that proposal is a scope decision
-until the review accepts it and records it here.
+On 21–22 November 2026 the owner accepted [evening summaries, records, popular
+routes and open evenings](strava-evenings-proposal.md) and asked for its full
+implementation. These are owner decisions; the collaborators have not reviewed
+them. Decision D1 overrides the plan's exclusion of public individual presence:
+anyone in the selected city can ask to join an evening its host has opened, and
+the host approves each request. D2–D12 are accepted as proposed. The owner
+answered the open questions:
+
+- Public evenings ship enabled, without a separate beta. Hosting for anyone
+  nearby needs an account at least seven days old or a linked sign-in. Caps are
+  12 members, 20 pending requests per evening and 5 outstanding requests per
+  person. `GAUTE_SHARING_PAUSED=1` also pauses discovery and requests.
+- Discovery uses the city chosen in the app, never the device location.
+- Popular routes inherit the heatmap's accepted profile-farming risk.
+- A group evening's summary is visible to its members. Each member can share
+  their own stops of a finished group evening with friends; nothing is shared
+  automatically.
+- In v1 an evening's "area" is its city: venues have no neighbourhood field.
+
+The implementation differs from the proposal in these ways:
+
+- Achievements are a night record (at least three different bars and more than
+  any earlier night) and distinct-place milestones (10, 25, 50, 100). First
+  visits to a venue are already visible in My places and are not separate
+  achievements; "first evening in a new city" is not implemented because the
+  server cannot resolve every published city from a venue ID.
+- Popular routes are built in the same daily community build as the heatmap,
+  from contributors who opted into community contributions. They need no
+  separate pipeline and share its epoch fence and cleanup.
+- A popular route starts an evening from Community → Routes directly rather
+  than through the route sheet.
+- Record pages reuse the existing social card image; per-type preview images
+  need a rasteriser, which is a dependency decision. `/r/` stays crawlable so
+  link previews work; the page is `noindex` by meta tag and header.
+- Removing a guest who joined through an approval uses the existing group
+  removal and block. As with any invitation, a person who once held the group
+  link keeps it; the host's block is the lasting remedy.

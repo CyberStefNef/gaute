@@ -115,4 +115,34 @@ if (command === 'friends') {
     });
   }
   console.log(`gaute-dev:///join?session=${group.token}`);
-} else throw Error('Use: friends, activity or group');
+} else if (command === 'evenings') {
+  // Maja visits three bars tonight (a friends-visible evening and a private
+  // record), then opens a new group evening to friends.
+  const venueIds = JSON.parse(readFileSync(path.join(root, 'output/synthetic-catalogue.json')))
+    .venues.filter((venue) => venue.city === 'oslo' || /Oslo/.test(venue.address ?? ''))
+    .slice(0, 3)
+    .map((venue) => venue.id);
+  const people = JSON.parse(readFileSync(stateFile));
+  const owner = await device(people[0].cookies).client();
+  const { privacyRevision } = await owner.query(reference('social:ghost'), {});
+  for (const [index, venueId] of venueIds.entries())
+    await owner.mutation(reference('social:checkIn'), {
+      operationId: `review-evening-${index}`,
+      venueId,
+      occurredAt: Date.now() - (venueIds.length - index) * 40 * 60_000,
+      timeZone: 'Europe/Oslo',
+      audience: 'friends',
+      privacyRevision,
+    });
+  const group = await owner.mutation(reference('groupPrivacy:create'), {
+    name: 'Maja Test',
+    timeZone: 'Europe/Oslo',
+  });
+  await owner.mutation(reference('openEvenings:setVisibility'), {
+    token: group.token,
+    memberToken: group.memberToken,
+    visibility: 'friends',
+    city: 'oslo',
+  });
+  console.log('Seeded evenings.');
+} else throw Error('Use: friends, activity, group or evenings');

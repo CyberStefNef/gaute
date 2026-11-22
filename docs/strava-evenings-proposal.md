@@ -1,9 +1,10 @@
 # Evening summaries, records, popular routes and open evenings
 
-**Status: proposal, awaiting review (15 November 2026).** There is no feature
-code yet. Implementation starts only after the collaborators approve the
-decisions below or change them. When this is approved, the accepted decisions
-are recorded as a dated entry in [scope changes](strava-for-beer-scope.md).
+**Status: accepted by the owner and implemented (22 November 2026).** The owner
+asked for the full implementation and accepted the proposed decisions D2–D12;
+the collaborators have not reviewed it. The owner's answers to the open
+questions, and where the implementation differs from this proposal, are
+recorded in [scope changes](strava-for-beer-scope.md).
 
 ## Goal
 
