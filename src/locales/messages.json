@@ -2028,5 +2028,15 @@
   "Wait for an answer before asking to join more evenings.": "Vent på svar før du spør om å bli med på flere kvelder.",
   "This request is unavailable.": "Denne forespørselen er ikke tilgjengelig.",
   "Your group already has stops.": "Gruppen din har allerede stopp.",
-  "Add to the group’s stops": "Legg til i gruppens stopp"
+  "Add to the group’s stops": "Legg til i gruppens stopp",
+  "barsLabel": {
+    "en": {
+      "one": "bar",
+      "other": "bars"
+    },
+    "nb": {
+      "one": "bar",
+      "other": "barer"
+    }
+  }
 }

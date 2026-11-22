@@ -50,7 +50,7 @@ export function EveningSummary({
         current={evening.live ? evening.stops.length - 1 : undefined}
       />
       <View className="flex-row gap-3">
-        <Stat value={String(evening.bars)} label={t('barCount', { count: evening.bars })} />
+        <Stat value={String(evening.bars)} label={t('barsLabel', { count: evening.bars })} />
         <Stat
           value={
             hours ? t('%{v0} h %{v1}', { v0: hours, v1: minutes }) : t('%{v0} min', { v0: minutes })
