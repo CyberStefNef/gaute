@@ -43,6 +43,8 @@ export function RecordToasts() {
     for (const row of records.data) {
       if (seen.current.has(row.id)) continue;
       seen.current.add(row.id);
+      // Milestones found in older history are listed, not celebrated.
+      if (row.occurredAt < Date.now() - 15 * 60_000) continue;
       toast(
         row.kind === 'night-record'
           ? t('New record: %{count} different bars tonight', { count: row.value })

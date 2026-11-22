@@ -1,7 +1,7 @@
 import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
-import { maySeeFriendShare, maySeeVisit } from './socialPolicy';
+import { friendShareGate } from './socialPolicy';
 import { assertPersonMayShare, sharingEnabled } from './sharingPolicy';
 
 const DAY = 86_400_000;
@@ -60,7 +60,7 @@ async function recentVisits(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, sinc
     .query('visits')
     .withIndex('ownerTime', (q) => q.eq('ownerId', owner).gte('occurredAt', since))
     .order('desc')
-    .take(150);
+    .take(60);
 }
 async function recentShares(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, since: number) {
   const rows = await ctx.db
@@ -89,26 +89,20 @@ export async function eveningSummaries(
     ...friends.filter((friend) => !friend.muted).map((friend) => ({ ...friend, own: false })),
   ];
   for (const owner of owners) {
+    // One owner-level check per friend; each visit then needs no reads.
+    const gate = owner.own ? null : await friendShareGate(ctx, viewer._id, owner.id, since);
+    if (!owner.own && !gate) continue;
     const shares = await recentShares(ctx, owner.id, since);
     const visible: Doc<'visits'>[] = [];
     for (const visit of await recentVisits(ctx, owner.id, since)) {
       if (visit.withdrawnAt !== undefined || visit.audience === 'private') continue;
       if (owner.own) visible.push(visit);
       else if (visit.audience === 'friends') {
-        if (await maySeeVisit(ctx, viewer._id, visit)) visible.push(visit);
+        if (visit.sharedAt !== undefined && gate!.visible(visit.shareRevision, visit.occurredAt))
+          visible.push(visit);
       } else {
         const share = shares.get(visit.night.startsAt);
-        if (
-          share &&
-          (await maySeeFriendShare(
-            ctx,
-            viewer._id,
-            owner.id,
-            share.shareRevision,
-            visit.occurredAt,
-          ))
-        )
-          visible.push(visit);
+        if (share && gate!.visible(share.shareRevision, visit.occurredAt)) visible.push(visit);
       }
     }
     for (const [nightStartsAt, visits] of byNight(visible)) {

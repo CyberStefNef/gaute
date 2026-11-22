@@ -50,8 +50,9 @@ function PopularRouteCard({ route }: { route: PopularRoute }) {
   const { t } = useTranslation();
   const navigation = useAppNavigation();
   const venues = useCatalogueData(selectVenues);
-  const { plan, add, remove, readonly, remainingSlots } = useStore(
+  const { plan, add, remove, readonly, remainingSlots, shared } = useStore(
     useShallow((state) => ({
+      shared: state.shared,
       plan: state.plan,
       add: state.add,
       remove: state.remove,
@@ -86,14 +87,19 @@ function PopularRouteCard({ route }: { route: PopularRoute }) {
       <Text className="text-xs text-muted-foreground">{t(route.label)}</Text>
       {confirming ? (
         <View className="gap-2">
-          <Text className="text-sm">{t('Your evening already has stops.')}</Text>
+          <Text className="text-sm">
+            {t(shared ? 'Your group already has stops.' : 'Your evening already has stops.')}
+          </Text>
           <View className="flex-row flex-wrap gap-2">
             <Button size="sm" onPress={() => start(false)}>
-              <Text>{t('Add to my stops')}</Text>
+              <Text>{t(shared ? 'Add to the group’s stops' : 'Add to my stops')}</Text>
             </Button>
-            <Button size="sm" variant="outline" onPress={() => start(true)}>
-              <Text>{t('Replace my stops')}</Text>
-            </Button>
+            {/* Replacing would remove everyone's stops, so a group can only add. */}
+            {shared ? null : (
+              <Button size="sm" variant="outline" onPress={() => start(true)}>
+                <Text>{t('Replace my stops')}</Text>
+              </Button>
+            )}
             <Button size="sm" variant="ghost" onPress={() => setConfirming(false)}>
               <Text>{t('Cancel')}</Text>
             </Button>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import MoreHorizontal from 'lucide-react-native/icons/ellipsis';
@@ -56,15 +56,23 @@ export function WhoCanJoin() {
   const { t } = useTranslation();
   const { backend } = useSocial();
   const { currentGroupProof, city } = useStore(
-    useShallow((state) => ({ currentGroupProof: state.currentGroupProof, city: state.city })),
+    useShallow((state) => ({
+      currentGroupProof: state.currentGroupProof,
+      city: state.city,
+      // Selected so a group, membership or read-only change re-renders.
+      shareUrl: state.shareUrl,
+      memberId: state.currentMemberId,
+      readonly: state.readonly,
+    })),
   );
-  const proof = useMemo(() => {
-    try {
-      return currentGroupProof();
-    } catch {
-      return null;
-    }
-  }, [currentGroupProof]);
+  // Read on every render: the store's proof follows group and membership
+  // changes, and the query re-subscribes only when its value changes.
+  let proof: { token: string; memberToken: string } | null = null;
+  try {
+    proof = currentGroupProof();
+  } catch {
+    proof = null;
+  }
   const status = useSocialQuery(
     api.openEvenings.status,
     proof ?? { token: '', memberToken: '' },

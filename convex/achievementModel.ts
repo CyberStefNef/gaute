@@ -37,6 +37,26 @@ async function removeAchievement(ctx: MutationCtx, achievement: Doc<'achievement
 }
 
 /**
+ * Before a person's first record, earlier history sets the bar: a night from
+ * before achievements existed still counts. Bounded to recent visits.
+ */
+async function historicalBest(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, before: number) {
+  const visits = await ctx.db
+    .query('visits')
+    .withIndex('ownerTime', (q) => q.eq('ownerId', owner).lt('occurredAt', before))
+    .order('desc')
+    .take(500);
+  const nights = new Map<number, Set<string>>();
+  for (const visit of visits) {
+    if (visit.night.startsAt === before) continue;
+    const bars = nights.get(visit.night.startsAt) ?? new Set();
+    bars.add(visit.venueId);
+    nights.set(visit.night.startsAt, bars);
+  }
+  return Math.max(0, ...[...nights.values()].map((bars) => bars.size));
+}
+
+/**
  * Keeps the record for one night consistent with its visits. A night is a
  * record while it has more different bars than every other recorded night.
  * Returns the achievement only when this call newly created it.
@@ -61,7 +81,10 @@ async function updateNightRecord(
       .order('desc')
       .take(2)
   ).find((row) => row.key !== key);
-  const threshold = Math.max(MIN_RECORD_BARS - 1, best?.value ?? 0);
+  const threshold = Math.max(
+    MIN_RECORD_BARS - 1,
+    best?.value ?? (await historicalBest(ctx, owner, nightStartsAt)),
+  );
   if (bars <= threshold) {
     if (existing) await removeAchievement(ctx, existing);
     return null;
@@ -86,12 +109,17 @@ async function updateNightRecord(
 }
 
 async function updateMilestones(ctx: MutationCtx, owner: Id<'people'>, now: number) {
-  const places = (
+  // The Nth first visit is when the Nth-place milestone was reached, even for
+  // history from before achievements existed.
+  const firstVisits = (
     await ctx.db
       .query('personalPlaces')
       .withIndex('ownerLast', (q) => q.eq('ownerId', owner))
       .take(MILESTONES[MILESTONES.length - 1] + 1)
-  ).length;
+  )
+    .map((place) => place.firstVisitAt)
+    .sort((a, b) => a - b);
+  const places = firstVisits.length;
   const created: Id<'achievements'>[] = [];
   for (const value of MILESTONES) {
     const key = 'milestone:' + value;
@@ -106,7 +134,7 @@ async function updateMilestones(ctx: MutationCtx, owner: Id<'people'>, now: numb
           kind: 'milestone',
           key,
           value,
-          occurredAt: now,
+          occurredAt: firstVisits[value - 1],
           createdAt: now,
         }),
       );
