@@ -43,25 +43,42 @@ export async function maySeeVisit(
   visit: Doc<'visits'>,
 ) {
   if (viewer === visit.ownerId) return true;
-  if (!sharingEnabled() || visit.audience !== 'friends' || visit.withdrawnAt !== undefined)
+  if (
+    !sharingEnabled() ||
+    visit.audience !== 'friends' ||
+    visit.withdrawnAt !== undefined ||
+    visit.sharedAt === undefined
+  )
     return false;
-  const owner = await ctx.db.get(visit.ownerId);
+  return maySeeFriendShare(ctx, viewer, visit.ownerId, visit.shareRevision, visit.occurredAt);
+}
+/**
+ * The checks every friends-audience disclosure shares: a live owner, no block,
+ * no Ghost period, and an accepted friendship older than this share.
+ */
+export async function maySeeFriendShare(
+  ctx: Pick<QueryCtx, 'db'>,
+  viewer: Id<'people'>,
+  ownerId: Id<'people'>,
+  shareRevision: number,
+  occurredAt: number,
+) {
+  if (!sharingEnabled()) return false;
+  const owner = await ctx.db.get(ownerId);
   if (
     !owner ||
     owner.deletedAt !== undefined ||
     owner.mergingAt !== undefined ||
     owner.suspendedAt !== undefined ||
-    visit.shareRevision <= (owner.publicCutoff ?? 0) ||
-    (await blocked(ctx, viewer, visit.ownerId)) ||
-    (await hiddenAt(ctx, visit.ownerId, visit.occurredAt))
+    shareRevision <= (owner.publicCutoff ?? 0) ||
+    (await blocked(ctx, viewer, ownerId)) ||
+    (await hiddenAt(ctx, ownerId, occurredAt))
   )
     return false;
-  const relation = await friendship(ctx, viewer, visit.ownerId);
+  const relation = await friendship(ctx, viewer, ownerId);
   return (
     relation?.state === 'accepted' &&
-    visit.sharedAt !== undefined &&
-    visit.shareRevision >
-      (relation.left === visit.ownerId ? relation.leftCutoff : relation.rightCutoff)
+    shareRevision > (relation.left === ownerId ? relation.leftCutoff : relation.rightCutoff)
   );
 }
 

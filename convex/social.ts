@@ -6,6 +6,7 @@ import { paginationOptsValidator } from 'convex/server';
 import { currentPerson } from './people';
 import { SocialModel } from './socialModel';
 import { SharedQueue } from './model';
+import { eveningSummaries, shareEvening, unshareEvening } from './eveningModel';
 
 export const ghost = query({
   args: {},
@@ -285,4 +286,26 @@ export const friendHistory = query({
   args: { personId: v.id('people') },
   handler: async (ctx, { personId }) =>
     sharedFriendHistory(ctx, (await currentPerson(ctx))._id, personId),
+});
+
+export const evenings = query({
+  args: {},
+  handler: async (ctx) => {
+    const person = await currentPerson(ctx);
+    const model = new SocialModel(ctx, person);
+    return eveningSummaries(ctx, person, await model.friends());
+  },
+});
+export const shareEveningWithFriends = mutation({
+  args: { nightStartsAt: v.number() },
+  handler: async (ctx, { nightStartsAt }) => {
+    const person = await currentPerson(ctx);
+    const ghost = await new SocialModel(ctx, person).ghostStatus();
+    await shareEvening(ctx, person, nightStartsAt, ghost.mode === 'off');
+  },
+});
+export const unshareEveningWithFriends = mutation({
+  args: { nightStartsAt: v.number() },
+  handler: async (ctx, { nightStartsAt }) =>
+    unshareEvening(ctx, await currentPerson(ctx), nightStartsAt),
 });

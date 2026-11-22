@@ -28,6 +28,7 @@ export const securityTables = [
   'personMutes',
   'personDisclosureCutoffs',
   'socialPolicies',
+  'eveningShares',
   'hiddenPeriods',
   'privacyOperations',
   'intentOperations',

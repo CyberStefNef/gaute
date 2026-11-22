@@ -21,6 +21,7 @@ import type * as communityModel from "../communityModel.js";
 import type * as communitySchema from "../communitySchema.js";
 import type * as crons from "../crons.js";
 import type * as error from "../error.js";
+import type * as eveningModel from "../eveningModel.js";
 import type * as eventCalendarProjection from "../eventCalendarProjection.js";
 import type * as eventModel from "../eventModel.js";
 import type * as eventPolicy from "../eventPolicy.js";
@@ -100,6 +101,7 @@ declare const fullApi: ApiFromModules<{
   communitySchema: typeof communitySchema;
   crons: typeof crons;
   error: typeof error;
+  eveningModel: typeof eveningModel;
   eventCalendarProjection: typeof eventCalendarProjection;
   eventModel: typeof eventModel;
   eventPolicy: typeof eventPolicy;

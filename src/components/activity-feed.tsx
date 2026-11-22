@@ -15,6 +15,7 @@ import { EmptyState } from './screen';
 import { ActivityDetail } from './friends-hub';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
+import { EveningSummary } from './evening-summary';
 
 export function ActivityFeed() {
   const { t, locale } = useTranslation();
@@ -23,6 +24,7 @@ export function ActivityFeed() {
   const now = useNow();
   const presence = useSocialQuery(api.social.presence, {});
   const inbox = useSocialQuery(api.social.inbox, {});
+  const evenings = useSocialQuery(api.social.evenings, {});
   const { sharedRoutes, groupMembers } = useStore(
     useShallow((state) => ({ sharedRoutes: state.sharedRoutes, groupMembers: state.groupMembers })),
   );
@@ -30,13 +32,23 @@ export function ActivityFeed() {
     { presence: presence.data ?? [], inbox: inbox.data ?? [] },
     now.getTime(),
   );
+  // An evening of two or more bars replaces that night's single check-in row.
+  const eveningKeys = new Set((evenings.data ?? []).map((evening) => evening.key));
   const feed = [
-    ...visits.map((visit) => ({
-      kind: 'visit' as const,
-      key: 'visit:' + visit.key,
-      at: visit.at,
-      visit,
+    ...(evenings.data ?? []).map((evening) => ({
+      kind: 'evening' as const,
+      key: 'evening:' + evening.key,
+      at: evening.endedAt,
+      evening,
     })),
+    ...visits
+      .filter((visit) => !eveningKeys.has(visit.key))
+      .map((visit) => ({
+        kind: 'visit' as const,
+        key: 'visit:' + visit.key,
+        at: visit.at,
+        visit,
+      })),
     ...sharedRoutes.map((route) => ({
       kind: 'route' as const,
       key: 'route:' + route.id,
@@ -44,8 +56,10 @@ export function ActivityFeed() {
       route,
     })),
   ].sort((a, b) => b.at - a.at || a.key.localeCompare(b.key));
-  const errors = [presence.error, inbox.error].filter(Boolean);
-  const loading = [presence, inbox].some((value) => value.data === undefined && !value.error);
+  const errors = [presence.error, inbox.error, evenings.error].filter(Boolean);
+  const loading = [presence, inbox, evenings].some(
+    (value) => value.data === undefined && !value.error,
+  );
   return (
     <View>
       {errors.map((error, index) => (
@@ -58,7 +72,7 @@ export function ActivityFeed() {
       ) : !feed.length && !errors.length ? (
         <EmptyState
           title={t('No shared activity yet')}
-          description={t('Shared visits and routes will appear here.')}
+          description={t('Shared visits, evenings and routes will appear here.')}
         >
           <Button variant="secondary" size="sm" onPress={() => navigation.open('/community')}>
             <Text>{t('Find friends')}</Text>
@@ -70,8 +84,12 @@ export function ActivityFeed() {
           const name =
             item.kind === 'visit'
               ? item.visit.displayName
-              : groupMembers.find((member) => member.id === item.route.createdByMemberId)?.name ||
-                t('Your group');
+              : item.kind === 'evening'
+                ? item.evening.own
+                  ? t('You')
+                  : item.evening.displayName
+                : groupMembers.find((member) => member.id === item.route.createdByMemberId)?.name ||
+                  t('Your group');
           return (
             <View key={item.key} className="flex-row gap-3 border-b border-border py-3">
               <PersonAvatar name={name} />
@@ -84,7 +102,9 @@ export function ActivityFeed() {
                     {activityTime(item.at, now.getTime(), locale)}
                   </Text>
                 </View>
-                {item.kind === 'visit' ? (
+                {item.kind === 'evening' ? (
+                  <EveningSummary evening={item.evening} now={now.getTime()} />
+                ) : item.kind === 'visit' ? (
                   <ActivityDetail
                     item={item.visit.items[0]}
                     personId={item.visit.personId}

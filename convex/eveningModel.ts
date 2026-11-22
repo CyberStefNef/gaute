@@ -1,0 +1,190 @@
+import { ConvexError } from 'convex/values';
+import type { MutationCtx, QueryCtx } from './_generated/server';
+import type { Doc, Id } from './_generated/dataModel';
+import { maySeeFriendShare, maySeeVisit } from './socialPolicy';
+import { assertPersonMayShare, sharingEnabled } from './sharingPolicy';
+
+const DAY = 86_400_000;
+/** Activity shows the last week of evenings; older ones belong to history. */
+export const EVENING_WINDOW = 7 * DAY;
+const MAX_SUMMARIES = 30;
+
+export type EveningStop = { venueId: string; venueName: string; at: number };
+export type EveningSummary = {
+  key: string;
+  personId: Id<'people'>;
+  displayName: string;
+  own: boolean;
+  live: boolean;
+  nightStartsAt: number;
+  startedAt: number;
+  endedAt: number;
+  stops: EveningStop[];
+  bars: number;
+  /** Own finished group evening that friends cannot see yet. */
+  shareable: boolean;
+  /** Own group evening that the owner shared with friends. */
+  shared: boolean;
+};
+
+/** Ordered stops without repeated consecutive check-ins at the same venue. */
+export function summarizeNight(
+  visits: Pick<Doc<'visits'>, 'venueId' | 'venueName' | 'occurredAt' | 'endedAt' | 'night'>[],
+  now: number,
+) {
+  const ordered = [...visits].sort((a, b) => a.occurredAt - b.occurredAt);
+  const stops: EveningStop[] = [];
+  for (const visit of ordered)
+    if (stops.at(-1)?.venueId !== visit.venueId)
+      stops.push({ venueId: visit.venueId, venueName: visit.venueName, at: visit.occurredAt });
+  const last = ordered.at(-1)!;
+  return {
+    stops,
+    bars: new Set(ordered.map((visit) => visit.venueId)).size,
+    startedAt: ordered[0].occurredAt,
+    endedAt: Math.max(...ordered.map((visit) => visit.endedAt ?? visit.occurredAt)),
+    // An evening stays live until its morning boundary unless every stop ended.
+    live: last.night.expiresAt > now && ordered.some((visit) => visit.endedAt === undefined),
+  };
+}
+
+function byNight(visits: Doc<'visits'>[]) {
+  const nights = new Map<number, Doc<'visits'>[]>();
+  for (const visit of visits)
+    nights.set(visit.night.startsAt, [...(nights.get(visit.night.startsAt) ?? []), visit]);
+  return nights;
+}
+
+async function recentVisits(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, since: number) {
+  return ctx.db
+    .query('visits')
+    .withIndex('ownerTime', (q) => q.eq('ownerId', owner).gte('occurredAt', since))
+    .order('desc')
+    .take(150);
+}
+async function recentShares(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, since: number) {
+  const rows = await ctx.db
+    .query('eveningShares')
+    .withIndex('owner', (q) => q.eq('ownerId', owner).gte('nightStartsAt', since - DAY))
+    .take(50);
+  return new Map(rows.map((row) => [row.nightStartsAt, row]));
+}
+
+/**
+ * Evenings with at least two bars, built only from visits the viewer may see.
+ * Friends see friends-audience visits, plus a member's group-evening stops only
+ * after that member explicitly shared the finished evening.
+ */
+export async function eveningSummaries(
+  ctx: Pick<QueryCtx, 'db'>,
+  viewer: Doc<'people'>,
+  friends: { id: Id<'people'>; displayName: string; muted: boolean }[],
+  now = Date.now(),
+): Promise<EveningSummary[]> {
+  if (!sharingEnabled()) return [];
+  const since = now - EVENING_WINDOW;
+  const result: EveningSummary[] = [];
+  const owners = [
+    { id: viewer._id, displayName: viewer.displayName ?? '', own: true },
+    ...friends.filter((friend) => !friend.muted).map((friend) => ({ ...friend, own: false })),
+  ];
+  for (const owner of owners) {
+    const shares = await recentShares(ctx, owner.id, since);
+    const visible: Doc<'visits'>[] = [];
+    for (const visit of await recentVisits(ctx, owner.id, since)) {
+      if (visit.withdrawnAt !== undefined || visit.audience === 'private') continue;
+      if (owner.own) visible.push(visit);
+      else if (visit.audience === 'friends') {
+        if (await maySeeVisit(ctx, viewer._id, visit)) visible.push(visit);
+      } else {
+        const share = shares.get(visit.night.startsAt);
+        if (
+          share &&
+          (await maySeeFriendShare(
+            ctx,
+            viewer._id,
+            owner.id,
+            share.shareRevision,
+            visit.occurredAt,
+          ))
+        )
+          visible.push(visit);
+      }
+    }
+    for (const [nightStartsAt, visits] of byNight(visible)) {
+      const night = summarizeNight(visits, now);
+      if (night.bars < 2) continue;
+      const hasGroup = visits.some((visit) => visit.audience === 'group');
+      const shared = shares.has(nightStartsAt);
+      result.push({
+        key: `night:${owner.id}:${nightStartsAt}:${visits[0].night.expiresAt}`,
+        personId: owner.id,
+        displayName: owner.displayName,
+        own: owner.own,
+        nightStartsAt,
+        ...night,
+        shareable: owner.own && hasGroup && !shared && !night.live,
+        shared: owner.own && shared,
+      });
+    }
+  }
+  return result.sort((a, b) => b.endedAt - a.endedAt).slice(0, MAX_SUMMARIES);
+}
+
+async function ownNight(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, nightStartsAt: number) {
+  const visits = await ctx.db
+    .query('visits')
+    .withIndex('ownerTime', (q) =>
+      q
+        .eq('ownerId', owner)
+        .gte('occurredAt', nightStartsAt)
+        .lt('occurredAt', nightStartsAt + DAY),
+    )
+    .take(100);
+  return visits.filter(
+    (visit) => visit.night.startsAt === nightStartsAt && visit.withdrawnAt === undefined,
+  );
+}
+
+/** Shows friends the owner's own stops from a finished group evening. */
+export async function shareEvening(
+  ctx: MutationCtx,
+  person: Doc<'people'>,
+  nightStartsAt: number,
+  ghostOff: boolean,
+  now = Date.now(),
+) {
+  assertPersonMayShare(person);
+  if (!person.displayName) throw new ConvexError('Choose a display name before sharing.');
+  if (!ghostOff) throw new ConvexError('Turn off Ghost mode before sharing this evening.');
+  const visits = await ownNight(ctx, person._id, nightStartsAt);
+  if (!visits.some((visit) => visit.audience === 'group'))
+    throw new ConvexError('This evening is unavailable.');
+  if (summarizeNight(visits, now).live) throw new ConvexError('Share this evening after it ends.');
+  const existing = await ctx.db
+    .query('eveningShares')
+    .withIndex('owner', (q) => q.eq('ownerId', person._id).eq('nightStartsAt', nightStartsAt))
+    .unique();
+  if (existing) return;
+  const shareRevision = person.shareRevision + 1;
+  await ctx.db.patch(person._id, { shareRevision });
+  await ctx.db.insert('eveningShares', {
+    ownerId: person._id,
+    nightStartsAt,
+    nightExpiresAt: visits[0].night.expiresAt,
+    shareRevision,
+    createdAt: now,
+  });
+}
+
+export async function unshareEvening(
+  ctx: MutationCtx,
+  person: Doc<'people'>,
+  nightStartsAt: number,
+) {
+  const existing = await ctx.db
+    .query('eveningShares')
+    .withIndex('owner', (q) => q.eq('ownerId', person._id).eq('nightStartsAt', nightStartsAt))
+    .unique();
+  if (existing) await ctx.db.delete(existing._id);
+}

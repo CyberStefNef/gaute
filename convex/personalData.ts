@@ -134,6 +134,20 @@ export async function exportPersonPage(
       })),
     };
   }
+  if (section === 'evening-shares') {
+    const result = await ctx.db
+      .query('eveningShares')
+      .withIndex('owner', (q) => q.eq('ownerId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        nightStartsAt: row.nightStartsAt,
+        nightExpiresAt: row.nightExpiresAt,
+        createdAt: row.createdAt,
+      })),
+    };
+  }
   if (section === 'places') {
     const result = await ctx.db
       .query('personalPlaces')
