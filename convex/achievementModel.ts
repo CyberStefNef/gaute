@@ -229,6 +229,8 @@ async function updateCompletedRoute(
   nightStartsAt: number,
   now: number,
 ) {
+  // Like a night record, a completion stays the owner's own after a stop is
+  // withdrawn from friends; the public page then hides the route's stops.
   const visits = (await nightVisits(ctx, owner, nightStartsAt)).sort(
     (a, b) => a.occurredAt - b.occurredAt,
   );
@@ -401,26 +403,26 @@ export async function publicRecord(ctx: Pick<QueryCtx, 'db'>, token: string, now
     return null;
   const ended = achievement.nightExpiresAt === undefined || achievement.nightExpiresAt <= now;
   const routeIds = routeVenueIds(achievement.key);
+  const shown =
+    share.showVenues && ended && achievement.nightStartsAt !== undefined
+      ? (await nightVisits(ctx, owner._id, achievement.nightStartsAt)).filter(
+          (visit) => visit.audience !== 'private' && visit.withdrawnAt === undefined,
+        )
+      : [];
   const venues =
     !share.showVenues || !ended
       ? []
       : routeIds.length
-        ? // A completed route names only the route's stops, never the rest of the night.
-          (await Promise.all(routeIds.map((id) => venueById(ctx, id))))
-            .map((venue) => venue?.name ?? '')
-            .filter(Boolean)
-        : achievement.nightStartsAt !== undefined
-          ? [
-              ...new Set(
-                (await nightVisits(ctx, owner._id, achievement.nightStartsAt))
-                  .filter(
-                    (visit) => visit.audience !== 'private' && visit.withdrawnAt === undefined,
-                  )
-                  .sort((a, b) => a.occurredAt - b.occurredAt)
-                  .map((visit) => visit.venueName),
-              ),
-            ]
-          : [];
+        ? // A completed route names only its own stops, and only when every one
+          // of them was a shared, unwithdrawn visit that night.
+          routeIds.every((id) => shown.some((visit) => visit.venueId === id))
+          ? routeIds.map((id) => shown.find((visit) => visit.venueId === id)!.venueName)
+          : []
+        : [
+            ...new Set(
+              shown.sort((a, b) => a.occurredAt - b.occurredAt).map((visit) => visit.venueName),
+            ),
+          ];
   return {
     firstName: owner.displayName.trim().split(/\s+/)[0],
     kind: achievement.kind,

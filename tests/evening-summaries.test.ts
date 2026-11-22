@@ -255,7 +255,7 @@ test('distance sums straight lines between known bars and skips unplaced stops',
 });
 
 test('friends who can see an evening can cheer it once; the owner sees who', async (context) => {
-  const { t, a, b, c, connect, checkIn, evenings, advance } = await database(context);
+  const { t, a, b, c, as, connect, checkIn, evenings, advance } = await database(context);
   await connect();
   await connect(a, c);
   await checkIn('oslo:one');
@@ -283,6 +283,12 @@ test('friends who can see an evening can cheer it once; the owner sees who', asy
   const entries = (await inbox()).filter((row) => row.kind === 'cheer');
   assert.equal(entries.length, 1, 'cheers collapse into one Inbox entry per evening');
   assert.equal(entries[0].actorId, b);
+  const visible = (await as(a, (model) => model.inbox())).filter((row) => row.kind === 'cheer');
+  assert.deepEqual(
+    visible.map((row) => row.displayName),
+    ['Bob'],
+    'the owner reads the cheer entry with the cheerer’s name',
+  );
   assert.deepEqual(
     await t.run((ctx) => ctx.db.query('socialPushJobs').collect()),
     [],
@@ -293,6 +299,12 @@ test('friends who can see an evening can cheer it once; the owner sees who', asy
   await t.run(async (ctx) => uncheerEvening(ctx, (await ctx.db.get(b))!, a, evening.nightStartsAt));
   assert.deepEqual((await evenings(a))[0].cheers, ['Carol']);
   assert.equal((await inbox()).find((row) => row.kind === 'cheer')?.actorId, c);
+  assert.deepEqual(
+    (await as(a, (model) => model.inbox()))
+      .filter((row) => row.kind === 'cheer')
+      .map((row) => row.displayName),
+    ['Carol'],
+  );
 
   // Export lists cheers given and received without the other person.
   const given = await t.run(async (ctx) =>

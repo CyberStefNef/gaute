@@ -329,3 +329,37 @@ test('a withdrawn stop removes a completed route; its page names only the route'
   );
   assert.equal(await t.run((ctx) => publicRecord(ctx, token)), null);
 });
+
+test('a route page never names stops that were private or withdrawn', async (context) => {
+  const { t, a, as, checkIn, mine, tick } = await database(context);
+  await publishRoutes(t, [
+    { venues: [1, 2], contributors: 6 },
+    { venues: [3, 4], contributors: 6 },
+  ]);
+  const share = async (index: number) => {
+    const route = (await mine()).filter((row) => row.kind === 'route-completed')[index];
+    return (
+      await t.run(async (ctx) => shareAchievement(ctx, (await ctx.db.get(a))!, route.id, true))
+    ).token;
+  };
+  await checkIn(1, { audience: 'private' });
+  await checkIn(2);
+  const privateStop = await share(0);
+  tick(24 * HOUR);
+  await checkIn(3);
+  const withdrawn = await checkIn(4);
+  const shared = await share(0);
+  tick(24 * HOUR);
+  assert.deepEqual(
+    (await t.run((ctx) => publicRecord(ctx, privateStop)))?.venues,
+    [],
+    'a private stop hides the whole route',
+  );
+  assert.deepEqual((await t.run((ctx) => publicRecord(ctx, shared)))?.venues, ['Bar 3', 'Bar 4']);
+  await as((model) => model.withdrawVisit(withdrawn!, false));
+  assert.deepEqual(
+    (await t.run((ctx) => publicRecord(ctx, shared)))?.venues,
+    [],
+    'withdrawing a stop from friends hides the route on the page',
+  );
+});
