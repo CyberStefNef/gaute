@@ -2,15 +2,15 @@ import type { RefObject } from 'react';
 import { PixelRatio, type ViewInstance } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
-import { CARD_SIZE, type EveningCard } from './evening-share';
+import { CARD_SIZE, type ShareCard } from './share-card';
 
 /**
  * Captures the on-screen card as a 1080 × 1920 PNG and opens the share sheet.
  * Returns false when this device cannot share files.
  */
-export async function shareEveningImage(
+export async function shareCardImage(
   view: RefObject<ViewInstance | null>,
-  _card: EveningCard,
+  _card: ShareCard,
   title: string,
 ) {
   if (!view.current || !(await Sharing.isAvailableAsync())) return false;

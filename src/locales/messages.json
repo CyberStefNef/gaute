@@ -2061,5 +2061,44 @@
   "Share image": "Del bildet",
   "Only your own stops are in the image.": "Bare dine egne stopp er med i bildet.",
   "This device cannot share images.": "Denne enheten kan ikke dele bilder.",
-  "The image could not be shared.": "Bildet kunne ikke deles."
+  "The image could not be shared.": "Bildet kunne ikke deles.",
+  "placesLabel": {
+    "en": {
+      "one": "place",
+      "other": "places"
+    },
+    "nb": {
+      "one": "sted",
+      "other": "steder"
+    }
+  },
+  "eveningsLabel": {
+    "en": {
+      "one": "evening",
+      "other": "evenings"
+    },
+    "nb": {
+      "one": "kveld",
+      "other": "kvelder"
+    }
+  },
+  "citiesLabel": {
+    "en": {
+      "one": "city",
+      "other": "cities"
+    },
+    "nb": {
+      "one": "by",
+      "other": "byer"
+    }
+  },
+  "Your %{v0} in Gaute": "Ditt %{v0} på Gaute",
+  "My %{v0} on Gaute": "Mitt %{v0} på Gaute",
+  "Most visited: %{v0}": "Mest besøkt: %{v0}",
+  "Favourite route: %{v0}": "Favorittrute: %{v0}",
+  "Most bars in one evening: %{v0}": "Flest barer på én kveld: %{v0}",
+  "Longest evening: %{v0}": "Lengste kveld: %{v0}",
+  "Cities: %{v0}": "Byer: %{v0}",
+  "Only you can see this.": "Bare du kan se dette.",
+  "The image shows only these totals and highlights.": "Bildet viser bare disse tallene og høydepunktene."
 }

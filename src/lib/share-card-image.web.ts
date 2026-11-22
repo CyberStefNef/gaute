@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
-import { CARD_COLORS, CARD_SIZE, type EveningCard } from './evening-share';
+import { CARD_COLORS, CARD_SIZE, type ShareCard } from './share-card';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
@@ -32,10 +32,10 @@ function wrap(context: CanvasRenderingContext2D, text: string, width: number, li
 }
 
 /**
- * Draws the same layout as `EveningCardView` at 1080 × 1920. Browsers cannot
+ * Draws the same layout as `ShareCardView` at 1080 × 1920. Browsers cannot
  * snapshot a React Native view without another library, so web draws directly.
  */
-export function drawEveningCard(canvas: HTMLCanvasElement, card: EveningCard) {
+export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard) {
   const { width, height, scale } = CARD_SIZE;
   canvas.width = width * scale;
   canvas.height = height * scale;
@@ -84,9 +84,9 @@ export function drawEveningCard(canvas: HTMLCanvasElement, card: EveningCard) {
 
   const row = 32;
   context.font = `600 14px ${FONT}`;
-  card.stops.forEach((name, index) => {
-    const last = index === card.stops.length - 1 && !card.more;
-    if (!last) {
+  card.lines.forEach((name, index) => {
+    const last = index === card.lines.length - 1 && !card.more;
+    if (card.connected && !last) {
       context.fillStyle = c.muted;
       context.fillRect(pad + 5, y + 12, 2, row);
     }
@@ -123,16 +123,16 @@ export function drawEveningCard(canvas: HTMLCanvasElement, card: EveningCard) {
  * Shares the image through the Web Share API when the browser accepts files,
  * otherwise downloads it so the person can post it themselves.
  */
-export async function shareEveningImage(
+export async function shareCardImage(
   _view: RefObject<ViewInstance | null>,
-  card: EveningCard,
+  card: ShareCard,
   title: string,
 ) {
   const canvas = document.createElement('canvas');
-  drawEveningCard(canvas, card);
+  drawShareCard(canvas, card);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw Error('Images cannot be created in this browser.');
-  const file = new File([blob], 'gaute-evening.png', { type: 'image/png' });
+  const file = new File([blob], 'gaute.png', { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title });
     return true;

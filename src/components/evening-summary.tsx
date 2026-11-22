@@ -1,21 +1,20 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { View, type ViewInstance } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 import Share2 from 'lucide-react-native/icons/share-2';
 import { useAppTheme } from '@/lib/appearance';
 import { useCatalogueData } from '@/lib/catalogue-provider';
 import type { Catalogue, Venue } from '@/lib/domain';
-import { eveningCard, eveningShareText, googleWalkingUrl } from '@/lib/evening-share';
+import { eveningShareText, googleWalkingUrl } from '@/lib/evening-share';
+import { shareCard } from '@/lib/share-card';
 import { eveningArea, eveningDistanceKm, eveningDuration } from '@/lib/evening-stats';
 import { useTranslation } from '@/lib/language';
 import { shareLink } from '@/lib/link-actions';
 import { SHARED_BASE_URL } from '@/lib/shared-protocol';
-import { shareEveningImage } from '@/lib/share-evening-image';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { api } from '../../convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
 import { CopyLink } from './copy-link';
-import { FittedEveningCard } from './evening-card';
-import { PlanOptions } from './plan-options';
+import { ShareCardPreview } from './share-card';
 import { StopStrip } from './stop-strip';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
@@ -261,22 +260,20 @@ function ShareEveningOutside({
   const { colors } = useAppTheme();
   const venues = useCatalogueData(selectVenues);
   const records = useSocialQuery(api.records.mine, {});
-  const view = useRef<ViewInstance>(null);
   const [fallback, setFallback] = useState<{ url: string; text: string } | null>(null);
   const [previewing, setPreviewing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const record = records.data?.find(
     (row) => row.kind === 'night-record' && row.nightStartsAt === evening.nightStartsAt,
   );
-  const card = eveningCard({
+  const card = shareCard({
     heading,
     date: new Date(evening.startedAt).toLocaleDateString(locale, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     }),
-    stops: evening.stops.map((stop) => stop.venueName),
+    lines: evening.stops.map((stop) => stop.venueName),
+    connected: true,
     stats,
     record: record ? achievementText(t, record) : undefined,
     footer: 'gaute.beer',
@@ -294,20 +291,6 @@ function ShareEveningOutside({
     } catch (value) {
       if (value instanceof Error && value.name === 'AbortError') return;
       setFallback({ url, text });
-    }
-  }
-  async function shareImage() {
-    setBusy(true);
-    setError('');
-    try {
-      if (!(await shareEveningImage(view, card, t('My evening on Gaute'))))
-        setError('This device cannot share images.');
-      else setPreviewing(false);
-    } catch (value) {
-      if (value instanceof Error && value.name === 'AbortError') return;
-      setError('The image could not be shared.');
-    } finally {
-      setBusy(false);
     }
   }
   return (
@@ -337,22 +320,12 @@ function ShareEveningOutside({
         </>
       ) : null}
       {previewing ? (
-        <PlanOptions title={t('Share as image')} close={() => setPreviewing(false)}>
-          <View className="items-center gap-3 pb-2">
-            <FittedEveningCard ref={view} card={card} />
-            <Text className="text-xs text-muted-foreground">
-              {t('Only your own stops are in the image.')}
-            </Text>
-            <Button className="self-stretch" disabled={busy} onPress={() => void shareImage()}>
-              <Text>{t('Share image')}</Text>
-            </Button>
-            {error ? (
-              <Text accessibilityRole="alert" className="text-sm text-destructive">
-                {t(error)}
-              </Text>
-            ) : null}
-          </View>
-        </PlanOptions>
+        <ShareCardPreview
+          card={card}
+          title={t('My evening on Gaute')}
+          note={t('Only your own stops are in the image.')}
+          close={() => setPreviewing(false)}
+        />
       ) : null}
     </View>
   );

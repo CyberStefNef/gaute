@@ -8,10 +8,19 @@ import {
   revokeAchievementShares,
   shareAchievement,
 } from './achievementModel';
+import { yearInReview } from './yearModel';
 
 export const mine = query({
   args: {},
   handler: async (ctx) => ownAchievements(ctx, (await currentPerson(ctx))._id),
+});
+/** Private: only the person's own year. */
+export const year = query({
+  args: { year: v.number() },
+  handler: async (ctx, { year }) => {
+    if (!Number.isInteger(year) || year < 2020 || year > 2100) return null;
+    return yearInReview(ctx, (await currentPerson(ctx))._id, year);
+  },
 });
 export const share = mutation({
   args: { achievementId: v.id('achievements'), showVenues: v.boolean() },
