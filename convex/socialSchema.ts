@@ -217,6 +217,40 @@ export const socialTables = {
     .index('token', ['tokenHash'])
     .index('owner', ['ownerId', 'createdAt'])
     .index('achievement', ['achievementId']),
+  // A host's choice to let friends, or anyone in the city, join tonight's
+  // evening. The group capability is sealed and released only to someone the
+  // host's choice admits: a friend, or a stranger the host approved.
+  openEvenings: defineTable({
+    groupId: v.id('groups'),
+    hostId: v.id('people'),
+    visibility: v.union(v.literal('friends'), v.literal('public')),
+    city: v.string(),
+    eveningRevision: v.number(),
+    sealed: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index('group', ['groupId'])
+    .index('host', ['hostId'])
+    .index('city', ['visibility', 'city', 'expiresAt'])
+    .index('expiry', ['expiresAt']),
+  joinRequests: defineTable({
+    openEveningId: v.id('openEvenings'),
+    groupId: v.id('groups'),
+    hostId: v.id('people'),
+    requesterId: v.id('people'),
+    state: v.union(v.literal('pending'), v.literal('approved'), v.literal('declined')),
+    createdAt: v.number(),
+    decidedAt: v.optional(v.number()),
+    /** An approval admits once: a removed guest cannot rejoin with it. */
+    claimedAt: v.optional(v.number()),
+    expiresAt: v.number(),
+  })
+    .index('evening', ['openEveningId', 'state'])
+    .index('pair', ['openEveningId', 'requesterId'])
+    .index('requester', ['requesterId', 'state'])
+    .index('host', ['hostId'])
+    .index('expiry', ['expiresAt']),
   socialPresence: defineTable({
     ownerId: v.id('people'),
     visitId: v.id('visits'),
@@ -236,12 +270,16 @@ export const socialTables = {
       v.literal('event-invite'),
       v.literal('group-invite'),
       v.literal('event-update'),
+      v.literal('join-request'),
+      v.literal('join-approved'),
+      v.literal('join-declined'),
     ),
     sourceKey: v.string(),
     visitId: v.optional(v.id('visits')),
     eventRevision: v.optional(v.number()),
     scheduleRevision: v.optional(v.number()),
     eventId: v.optional(v.id('privateEvents')),
+    joinRequestId: v.optional(v.id('joinRequests')),
     groupInvite: v.optional(
       v.object({
         groupId: v.id('groups'),

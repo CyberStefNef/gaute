@@ -78,6 +78,24 @@ export async function canReadSocialInbox(
     );
   }
   if (row.kind === 'group-invite') return false;
+  if (row.kind === 'join-request' || row.kind === 'join-approved' || row.kind === 'join-declined') {
+    // Strangers reach each other only through a current request on an evening
+    // the host still keeps open tonight.
+    const request = row.joinRequestId ? await ctx.db.get(row.joinRequestId) : null;
+    if (!request || request.expiresAt <= Date.now() || !(await ctx.db.get(request.openEveningId)))
+      return false;
+    if (row.kind === 'join-request')
+      return (
+        request.hostId === recipient &&
+        request.requesterId === row.actorId &&
+        request.state === 'pending'
+      );
+    return (
+      request.requesterId === recipient &&
+      request.hostId === row.actorId &&
+      request.state === (row.kind === 'join-approved' ? 'approved' : 'declined')
+    );
+  }
   if (row.visitId) {
     const visit = await ctx.db.get(row.visitId);
     return Boolean(visit && (await maySeeVisit(ctx, recipient, visit)));

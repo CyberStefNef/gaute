@@ -1165,6 +1165,7 @@ export class SocialModel {
         read: row.readAt !== undefined,
         eventId: row.eventId ?? null,
         groupInvitation: row.kind === 'group-invite',
+        joinRequestId: row.joinRequestId ?? null,
         venueId: row.visitId ? ((await this.ctx.db.get(row.visitId))?.venueId ?? null) : null,
       });
     }

@@ -7,6 +7,7 @@ import { currentPerson } from './people';
 import { SocialModel } from './socialModel';
 import { SharedQueue } from './model';
 import { eveningSummaries, shareEvening, unshareEvening } from './eveningModel';
+import { expireOpenEvenings } from './openEveningModel';
 
 export const ghost = query({
   args: {},
@@ -257,6 +258,7 @@ export const expire = internalMutation({
   handler: async (ctx) => {
     if (process.env.GAUTE_RESTORE_MODE === '1') return;
     const now = Date.now();
+    await expireOpenEvenings(ctx, now);
     for (const intent of await ctx.db
       .query('socialIntents')
       .withIndex('expiry', (q) => q.lte('expiresAt', now))

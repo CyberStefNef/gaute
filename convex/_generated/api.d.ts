@@ -46,6 +46,8 @@ import type * as identityModel from "../identityModel.js";
 import type * as identitySchema from "../identitySchema.js";
 import type * as model from "../model.js";
 import type * as moderation from "../moderation.js";
+import type * as openEveningModel from "../openEveningModel.js";
+import type * as openEvenings from "../openEvenings.js";
 import type * as ownerMutation from "../ownerMutation.js";
 import type * as people from "../people.js";
 import type * as personIdentity from "../personIdentity.js";
@@ -128,6 +130,8 @@ declare const fullApi: ApiFromModules<{
   identitySchema: typeof identitySchema;
   model: typeof model;
   moderation: typeof moderation;
+  openEveningModel: typeof openEveningModel;
+  openEvenings: typeof openEvenings;
   ownerMutation: typeof ownerMutation;
   people: typeof people;
   personIdentity: typeof personIdentity;

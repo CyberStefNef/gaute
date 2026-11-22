@@ -22,6 +22,8 @@ export const exportSections = [
   'evening-shares',
   'achievements',
   'achievement-links',
+  'open-evenings',
+  'join-requests',
 ] as const;
 export type ExportSection = (typeof exportSections)[number];
 

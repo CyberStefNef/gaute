@@ -372,6 +372,11 @@ const phases = [
   ['achievements', 'owner', 'ownerId', 'delete'],
   ['achievements', 'owner', 'ownerId', 'delete-target'],
   ['communityRouteContributors', 'owner', 'ownerId', 'delete'],
+  // Open evenings belong to tonight; neither identity keeps them through a merge.
+  ['joinRequests', 'requester', 'requesterId', 'delete'],
+  ['joinRequests', 'host', 'hostId', 'delete'],
+  ['openEvenings', 'host', 'hostId', 'delete'],
+  ['openEvenings', 'host', 'hostId', 'delete-target'],
 ] as const;
 export async function advanceMerge(
   ctx: MutationCtx,
