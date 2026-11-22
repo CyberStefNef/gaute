@@ -20,6 +20,8 @@ export const exportSections = [
   'community-consent',
   'community-contributions',
   'evening-shares',
+  'achievements',
+  'achievement-links',
 ] as const;
 export type ExportSection = (typeof exportSections)[number];
 

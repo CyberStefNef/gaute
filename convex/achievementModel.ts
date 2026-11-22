@@ -1,0 +1,256 @@
+import { ConvexError } from 'convex/values';
+import type { MutationCtx, QueryCtx } from './_generated/server';
+import type { Doc, Id } from './_generated/dataModel';
+import { sharingEnabled, assertPersonMayShare } from './sharingPolicy';
+
+const DAY = 86_400_000;
+/** Distinct-place milestones. Exploration only: never drinks, money or streaks. */
+export const MILESTONES = [10, 25, 50, 100] as const;
+/** A night needs at least this many different bars to count as a record. */
+export const MIN_RECORD_BARS = 3;
+
+async function hash(value: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function nightVisits(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, startsAt: number) {
+  const visits = await ctx.db
+    .query('visits')
+    .withIndex('ownerTime', (q) =>
+      q
+        .eq('ownerId', owner)
+        .gte('occurredAt', startsAt)
+        .lt('occurredAt', startsAt + DAY),
+    )
+    .take(200);
+  return visits.filter((visit) => visit.night.startsAt === startsAt);
+}
+
+async function removeAchievement(ctx: MutationCtx, achievement: Doc<'achievements'>) {
+  for (const share of await ctx.db
+    .query('achievementShares')
+    .withIndex('achievement', (q) => q.eq('achievementId', achievement._id))
+    .take(20))
+    await ctx.db.delete(share._id);
+  await ctx.db.delete(achievement._id);
+}
+
+/**
+ * Keeps the record for one night consistent with its visits. A night is a
+ * record while it has more different bars than every other recorded night.
+ * Returns the achievement only when this call newly created it.
+ */
+async function updateNightRecord(
+  ctx: MutationCtx,
+  owner: Id<'people'>,
+  nightStartsAt: number,
+  now: number,
+) {
+  const visits = await nightVisits(ctx, owner, nightStartsAt);
+  const bars = new Set(visits.map((visit) => visit.venueId)).size;
+  const key = 'night-record:' + nightStartsAt;
+  const existing = await ctx.db
+    .query('achievements')
+    .withIndex('ownerKey', (q) => q.eq('ownerId', owner).eq('key', key))
+    .unique();
+  const best = (
+    await ctx.db
+      .query('achievements')
+      .withIndex('ownerKind', (q) => q.eq('ownerId', owner).eq('kind', 'night-record'))
+      .order('desc')
+      .take(2)
+  ).find((row) => row.key !== key);
+  const threshold = Math.max(MIN_RECORD_BARS - 1, best?.value ?? 0);
+  if (bars <= threshold) {
+    if (existing) await removeAchievement(ctx, existing);
+    return null;
+  }
+  if (existing) {
+    if (existing.value !== bars) await ctx.db.patch(existing._id, { value: bars });
+    return null;
+  }
+  const night = visits[0].night;
+  const id = await ctx.db.insert('achievements', {
+    ownerId: owner,
+    kind: 'night-record',
+    key,
+    value: bars,
+    nightStartsAt,
+    nightExpiresAt: night.expiresAt,
+    nightDate: night.date,
+    occurredAt: Math.max(...visits.map((visit) => visit.occurredAt)),
+    createdAt: now,
+  });
+  return id;
+}
+
+async function updateMilestones(ctx: MutationCtx, owner: Id<'people'>, now: number) {
+  const places = (
+    await ctx.db
+      .query('personalPlaces')
+      .withIndex('ownerLast', (q) => q.eq('ownerId', owner))
+      .take(MILESTONES[MILESTONES.length - 1] + 1)
+  ).length;
+  const created: Id<'achievements'>[] = [];
+  for (const value of MILESTONES) {
+    const key = 'milestone:' + value;
+    const existing = await ctx.db
+      .query('achievements')
+      .withIndex('ownerKey', (q) => q.eq('ownerId', owner).eq('key', key))
+      .unique();
+    if (places >= value && !existing)
+      created.push(
+        await ctx.db.insert('achievements', {
+          ownerId: owner,
+          kind: 'milestone',
+          key,
+          value,
+          occurredAt: now,
+          createdAt: now,
+        }),
+      );
+    else if (places < value && existing) await removeAchievement(ctx, existing);
+  }
+  return created;
+}
+
+/**
+ * Recalculates after a visit is added, corrected or removed. Corrections and
+ * removals can withdraw an achievement and its public links, never add a toast.
+ */
+export async function refreshAchievements(
+  ctx: MutationCtx,
+  owner: Id<'people'>,
+  nights: number[],
+  now = Date.now(),
+) {
+  const created: Id<'achievements'>[] = [];
+  for (const night of new Set(nights)) {
+    const id = await updateNightRecord(ctx, owner, night, now);
+    if (id) created.push(id);
+  }
+  created.push(...(await updateMilestones(ctx, owner, now)));
+  return created;
+}
+
+export function publicAchievement(row: Doc<'achievements'>) {
+  return {
+    id: row._id,
+    kind: row.kind,
+    value: row.value,
+    nightDate: row.nightDate ?? null,
+    nightStartsAt: row.nightStartsAt ?? null,
+    occurredAt: row.occurredAt,
+    createdAt: row.createdAt,
+  };
+}
+
+export async function ownAchievements(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>) {
+  const rows = await ctx.db
+    .query('achievements')
+    .withIndex('owner', (q) => q.eq('ownerId', owner))
+    .order('desc')
+    .take(50);
+  const result = [];
+  for (const row of rows) {
+    const share = (
+      await ctx.db
+        .query('achievementShares')
+        .withIndex('achievement', (q) => q.eq('achievementId', row._id))
+        .take(20)
+    ).find((candidate) => candidate.revokedAt === undefined);
+    result.push({
+      ...publicAchievement(row),
+      shared: Boolean(share),
+      showVenues: share?.showVenues ?? false,
+    });
+  }
+  return result;
+}
+
+/** Returns the only copy of the link token; the server keeps its hash. */
+export async function shareAchievement(
+  ctx: MutationCtx,
+  person: Doc<'people'>,
+  achievementId: Id<'achievements'>,
+  showVenues: boolean,
+  now = Date.now(),
+) {
+  assertPersonMayShare(person);
+  if (!person.displayName) throw new ConvexError('Choose a display name before sharing.');
+  const achievement = await ctx.db.get(achievementId);
+  if (!achievement || achievement.ownerId !== person._id)
+    throw new ConvexError('This record is unavailable.');
+  await revokeAchievementShares(ctx, person, achievementId, now);
+  const token = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '');
+  await ctx.db.insert('achievementShares', {
+    ownerId: person._id,
+    achievementId,
+    tokenHash: await hash(token),
+    showVenues: achievement.kind === 'night-record' && showVenues,
+    createdAt: now,
+  });
+  return { token };
+}
+
+export async function revokeAchievementShares(
+  ctx: MutationCtx,
+  person: Doc<'people'>,
+  achievementId: Id<'achievements'>,
+  now = Date.now(),
+) {
+  for (const share of await ctx.db
+    .query('achievementShares')
+    .withIndex('achievement', (q) => q.eq('achievementId', achievementId))
+    .take(20))
+    if (share.ownerId === person._id && share.revokedAt === undefined)
+      await ctx.db.patch(share._id, { revokedAt: now });
+}
+
+/**
+ * The only fields a public record page may show. Venue names appear only when
+ * the owner chose them and the evening's morning boundary has passed.
+ */
+export async function publicRecord(ctx: Pick<QueryCtx, 'db'>, token: string, now = Date.now()) {
+  if (!sharingEnabled() || !/^[0-9a-f]{64}$/.test(token)) return null;
+  const tokenHash = await hash(token);
+  const share = await ctx.db
+    .query('achievementShares')
+    .withIndex('token', (q) => q.eq('tokenHash', tokenHash))
+    .unique();
+  if (!share || share.revokedAt !== undefined) return null;
+  const [owner, achievement] = await Promise.all([
+    ctx.db.get(share.ownerId),
+    ctx.db.get(share.achievementId),
+  ]);
+  if (
+    !owner ||
+    !achievement ||
+    owner.deletedAt !== undefined ||
+    owner.mergingAt !== undefined ||
+    owner.suspendedAt !== undefined ||
+    !owner.displayName
+  )
+    return null;
+  const ended = achievement.nightExpiresAt === undefined || achievement.nightExpiresAt <= now;
+  const venues =
+    share.showVenues && ended && achievement.nightStartsAt !== undefined
+      ? [
+          ...new Set(
+            (await nightVisits(ctx, owner._id, achievement.nightStartsAt))
+              .filter((visit) => visit.audience !== 'private' && visit.withdrawnAt === undefined)
+              .sort((a, b) => a.occurredAt - b.occurredAt)
+              .map((visit) => visit.venueName),
+          ),
+        ]
+      : [];
+  return {
+    firstName: owner.displayName.trim().split(/\s+/)[0],
+    kind: achievement.kind,
+    value: achievement.value,
+    date: achievement.nightDate ?? new Date(achievement.occurredAt).toISOString().slice(0, 10),
+    live: !ended,
+    venues,
+  };
+}

@@ -16,6 +16,7 @@ import { cheapest, type Catalogue } from '../../src/lib/domain';
 import { offerTermsText } from '../../src/lib/offer-terms';
 import { isAppPath } from '../../src/lib/navigation';
 import { hostedCatalogue } from './catalogue';
+import { fetchPublicRecord, recordPage } from './record-page';
 import { isCurrency } from '../../src/lib/cities';
 import {
   publicPages,
@@ -42,6 +43,8 @@ export type HostedConfig = {
   androidReleaseFile: string;
   updatesDir: string;
   contributionPublisherSocket?: string;
+  /** Convex's HTTP endpoint, reached privately for shared record pages. */
+  convexUrl?: string;
 };
 function absolute(value: string | undefined, fallback: string, name: string) {
   const result = value || fallback;
@@ -69,6 +72,7 @@ export function hostedConfig(env: Record<string, string | undefined> = process.e
       'GAUTE_PLAY_RELEASE_FILE',
     ),
     updatesDir: absolute(env.GAUTE_UPDATES_DIR, path.join(dataDir, 'updates'), 'GAUTE_UPDATES_DIR'),
+    convexUrl: env.GAUTE_CONVEX_URL || 'http://127.0.0.1:3210',
     ...(env.GAUTE_CONTRIBUTIONS_SOCKET
       ? {
           contributionPublisherSocket: absolute(
@@ -411,6 +415,17 @@ export function createHostedApp(
       publicPages(appTemplate(), { ...packet, venues: [venue] }).get(venuePath(venue))!,
     );
   };
+  app.get('/r/:token', async (c) => {
+    const token = c.req.param('token');
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Robots-Tag', 'noindex, nofollow');
+    try {
+      const record = await fetchPublicRecord(config.convexUrl ?? 'http://127.0.0.1:3210', token);
+      return c.html(recordPage(record, token), record ? 200 : 404);
+    } catch {
+      return c.text('Shared records are temporarily unavailable.', 503);
+    }
+  });
   app.get('/venue/:id', (c) => venuePage(c, c.req.param('id')));
   app.get('/venue/:id/', (c) => venuePage(c, c.req.param('id')));
   app.get('/updates', (c) => {

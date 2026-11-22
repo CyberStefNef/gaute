@@ -8,6 +8,7 @@ import type { FunctionReturnType } from 'convex/server';
 import { StopStrip } from './stop-strip';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
+import { RecordChip } from './records';
 
 export type Evening = FunctionReturnType<typeof api.social.evenings>[number];
 
@@ -58,6 +59,7 @@ export function EveningSummary({
         />
         {area ? <Stat value={area} label={t('area')} /> : null}
       </View>
+      {evening.own ? <RecordChip nightStartsAt={evening.nightStartsAt} /> : null}
       {evening.own ? <EveningShareControl evening={evening} /> : null}
       {footer}
     </View>
