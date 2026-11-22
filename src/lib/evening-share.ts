@@ -1,4 +1,5 @@
 import type { Venue } from './domain';
+import { googleWalkingDirections } from './routes';
 import { venueGoogleMapsUrl, venueIdentity } from './venue-maps';
 
 /** Google Maps directions take an origin, a destination and up to eight waypoints. */
@@ -16,15 +17,7 @@ export function googleWalkingUrl(venues: readonly (Venue | undefined)[]): string
     .slice(0, MAX_SHARED_STOPS);
   if (!stops.length) return null;
   if (stops.length === 1) return venueGoogleMapsUrl(stops[0]);
-  // https://developers.google.com/maps/documentation/urls/get-started#directions-action
-  const url = new URL('https://www.google.com/maps/dir/');
-  url.searchParams.set('api', '1');
-  url.searchParams.set('travelmode', 'walking');
-  url.searchParams.set('origin', venueIdentity(stops[0]));
-  url.searchParams.set('destination', venueIdentity(stops[stops.length - 1]));
-  if (stops.length > 2)
-    url.searchParams.set('waypoints', stops.slice(1, -1).map(venueIdentity).join('|'));
-  return url.toString();
+  return googleWalkingDirections(stops.map(venueIdentity));
 }
 
 /** A share-sheet message: one summary line and the numbered stops. */
