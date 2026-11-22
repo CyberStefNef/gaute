@@ -126,7 +126,7 @@ test('a public record shows only safe fields and hides venues while the evening 
     city: null,
     venues: [],
   });
-  assert.equal(await read(hidden.token.replace(/.$/, '0')), null);
+  assert.equal(await read(hidden.token.replace(/.$/, (last) => (last === '0' ? '1' : '0'))), null);
   assert.equal(await read('not-a-token'), null);
 
   const named = await share(true);
