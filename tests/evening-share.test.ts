@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Venue } from '../src/lib/domain';
-import { eveningShareText, googleWalkingUrl, MAX_SHARED_STOPS } from '../src/lib/evening-share';
+import {
+  CARD_STOPS,
+  eveningCard,
+  eveningShareText,
+  googleWalkingUrl,
+  MAX_SHARED_STOPS,
+} from '../src/lib/evening-share';
 
 const venue = (index: number, extra: Partial<Venue> = {}): Venue => ({
   id: 'oslo-fixture-' + index,
@@ -42,4 +48,19 @@ test('the message lists the stops after one summary line', () => {
   );
   const names = Array.from({ length: 12 }, (_, index) => 'Bar ' + index);
   assert.match(eveningShareText('Summary', names), /\n10\. Bar 9\n\+2$/);
+});
+
+test('the image card keeps six stops and counts the rest', () => {
+  const base = {
+    heading: 'Oslo evening',
+    date: '22 November 2026',
+    stats: [],
+    footer: 'gaute.beer',
+  };
+  const short = eveningCard({ ...base, stops: ['A', ' B\n'] });
+  assert.deepEqual([short.stops, short.more], [['A', 'B'], 0]);
+  const six = eveningCard({ ...base, stops: ['1', '2', '3', '4', '5', '6'] });
+  assert.deepEqual([six.stops.length, six.more], [CARD_STOPS, 0]);
+  const long = eveningCard({ ...base, stops: ['1', '2', '3', '4', '5', '6', '7', '8'] });
+  assert.deepEqual([long.stops, long.more], [['1', '2', '3', '4', '5'], 3]);
 });
