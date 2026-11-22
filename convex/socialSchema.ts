@@ -190,6 +190,33 @@ export const socialTables = {
     shareRevision: v.number(),
     createdAt: v.number(),
   }).index('owner', ['ownerId', 'nightStartsAt']),
+  // Exploration achievements only: never drinks, money, streaks or rankings.
+  achievements: defineTable({
+    ownerId: v.id('people'),
+    kind: v.union(v.literal('night-record'), v.literal('milestone')),
+    key: v.string(),
+    value: v.number(),
+    nightStartsAt: v.optional(v.number()),
+    nightExpiresAt: v.optional(v.number()),
+    nightDate: v.optional(v.string()),
+    occurredAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index('ownerKey', ['ownerId', 'key'])
+    .index('ownerKind', ['ownerId', 'kind', 'value'])
+    .index('owner', ['ownerId', 'createdAt']),
+  // A revocable public link to one achievement. Only the token's hash is kept.
+  achievementShares: defineTable({
+    ownerId: v.id('people'),
+    achievementId: v.id('achievements'),
+    tokenHash: v.string(),
+    showVenues: v.boolean(),
+    createdAt: v.number(),
+    revokedAt: v.optional(v.number()),
+  })
+    .index('token', ['tokenHash'])
+    .index('owner', ['ownerId', 'createdAt'])
+    .index('achievement', ['achievementId']),
   socialPresence: defineTable({
     ownerId: v.id('people'),
     visitId: v.id('visits'),

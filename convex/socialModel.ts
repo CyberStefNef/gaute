@@ -11,6 +11,7 @@ import { blocked, friendship, hiddenAt, maySeeVisit, socialPair } from './social
 import { resolveSocialNight } from '../src/lib/social-night';
 import { SharedQueue } from './model';
 import { advanceLiveStatus } from './personLiveStatus';
+import { refreshAchievements } from './achievementModel';
 
 type Ctx = QueryCtx | MutationCtx;
 export type CheckInInput = {
@@ -791,6 +792,7 @@ export class SocialModel {
         firstVisitAt: occurredAt,
         lastVisitAt: occurredAt,
       });
+    await refreshAchievements(this.writer, this.person._id, [night.startsAt]);
     if (audience === 'friends' && currentLive && now - occurredAt <= 5 * 60_000) {
       for (const friend of await this.friends()) {
         if (friend.muted) continue;
@@ -1027,6 +1029,7 @@ export class SocialModel {
       if (place) await this.writer.db.patch(place._id, data);
       else await this.writer.db.insert('personalPlaces', data);
     }
+    await refreshAchievements(this.writer, this.person._id, [visit.night.startsAt]);
     await this.writer.db.insert('socialOperations', {
       ownerId: this.person._id,
       operationId,
@@ -1098,6 +1101,7 @@ export class SocialModel {
           lastVisitAt: last.occurredAt,
         });
       }
+      await refreshAchievements(this.writer, this.person._id, [visit.night.startsAt]);
     } else {
       await this.writer.db.patch(visitId, { audience: 'private', withdrawnAt: Date.now() });
       const operation = await this.ctx.db

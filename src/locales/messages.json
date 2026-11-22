@@ -1946,5 +1946,17 @@
   "Shared visits, evenings and routes will appear here.": "Delte besøk, kvelder og ruter vises her.",
   "Turn off Ghost mode before sharing this evening.": "Slå av spøkelsesmodus før du deler denne kvelden.",
   "This evening is unavailable.": "Denne kvelden er ikke tilgjengelig.",
-  "Share this evening after it ends.": "Del denne kvelden når den er over."
+  "Share this evening after it ends.": "Del denne kvelden når den er over.",
+  "New record: %{count} different bars in one evening": "Ny rekord: %{count} forskjellige barer på én kveld",
+  "New record: %{count} different bars tonight": "Ny rekord: %{count} forskjellige barer i kveld",
+  "%{count} different places explored": "%{count} forskjellige steder utforsket",
+  "Records": "Rekorder",
+  "Record": "Rekord",
+  "Milestone": "Milepæl",
+  "Only you can see these unless you share one.": "Bare du ser disse, med mindre du deler en.",
+  "Show bar names after the evening ends": "Vis barnavn når kvelden er over",
+  "Anyone with the link can see this.": "Alle som har lenken, kan se dette.",
+  "Share new link": "Del ny lenke",
+  "This record is unavailable.": "Denne rekorden er ikke tilgjengelig.",
+  "Sharing could not be updated.": "Delingen kunne ikke oppdateres."
 }

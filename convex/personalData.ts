@@ -134,6 +134,37 @@ export async function exportPersonPage(
       })),
     };
   }
+  if (section === 'achievements') {
+    const result = await ctx.db
+      .query('achievements')
+      .withIndex('owner', (q) => q.eq('ownerId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        kind: row.kind,
+        value: row.value,
+        nightDate: row.nightDate ?? null,
+        occurredAt: row.occurredAt,
+        createdAt: row.createdAt,
+      })),
+    };
+  }
+  if (section === 'achievement-links') {
+    const result = await ctx.db
+      .query('achievementShares')
+      .withIndex('owner', (q) => q.eq('ownerId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        achievementId: row.achievementId,
+        showVenues: row.showVenues,
+        createdAt: row.createdAt,
+        revokedAt: row.revokedAt ?? null,
+      })),
+    };
+  }
   if (section === 'evening-shares') {
     const result = await ctx.db
       .query('eveningShares')

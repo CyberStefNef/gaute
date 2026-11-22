@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as achievementModel from "../achievementModel.js";
 import type * as auth from "../auth.js";
 import type * as calendarAuth from "../calendarAuth.js";
 import type * as calendarConnections from "../calendarConnections.js";
@@ -62,6 +63,7 @@ import type * as pushDelivery from "../pushDelivery.js";
 import type * as pushText from "../pushText.js";
 import type * as queueProjection from "../queueProjection.js";
 import type * as queueState from "../queueState.js";
+import type * as records from "../records.js";
 import type * as retention from "../retention.js";
 import type * as retentionSchema from "../retentionSchema.js";
 import type * as sharingPolicy from "../sharingPolicy.js";
@@ -88,6 +90,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  achievementModel: typeof achievementModel;
   auth: typeof auth;
   calendarAuth: typeof calendarAuth;
   calendarConnections: typeof calendarConnections;
@@ -142,6 +145,7 @@ declare const fullApi: ApiFromModules<{
   pushText: typeof pushText;
   queueProjection: typeof queueProjection;
   queueState: typeof queueState;
+  records: typeof records;
   retention: typeof retention;
   retentionSchema: typeof retentionSchema;
   sharingPolicy: typeof sharingPolicy;
