@@ -73,10 +73,15 @@ answered the open questions:
 The implementation differs from the proposal in these ways:
 
 - Achievements are a night record (at least three different bars and more than
-  any earlier night) and distinct-place milestones (10, 25, 50, 100). First
-  visits to a venue are already visible in My places and are not separate
-  achievements; "first evening in a new city" is not implemented because the
-  server cannot resolve every published city from a venue ID.
+  any earlier night), distinct-place milestones (10, 25, 50, 100) and a first
+  evening in each city, including a person's first city (owner decision, 22
+  November 2026). The server learns a venue's city from the catalogue's venue
+  index, which every activation imports. A shared city record names the city
+  only after that evening ends. First visits to a venue are already visible in
+  My places and are not separate achievements.
+- A person can send a finished evening of their own to any app through the share
+  sheet: a summary, the numbered stops and a Google Maps walking route. Nothing
+  is shared while the evening is live.
 - Popular routes are built in the same daily community build as the heatmap,
   from contributors who opted into community contributions. They need no
   separate pipeline and share its epoch fence and cleanup.

@@ -2038,5 +2038,10 @@
       "one": "bar",
       "other": "barer"
     }
-  }
+  },
+  "First evening in %{city}": "Første kveld i %{city}",
+  "First evening in a new city": "Første kveld i en ny by",
+  "New city": "Ny by",
+  "My evening on Gaute": "Kvelden min på Gaute",
+  "Share evening": "Del kvelden"
 }
