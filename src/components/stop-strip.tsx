@@ -75,7 +75,7 @@ export function StopStrip({
           <Text
             key={position}
             numberOfLines={2}
-            className="flex-1 px-0.5 text-center text-xs text-muted-foreground"
+            className="min-w-0 flex-1 px-0.5 text-center text-xs text-muted-foreground"
           >
             {slot.kind === 'more' ? t('%{count} more', { count: slot.count }) : slot.stop.name}
           </Text>

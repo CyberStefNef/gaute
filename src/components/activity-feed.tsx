@@ -96,8 +96,8 @@ export function ActivityFeed() {
             <View key={item.key} className="flex-row gap-3 border-b border-border py-3">
               <PersonAvatar name={name} />
               <View className="min-w-0 flex-1 gap-2">
-                <View className="flex-row items-center gap-2">
-                  <Text numberOfLines={1} className="min-w-0 flex-1 font-semibold">
+                <View className="flex-row items-start gap-2">
+                  <Text numberOfLines={2} className="min-w-0 flex-1 font-semibold">
                     {name}
                   </Text>
                   <Text className="text-xs text-muted-foreground">

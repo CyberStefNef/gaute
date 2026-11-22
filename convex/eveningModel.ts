@@ -42,7 +42,11 @@ export function summarizeNight(
     stops,
     bars: new Set(ordered.map((visit) => visit.venueId)).size,
     startedAt: ordered[0].occurredAt,
-    endedAt: Math.max(...ordered.map((visit) => visit.endedAt ?? visit.occurredAt)),
+    // A stop finished after the morning boundary still ended that night.
+    endedAt: Math.min(
+      Math.max(...ordered.map((visit) => visit.endedAt ?? visit.occurredAt)),
+      Math.max(last.night.expiresAt, last.occurredAt),
+    ),
     // An evening stays live until its morning boundary unless every stop ended.
     live: last.night.expiresAt > now && ordered.some((visit) => visit.endedAt === undefined),
   };

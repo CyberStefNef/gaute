@@ -91,6 +91,12 @@ test('ordered stops collapse repeated check-ins and count distinct bars', () => 
       .live,
     false,
   );
+  // A stop finished the next afternoon still ended at that night's boundary.
+  const late = summarizeNight(
+    [visit('a', START), visit('b', START + 2, night.expiresAt + 12 * 3_600_000)],
+    night.expiresAt + 13 * 3_600_000,
+  );
+  assert.equal(late.endedAt, night.expiresAt);
 });
 
 test('friends see an evening of two or more shared bars, never private stops', async (context) => {

@@ -80,7 +80,7 @@ export function RecordChip({ nightStartsAt }: { nightStartsAt: number }) {
   );
   if (!record) return null;
   return (
-    <Badge variant="accent" className="max-w-full self-start whitespace-normal">
+    <Badge variant="accent" className="max-w-full self-start whitespace-normal rounded-xl py-1">
       <Text className="shrink">★ {achievementText(t, record)}</Text>
     </Badge>
   );

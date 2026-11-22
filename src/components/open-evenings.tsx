@@ -97,8 +97,8 @@ export function WhoCanJoin() {
   }
   return (
     <View className="gap-1">
-      <View className="min-h-11 flex-row items-center justify-between gap-3">
-        <Text className="text-sm">{t('Who can join')}</Text>
+      <View className="min-h-11 flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <Text className="min-w-0 shrink text-sm">{t('Who can join')}</Text>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

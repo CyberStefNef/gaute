@@ -23,8 +23,8 @@ const selectVenues = (catalogue: Catalogue) => catalogue.venues;
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <View className="min-h-12 flex-1">
-      <Text className="font-semibold" numberOfLines={1}>
+    <View className="min-h-12 min-w-20 flex-1">
+      <Text className="font-semibold" numberOfLines={2}>
         {value}
       </Text>
       <Text className="text-xs text-muted-foreground" numberOfLines={2}>
@@ -61,7 +61,7 @@ export function EveningSummary({
         }))}
         current={evening.live ? evening.stops.length - 1 : undefined}
       />
-      <View className="flex-row gap-3">
+      <View className="flex-row flex-wrap gap-x-3 gap-y-2">
         <Stat value={String(evening.bars)} label={t('barsLabel', { count: evening.bars })} />
         <Stat value={time} label={t('time')} />
         {area ? <Stat value={area} label={t('area')} /> : null}
