@@ -30,6 +30,8 @@ const badgeVariants = cva(
         outline: Platform.select({
           web: '[a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         }),
+        // Gold is reserved for achievements.
+        accent: 'bg-accent border-transparent',
       },
     },
     defaultVariants: {
@@ -45,6 +47,7 @@ const badgeTextVariants = cva('text-xs font-medium', {
       secondary: 'text-secondary-foreground',
       destructive: 'text-destructive-foreground',
       outline: 'text-foreground',
+      accent: 'text-accent-foreground',
     },
   },
   defaultVariants: {

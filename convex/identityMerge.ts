@@ -363,6 +363,9 @@ const phases = [
   ['calendarConsents', 'owner', 'ownerId', 'move'],
   ['identityPairings', 'source', 'sourcePersonId', 'pairing'],
   ['identityPairings', 'target', 'targetPersonId', 'pairing'],
+  // Merged visits become private, so neither identity keeps a friends share.
+  ['eveningShares', 'owner', 'ownerId', 'delete'],
+  ['eveningShares', 'owner', 'ownerId', 'delete-target'],
 ] as const;
 export async function advanceMerge(
   ctx: MutationCtx,

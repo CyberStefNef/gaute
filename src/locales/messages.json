@@ -1930,5 +1930,21 @@
   "Invitations to a group or a plan arrive here, where you join or decline. So do replies and updates from friends.": "Invitasjoner til en gruppe eller en plan kommer hit, der du blir med eller avslår. Det gjør også svar og oppdateringer fra venner.",
   "Turn on Ghost to hide tonight’s sharing from friends. Hold it to open privacy settings. What friends have already seen cannot be recalled.": "Slå på Ghost for å skjule kveldens deling for venner. Hold inne for å åpne personverninnstillinger. Det venner allerede har sett, kan ikke trekkes tilbake.",
   "Share your invite link or QR code from Manage friends. Your friend accepts the invitation to connect.": "Del invitasjonslenken eller QR-koden fra Administrer venner. Vennen din godtar invitasjonen for å koble dere sammen.",
-  "Choose where you start and finish, how many beer stops you want and how much extra walking is fine. Gaute finds cheap bars spread out along the way. Allow more walking time to fit more stops.": "Velg hvor du starter og slutter, hvor mange ølstopp du vil ha og hvor mye ekstra gange som er greit. Gaute finner billige barer spredt utover ruten. Tillat mer gangtid for å få plass til flere stopp."
+  "Choose where you start and finish, how many beer stops you want and how much extra walking is fine. Gaute finds cheap bars spread out along the way. Allow more walking time to fit more stops.": "Velg hvor du starter og slutter, hvor mange ølstopp du vil ha og hvor mye ekstra gange som er greit. Gaute finner billige barer spredt utover ruten. Tillat mer gangtid for å få plass til flere stopp.",
+  "Route: %{v0}": "Rute: %{v0}",
+  "Route: %{v0}; current stop %{v1}": "Rute: %{v0}; nåværende stopp %{v1}",
+  "%{count} more": "%{count} til",
+  "Out now": "Ute nå",
+  "%{v0} evening": "Kveld i %{v0}",
+  "Evening out": "Kveld ute",
+  "%{v0} h %{v1}": "%{v0} t %{v1}",
+  "time": "tid",
+  "area": "område",
+  "Friends can see your stops from this evening.": "Venner kan se stoppene dine fra denne kvelden.",
+  "Only your group saw this evening. Sharing shows friends your own stops.": "Bare gruppen din så denne kvelden. Deling viser vennene dine dine egne stopp.",
+  "Share with friends": "Del med venner",
+  "Shared visits, evenings and routes will appear here.": "Delte besøk, kvelder og ruter vises her.",
+  "Turn off Ghost mode before sharing this evening.": "Slå av spøkelsesmodus før du deler denne kvelden.",
+  "This evening is unavailable.": "Denne kvelden er ikke tilgjengelig.",
+  "Share this evening after it ends.": "Del denne kvelden når den er over."
 }

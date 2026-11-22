@@ -181,6 +181,15 @@ export const socialTables = {
   })
     .index('ownerVenue', ['ownerId', 'venueId'])
     .index('ownerLast', ['ownerId', 'lastVisitAt']),
+  // A member's explicit choice to show friends their own stops from a finished
+  // group evening. Group check-ins otherwise stay visible only to that group.
+  eveningShares: defineTable({
+    ownerId: v.id('people'),
+    nightStartsAt: v.number(),
+    nightExpiresAt: v.number(),
+    shareRevision: v.number(),
+    createdAt: v.number(),
+  }).index('owner', ['ownerId', 'nightStartsAt']),
   socialPresence: defineTable({
     ownerId: v.id('people'),
     visitId: v.id('visits'),

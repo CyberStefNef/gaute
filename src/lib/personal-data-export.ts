@@ -19,6 +19,7 @@ export const exportSections = [
   'notification-preferences',
   'community-consent',
   'community-contributions',
+  'evening-shares',
 ] as const;
 export type ExportSection = (typeof exportSections)[number];
 
