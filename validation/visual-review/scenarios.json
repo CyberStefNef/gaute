@@ -1571,6 +1571,16 @@
       "gate": "Native notification permission"
     },
     {
+      "id": "PRF-04",
+      "section": "Safety & updates",
+      "screen": "Notification settings",
+      "state": "Cheers alerts (notifications-cheers)",
+      "route": "/social-notifications",
+      "expect": ["Notification settings", "Cheers on your evenings"],
+      "avoid": [],
+      "setup": "Open Notification settings while signed in; the Cheers switch is on by default."
+    },
+    {
       "id": "SAF-01",
       "section": "Safety & updates",
       "screen": "Group safety",
