@@ -96,11 +96,13 @@ test('favourites need two nights, and a one-bar night has no longest time', asyn
   assert.deepEqual(review.longestBars, { value: 1, date: '2026-03-03' });
 });
 
-test('the year card shows from 1 November and lists highlights without drinks or money', () => {
+test('the year card shows from 1 November to 31 January and lists highlights without drinks or money', () => {
   assert.equal(reviewYear(new Date(2026, 9, 31, 23)), null);
   assert.equal(reviewYear(new Date(2026, 10, 1)), 2026);
   assert.equal(reviewYear(new Date(2026, 11, 31, 23)), 2026);
-  assert.equal(reviewYear(new Date(2027, 0, 2)), null);
+  assert.equal(reviewYear(new Date(2027, 0, 2)), 2026, 'January looks back at last year');
+  assert.equal(reviewYear(new Date(2027, 0, 31, 23)), 2026);
+  assert.equal(reviewYear(new Date(2027, 1, 1)), null);
   const t = (key: string, values: Record<string, string | number> = {}) =>
     key.replace(/%\{(\w+)\}/g, (_, name) => String(values[name]));
   const lines = yearHighlights(

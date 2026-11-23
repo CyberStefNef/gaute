@@ -1,7 +1,8 @@
-/** The year card appears from 1 November until the year ends. */
+/** The year card appears from 1 November and stays until the end of January. */
 export function reviewYear(now: number | Date): number | null {
   const date = new Date(now);
-  return date.getMonth() >= 10 ? date.getFullYear() : null;
+  if (date.getMonth() >= 10) return date.getFullYear();
+  return date.getMonth() === 0 ? date.getFullYear() - 1 : null;
 }
 
 export type YearReview = {
