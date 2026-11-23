@@ -79,6 +79,9 @@ import type * as socialSchema from "../socialSchema.js";
 import type * as validation from "../validation.js";
 import type * as vendor_quickjs_module from "../vendor/quickjs_module.js";
 import type * as venueIdentity from "../venueIdentity.js";
+import type * as venueReportModel from "../venueReportModel.js";
+import type * as venueReportSchema from "../venueReportSchema.js";
+import type * as venueReports from "../venueReports.js";
 
 import type {
   ApiFromModules,
@@ -158,6 +161,9 @@ declare const fullApi: ApiFromModules<{
   validation: typeof validation;
   "vendor/quickjs_module": typeof vendor_quickjs_module;
   venueIdentity: typeof venueIdentity;
+  venueReportModel: typeof venueReportModel;
+  venueReportSchema: typeof venueReportSchema;
+  venueReports: typeof venueReports;
 }>;
 
 /**

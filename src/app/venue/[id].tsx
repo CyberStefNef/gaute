@@ -32,6 +32,7 @@ import { UnsizedPrices } from '@/components/unsized-prices';
 import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
 import { useLinkedVenue } from '@/lib/use-linked-venue';
 import { VenueActions } from '@/components/venue-actions';
+import { VenueReportAction, VenueReportNotice } from '@/components/venue-reports';
 export default function VenueDetail() {
   const appNavigation = useAppNavigation();
   const { t, number: money, locale } = useTranslation();
@@ -161,6 +162,7 @@ export default function VenueDetail() {
             {venue.address} · {t(city.name)}
           </Text>
         )}
+        <VenueReportNotice venueId={venue.id} />
         {!!venue.access && (
           <Card className="mt-4 gap-2 p-4">
             <Text className="text-lg font-bold">{t('Venue access')}</Text>
@@ -275,6 +277,7 @@ export default function VenueDetail() {
             {hasLocation && <PriceProposal key={venue.id} venue={venue} />}
           </Card>
         )}
+        {!closed && hasLocation ? <VenueReportAction key={venue.id} venue={venue} /> : null}
         <VenueOffers
           key={venue.id}
           venue={venue}

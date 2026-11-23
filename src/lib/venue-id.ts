@@ -16,13 +16,28 @@ export function canonicalVenueId(
 }
 /** @public Used by the standalone catalogue publisher. */
 export function venueIndexWithRedirects(
-  venues: readonly { id: string; name: string }[],
+  venues: readonly {
+    id: string;
+    name: string;
+    latitude?: number | null;
+    longitude?: number | null;
+  }[],
   mapping: Readonly<Record<string, string>> = redirects,
 ) {
   const current = new Map(venues.map((venue) => [venue.id, venue]));
-  const rows: { key: string; name: string; canonicalKey?: string }[] = venues.map((venue) => ({
+  // Coordinates let the server check that a venue report comes from the bar.
+  const rows: {
+    key: string;
+    name: string;
+    canonicalKey?: string;
+    latitude?: number;
+    longitude?: number;
+  }[] = venues.map((venue) => ({
     key: venue.id,
     name: venue.name,
+    ...(Number.isFinite(venue.latitude) && Number.isFinite(venue.longitude)
+      ? { latitude: venue.latitude!, longitude: venue.longitude! }
+      : {}),
   }));
   for (const id of Object.keys(mapping)) {
     const target = canonicalVenueId(id, mapping),

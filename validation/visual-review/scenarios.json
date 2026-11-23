@@ -2055,6 +2055,46 @@
       "setup": "Tap On my way directly on a personal Tonight stop."
     },
     {
+      "id": "VEN-10",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Report menu (venue-report-menu)",
+      "route": "/venue/[id]",
+      "expect": ["Something wrong here?", "The bar is closed", "Prices don’t match"],
+      "avoid": [],
+      "setup": "Signed in with a linked account, open a placed venue and tap Something wrong here?."
+    },
+    {
+      "id": "VEN-11",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Reported, with undo (venue-reported)",
+      "route": "/venue/[id]",
+      "expect": ["You reported that the bar is closed.", "Undo"],
+      "avoid": [],
+      "setup": "After the report menu, report The bar is closed from within 150 m (geolocation emulation in previews)."
+    },
+    {
+      "id": "VEN-12",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Closed warning (venue-report-closed)",
+      "route": "/venue/[id]",
+      "expect": ["Several people report this bar may be closed. Check before you go."],
+      "avoid": [],
+      "setup": "Three linked accounts report the venue closed within 14 days."
+    },
+    {
+      "id": "VEN-13",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Prices warning (venue-report-prices)",
+      "route": "/venue/[id]",
+      "expect": ["Several people report prices here may have changed."],
+      "avoid": [],
+      "setup": "Three linked accounts report that prices don’t match within 14 days."
+    },
+    {
       "id": "TON-16",
       "section": "Tonight",
       "screen": "Tonight",

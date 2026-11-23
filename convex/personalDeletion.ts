@@ -165,6 +165,7 @@ function privateCollections(ctx: MutationCtx, owner: Id<'people'>) {
     () => ctx.db.query('eventReminders').withIndex('person', (q) => q.eq('personId', owner)),
     () => ctx.db.query('socialExceptions').withIndex('personEvent', (q) => q.eq('personId', owner)),
     () => ctx.db.query('personAuthLinks').withIndex('person', (q) => q.eq('personId', owner)),
+    () => ctx.db.query('venueReports').withIndex('reporterTime', (q) => q.eq('reporterId', owner)),
   ];
 }
 async function connections(ctx: MutationCtx, owner: Id<'people'>) {
