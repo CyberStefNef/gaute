@@ -9,6 +9,7 @@ import { ensurePerson } from '../convex/personIdentity';
 import { internal } from '../convex/_generated/api';
 import { exportPersonPage } from '../convex/personalData';
 import { groupPrivacyPolicy } from '../convex/groupPrivacyPolicy';
+import { eveningSummaries } from '../convex/eveningModel';
 import type { Id } from '../convex/_generated/dataModel';
 async function fixture(context: TestContext) {
   context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
@@ -695,4 +696,52 @@ test('group snapshots read independent member policies concurrently and re-read 
     false,
     'The next snapshot must observe a newly enabled Ghost mode',
   );
+});
+test('your own group evening names who you were with, as the group screen does, and nobody else sees them', async (context) => {
+  const { t, host, a, b, social, seedVenue } = await fixture(context);
+  await seedVenue('pub', 'The Pub');
+  await t.run((ctx) => ctx.db.patch(a, { displayName: 'Alice' }));
+  const choice = (await t.run(async (ctx) =>
+    new SharedQueue(ctx).personGroupChoice(
+      host.snapshot.metadata!.notificationGroupId!,
+      (await ctx.db.get(a))!,
+    ),
+  ))!;
+  for (const [index, venueId] of ['bar', 'pub'].entries()) {
+    await social(a, (model) =>
+      model.checkIn({
+        operationId: `companion-visit-${index}`,
+        venueId,
+        occurredAt: Date.now(),
+        timeZone: 'Europe/Oslo',
+        privacyRevision: 0,
+        audience: 'group',
+        groupLinkId: choice.linkId,
+        groupAudience: choice.members.map((row) => row.id),
+      }),
+    );
+    context.mock.timers.tick(30 * 60_000);
+  }
+  const summaries = (id: Id<'people'>) =>
+    t.run(async (ctx) => {
+      const person = (await ctx.db.get(id))!;
+      const queue = new SharedQueue(ctx);
+      const friends = await new SocialModel(ctx, person).friends();
+      return eveningSummaries(ctx, person, friends, Date.now(), (linkId, night) =>
+        queue.eveningCompanions(linkId, person, night),
+      );
+    });
+  const [own] = await summaries(a);
+  assert.deepEqual(own.groupWith, ['Same name']);
+  const companions = (id: Id<'people'>, night: number) =>
+    t.run(async (ctx) =>
+      new SharedQueue(ctx).eveningCompanions(choice.linkId, (await ctx.db.get(id))!, night),
+    );
+  assert.equal(await companions(b, own.nightStartsAt), null, 'only the link’s own person');
+  assert.equal(
+    await companions(a, own.nightStartsAt - 86_400_000),
+    null,
+    'another night’s evening names nobody',
+  );
+  assert.deepEqual(await summaries(b), [], 'group stops and names stay inside the group');
 });

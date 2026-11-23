@@ -86,6 +86,7 @@ export function EveningSummary({
         {area ? <Stat value={area} label={t('area')} /> : null}
       </View>
       {evening.own ? <RecordChip nightStartsAt={evening.nightStartsAt} /> : null}
+      {evening.own ? <GroupWith names={evening.groupWith} /> : null}
       {evening.own ? <CheeredBy names={evening.cheers} /> : <CheersButton evening={evening} />}
       {evening.own ? <EveningShareControl evening={evening} /> : null}
       {evening.own && !evening.live ? (
@@ -111,6 +112,27 @@ export function EveningSummary({
       ) : null}
       {footer}
     </View>
+  );
+}
+
+/** Own group evening: who else was there, as the group screen names them. */
+function GroupWith({ names }: { names: string[] | null }) {
+  const { t } = useTranslation();
+  if (!names?.length) return null;
+  return (
+    <Text className="text-sm text-muted-foreground">
+      {names.length === 1
+        ? t('With %{v0}', { v0: names[0] })
+        : names.length === 2
+          ? t('With %{v0} and %{v1}', { v0: names[0], v1: names[1] })
+          : names.length === 3
+            ? t('With %{v0}, %{v1} and %{v2}', { v0: names[0], v1: names[1], v2: names[2] })
+            : t('With %{v0}, %{v1} and %{count} others', {
+                v0: names[0],
+                v1: names[1],
+                count: names.length - 2,
+              })}
+    </Text>
   );
 }
 

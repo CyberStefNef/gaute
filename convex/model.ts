@@ -938,6 +938,27 @@ export class SharedQueue {
     }
     return this.commit(state, tables, result, memberHash);
   }
+  /**
+   * The other members' names exactly as the group screen shows this person,
+   * for the group's evening on this night only. Null once the group has moved
+   * on to another evening, or when the person is no longer a member.
+   */
+  async eveningCompanions(
+    linkId: Id<'personGroupLinks'>,
+    person: Doc<'people'>,
+    nightStartsAt: number,
+  ) {
+    const link = await this.ctx.db.get(linkId);
+    if (!link || link.personId !== person._id) return null;
+    const group = await this.ctx.db.get(link.groupId);
+    if (!group || group.metadata.deletion) return null;
+    const state = await this.load(group.key, ['members']);
+    if (state.metadata.eveningNight?.startsAt !== nightStartsAt) return null;
+    const member = state.metadata.members.find((row) => row.id === link.memberId);
+    if (!member || member.suspended) return null;
+    const snapshot = await this.snapshot(state, member.tokenHash, 'edit', person._id);
+    return snapshot.metadata.members.filter((row) => row.id !== member.id).map((row) => row.name);
+  }
   async personGroupChoice(groupKey: string, person: Doc<'people'>, memberId?: string) {
     const group = await this.ctx.db
       .query('groups')
