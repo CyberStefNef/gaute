@@ -113,7 +113,7 @@ export function VenueReportAction({ venue }: { venue: Venue }) {
                 <Button
                   variant="link"
                   size="sm"
-                  className="px-0"
+                  className="min-w-11 px-1"
                   disabled={busy !== null}
                   onPress={() => void act(choice.kind, true)}
                 >

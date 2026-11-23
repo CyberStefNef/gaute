@@ -277,7 +277,9 @@ export default function VenueDetail() {
             {hasLocation && <PriceProposal key={venue.id} venue={venue} />}
           </Card>
         )}
-        {!closed && hasLocation ? <VenueReportAction key={venue.id} venue={venue} /> : null}
+        {!closed && hasLocation ? (
+          <VenueReportAction key={`report:${venue.id}`} venue={venue} />
+        ) : null}
         <VenueOffers
           key={venue.id}
           venue={venue}
