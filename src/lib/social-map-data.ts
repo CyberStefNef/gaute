@@ -5,14 +5,14 @@ export type SocialMapPoint = {
   name: string;
   latitude: number;
   longitude: number;
-  kind: 'visit' | 'destination' | 'mixed';
+  kind: 'visit' | 'destination' | 'mixed' | 'untried';
   count: number;
 };
 export function socialMapPoints(
   rows: readonly {
     venueId: string | null;
     venueName: string | null;
-    kind: 'visit' | 'destination';
+    kind: 'visit' | 'destination' | 'untried';
     count?: number;
   }[],
   venues: readonly Venue[],

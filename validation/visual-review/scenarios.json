@@ -2285,6 +2285,28 @@
       "setup": "After ACT-10, sign in as Maja."
     },
     {
+      "id": "ACT-12",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "One year ago tonight (activity-memory)",
+      "route": "/activity",
+      "expect": ["One year ago tonight", "Only you can see this.", "Share as image"],
+      "avoid": ["drinks"],
+      "setup": "Seed a private two-bar evening for the signed-in person on today's date one year earlier, then open Activity.",
+      "gate": "Only on the anniversary of an evening"
+    },
+    {
+      "id": "ACT-13",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Memory as an image (activity-memory-image)",
+      "route": "/activity",
+      "expect": ["Share image", "Only your own stops are in the image."],
+      "avoid": ["drinks"],
+      "setup": "After ACT-12, choose Share as image.",
+      "gate": "Only on the anniversary of an evening"
+    },
+    {
       "id": "COM-03",
       "section": "Friends",
       "screen": "Community routes",
@@ -2421,6 +2443,26 @@
       "avoid": ["drinks"],
       "setup": "After MPL-06, choose Share as image.",
       "gate": "Shown from 1 November"
+    },
+    {
+      "id": "MPL-08",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Explored cities (places-explored)",
+      "route": "/social-map?mode=mine",
+      "expect": ["Explored", "bars", "Show bars you haven’t tried"],
+      "avoid": ["drinks", "streak"],
+      "setup": "Sign in as a person with visits in at least one catalogue city."
+    },
+    {
+      "id": "MPL-09",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Untried bars on the map (places-explored-map)",
+      "route": "/social-map?mode=mine",
+      "expect": ["Purple: your places · grey: not tried yet"],
+      "avoid": [],
+      "setup": "After MPL-08, turn on Show bars you haven’t tried."
     },
     {
       "id": "GRP-16",

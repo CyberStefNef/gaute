@@ -2093,6 +2093,21 @@
       "other": "byer"
     }
   },
+  "memoryHeading": {
+    "en": {
+      "one": "One year ago tonight",
+      "other": "%{count} years ago tonight"
+    },
+    "nb": {
+      "one": "For ett år siden i kveld",
+      "other": "For %{count} år siden i kveld"
+    }
+  },
+  "Explored": "Utforsket",
+  "%{v0}: %{v1} of %{v2} bars": "%{v0}: %{v1} av %{v2} barer",
+  "Nearest bar you haven’t tried: %{v0}": "Nærmeste bar du ikke har prøvd: %{v0}",
+  "Show bars you haven’t tried": "Vis barer du ikke har prøvd",
+  "Purple: your places · grey: not tried yet": "Lilla: dine steder · grå: ikke prøvd ennå",
   "Your %{v0} in Gaute": "Ditt %{v0} på Gaute",
   "My %{v0} on Gaute": "Mitt %{v0} på Gaute",
   "Most visited: %{v0}": "Mest besøkt: %{v0}",

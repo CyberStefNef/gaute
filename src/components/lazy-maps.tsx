@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { MapProps } from './beer-map';
 import type { JourneyMapProps } from './journey-map';
-import type { SocialMapProps } from './social-map';
+import type { SocialMapProps } from './social-map-style';
 import { LazyFeatureBoundary, retryableLazy } from './lazy-feature';
 
 // MapLibre is over a megabyte of web JavaScript. Screens import maps from here

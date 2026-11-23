@@ -15,6 +15,8 @@ import {
   unshareEvening,
 } from './eveningModel';
 import { expireOpenEvenings } from './openEveningModel';
+/** Far beyond any one person's places; Explored counts at most this many. */
+const VISITED_VENUE_LIMIT = 5000;
 
 export const ghost = query({
   args: {},
@@ -258,6 +260,18 @@ export const places = query({
       .withIndex('ownerLast', (q) => q.eq('ownerId', person._id))
       .order('desc')
       .paginate(paginationOpts);
+  },
+});
+/** Private: every place the person has been, as IDs only, for Explored. */
+export const visitedVenues = query({
+  args: {},
+  handler: async (ctx) => {
+    const person = await currentPerson(ctx);
+    const places = await ctx.db
+      .query('personalPlaces')
+      .withIndex('ownerLast', (q) => q.eq('ownerId', person._id))
+      .take(VISITED_VENUE_LIMIT);
+    return places.map((place) => place.venueId);
   },
 });
 export const expire = internalMutation({
