@@ -9,7 +9,8 @@ import { ensurePerson } from '../convex/personIdentity';
 import { internal } from '../convex/_generated/api';
 import { exportPersonPage } from '../convex/personalData';
 import { groupPrivacyPolicy } from '../convex/groupPrivacyPolicy';
-import { eveningSummaries } from '../convex/eveningModel';
+import { eveningSummaries, shareEvening } from '../convex/eveningModel';
+import { socialPair } from '../convex/socialPolicy';
 import type { Id } from '../convex/_generated/dataModel';
 async function fixture(context: TestContext) {
   context.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 9, 23, 20) });
@@ -744,4 +745,42 @@ test('your own group evening names who you were with, as the group screen does, 
     'another night’s evening names nobody',
   );
   assert.deepEqual(await summaries(b), [], 'group stops and names stay inside the group');
+
+  // The morning after, once the group's evening has closed, the names remain.
+  context.mock.timers.tick(24 * 3_600_000);
+  const closed = await t.run(async (ctx) => {
+    const link = (await ctx.db.get(choice.linkId))!;
+    const group = (await ctx.db.get(link.groupId))!;
+    await new SharedQueue(ctx).expireEvening(group._id, group.metadata.eveningRevision ?? 1);
+    return (await ctx.db.get(link.groupId))!.metadata.eveningClosedAt;
+  });
+  assert.ok(closed, 'the group evening closed');
+  const [after] = await summaries(a);
+  assert.equal(after.live, false);
+  assert.deepEqual(after.groupWith, ['Same name']);
+
+  // A friend who sees the shared evening gets the stops, never the names.
+  await t.run(async (ctx) => {
+    const pair = socialPair(a, b),
+      left = pair.split(':')[0] as Id<'people'>;
+    await ctx.db.patch(b, { displayName: 'Bob' });
+    await ctx.db.insert('friendships', {
+      pair,
+      left,
+      right: left === a ? b : a,
+      leftCutoff: 0,
+      rightCutoff: 0,
+      state: 'accepted',
+      acceptedAt: 0,
+      updatedAt: 0,
+    });
+    await shareEvening(ctx, (await ctx.db.get(a))!, after.nightStartsAt, true);
+  });
+  const [seen] = await summaries(b);
+  assert.deepEqual(
+    seen.stops.map((stop) => stop.venueName),
+    ['The Bar', 'The Pub'],
+  );
+  assert.equal(seen.own, false);
+  assert.equal(seen.groupWith, null);
 });
