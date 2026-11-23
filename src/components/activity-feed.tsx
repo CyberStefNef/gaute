@@ -15,6 +15,7 @@ import { EmptyState } from './screen';
 import { ActivityDetail } from './friends-hub';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
+import { Memories } from './memories';
 import { EveningSummary } from './evening-summary';
 import { FriendsOpenEvenings } from './open-evenings';
 
@@ -80,6 +81,7 @@ export function ActivityFeed() {
           </Button>
         </EmptyState>
       ) : null}
+      {!loading ? <Memories /> : null}
       {!loading ? <FriendsOpenEvenings /> : null}
       {!loading &&
         feed.map((item) => {

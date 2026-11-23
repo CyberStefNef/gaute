@@ -6,7 +6,7 @@ import { useCatalogueData } from '@/lib/catalogue-provider';
 import type { Catalogue, Venue } from '@/lib/domain';
 import { eveningShareText, googleWalkingUrl } from '@/lib/evening-share';
 import { shareCard } from '@/lib/share-card';
-import { eveningArea, eveningDistanceKm, eveningDuration } from '@/lib/evening-stats';
+import { durationText, eveningArea, eveningDistanceKm, eveningDuration } from '@/lib/evening-stats';
 import { useTranslation } from '@/lib/language';
 import { shareLink } from '@/lib/link-actions';
 import { SHARED_BASE_URL } from '@/lib/shared-protocol';
@@ -63,11 +63,7 @@ export function EveningSummary({
   const { hours, minutes } = eveningDuration(evening, now);
   const area = eveningArea(evening.stops);
   const km = eveningDistanceKm(evening.stops, venues);
-  const time = hours
-    ? minutes
-      ? t('%{v0} h %{v1}', { v0: hours, v1: minutes })
-      : t('%{v0} h', { v0: hours })
-    : t('%{v0} min', { v0: minutes });
+  const time = durationText(t, hours * 60 + minutes);
   // Under 100 m is not a walk between bars (or venues share coordinates).
   const distance =
     km === null || km < 0.1 ? null : { value: number(km), label: t('km between bars') };

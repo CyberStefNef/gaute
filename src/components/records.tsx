@@ -13,6 +13,7 @@ import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useNow } from '@/lib/use-now';
 import { reviewYear, yearHighlights } from '@/lib/year-review';
 import { shareCard } from '@/lib/share-card';
+import { durationText } from '@/lib/evening-stats';
 import { CopyLink } from './copy-link';
 import { ShareCardPreview } from './share-card';
 import { SettingToggle } from './setting-toggle';
@@ -104,12 +105,7 @@ function YourYear() {
     data,
     t,
     (id) => (Object.hasOwn(CITIES, id) ? CITIES[id as keyof typeof CITIES].localName : undefined),
-    (minutes) =>
-      minutes < 60
-        ? t('%{v0} min', { v0: minutes })
-        : minutes % 60
-          ? t('%{v0} h %{v1}', { v0: Math.floor(minutes / 60), v1: minutes % 60 })
-          : t('%{v0} h', { v0: minutes / 60 }),
+    (minutes) => durationText(t, minutes),
   );
   const stats = [
     { value: number(data.places), label: t('placesLabel', { count: data.places }) },
