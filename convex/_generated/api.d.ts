@@ -44,6 +44,7 @@ import type * as identity from "../identity.js";
 import type * as identityMerge from "../identityMerge.js";
 import type * as identityModel from "../identityModel.js";
 import type * as identitySchema from "../identitySchema.js";
+import type * as memoryModel from "../memoryModel.js";
 import type * as model from "../model.js";
 import type * as moderation from "../moderation.js";
 import type * as openEveningModel from "../openEveningModel.js";
@@ -84,6 +85,7 @@ import type * as socialSchema from "../socialSchema.js";
 import type * as validation from "../validation.js";
 import type * as vendor_quickjs_module from "../vendor/quickjs_module.js";
 import type * as venueIdentity from "../venueIdentity.js";
+import type * as yearModel from "../yearModel.js";
 
 import type {
   ApiFromModules,
@@ -128,6 +130,7 @@ declare const fullApi: ApiFromModules<{
   identityMerge: typeof identityMerge;
   identityModel: typeof identityModel;
   identitySchema: typeof identitySchema;
+  memoryModel: typeof memoryModel;
   model: typeof model;
   moderation: typeof moderation;
   openEveningModel: typeof openEveningModel;
@@ -168,6 +171,7 @@ declare const fullApi: ApiFromModules<{
   validation: typeof validation;
   "vendor/quickjs_module": typeof vendor_quickjs_module;
   venueIdentity: typeof venueIdentity;
+  yearModel: typeof yearModel;
 }>;
 
 /**
