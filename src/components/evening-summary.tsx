@@ -6,6 +6,7 @@ import { useCatalogueData } from '@/lib/catalogue-provider';
 import type { Catalogue, Venue } from '@/lib/domain';
 import { eveningShareText, googleWalkingUrl } from '@/lib/evening-share';
 import { shareCard } from '@/lib/share-card';
+import { randomToast, toastLine, toastsFor, type Toast } from '@/lib/toasts';
 import { durationText, eveningArea, eveningDistanceKm, eveningDuration } from '@/lib/evening-stats';
 import { useTranslation } from '@/lib/language';
 import { shareLink } from '@/lib/link-actions';
@@ -242,6 +243,71 @@ function EveningShareControl({ evening }: { evening: Evening }) {
 }
 
 /**
+ * An optional toast to sign off the shared text and image, from the plain
+ * "Skål!" to the chants people shout. Off until the person picks one.
+ */
+function ToastPicker({
+  value,
+  change,
+}: {
+  value: Toast | null;
+  change: (toast: Toast | null) => void;
+}) {
+  const { t, language } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <View className="gap-2">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-auto self-start py-2"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((shown) => !shown)}
+      >
+        <Text className="shrink">🥂 {value ? toastLine(value) : t('Add a toast')}</Text>
+      </Button>
+      {open ? (
+        <View className="gap-2">
+          <View className="flex-row flex-wrap gap-2">
+            <Button
+              variant={value ? 'outline' : 'secondary'}
+              size="sm"
+              accessibilityState={{ selected: !value }}
+              onPress={() => change(null)}
+            >
+              <Text>{t('No toast')}</Text>
+            </Button>
+            <Button variant="outline" size="sm" onPress={() => change(randomToast())}>
+              <Text>🎲 {t('Surprise me')}</Text>
+            </Button>
+            {toastsFor(language).map((toast) => (
+              <Button
+                key={toast.id}
+                variant={value?.id === toast.id ? 'secondary' : 'outline'}
+                size="sm"
+                className="h-auto max-w-full py-2"
+                accessibilityState={{ selected: value?.id === toast.id }}
+                accessibilityLabel={`${toast.toast}, ${t(toast.language)}`}
+                onPress={() => change(toast)}
+              >
+                <Text className="shrink">
+                  {toast.flag} {toast.toast}
+                </Text>
+              </Button>
+            ))}
+          </View>
+          {value ? (
+            <Text className="text-sm text-muted-foreground">
+              {t(value.language)} · {t(value.meaning)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
  * Sends a finished evening to other apps: as text (summary, numbered stops and
  * a Google Maps walking route) or as an image. Only the person's own stops.
  */
@@ -262,6 +328,7 @@ function ShareEveningOutside({
   const records = useSocialQuery(api.records.mine, {});
   const [fallback, setFallback] = useState<{ url: string; text: string } | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
   const record = records.data?.find(
     (row) => row.kind === 'night-record' && row.nightStartsAt === evening.nightStartsAt,
   );
@@ -276,6 +343,7 @@ function ShareEveningOutside({
     connected: true,
     stats,
     record: record ? achievementText(t, record) : undefined,
+    toast: toast ? toastLine(toast) : undefined,
     footer: 'gaute.beer',
   });
   async function shareText() {
@@ -285,6 +353,7 @@ function ShareEveningOutside({
     const text = eveningShareText(
       summary,
       evening.stops.map((stop) => stop.venueName),
+      toast ? toastLine(toast) : undefined,
     );
     try {
       if (!(await shareLink(url, t('My evening on Gaute'), text))) setFallback({ url, text });
@@ -311,6 +380,7 @@ function ShareEveningOutside({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <ToastPicker value={toast} change={setToast} />
       {fallback ? (
         <>
           <Text selectable className="text-xs leading-5">

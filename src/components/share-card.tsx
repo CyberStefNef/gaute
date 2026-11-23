@@ -20,7 +20,9 @@ function ShareCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
       ref={ref}
       collapsable={false}
       accessible
-      accessibilityLabel={[card.heading, card.date, ...card.lines].join(', ')}
+      accessibilityLabel={[card.heading, card.date, ...card.lines, card.toast ?? '']
+        .filter(Boolean)
+        .join(', ')}
       style={{ width: CARD_SIZE.width, height: CARD_SIZE.height, backgroundColor: c.background }}
       className="gap-4 rounded-2xl p-5"
     >
@@ -88,6 +90,16 @@ function ShareCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
           </Text>
         ) : null}
       </View>
+      {card.toast ? (
+        <Text
+          maxFontSizeMultiplier={1}
+          style={{ color: c.accent }}
+          className="text-lg font-bold"
+          numberOfLines={2}
+        >
+          {card.toast}
+        </Text>
+      ) : null}
       <View className="flex-row gap-3">
         {card.stats.map((stat) => (
           <View key={stat.label} className="min-w-0 flex-1">

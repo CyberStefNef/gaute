@@ -12,17 +12,22 @@ export type ShareCard = {
   connected: boolean;
   stats: { value: string; label: string }[];
   record?: string;
+  /** A toast signing off the card, e.g. "Prost! 🇩🇪". */
+  toast?: string;
   footer: string;
 };
 
 /** The image fits six lines; longer lists show the first five and a count. */
 export const CARD_LINES = 6;
+/** A toast takes the room of two lines. */
+export const CARD_LINES_WITH_TOAST = 4;
 
 export function shareCard(
   input: Omit<ShareCard, 'lines' | 'more'> & { lines: readonly string[] },
 ): ShareCard {
+  const max = input.toast ? CARD_LINES_WITH_TOAST : CARD_LINES;
   const lines = input.lines.map((line) => line.replace(/\s+/g, ' ').trim());
-  const shown = lines.length <= CARD_LINES ? lines : lines.slice(0, CARD_LINES - 1);
+  const shown = lines.length <= max ? lines : lines.slice(0, max - 1);
   return { ...input, lines: shown, more: lines.length - shown.length };
 }
 
