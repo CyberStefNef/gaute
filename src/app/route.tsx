@@ -7,7 +7,7 @@ import { useTranslation } from '@/lib/language';
 import { useAppTheme } from '@/lib/appearance';
 import { Card } from '@/components/ui/card';
 import { useLocalUsage } from '@/lib/local-usage';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, View } from 'react-native';
 import { Screen, ScreenScroll, EmptyState } from '@/components/screen';
 import { RisingSheet, RisingSheetHeader } from '@/components/rising-sheet';
@@ -20,6 +20,7 @@ import X from 'lucide-react-native/icons/x';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FieldStatus } from '@/components/ui/field-status';
 import RouteMap from '@/components/route-map';
 import { RoutePlacePicker } from '@/components/route-place-picker';
 import { RoutePreferences } from '@/components/route-preferences';
@@ -46,12 +47,19 @@ import {
   cityForRoutePlace,
   MAX_ROUTE_STOPS,
   planBeerRoute,
+  routeEndsAtStops,
   selectRouteEndpoint,
   walkingDirectionsUrl,
   type RoutePlace,
   type RoutePlan,
 } from '@/lib/routes';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
+import { searchRouteSuggestions } from '@/lib/route-suggestions';
+
+function positiveDecimal(value: string) {
+  const trimmed = value.trim();
+  return /^\d+(?:[.,]\d{1,2})?$/.test(trimmed) ? Number(trimmed.replace(',', '.')) : 0;
+}
 
 export default function RoutePlannerScreen() {
   return (
@@ -187,17 +195,33 @@ function RoutePlanner({
   );
   const catalogue = useCatalogueData();
   const visibleVenues = useVisibleVenues();
+  const { refreshing, cataloguePaused } = useCatalogueStatus();
   const initialPlan = initialSaved?.plan;
+  const [suggest, setSuggest] = useState(() => !!initialPlan && routeEndsAtStops(initialPlan));
+  const [budget, setBudget] = useState('');
+  const [maxWalk, setMaxWalk] = useState('');
+  const [suggestionMessage, setSuggestionMessage] = useState('');
+  const suggestionSearch = useRef<Awaited<ReturnType<typeof searchRouteSuggestions>> | undefined>(
+    undefined,
+  );
+  const budgetAmount = positiveDecimal(budget);
+  const walkingMeters = positiveDecimal(maxWalk) * 1000;
+  const validLimits =
+    budgetAmount > 0 &&
+    Number.isSafeInteger(Math.round(budgetAmount * 100)) &&
+    walkingMeters > 0 &&
+    Number.isFinite(walkingMeters);
   const [start, setStart] = useState<RoutePlace>(
       () => initialPlan?.start || cityPlaces(initialCity)[0],
     ),
     [end, setEnd] = useState<RoutePlace>(() => initialPlan?.end || cityPlaces(initialCity)[1]);
-  const city = cityForRoutePlace(start)?.id || initialCity;
+  const city = suggest ? initialCity : cityForRoutePlace(start)?.id || initialCity;
   const cityConfig = CITIES[city];
   const venues = useMemo(() => {
     void citiesRevision;
     return visibleVenues.filter((venue) => cityForVenue(venue).id === city);
   }, [visibleVenues, city, citiesRevision]);
+  const loadingSuggestionVenues = suggest && !venues.length && refreshing && !cataloguePaused;
   const [stops, setStops] = useState(Math.min(MAX_ROUTE_STOPS, initialPlan?.requestedStops || 3)),
     [extra, setExtra] = useState(initialPlan ? initialPlan.maxExtraSeconds / 60 : 10),
     [exact, setExact] = useState(initialPlan?.exactHalf ?? false),
@@ -246,7 +270,7 @@ function RoutePlanner({
     },
     [],
   );
-  function invalidate() {
+  const invalidate = useCallback(() => {
     version.current++;
     request.current?.abort();
     setBusy(false);
@@ -256,7 +280,22 @@ function RoutePlanner({
     setSavedId('');
     setSavedInvite('');
     setRouteName('');
-  }
+    suggestionSearch.current = undefined;
+    setSuggestionMessage('');
+  }, []);
+  const previousCatalogue = useRef({ city, venues });
+  useEffect(() => {
+    const previous = previousCatalogue.current;
+    if (
+      suggest &&
+      validLimits &&
+      (city !== previous.city ||
+        venues.length !== previous.venues.length ||
+        venues.some((venue, index) => venue !== previous.venues[index]))
+    )
+      invalidate();
+    previousCatalogue.current = { city, venues };
+  }, [city, venues, suggest, validLimits, invalidate]);
   function chooseEndpoint(endpoint: 'start' | 'end', place: RoutePlace) {
     const next = selectRouteEndpoint(start, end, endpoint, place);
     invalidate();
@@ -309,6 +348,8 @@ function RoutePlanner({
     }
   }
   async function findRoute(exclusions = excludedVenueIdsRef.current) {
+    if (suggest && (!validLimits || loadingSuggestionVenues)) return;
+    if (exclusions !== excludedVenueIdsRef.current) suggestionSearch.current = undefined;
     // A dismissal is a user decision, independent of whether routing succeeds.
     // The ref also retains every dismissal across taps before React rerenders.
     excludedVenueIdsRef.current = exclusions;
@@ -330,18 +371,47 @@ function RoutePlanner({
     request.current = controller;
     setBusy(true);
     setError('');
+    setSuggestionMessage('');
     try {
-      const result = await planBeerRoute({
-        start,
-        end,
-        venues,
-        excludedVenueIds: exclusions,
-        stopCount: stops,
-        maxExtraMinutes: extra,
-        exactHalf: exact,
-        signal: controller.signal,
-      });
+      let result: RoutePlan | undefined;
+      if (suggest) {
+        const search =
+          suggestionSearch.current ??
+          (await searchRouteSuggestions(
+            {
+              city,
+              venues,
+              budget: budgetAmount,
+              meters: walkingMeters,
+              stopCount: Math.max(2, stops),
+              exactHalf: exact,
+              excludedVenueIds: exclusions,
+            },
+            controller.signal,
+          ));
+        controller.signal.throwIfAborted();
+        suggestionSearch.current = search;
+        result = await search(controller.signal);
+      } else
+        result = await planBeerRoute({
+          start,
+          end,
+          venues,
+          excludedVenueIds: exclusions,
+          stopCount: stops,
+          maxExtraMinutes: extra,
+          exactHalf: exact,
+          signal: controller.signal,
+        });
       if (!controller.signal.aborted) {
+        if (!result) {
+          setSuggestionMessage(
+            plan
+              ? 'No more route ideas found.'
+              : 'No route found. Try a higher budget or a longer walk.',
+          );
+          return;
+        }
         setPlan(result);
         setAdded(false);
         setSavedId('');
@@ -395,72 +465,126 @@ function RoutePlanner({
         onClose={() => appNavigation.back()}
       />
       <ScreenScroll contentContainerStyle={{ paddingTop: 12 }}>
-        <Card className="gap-0 px-3 py-2">
-          <View className="flex-row items-center gap-2">
-            <View className="min-w-0 flex-1">
-              <RoutePlacePicker
-                marker="A"
-                label={t('Start')}
-                value={start}
-                key={'start-' + start.id + start.latitude + start.longitude}
-                active={activeField === 'start'}
-                onActivate={() => activateField('start')}
-                onDeactivate={() => setActiveField(undefined)}
-                venues={visibleVenues}
-                city={city}
-                onValidityChange={setStartValid}
-                onEdit={invalidate}
-                onChange={(place) => chooseEndpoint('start', place)}
-                onPickMap={() => pickOnMap('start')}
-                onLocate={() => void locate()}
-                locating={gpsBusy}
-                locationDisabled={busy}
+        {!initialSaved && (
+          <Button
+            variant="outline"
+            className="mb-3 min-h-11"
+            onPress={() => {
+              invalidate();
+              setSuggest(!suggest);
+            }}
+          >
+            <Text>{t(suggest ? 'Choose start and destination' : 'Suggest a route')}</Text>
+          </Button>
+        )}
+        {suggest ? (
+          <Card className="gap-2 p-3">
+            <Text className="text-sm font-medium">{cityConfig.name}</Text>
+            <Text className="text-sm">
+              {t('Night budget')} ({cityConfig.currency})
+            </Text>
+            <Input
+              accessibilityLabel={t('Night budget') + ' ' + cityConfig.currency}
+              keyboardType="decimal-pad"
+              value={budget}
+              onChangeText={(value) => {
+                invalidate();
+                setBudget(value);
+              }}
+            />
+            <Text className="text-sm text-muted-foreground">
+              {t('One beer per bar, per person')}
+            </Text>
+            <Text className="text-sm">{t('Maximum walk')} (km)</Text>
+            <Input
+              accessibilityLabel={t('Maximum walk') + ' km'}
+              keyboardType="decimal-pad"
+              value={maxWalk}
+              onChangeText={(value) => {
+                invalidate();
+                setMaxWalk(value);
+              }}
+            />
+            {!!budget && !!maxWalk && !validLimits && (
+              <FieldStatus
+                error
+                description={t(
+                  'Enter a positive budget and walking distance with up to two decimal places.',
+                )}
               />
-              <Separator />
-              <RoutePlacePicker
-                marker="B"
-                label={t('Destination')}
-                value={end}
-                key={'end-' + end.id + end.latitude + end.longitude}
-                active={activeField === 'end'}
-                onActivate={() => activateField('end')}
-                onDeactivate={() => setActiveField(undefined)}
-                venues={visibleVenues}
-                city={city}
-                onValidityChange={setEndValid}
-                onEdit={invalidate}
-                onChange={(place) => chooseEndpoint('end', place)}
-                onPickMap={() => pickOnMap('end')}
-              />
-            </View>
-            {!activeField && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-10 w-10"
-                accessibilityLabel={t('Swap start and finish')}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  invalidate();
-                  setStartValid(true);
-                  setEndValid(true);
-                  setStart(end);
-                  setEnd(start);
-                }}
-              >
-                <ArrowUpDown size={18} color={colors.mutedForeground} />
-              </Button>
             )}
-          </View>
-        </Card>
+          </Card>
+        ) : (
+          <Card className="gap-0 px-3 py-2">
+            <View className="flex-row items-center gap-2">
+              <View className="min-w-0 flex-1">
+                <RoutePlacePicker
+                  marker="A"
+                  label={t('Start')}
+                  value={start}
+                  key={'start-' + start.id + start.latitude + start.longitude}
+                  active={activeField === 'start'}
+                  onActivate={() => activateField('start')}
+                  onDeactivate={() => setActiveField(undefined)}
+                  venues={visibleVenues}
+                  city={city}
+                  onValidityChange={setStartValid}
+                  onEdit={invalidate}
+                  onChange={(place) => chooseEndpoint('start', place)}
+                  onPickMap={() => pickOnMap('start')}
+                  onLocate={() => void locate()}
+                  locating={gpsBusy}
+                  locationDisabled={busy}
+                />
+                <Separator />
+                <RoutePlacePicker
+                  marker="B"
+                  label={t('Destination')}
+                  value={end}
+                  key={'end-' + end.id + end.latitude + end.longitude}
+                  active={activeField === 'end'}
+                  onActivate={() => activateField('end')}
+                  onDeactivate={() => setActiveField(undefined)}
+                  venues={visibleVenues}
+                  city={city}
+                  onValidityChange={setEndValid}
+                  onEdit={invalidate}
+                  onChange={(place) => chooseEndpoint('end', place)}
+                  onPickMap={() => pickOnMap('end')}
+                />
+              </View>
+              {!activeField && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10"
+                  accessibilityLabel={t('Swap start and finish')}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    invalidate();
+                    setStartValid(true);
+                    setEndValid(true);
+                    setStart(end);
+                    setEnd(start);
+                  }}
+                >
+                  <ArrowUpDown size={18} color={colors.mutedForeground} />
+                </Button>
+              )}
+            </View>
+          </Card>
+        )}
         <View className="mt-3">
           <RoutePreferences
-            stops={stops}
+            stops={suggest ? Math.max(2, stops) : stops}
+            suggestion={suggest}
             extra={extra}
             exact={exact}
             onStopsChange={(value) => {
               invalidate();
-              setStops(value);
+              setStops((current) =>
+                typeof value === 'function' ? value(Math.max(suggest ? 2 : 1, current)) : value,
+              );
             }}
             onExtraChange={(value) => {
               invalidate();
@@ -487,7 +611,11 @@ function RoutePlanner({
         ) : null}
         <Button
           className="mt-3 min-h-11 py-2"
-          disabled={busy || gpsBusy || !startValid || !endValid}
+          disabled={
+            busy ||
+            gpsBusy ||
+            (suggest ? !validLimits || loadingSuggestionVenues : !startValid || !endValid)
+          }
           onPress={() => void findRoute()}
         >
           {busy ? (
@@ -496,9 +624,17 @@ function RoutePlanner({
             <Footprints size={19} color={colors.primaryForeground} />
           )}
           <Text>
-            {busy ? t('Finding your walking route…') : t(plan ? 'Replan route' : 'Plan a route')}
+            {busy
+              ? t('Finding your walking route…')
+              : t(plan ? (suggest ? 'Refresh' : 'Replan route') : 'Plan a route')}
           </Text>
         </Button>
+        {loadingSuggestionVenues && <FieldStatus description={t('Loading prices…')} />}
+        {!!suggestionMessage && (
+          <Text accessibilityLiveRegion="polite" className="mt-2 text-sm">
+            {t(suggestionMessage)}
+          </Text>
+        )}
         {excludedVenueIds.length > 0 && (
           <View className="mt-2 gap-1">
             <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
@@ -542,66 +678,68 @@ function RoutePlanner({
             )}
           </Text>
         )}
-        <View className="mt-3">
-          <ExpandableMap
-            title={t('Walking route map')}
-            expanded={mapExpanded}
-            onExpandedChange={(expanded) => {
-              setMapExpanded(expanded);
-              if (!expanded) setPicking(undefined);
-            }}
-            description={
-              picking
-                ? error
-                  ? t(error)
-                  : t('Tap the map to set your %{v0}.', {
-                      v0: picking === 'start' ? t('start') : t('destination'),
-                    })
-                : undefined
-            }
-          >
-            {({ expanded, close }) => (
-              <RouteMap
-                start={start}
-                end={end}
-                plan={planIsCurrent ? visiblePlan : undefined}
-                expanded={expanded}
-                onPick={
-                  picking
-                    ? (position) => {
-                        const pickedCity = cityAtPosition(position);
-                        if (!pickedCity) {
-                          setError('Choose a point in a supported city.');
-                          return;
+        {(!suggest || planIsCurrent) && (
+          <View className="mt-3">
+            <ExpandableMap
+              title={t('Walking route map')}
+              expanded={mapExpanded}
+              onExpandedChange={(expanded) => {
+                setMapExpanded(expanded);
+                if (!expanded) setPicking(undefined);
+              }}
+              description={
+                picking
+                  ? error
+                    ? t(error)
+                    : t('Tap the map to set your %{v0}.', {
+                        v0: picking === 'start' ? t('start') : t('destination'),
+                      })
+                  : undefined
+              }
+            >
+              {({ expanded, close }) => (
+                <RouteMap
+                  start={suggest && plan ? plan.start : start}
+                  end={suggest && plan ? plan.end : end}
+                  plan={planIsCurrent ? visiblePlan : undefined}
+                  expanded={expanded}
+                  onPick={
+                    picking
+                      ? (position) => {
+                          const pickedCity = cityAtPosition(position);
+                          if (!pickedCity) {
+                            setError('Choose a point in a supported city.');
+                            return;
+                          }
+                          chooseEndpoint(picking, {
+                            id: `pin-${position.latitude}-${position.longitude}`,
+                            name: picking === 'start' ? 'Start pin' : 'Destination pin',
+                            detail: `${pickedCity.name} · ${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`,
+                            ...position,
+                          });
                         }
-                        chooseEndpoint(picking, {
-                          id: `pin-${position.latitude}-${position.longitude}`,
-                          name: picking === 'start' ? 'Start pin' : 'Destination pin',
-                          detail: `${pickedCity.name} · ${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`,
-                          ...position,
-                        });
-                      }
-                    : undefined
-                }
-                onStop={(id) => {
-                  close();
-                  const stop = plan?.stops.find((s) => s.venue.id === id);
-                  appNavigation.open({
-                    pathname: '/venue/[id]',
-                    params: { id, ...(stop ? { offer: stop.offer.id } : {}) },
-                  });
-                }}
-              />
-            )}
-          </ExpandableMap>
-        </View>
+                      : undefined
+                  }
+                  onStop={(id) => {
+                    close();
+                    const stop = plan?.stops.find((s) => s.venue.id === id);
+                    appNavigation.open({
+                      pathname: '/venue/[id]',
+                      params: { id, ...(stop ? { offer: stop.offer.id } : {}) },
+                    });
+                  }}
+                />
+              )}
+            </ExpandableMap>
+          </View>
+        )}
         {plan && (
           <>
             <View className="mt-3">
               <RouteItinerary
                 plan={visiblePlan!}
                 currency={cityConfig.currency}
-                dismissDisabled={gpsBusy || saving}
+                dismissDisabled={gpsBusy || saving || (suggest && !validLimits)}
                 onDismiss={(id) =>
                   void findRoute([...new Set([...excludedVenueIdsRef.current, id])])
                 }

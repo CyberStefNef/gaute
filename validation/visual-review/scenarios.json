@@ -221,9 +221,19 @@
       "screen": "Route",
       "state": "Route creation",
       "route": "/route",
-      "expect": ["Route planner", "Close"],
+      "expect": ["Route planner", "Close", "Suggest a route"],
       "avoid": [],
       "setup": "Open Route and prepare: route creation."
+    },
+    {
+      "id": "ROU-05",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Route suggestion limits",
+      "route": "/route",
+      "expect": ["Route planner", "Night budget", "Maximum walk"],
+      "avoid": [],
+      "setup": "Open Route and select Suggest a route."
     },
     {
       "id": "ROU-02",

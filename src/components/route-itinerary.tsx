@@ -9,12 +9,13 @@ import { isEstimatedPrice, priceLabel, comparisonPriceLabel } from '@/lib/price-
 import { PriceEstimateNote } from './price-estimate-note';
 import { VenueAccessNote } from './venue-access-note';
 import { useTranslation } from '@/lib/language';
-import type { RoutePlace, RoutePlan } from '@/lib/routes';
+import { routeEndsAtStops, type RoutePlace, type RoutePlan } from '@/lib/routes';
 import { Pressable, View } from 'react-native';
 
 export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: string }) {
   const { t, number } = useTranslation();
   const { format } = useCurrency();
+  const barToBar = routeEndsAtStops(plan);
   const totals = new Map<string | undefined, number>();
   for (const stop of plan.stops) {
     const source = stop.offer.currency || currency;
@@ -45,7 +46,11 @@ export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: s
             {estimatedTotal ? '≈ ' : ''}
             {[...totals]
               .map(([source, amount]) =>
-                source ? format(amount, source) : number(amount) + ' ' + t('Currency unavailable'),
+                source
+                  ? barToBar
+                    ? number(amount) + ' ' + source
+                    : format(amount, source)
+                  : number(amount) + ' ' + t('Currency unavailable'),
               )
               .join(' + ')}
           </Text>
@@ -56,14 +61,21 @@ export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: s
         </View>
       </Card>
       <Text className="text-xs text-muted-foreground">
-        +{Math.ceil(Math.max(0, plan.walk.duration - plan.direct.duration) / 60)}{' '}
-        {t('min extra walking')} · {t('Walking time excludes stops')}
+        {!barToBar && (
+          <>
+            +{Math.ceil(Math.max(0, plan.walk.duration - plan.direct.duration) / 60)}{' '}
+            {t('min extra walking')} ·{' '}
+          </>
+        )}
+        {t('Walking time excludes stops')}
       </Text>
       {plan.stops.length < plan.requestedStops && (
         <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
-          {plan.stops.length
-            ? t('Fewer stops fit. Allow more walking time.')
-            : t('No stops fit. Allow more walking time.')}
+          {barToBar
+            ? t('Fewer bars fit within your limits.')
+            : plan.stops.length
+              ? t('Fewer stops fit. Allow more walking time.')
+              : t('No stops fit. Allow more walking time.')}
         </Text>
       )}
     </View>
@@ -85,14 +97,19 @@ export function RouteItinerary({
 }) {
   const { t, number, locale } = useTranslation();
   const { format } = useCurrency();
+  const barToBar = routeEndsAtStops(plan);
   const amount = (value: number, source?: string) =>
-    source ? format(value, source) : number(value) + ' ' + t('Currency unavailable');
+    source
+      ? barToBar
+        ? number(value) + ' ' + source
+        : format(value, source)
+      : number(value) + ' ' + t('Currency unavailable');
   return (
     <Card className="gap-0 px-3 py-1">
-      <Endpoint label="A" place={plan.start} />
+      {!barToBar && <Endpoint label="A" place={plan.start} />}
       {plan.stops.map((stop, i) => (
         <View key={stop.venue.id}>
-          <Separator />
+          {(!barToBar || i > 0) && <Separator />}
           <View className="flex-row items-center gap-1">
             <Pressable
               accessibilityRole="button"
@@ -108,7 +125,7 @@ export function RouteItinerary({
                 <Text className="text-xs text-muted-foreground">
                   {stop.offer.beer} · {number(stop.offer.ml / 1000)} L
                 </Text>
-                {stop.offer.ml !== 500 && (
+                {!barToBar && stop.offer.ml !== 500 && (
                   <Text className="text-xs text-muted-foreground">
                     {t('Pay')}{' '}
                     {priceLabel(
@@ -136,12 +153,16 @@ export function RouteItinerary({
               </View>
               <View className="items-end gap-1">
                 <Text className="text-sm font-semibold">
-                  {comparisonPriceLabel(
-                    stop.offer,
-                    amount(perHalf(stop.offer), stop.offer.currency || currency),
-                  )}
+                  {barToBar
+                    ? amount(stop.offer.price, stop.offer.currency || currency)
+                    : comparisonPriceLabel(
+                        stop.offer,
+                        amount(perHalf(stop.offer), stop.offer.currency || currency),
+                      )}
                 </Text>
-                <Text className="text-xs text-muted-foreground">/ {number(0.5)} L</Text>
+                {!barToBar && (
+                  <Text className="text-xs text-muted-foreground">/ {number(0.5)} L</Text>
+                )}
               </View>
             </Pressable>
             <Button
@@ -157,7 +178,7 @@ export function RouteItinerary({
         </View>
       ))}
       <Separator />
-      <Endpoint label="B" place={plan.end} />
+      {!barToBar && <Endpoint label="B" place={plan.end} />}
     </Card>
   );
 }

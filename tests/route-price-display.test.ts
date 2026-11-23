@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
+import { routeEndsAtStops } from '../src/lib/routes';
 
 const react = {
   createElement: (type: unknown, props: unknown, ...children: unknown[]) => ({
@@ -22,6 +23,7 @@ const mocks: Record<string, unknown> = {
   '@/lib/language': { useTranslation: () => ({ t: (value: string) => value, number: String }) },
   '@/lib/offer-terms': { offerTermsLabel: () => '' },
   '@/lib/domain': { perHalf: (offer: { price: number }) => offer.price },
+  '@/lib/routes': { routeEndsAtStops },
   '@/lib/price-estimates': { isEstimatedPrice: () => false },
   './price-estimate-note': { PriceEstimateNote: 'Note' },
   './venue-access-note': { VenueAccessNote: 'Access' },

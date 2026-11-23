@@ -1,6 +1,12 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from '@/lib/language';
-import { cityForRoutePlace, venuePlace, type RoutePlace, type RoutePlan } from '@/lib/routes';
+import {
+  cityForRoutePlace,
+  routeEndsAtStops,
+  venuePlace,
+  type RoutePlace,
+  type RoutePlan,
+} from '@/lib/routes';
 import type { JourneyMarker } from './journey-map';
 import { JourneyMap } from './lazy-maps';
 export type RouteMapProps = {
@@ -16,13 +22,13 @@ export default function RouteMap({ start, end, plan, onStop, onPick, expanded }:
   const markers = useMemo<JourneyMarker[]>(
     () =>
       [
-        { place: start, label: 'A', venueId: '' },
+        ...(plan && routeEndsAtStops(plan) ? [] : [{ place: start, label: 'A', venueId: '' }]),
         ...(plan?.stops ?? []).map((stop, i) => ({
           place: venuePlace(stop.venue),
           label: String(i + 1),
           venueId: stop.venue.id,
         })),
-        { place: end, label: 'B', venueId: '' },
+        ...(plan && routeEndsAtStops(plan) ? [] : [{ place: end, label: 'B', venueId: '' }]),
       ].map(({ place, label, venueId }) => ({
         id: 'route-' + label + '-' + place.id,
         label,
