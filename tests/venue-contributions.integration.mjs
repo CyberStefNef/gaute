@@ -171,7 +171,13 @@ try {
     execFileSync(
       'node_modules/.bin/convex',
       ['data', 'venues', '--limit', '10000', '--format', 'json'],
-      { env: process.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      // Rows carry coordinates; thousands of fixture venues exceed the 1 MB default.
+      {
+        env: process.env,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 64 << 20,
+      },
     ),
   );
   assert.ok(
@@ -229,7 +235,13 @@ try {
     execFileSync(
       'node_modules/.bin/convex',
       ['data', 'venues', '--limit', '10000', '--format', 'json'],
-      { env: process.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      // Rows carry coordinates; thousands of fixture venues exceed the 1 MB default.
+      {
+        env: process.env,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 64 << 20,
+      },
     ),
   );
   assert.ok(updatedIndex.some((v) => v.key === automatic.venue.id));
