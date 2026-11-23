@@ -44,9 +44,16 @@ export function nearestUntried(
   return best;
 }
 
-/** Untried bars as map rows, drawn under the person's own visits. */
-export function untriedRows(venues: readonly Venue[], visited: ReadonlySet<string>) {
+/**
+ * Untried bars as map rows, drawn under the person's own visits. Only cities
+ * the person has explored, so the map stays on their streets.
+ */
+export function untriedRows(
+  venues: readonly Venue[],
+  visited: ReadonlySet<string>,
+  cities: ReadonlySet<string>,
+) {
   return venues
-    .filter((venue) => !visited.has(venue.id))
+    .filter((venue) => !visited.has(venue.id) && venue.city && cities.has(venue.city))
     .map((venue) => ({ venueId: venue.id, venueName: venue.name, kind: 'untried' as const }));
 }

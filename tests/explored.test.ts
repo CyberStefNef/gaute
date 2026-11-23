@@ -55,7 +55,7 @@ test('untried bars become muted map points next to visited ones', () => {
   const visited = visitedSet(['oslo:a']);
   const points = socialMapPoints(
     [
-      ...untriedRows(venues, visited),
+      ...untriedRows(venues, visited, new Set(['oslo'])),
       { venueId: 'oslo:a', venueName: null, kind: 'visit' as const },
     ],
     venues,
@@ -65,10 +65,8 @@ test('untried bars become muted map points next to visited ones', () => {
     [
       ['oslo:b', 'untried'],
       ['oslo:c', 'untried'],
-      ['bergen:a', 'untried'],
-      ['nowhere', 'untried'],
       ['oslo:a', 'visit'],
     ],
-    'unplaced bars are left off the map',
+    'only explored cities, and unplaced bars are left off the map',
   );
 });

@@ -49,7 +49,7 @@ export function Explored() {
       showUntried
         ? socialMapPoints(
             [
-              ...untriedRows(venues, visited),
+              ...untriedRows(venues, visited, new Set(cities.map((row) => row.city))),
               ...[...visited].map((venueId) => ({
                 venueId,
                 venueName: null,
@@ -59,7 +59,7 @@ export function Explored() {
             venues,
           )
         : [],
-    [showUntried, venues, visited],
+    [showUntried, venues, visited, cities],
   );
   if (!cities.length) return null;
   return (
