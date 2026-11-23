@@ -7,6 +7,7 @@ import schema from '../convex/schema';
 import { internalAction } from '../convex/_generated/server';
 import { ensurePerson } from '../convex/personIdentity';
 import { SocialModel } from '../convex/socialModel';
+import { cheerEvening, uncheerEvening } from '../convex/eveningModel';
 import { EventModel } from '../convex/eventModel';
 import {
   currentSocialPush,
@@ -83,6 +84,72 @@ async function fixture() {
     jobs: () => f.t.run((ctx) => ctx.db.query('socialPushJobs').collect()),
   };
 }
+test('the first cheer of an evening sends one push, and the cheers switch turns it off', async () => {
+  const f = await fixture();
+  await f.t.run((ctx) =>
+    registerSocialDevice(
+      ctx,
+      f.a,
+      { userId: 'a', sessionId: 'a-one' },
+      'ExpoPushToken[synthetic_author]',
+      'en',
+      true,
+    ),
+  );
+  // Friends see evenings of two bars or more.
+  await f.checkIn('cheered-evening', Date.now() - 60_000);
+  await f.t.run(async (ctx) => {
+    await ctx.db.insert('venues', { key: 'w', name: 'Second place' });
+    const author = (await ctx.db.get(f.a))!;
+    await new SocialModel(ctx, author).checkIn({
+      operationId: 'cheered-evening-two',
+      venueId: 'w',
+      occurredAt: Date.now(),
+      timeZone: 'Europe/Oslo',
+      audience: 'friends',
+      privacyRevision: author.privacyRevision,
+    });
+  });
+  const visit = await f.t.run((ctx) =>
+    ctx.db
+      .query('visits')
+      .withIndex('ownerTime', (q) => q.eq('ownerId', f.a))
+      .order('desc')
+      .first(),
+  );
+  const nightStartsAt = visit!.night.startsAt;
+  const cheer = (undo = false) =>
+    f.t.run(async (ctx) => {
+      const person = (await ctx.db.get(f.b))!;
+      if (undo) return uncheerEvening(ctx, person, f.a, nightStartsAt);
+      const friends = await new SocialModel(ctx, person).friends();
+      await cheerEvening(ctx, person, friends, f.a, nightStartsAt, true);
+    });
+  const cheerJobs = async () => (await f.jobs()).filter((job) => job.ownerId === f.a);
+  await cheer();
+  const jobs = await cheerJobs();
+  assert.equal(jobs.length, 1);
+  const push = await f.t.run((ctx) => currentSocialPush(ctx, jobs[0]._id, async () => true));
+  assert.deepEqual(push?.notification, {
+    title: 'Cheers!',
+    body: 'Recipient cheered your evening.',
+  });
+  await cheer(true);
+  assert.equal(
+    await f.t.run((ctx) => currentSocialPush(ctx, jobs[0]._id, async () => true)),
+    null,
+    'an undone cheer is not pushed',
+  );
+  await cheer();
+  assert.equal((await cheerJobs()).length, 1, 'cheering again never pushes twice');
+  await f.t.run((ctx) =>
+    saveNotificationPreferences(ctx, f.a, {
+      ...defaultNotificationPreferences,
+      alerts: { ...defaultNotificationPreferences.alerts, cheers: false },
+    }),
+  );
+  assert.equal(await f.t.run((ctx) => currentSocialPush(ctx, jobs[0]._id, async () => true)), null);
+});
 test('check-in alerts default off; enabled devices still require a separate person preference and every current permission', async () => {
   const f = await fixture();
   await f.checkIn('first-arrival');
@@ -176,7 +243,12 @@ test('device ownership changes disable its old profile; merge retains the more r
       .withIndex('owner', (q) => q.eq('ownerId', f.b))
       .unique(),
   );
-  assert.deepEqual(prefs?.alerts, { invitations: false, reminders: false, checkIns: false });
+  assert.deepEqual(prefs?.alerts, {
+    invitations: false,
+    reminders: false,
+    checkIns: false,
+    cheers: true,
+  });
   assert.equal(prefs?.quiet.enabled, true);
   assert.equal(prefs?.quiet.startsMinute, prefs?.quiet.endsMinute);
 });
@@ -334,7 +406,12 @@ test('first-launch all-alerts choice registers the device and every category; re
       .query('socialNotificationPreferences')
       .withIndex('owner', (q) => q.eq('ownerId', f.b))
       .unique();
-    assert.deepEqual(prefs?.alerts, { invitations: true, reminders: true, checkIns: true });
+    assert.deepEqual(prefs?.alerts, {
+      invitations: true,
+      reminders: true,
+      checkIns: true,
+      cheers: true,
+    });
     assert.deepEqual(prefs?.quiet, quiet);
     const device = await ctx.db
       .query('socialDevices')

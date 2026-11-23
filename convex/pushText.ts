@@ -92,6 +92,11 @@ export function socialPushText(
       title: nb ? 'Forespørsel ikke godtatt' : 'Request not accepted',
       body: nb ? 'Forespørselen din ble ikke godtatt.' : 'Your request was not accepted.',
     };
+  if (input.kind === 'cheer')
+    return {
+      title: nb ? 'Skål!' : 'Cheers!',
+      body: nb ? `${actor} skålte for kvelden din.` : `${actor} cheered your evening.`,
+    };
   if (input.kind === 'check-in')
     return {
       title: nb ? 'En venn sjekket inn' : 'Friend check-in',

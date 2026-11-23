@@ -292,7 +292,7 @@ test('friends who can see an evening can cheer it once; the owner sees who', asy
   assert.deepEqual(
     await t.run((ctx) => ctx.db.query('socialPushJobs').collect()),
     [],
-    'cheers never send a push notification',
+    'without a registered device, a cheer queues no push',
   );
   await assert.rejects(cheer(b, false), /Ghost mode/);
 

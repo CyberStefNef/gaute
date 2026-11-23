@@ -3,6 +3,7 @@ import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
 import { friendShareGate } from './socialPolicy';
 import { assertPersonMayShare, sharingEnabled } from './sharingPolicy';
+import { insertSocialInbox } from './socialNotificationModel';
 
 const DAY = 86_400_000;
 /** Activity shows the last week of evenings; older ones belong to history. */
@@ -222,11 +223,16 @@ async function cheerRow(
     .unique();
 }
 
-/** Keeps the owner's one inbox entry for an evening on its earliest remaining cheer. */
+/**
+ * Keeps the owner's one inbox entry for an evening on its earliest remaining
+ * cheer. Undoing the last cheer keeps the entry hidden (the inbox policy needs
+ * the cheer), so cheering again never sends a second push for that evening.
+ */
 async function syncCheerInbox(
   ctx: Pick<MutationCtx, 'db'>,
   owner: Id<'people'>,
   nightStartsAt: number,
+  keepHidden = false,
 ) {
   const entry = await ctx.db
     .query('socialInbox')
@@ -234,21 +240,15 @@ async function syncCheerInbox(
       q.eq('recipientId', owner).eq('sourceKey', cheerSource(nightStartsAt)),
     )
     .unique();
+  if (!entry) return;
   const first = await ctx.db
     .query('eveningCheers')
     .withIndex('ownerNight', (q) => q.eq('ownerId', owner).eq('nightStartsAt', nightStartsAt))
     .first();
-  if (entry && entry.actorId === first?.cheererId) return;
-  if (entry) await ctx.db.delete(entry._id);
-  // Cheers are an Inbox entry only: they never send a push notification.
-  if (first)
-    await ctx.db.insert('socialInbox', {
-      recipientId: owner,
-      actorId: first.cheererId,
-      kind: 'cheer',
-      sourceKey: cheerSource(nightStartsAt),
-      createdAt: first.createdAt,
-    });
+  if (!first) {
+    if (!keepHidden) await ctx.db.delete(entry._id);
+  } else if (entry.actorId !== first.cheererId)
+    await ctx.db.patch(entry._id, { actorId: first.cheererId, createdAt: first.createdAt });
 }
 
 /**
@@ -281,6 +281,14 @@ export async function cheerEvening(
     cheererId: viewer._id,
     createdAt: now,
   });
+  // The first cheer of an evening is the only one that sends a push.
+  await insertSocialInbox(ctx, {
+    recipientId: owner,
+    actorId: viewer._id,
+    kind: 'cheer',
+    sourceKey: cheerSource(nightStartsAt),
+    createdAt: now,
+  });
   await syncCheerInbox(ctx, owner, nightStartsAt);
 }
 
@@ -293,7 +301,7 @@ export async function uncheerEvening(
   const row = await cheerRow(ctx, owner, nightStartsAt, viewer._id);
   if (!row) return;
   await ctx.db.delete(row._id);
-  await syncCheerInbox(ctx, owner, nightStartsAt);
+  await syncCheerInbox(ctx, owner, nightStartsAt, true);
 }
 
 /** Unfriending or blocking removes the cheers between two people, both ways. */
