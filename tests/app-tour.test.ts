@@ -41,6 +41,7 @@ test('the tour explains the tabs, then going out together, friends and their pri
       'Compare prices',
       'Plan tonight',
       'Go out together',
+      'Plan a route',
       'Add friends',
       'Up for a beer?',
       'Friends map',
@@ -57,6 +58,7 @@ test('the tour explains the tabs, then going out together, friends and their pri
       '/prices',
       '/tonight',
       '/tonight',
+      '/tonight',
       '/community',
       '/community',
       '/community',
@@ -67,7 +69,7 @@ test('the tour explains the tabs, then going out together, friends and their pri
     ],
   );
   // Friends controls live in the Friends section, whichever section was open last.
-  for (const index of [4, 5, 6, 7]) assert.equal(tourStepRoute(index).section, 'friends');
+  for (const index of [5, 6, 7, 8]) assert.equal(tourStepRoute(index).section, 'friends');
 });
 
 test('a step without its control shows its alternative, or its own copy centred', async () => {

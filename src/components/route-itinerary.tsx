@@ -61,13 +61,9 @@ export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: s
       </Text>
       {plan.stops.length < plan.requestedStops && (
         <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
-          {(plan.minSpacingMeters || 0) > 0
-            ? plan.stops.length
-              ? t('spacedStopCount', { count: plan.stops.length })
-              : t('No stops fit. Try Cheapest or more walking time.')
-            : plan.stops.length
-              ? t('Fewer stops fit. Allow more walking time.')
-              : t('No stops fit. Allow more walking time.')}
+          {plan.stops.length
+            ? t('Fewer stops fit. Allow more walking time.')
+            : t('No stops fit. Allow more walking time.')}
         </Text>
       )}
     </View>
