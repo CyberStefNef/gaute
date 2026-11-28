@@ -212,20 +212,26 @@ function EveningCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> })
 }
 
 /**
- * Shows the card scaled down to the available width. Only a wrapper is scaled
- * and rounded, so the captured picture keeps its full size and square corners,
- * like the web image.
+ * Shows the card at most 270 points wide, smaller on a narrower screen. Only a
+ * wrapper is scaled and rounded, so the captured picture keeps its full size
+ * and square corners, like the web image.
  */
 export function FittedEveningCard({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
   const u = cardUnit();
   const width = CARD_SIZE.width * u;
   const height = CARD_SIZE.height * u;
-  const [available, setAvailable] = useState<number>(CARD_SIZE.width);
-  const scale = Math.min(1, available / width);
+  // The preview only ever shrinks. Otherwise a scrollbar that appears for the
+  // taller card narrows it, the card gets shorter, the scrollbar goes, and the
+  // layout flips between the two sizes on every frame.
+  const [shown, setShown] = useState<number>(CARD_SIZE.width);
+  const scale = shown / width;
   return (
     <View
       className="items-center self-stretch"
-      onLayout={(event) => setAvailable(event.nativeEvent.layout.width)}
+      onLayout={(event) => {
+        const available = event.nativeEvent.layout.width;
+        if (available > 0) setShown((current) => Math.min(current, available));
+      }}
     >
       <View
         style={{ width: width * scale, height: height * scale }}
