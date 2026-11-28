@@ -15,7 +15,7 @@ import {
   unshareEvening,
 } from './eveningModel';
 import { expireOpenEvenings } from './openEveningModel';
-/** Far beyond any one person's places; Explored counts at most this many. */
+/** Far beyond any one person's places; Explored counts the most recent this many. */
 const VISITED_VENUE_LIMIT = 5000;
 
 export const ghost = query({
@@ -270,6 +270,7 @@ export const visitedVenues = query({
     const places = await ctx.db
       .query('personalPlaces')
       .withIndex('ownerLast', (q) => q.eq('ownerId', person._id))
+      .order('desc')
       .take(VISITED_VENUE_LIMIT);
     return places.map((place) => place.venueId);
   },

@@ -27,7 +27,7 @@ async function database(context: TestContext) {
       await ctx.db.insert('venues', { key, name, city: 'oslo' });
     return Promise.all(['Alice', 'Bob'].map((name) => ensurePerson(ctx, `auth-${name}`)));
   });
-  const checkIn = (person: Id<'people'>, venueId: string, at: number) => {
+  const checkIn = (person: Id<'people'>, venueId: string, at: number, timeZone = 'Europe/Oslo') => {
     context.mock.timers.setTime(at);
     return t.run(async (ctx) => {
       const model = new SocialModel(ctx, (await ctx.db.get(person))!);
@@ -35,7 +35,7 @@ async function database(context: TestContext) {
         operationId: crypto.randomUUID(),
         venueId,
         occurredAt: at,
-        timeZone: 'Europe/Oslo',
+        timeZone,
         audience: 'private',
         privacyRevision: (await model.ghostStatus()).privacyRevision,
       });
@@ -95,6 +95,22 @@ test('memories are the person’s own evenings on this night in earlier years', 
     (await memories(alice, '2026-11-23')).map((memory) => memory.yearsAgo),
     [3, 4],
   );
+});
+
+test('memories find nights at the far ends of the clock', async (context) => {
+  const { alice, bob, checkIn, memories } = await database(context);
+  // 07:00 on the 23rd at UTC+14 is still the 22nd in UTC.
+  await checkIn(alice, 'oslo:a', Date.UTC(2025, 10, 22, 17), 'Pacific/Kiritimati');
+  // 05:00 on the 24th at UTC-11 belongs to the night of the 23rd, a day later in UTC.
+  await checkIn(bob, 'oslo:b', Date.UTC(2025, 10, 24, 16), 'Pacific/Pago_Pago');
+  context.mock.timers.setTime(evening(2026, 11, 23));
+  for (const person of [alice, bob])
+    assert.deepEqual(
+      (await memories(person, '2026-11-23')).map((memory) => [memory.yearsAgo, memory.date]),
+      [[1, '2025-11-23']],
+    );
+  assert.deepEqual(await memories(alice, '2026-11-22'), []);
+  assert.deepEqual(await memories(bob, '2026-11-24'), []);
 });
 
 test('a leap-day evening is remembered on 28 February in other years', () => {
