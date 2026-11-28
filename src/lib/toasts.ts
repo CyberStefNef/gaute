@@ -41,7 +41,7 @@ export const TOASTS: readonly Toast[] = [
     flag: '🇩🇪',
     language: 'German',
     toast: 'Ein Prosit der Gemütlichkeit!',
-    meaning: 'A toast to cosiness, the Oktoberfest one',
+    meaning: 'A toast to good cheer, sung at Oktoberfest',
   },
   {
     id: 'de-zicke',
@@ -72,7 +72,13 @@ export const TOASTS: readonly Toast[] = [
     toast: 'Here’s mud in your eye!',
     meaning: 'Old-fashioned toast',
   },
-  { id: 'es-salud', flag: '🇪🇸', language: 'Spanish', toast: '¡Salud!', meaning: 'Health' },
+  {
+    id: 'es-salud',
+    flag: '🇪🇸',
+    language: 'Spanish',
+    toast: '¡Salud!',
+    meaning: 'Cheers, literally “health”',
+  },
   {
     id: 'es-arriba',
     flag: '🇪🇸',
@@ -101,9 +107,13 @@ export function toastsFor(language: Language): Toast[] {
   ];
 }
 
-/** Any toast, for "Surprise me". */
-export function randomToast(random: () => number = Math.random): Toast {
-  return TOASTS[Math.min(TOASTS.length - 1, Math.floor(random() * TOASTS.length))];
+/** Any toast but the current one, for "Surprise me", so every press changes it. */
+export function randomToast(
+  random: () => number = Math.random,
+  current: Toast | null = null,
+): Toast {
+  const choices = TOASTS.filter((toast) => toast.id !== current?.id);
+  return choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))];
 }
 
 /** How a toast is written on a shared evening. */

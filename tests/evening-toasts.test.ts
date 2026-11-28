@@ -32,6 +32,9 @@ test('the app language’s own toasts come first, and Surprise me can pick any',
   assert.equal(toastsFor('nb').length, TOASTS.length);
   assert.equal(randomToast(() => 0).id, TOASTS[0].id);
   assert.equal(randomToast(() => 0.999999).id, TOASTS.at(-1)!.id);
+  for (const current of TOASTS)
+    for (const roll of [0, 0.5, 0.999999])
+      assert.notEqual(randomToast(() => roll, current).id, current.id, 'Surprise me changes it');
 });
 
 test('a toast signs off the shared text and image', () => {

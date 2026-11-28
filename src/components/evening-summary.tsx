@@ -255,49 +255,67 @@ function ToastPicker({
 }) {
   const { t, language } = useTranslation();
   const [open, setOpen] = useState(false);
+  const spoken = (toast: Toast) => `${toast.toast}, ${t(toast.language)}`;
   return (
     <View className="gap-2">
       <Button
         variant="ghost"
         size="sm"
-        className="h-auto self-start py-2"
+        className="max-w-full self-start"
+        accessibilityLabel={value ? t('Toast: %{v0}', { v0: spoken(value) }) : t('Add a toast')}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((shown) => !shown)}
       >
-        <Text className="shrink">🥂 {value ? toastLine(value) : t('Add a toast')}</Text>
+        <Text>🥂 {value ? toastLine(value) : t('Add a toast')}</Text>
       </Button>
       {open ? (
         <View className="gap-2">
-          <View className="flex-row flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            accessibilityLabel={t('Surprise me')}
+            onPress={() => change(randomToast(Math.random, value))}
+          >
+            <Text>🎲 {t('Surprise me')}</Text>
+          </Button>
+          <View
+            role="radiogroup"
+            accessibilityLabel={t('Add a toast')}
+            className="flex-row flex-wrap gap-2"
+          >
             <Button
               variant={value ? 'outline' : 'secondary'}
               size="sm"
-              accessibilityState={{ selected: !value }}
+              role="radio"
+              accessibilityState={{ checked: !value }}
               onPress={() => change(null)}
             >
               <Text>{t('No toast')}</Text>
-            </Button>
-            <Button variant="outline" size="sm" onPress={() => change(randomToast())}>
-              <Text>🎲 {t('Surprise me')}</Text>
             </Button>
             {toastsFor(language).map((toast) => (
               <Button
                 key={toast.id}
                 variant={value?.id === toast.id ? 'secondary' : 'outline'}
                 size="sm"
-                className="h-auto max-w-full py-2"
-                accessibilityState={{ selected: value?.id === toast.id }}
-                accessibilityLabel={`${toast.toast}, ${t(toast.language)}`}
+                className="max-w-full"
+                role="radio"
+                accessibilityState={{ checked: value?.id === toast.id }}
+                accessibilityLabel={spoken(toast)}
                 onPress={() => change(toast)}
               >
-                <Text className="shrink">
+                <Text>
                   {toast.flag} {toast.toast}
                 </Text>
               </Button>
             ))}
           </View>
           {value ? (
-            <Text className="text-sm text-muted-foreground">
+            <Text
+              accessibilityLiveRegion="polite"
+              accessibilityLabel={`${spoken(value)} · ${t(value.meaning)}`}
+              className="text-sm text-muted-foreground"
+            >
               {t(value.language)} · {t(value.meaning)}
             </Text>
           ) : null}
@@ -326,7 +344,8 @@ function ShareEveningOutside({
   const { colors } = useAppTheme();
   const venues = useCatalogueData(selectVenues);
   const records = useSocialQuery(api.records.mine, {});
-  const [fallback, setFallback] = useState<{ url: string; text: string } | null>(null);
+  // The copy fallback keeps the link; its text follows the toast picked afterwards.
+  const [fallback, setFallback] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const record = records.data?.find(
@@ -346,20 +365,20 @@ function ShareEveningOutside({
     toast: toast ? toastLine(toast) : undefined,
     footer: 'gaute.beer',
   });
+  const text = eveningShareText(
+    summary,
+    evening.stops.map((stop) => stop.venueName),
+    toast ? toastLine(toast) : undefined,
+  );
   async function shareText() {
     const byId = venueIndex(venues);
     const url =
       googleWalkingUrl(evening.stops.map((stop) => byId.get(stop.venueId))) ?? SHARED_BASE_URL;
-    const text = eveningShareText(
-      summary,
-      evening.stops.map((stop) => stop.venueName),
-      toast ? toastLine(toast) : undefined,
-    );
     try {
-      if (!(await shareLink(url, t('My evening on Gaute'), text))) setFallback({ url, text });
+      if (!(await shareLink(url, t('My evening on Gaute'), text))) setFallback(url);
     } catch (value) {
       if (value instanceof Error && value.name === 'AbortError') return;
-      setFallback({ url, text });
+      setFallback(url);
     }
   }
   return (
@@ -384,9 +403,9 @@ function ShareEveningOutside({
       {fallback ? (
         <>
           <Text selectable className="text-xs leading-5">
-            {fallback.text}
+            {text}
           </Text>
-          <CopyLink key={fallback.url} url={fallback.url} />
+          <CopyLink key={fallback} url={fallback} />
         </>
       ) : null}
       {previewing ? (
