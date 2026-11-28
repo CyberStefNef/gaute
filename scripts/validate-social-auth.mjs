@@ -374,7 +374,11 @@ try {
           else cookies.delete(key);
         }
         const value = await response.json();
-        return { status: response.status, value };
+        return {
+          status: response.status,
+          value,
+          cacheControl: response.headers.get('cache-control'),
+        };
       },
       async client() {
         const result = await this.request('/convex/token');
@@ -892,16 +896,23 @@ try {
     }
     if (!applicationPreview) {
       await cli(['env', 'set', 'GAUTE_AUTH_RATE_LIMIT', '1', '--env-file', envFile]);
+      const tokenGuest = browser();
       let created = 0,
         throttled = 0;
       for (let i = 0; i < 21; i++) {
-        const result = await browser().request('/sign-in/anonymous', {});
+        const result = await (i === 0 ? tokenGuest : browser()).request('/sign-in/anonymous', {});
         if (result.status === 200) created++;
         else if (result.status === 429) throttled++;
         else assert.fail('Unexpected anonymous throttle response.');
       }
       assert.equal(created, 20);
       assert.equal(throttled, 1);
+      for (let i = 0; i < 125; i++) {
+        const result = await tokenGuest.request('/convex/token');
+        assert.equal(result.status, 200, 'Signed-in sync must have its own token limit.');
+        assert.ok(result.value.token, 'JWT missing.');
+        assert.equal(result.cacheControl, 'no-store');
+      }
       for (let i = 0; i < 125; i++) {
         const response = await fetch(`${origin}/convex-http/api/auth/convex/jwks`);
         assert.equal(
@@ -913,7 +924,7 @@ try {
       }
       await cli(['env', 'set', 'GAUTE_AUTH_RATE_LIMIT', '0', '--env-file', envFile]);
       console.log(
-        'PASS: persistent auth throttling admits twenty anonymous creations per minute and rejects the next; public signing keys remain available under repeated verification.',
+        'PASS: guest creation remains limited, signed-in sync has a separate token limit, and public signing keys remain available.',
       );
     }
   }

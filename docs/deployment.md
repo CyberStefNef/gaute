@@ -22,7 +22,7 @@ Development clients use `npm run dev:build`. Production Android build and submis
 
 ## Play availability and OTA
 
-`/var/lib/gaute/play-release.json` records the newest verified published `alpha` release. `.github/workflows/play-release-sync.yml` refreshes it manually, every 30 minutes, and after a successful main deployment. This workflow never builds or uploads a binary. `scripts/sync-play-release.mjs` checks Google's release lifecycle API for `PUBLISHED`, the completed track, and the exact bundle hash against a known candidate. An upload or `IN_REVIEW` status cannot advance availability. Unknown builds and verification failures leave the last verified record intact.
+`/var/lib/gaute/play-release.json` records the newest verified published `alpha` release. Every `main` run of `ci.yml` refreshes it before deciding update targets; there is no separate workflow or timer. A build that passes Play review is picked up by the next `main` push. The refresh never builds or uploads a binary. `scripts/sync-play-release.mjs` checks Google's release lifecycle API for `PUBLISHED`, the completed track, and the exact bundle hash against a known candidate. An upload or `IN_REVIEW` status cannot advance availability. Unknown builds and verification failures leave the last verified record intact.
 
 The refresh stages only verified metadata, then activates it atomically under `/var/lib/gaute/deploy.lock`. Version and identity checks prevent metadata rollback or replacement by a conflicting build. Publisher credentials stay in Actions secrets; the app server does not hold them.
 
@@ -34,7 +34,7 @@ Each native release resolves its input fingerprint with the installed Expo SDK, 
 
 ## Main deployment
 
-1. Installs the npm lockfile; runs lint, formatting, types, unused checks and unit tests on one runner while the other prepares the release.
+1. Installs the npm lockfile once and runs lint, formatting, types, unused checks and unit tests on the runner that then prepares the release.
 2. Resolves Android and iOS fingerprints using the pinned production configuration and reads the verified Play record. Stable relative Firebase configuration avoids runner-specific drift. Store counters, npm script definitions and generated native projects are excluded from the fingerprint; native modules, configuration, plugins, signing certificate and native assets remain inputs.
 3. Exports web, Android and iOS together. Each platform gets a signed manifest using the existing update key. Android targets the current Play runtime only when its native fingerprint matches. iOS uses its own runtime. Current manifests and content-addressed assets are included in the web/API release.
 4. Builds the standalone Node server, checks the compiled server against an isolated Convex service, and verifies Convex export/restore.
@@ -48,6 +48,8 @@ The supported Android server configuration is `GAUTE_PLAY_RELEASE_FILE=/var/lib/
 ## Repository configuration
 
 All Actions are pinned to full commit hashes. Production jobs run only on `main`; pull requests receive no signing or deployment credentials.
+
+Actions minutes are limited for this private repository. Everything runs in `ci.yml` except the manual map publication. Draft pull requests run no jobs. On pull requests, the `check` job reports whether a store build is needed, installing the target branch only when a native build input changed. Branch protection requires the single `check` job and does not require pull requests to be up to date with `main`: every `main` push validates again before it deploys.
 
 Required secrets:
 

@@ -94,6 +94,37 @@ test('removing a visit withdraws a record and its public link', async (context) 
   assert.equal(await t.run((ctx) => publicRecord(ctx, token)), null);
 });
 
+test('Stop sharing ends the current link however many times the record was shared', async (context) => {
+  const { t, a, checkIn, mine } = await database(context);
+  for (const index of [0, 1, 2]) await checkIn(index);
+  const [record] = await mine();
+  const share = () =>
+    t.run(async (ctx) => shareAchievement(ctx, (await ctx.db.get(a))!, record.id, false));
+  const tokens: string[] = [];
+  for (let index = 0; index < 22; index++) tokens.push((await share()).token);
+  assert.equal((await mine())[0].shared, true);
+  for (const token of tokens.slice(0, -1))
+    assert.equal(await t.run((ctx) => publicRecord(ctx, token)), null, 'a new link ends the old');
+  await t.run(async (ctx) => revokeAchievementShares(ctx, (await ctx.db.get(a))!, record.id));
+  assert.equal(await t.run((ctx) => publicRecord(ctx, tokens.at(-1)!)), null);
+  assert.equal((await mine())[0].shared, false);
+});
+
+test('when the best night loses bars, the next best night becomes the record', async (context) => {
+  const { as, checkIn, mine, tick } = await database(context);
+  const best: (Id<'visits'> | null)[] = [];
+  for (const index of [0, 1, 2, 3, 4, 5]) best.push(await checkIn(index));
+  tick(24 * HOUR);
+  for (const index of [10, 11, 12, 13, 14]) await checkIn(index);
+  const records = () =>
+    mine().then((rows) =>
+      rows.filter((row) => row.kind === 'night-record').map((row) => row.value),
+    );
+  assert.deepEqual(await records(), [6], 'five bars does not beat six');
+  for (const id of best.slice(0, 4)) await as((model) => model.withdrawVisit(id!, true));
+  assert.deepEqual(await records(), [5], 'the later five-bar night is the record now');
+});
+
 test('distinct-place milestones follow personal places', async (context) => {
   const { checkIn, mine, tick } = await database(context);
   for (let index = 0; index < MILESTONES[0]; index++) {

@@ -10,8 +10,11 @@ export type PersonReportInput = {
   reason: 'abuse' | 'hate' | 'impersonation' | 'spam' | 'other';
   details: string;
   eventId?: Id<'privateEvents'>;
-  /** Set only by the server after confirming a public open evening's host. */
-  publicEvening?: boolean;
+  /**
+   * Set only by the server after confirming a public open evening's host:
+   * what the reporter saw, kept as evidence for moderation.
+   */
+  publicEvening?: { city: string; nextStop: string };
 };
 export async function submitPersonReport(
   ctx: MutationCtx,
@@ -55,7 +58,12 @@ export async function submitPersonReport(
   const relation = await friendship(ctx, person._id, input.targetId);
   const isBlocked = await blocked(ctx, person._id, input.targetId);
   let permitted = Boolean(relation || isBlocked || input.publicEvening);
-  let eventEvidence: { title: string; note: string } | undefined;
+  let eventEvidence: { title: string; note: string } | undefined = input.publicEvening
+    ? {
+        title: scrub('Open evening in ' + input.publicEvening.city),
+        note: scrub(input.publicEvening.nextStop),
+      }
+    : undefined;
   let mayCaptureName = relation?.state === 'accepted' && !isBlocked;
   if (input.eventId) {
     const event = await ctx.db.get(input.eventId),

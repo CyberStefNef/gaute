@@ -60,7 +60,9 @@ export function EveningSummary({
 }) {
   const { t, number } = useTranslation();
   const venues = venueIndex(useCatalogueData(selectVenues));
-  const { hours, minutes } = eveningDuration(evening, now);
+  // The query does not re-run at the morning boundary, so the clock decides.
+  const live = evening.live && evening.liveUntil > now;
+  const { hours, minutes } = eveningDuration({ ...evening, live }, now);
   const area = eveningArea(evening.stops);
   const km = eveningDistanceKm(evening.stops, venues);
   const time = hours
@@ -74,14 +76,14 @@ export function EveningSummary({
   return (
     <View className="gap-3">
       <Text className="text-sm text-muted-foreground">
-        {evening.live ? t('Out now') : area ? t('%{v0} evening', { v0: area }) : t('Evening out')}
+        {live ? t('Out now') : area ? t('%{v0} evening', { v0: area }) : t('Evening out')}
       </Text>
       <StopStrip
         stops={evening.stops.map((stop, index) => ({
           key: stop.venueId + index,
           name: stop.venueName,
         }))}
-        current={evening.live ? evening.stops.length - 1 : undefined}
+        current={live ? evening.stops.length - 1 : undefined}
       />
       <View className="flex-row flex-wrap gap-x-3 gap-y-2">
         <Stat value={String(evening.bars)} label={t('barsLabel', { count: evening.bars })} />
@@ -91,14 +93,17 @@ export function EveningSummary({
       </View>
       {evening.own ? <RecordChip nightStartsAt={evening.nightStartsAt} /> : null}
       {evening.own ? <CheeredBy names={evening.cheers} /> : <CheersButton evening={evening} />}
-      {evening.own ? <EveningShareControl evening={evening} /> : null}
-      {evening.own && !evening.live ? (
+      {evening.own ? <EveningShareControl evening={evening} live={live} /> : null}
+      {evening.own && !live ? (
         <ShareEveningOutside
           evening={evening}
           heading={area ? t('%{v0} evening', { v0: area }) : t('Evening out')}
           // The heading names the area, so the image's narrow stat columns skip it.
           stats={[
-            { value: String(evening.bars), label: t('barsLabel', { count: evening.bars }) },
+            {
+              value: String(evening.bars),
+              label: t('barsLabel', { count: evening.bars }),
+            },
             { value: time, label: t('time') },
             ...(distance ? [distance] : []),
           ]}
@@ -183,12 +188,12 @@ function CheersButton({ evening }: { evening: Evening }) {
   );
 }
 
-function EveningShareControl({ evening }: { evening: Evening }) {
+function EveningShareControl({ evening, live }: { evening: Evening; live: boolean }) {
   const { t } = useTranslation();
   const { backend } = useSocial();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (!evening.shareable && !evening.shared) return null;
+  if (!(evening.shareable && !live) && !evening.shared) return null;
   async function change(share: boolean) {
     if (!backend) return;
     setBusy(true);
@@ -293,7 +298,8 @@ function ShareEveningOutside({
     try {
       if (!(await shareLink(url, t('My evening on Gaute'), text))) setFallback({ url, text });
     } catch (value) {
-      if (value instanceof Error && value.name === 'AbortError') return;
+      // Closing the share sheet is not an error.
+      if ((value as { name?: unknown } | null)?.name === 'AbortError') return;
       setFallback({ url, text });
     }
   }

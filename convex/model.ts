@@ -536,13 +536,37 @@ export class SharedQueue {
       if (last?.venueId === item.venueId) last.done = last.done && item.done;
       else stops.push({ venueId: item.venueId, venueName: item.venue, done: item.done });
     }
+    const admin = state.metadata.members.find(
+      (member) => member.id === state.metadata.adminMemberId,
+    );
     return {
       live: !state.metadata.eveningClosedAt && (group.eveningExpiresAt ?? 0) > now,
       eveningRevision: state.metadata.eveningRevision ?? 1,
       expiresAt: group.eveningExpiresAt ?? 0,
       members: state.metadata.members.filter((member) => !member.leftTonight && !member.suspended)
         .length,
+      // The admin who is still out tonight; an open evening belongs to them.
+      adminMemberId: admin && !admin.leftTonight && !admin.suspended ? admin.id : null,
       stops,
+    };
+  }
+  /** What a new membership needs to know before it is created: never names. */
+  async joinAdmission(token: string) {
+    assertEditable(token);
+    const state = await this.load(await this.resolveId(token), ['members']);
+    const admin = state.metadata.adminMemberId
+      ? await this.ctx.db
+          .query('personGroupLinks')
+          .withIndex('groupMember', (q) =>
+            q.eq('groupId', state.group._id).eq('memberId', state.metadata.adminMemberId),
+          )
+          .unique()
+      : null;
+    return {
+      groupId: state.group._id,
+      adminPersonId: admin?.personId ?? null,
+      members: state.metadata.members.filter((member) => !member.leftTonight && !member.suspended)
+        .length,
     };
   }
   /** The person linked to a membership; null when it is absent or unlinked. */

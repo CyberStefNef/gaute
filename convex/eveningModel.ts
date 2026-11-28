@@ -17,12 +17,14 @@ export type EveningSummary = {
   displayName: string;
   own: boolean;
   live: boolean;
+  /** The morning boundary; a live evening is no longer live after it. */
+  liveUntil: number;
   nightStartsAt: number;
   startedAt: number;
   endedAt: number;
   stops: EveningStop[];
   bars: number;
-  /** Own finished group evening that friends cannot see yet. */
+  /** Own group evening that friends cannot see yet (shareable once it ends). */
   shareable: boolean;
   /** Own group evening that the owner shared with friends. */
   shared: boolean;
@@ -34,7 +36,10 @@ export type EveningSummary = {
 
 /** Ordered stops without repeated consecutive check-ins at the same venue. */
 export function summarizeNight(
-  visits: Pick<Doc<'visits'>, 'venueId' | 'venueName' | 'occurredAt' | 'endedAt' | 'night'>[],
+  visits: Pick<
+    Doc<'visits'>,
+    'venueId' | 'venueName' | 'occurredAt' | 'receivedAt' | 'endedAt' | 'night'
+  >[],
   now: number,
 ) {
   const ordered = [...visits].sort((a, b) => a.occurredAt - b.occurredAt);
@@ -52,10 +57,15 @@ export function summarizeNight(
       Math.max(...ordered.map((visit) => visit.endedAt ?? visit.occurredAt)),
       Math.max(last.night.expiresAt, last.occurredAt),
     ),
-    // An evening stays live until its morning boundary unless every stop ended.
-    live: last.night.expiresAt > now && ordered.some((visit) => visit.endedAt === undefined),
+    // An evening stays live until its morning boundary while a live check-in is
+    // open. A back-dated check-in is history: it never becomes current presence.
+    live: last.night.expiresAt > now && ordered.some(openLive),
   };
 }
+
+/** Mirrors checkIn's live rule: received within five minutes of the arrival. */
+const openLive = (visit: Pick<Doc<'visits'>, 'endedAt' | 'occurredAt' | 'receivedAt'>) =>
+  visit.endedAt === undefined && visit.receivedAt - visit.occurredAt <= 300_000;
 
 function byNight(visits: Doc<'visits'>[]) {
   const nights = new Map<number, Doc<'visits'>[]>();
@@ -64,12 +74,17 @@ function byNight(visits: Doc<'visits'>[]) {
   return nights;
 }
 
+const VISIT_LIMIT = 60;
 async function recentVisits(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, since: number) {
-  return ctx.db
+  const visits = await ctx.db
     .query('visits')
     .withIndex('ownerTime', (q) => q.eq('ownerId', owner).gte('occurredAt', since))
     .order('desc')
-    .take(60);
+    .take(VISIT_LIMIT);
+  if (visits.length < VISIT_LIMIT) return visits;
+  // The limit may have cut the oldest night in half; show only whole nights.
+  const oldest = visits.at(-1)!.night.startsAt;
+  return visits.filter((visit) => visit.night.startsAt !== oldest);
 }
 async function recentShares(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, since: number) {
   const rows = await ctx.db
@@ -110,8 +125,15 @@ export async function eveningSummaries(
         if (visit.sharedAt !== undefined && gate!.visible(visit.shareRevision, visit.occurredAt))
           visible.push(visit);
       } else {
+        // A share covers only the stops that existed when it was made: a later
+        // group check-in that night stays with the group.
         const share = shares.get(visit.night.startsAt);
-        if (share && gate!.visible(share.shareRevision, visit.occurredAt)) visible.push(visit);
+        if (
+          share &&
+          visit.shareRevision < share.shareRevision &&
+          gate!.visible(share.shareRevision, visit.occurredAt)
+        )
+          visible.push(visit);
       }
     }
     for (const [nightStartsAt, visits] of byNight(visible)) {
@@ -134,7 +156,8 @@ export async function eveningSummaries(
         own: owner.own,
         nightStartsAt,
         ...night,
-        shareable: owner.own && hasGroup && !shared && !night.live,
+        liveUntil: visits[0].night.expiresAt,
+        shareable: owner.own && hasGroup && !shared,
         shared: owner.own && shared,
         // Only people who are still friends; blocking and unfriending also delete.
         cheers: cheers.flatMap((row) => {
@@ -158,8 +181,13 @@ async function ownNight(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, nightSta
         .lt('occurredAt', nightStartsAt + DAY),
     )
     .take(100);
+  // Private stops are never shared, so, as in the summary, they do not keep
+  // the shared part of the evening live.
   return visits.filter(
-    (visit) => visit.night.startsAt === nightStartsAt && visit.withdrawnAt === undefined,
+    (visit) =>
+      visit.night.startsAt === nightStartsAt &&
+      visit.withdrawnAt === undefined &&
+      visit.audience !== 'private',
   );
 }
 

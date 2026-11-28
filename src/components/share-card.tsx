@@ -1,6 +1,6 @@
-import { useRef, useState, type Ref } from 'react';
-import { View, type ViewInstance } from 'react-native';
-import { CARD_COLORS, CARD_SIZE, type ShareCard as Card } from '@/lib/share-card';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { PixelRatio, View, type TextStyle, type ViewInstance } from 'react-native';
+import { CARD_COLORS, CARD_LAYOUT as L, CARD_SIZE, type ShareCard as Card } from '@/lib/share-card';
 import { useTranslation } from '@/lib/language';
 import { shareCardImage } from '@/lib/share-card-image';
 import { PlanOptions } from './plan-options';
@@ -8,134 +8,228 @@ import { Button } from './ui/button';
 import { Text } from './ui/text';
 
 /**
- * The picture a person shares of their own evening or year. It uses fixed
- * brand colours so the image looks the same wherever it is posted, and ignores
- * the system text size because the image has a fixed size. The web share draws
- * the same layout on a canvas (`share-card-image.web.ts`).
+ * Points per card unit. The card is laid out at its real size, 1080 × 1920
+ * physical pixels, so the capture is never stretched and stays sharp.
+ */
+function cardUnit() {
+  return CARD_SIZE.scale / PixelRatio.get();
+}
+
+/** Text at a fixed size, so the system text size cannot change the image. */
+function CardText({
+  size,
+  line,
+  weight = '400',
+  color,
+  lines = 1,
+  style,
+  children,
+}: {
+  size: number;
+  line: number;
+  weight?: TextStyle['fontWeight'];
+  color: string;
+  lines?: number;
+  style?: TextStyle;
+  children: ReactNode;
+}) {
+  const u = cardUnit();
+  return (
+    <Text
+      allowFontScaling={false}
+      numberOfLines={lines}
+      style={[
+        {
+          fontSize: size * u,
+          lineHeight: line * u,
+          fontWeight: weight,
+          color,
+          margin: 0,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * The picture a person shares of their own finished evening or their year. It
+ * uses fixed brand colours and fixed measurements (`CARD_LAYOUT`) so the image
+ * looks the same wherever it is posted. The web share draws the same layout on
+ * a canvas (`share-card-image.web.ts`).
  */
 function ShareCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
   const c = CARD_COLORS;
+  const u = cardUnit();
+  const { stop } = L;
   return (
     <View
       ref={ref}
       collapsable={false}
       accessible
       accessibilityLabel={[card.heading, card.date, ...card.lines].join(', ')}
-      style={{ width: CARD_SIZE.width, height: CARD_SIZE.height, backgroundColor: c.background }}
-      className="gap-4 rounded-2xl p-5"
+      style={{
+        width: CARD_SIZE.width * u,
+        height: CARD_SIZE.height * u,
+        padding: L.pad * u,
+        backgroundColor: c.background,
+        overflow: 'hidden',
+      }}
     >
-      <View className="flex-row items-center justify-between">
-        <Text maxFontSizeMultiplier={1} style={{ color: c.accent }} className="text-lg font-bold">
+      <View
+        style={{
+          height: (L.heading.top - L.pad) * u,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: L.pad * u,
+        }}
+      >
+        <CardText {...L.brand} weight="700" color={c.accent}>
           Gaute
-        </Text>
-        <Text
-          maxFontSizeMultiplier={1}
-          style={{ color: c.muted }}
-          className="text-xs"
-          numberOfLines={1}
+        </CardText>
+        <CardText
+          {...L.date}
+          color={c.muted}
+          style={{
+            marginTop: L.date.top * u,
+            flexShrink: 1,
+            textAlign: 'right',
+          }}
         >
           {card.date}
-        </Text>
+        </CardText>
       </View>
-      <Text
-        maxFontSizeMultiplier={1}
-        style={{ color: c.foreground }}
-        className="text-2xl font-bold"
-        numberOfLines={2}
+      <CardText
+        {...L.heading}
+        weight="700"
+        color={c.foreground}
+        style={{ marginBottom: L.heading.after * u }}
       >
         {card.heading}
-      </Text>
+      </CardText>
       {card.record ? (
         <View
-          style={{ backgroundColor: c.accent }}
-          className="max-w-full self-start rounded-xl px-3 py-1"
+          style={{
+            alignSelf: 'flex-start',
+            maxWidth: '100%',
+            backgroundColor: c.accent,
+            borderRadius: L.record.radius * u,
+            paddingHorizontal: L.record.padX * u,
+            paddingVertical: L.record.padY * u,
+            marginBottom: L.record.after * u,
+          }}
         >
-          <Text
-            maxFontSizeMultiplier={1}
-            style={{ color: c.accentForeground }}
-            className="text-xs font-semibold"
-            numberOfLines={2}
-          >
+          <CardText {...L.record} weight="600" color={c.accentForeground}>
             ★ {card.record}
-          </Text>
+          </CardText>
         </View>
       ) : null}
-      <View className="flex-1 overflow-hidden">
-        {card.lines.map((name, index) => (
-          <View key={index} className="flex-row gap-3">
-            <View className="w-3 items-center">
+      {card.lines.map((name, index) => (
+        <View key={index} style={{ height: stop.row * u, flexDirection: 'row' }}>
+          <View style={{ width: stop.text * u }}>
+            {card.connected && (index < card.lines.length - 1 || card.more) ? (
               <View
-                style={{ backgroundColor: c.foreground }}
-                className="mt-1.5 h-3 w-3 rounded-full"
+                style={{
+                  position: 'absolute',
+                  left: ((stop.dot - stop.rail) / 2) * u,
+                  top: stop.dot * u,
+                  width: stop.rail * u,
+                  height: stop.row * u,
+                  backgroundColor: c.muted,
+                }}
               />
-              {card.connected && (index < card.lines.length - 1 || card.more) ? (
-                <View style={{ backgroundColor: c.muted }} className="w-0.5 flex-1" />
-              ) : null}
-            </View>
-            <Text
-              maxFontSizeMultiplier={1}
-              style={{ color: c.foreground }}
-              className="min-w-0 flex-1 pb-3 text-sm font-semibold"
-              numberOfLines={1}
-            >
-              {name}
-            </Text>
+            ) : null}
+            <View
+              style={{
+                marginTop: ((stop.line - stop.dot) / 2) * u,
+                width: stop.dot * u,
+                height: stop.dot * u,
+                borderRadius: (stop.dot / 2) * u,
+                backgroundColor: c.foreground,
+              }}
+            />
           </View>
-        ))}
-        {card.more ? (
-          <Text maxFontSizeMultiplier={1} style={{ color: c.muted }} className="pl-6 text-sm">
-            +{card.more}
-          </Text>
-        ) : null}
-      </View>
-      <View className="flex-row gap-3">
+          <CardText
+            size={stop.size}
+            line={stop.line}
+            weight="600"
+            color={c.foreground}
+            style={{ flex: 1, minWidth: 0 }}
+          >
+            {name}
+          </CardText>
+        </View>
+      ))}
+      {card.more ? (
+        <CardText
+          size={stop.size}
+          line={stop.line}
+          color={c.muted}
+          style={{ paddingLeft: stop.text * u }}
+        >
+          +{card.more}
+        </CardText>
+      ) : null}
+      <View
+        style={{
+          position: 'absolute',
+          top: L.stats.top * u,
+          left: L.pad * u,
+          right: L.pad * u,
+          flexDirection: 'row',
+          gap: L.stats.gap * u,
+        }}
+      >
         {card.stats.map((stat) => (
-          <View key={stat.label} className="min-w-0 flex-1">
-            <Text
-              maxFontSizeMultiplier={1}
-              style={{ color: c.foreground }}
-              className="text-lg font-bold"
-              numberOfLines={1}
-            >
+          <View key={stat.label} style={{ flex: 1, minWidth: 0 }}>
+            <CardText {...L.stats.value} weight="700" color={c.foreground}>
               {stat.value}
-            </Text>
-            <Text
-              maxFontSizeMultiplier={1}
-              style={{ color: c.muted }}
-              className="text-xs"
-              numberOfLines={1}
-            >
+            </CardText>
+            <CardText {...L.stats.label} color={c.muted}>
               {stat.label}
-            </Text>
+            </CardText>
           </View>
         ))}
       </View>
-      <Text
-        maxFontSizeMultiplier={1}
-        style={{ color: c.muted }}
-        className="text-xs"
-        numberOfLines={1}
+      <CardText
+        {...L.footer}
+        color={c.muted}
+        style={{
+          position: 'absolute',
+          top: L.footer.top * u,
+          left: L.pad * u,
+          right: L.pad * u,
+        }}
       >
         {card.footer}
-      </Text>
+      </CardText>
     </View>
   );
 }
 
 /**
- * Shows the card scaled down when the screen is narrower than the image. Only
- * a wrapper is scaled, so the captured picture keeps its full size.
+ * Shows the card scaled down to the available width. Only a wrapper is scaled
+ * and rounded, so the captured picture keeps its full size and square corners,
+ * like the web image.
  */
 function FittedShareCard({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
+  const u = cardUnit();
+  const width = CARD_SIZE.width * u;
+  const height = CARD_SIZE.height * u;
   const [available, setAvailable] = useState<number>(CARD_SIZE.width);
-  const scale = Math.min(1, available / CARD_SIZE.width);
-  const { width, height } = CARD_SIZE;
+  const scale = Math.min(1, available / width);
   return (
     <View
       className="items-center self-stretch"
       onLayout={(event) => setAvailable(event.nativeEvent.layout.width)}
     >
-      <View style={{ width: width * scale, height: height * scale }}>
+      <View
+        style={{ width: width * scale, height: height * scale }}
+        className="overflow-hidden rounded-2xl"
+      >
         <View
           style={{
             position: 'absolute',
@@ -174,7 +268,8 @@ export function ShareCardPreview({
       if (!(await shareCardImage(view, card, title))) setError('This device cannot share images.');
       else close();
     } catch (value) {
-      if (value instanceof Error && value.name === 'AbortError') return;
+      // Closing the share sheet is not an error.
+      if ((value as { name?: unknown } | null)?.name === 'AbortError') return;
       setError('The image could not be shared.');
     } finally {
       setBusy(false);

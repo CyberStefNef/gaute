@@ -79,7 +79,7 @@ async function fixture(t: test.TestContext) {
         if ((await f.t.run((ctx) => ctx.db.get(id)))?.state !== 'collecting') break;
       }
   };
-  const read = () => f.t.run((ctx) => readPopularRoutes(ctx));
+  const read = (city = 'oslo') => f.t.run((ctx) => readPopularRoutes(ctx, city));
   return { ...f, people, evening, publish, read };
 }
 
@@ -100,6 +100,29 @@ test('a route is published once five contributors shared it, without identities'
   );
   assert.deepEqual(routes[0].venueNames, ['Tilt', 'Pigalle']);
   assert.doesNotMatch(JSON.stringify(routes), /Contributor|people|ownerId/);
+  assert.deepEqual(await f.read('bergen'), [], 'routes are listed by city');
+});
+
+test('a retired venue ID counts as its current venue, and a longer route hides its parts', async (t) => {
+  const f = await fixture(t);
+  await f.seedVenue('d', 'Kontoret (old)');
+  const evening = start + 2 * day + 18 * hour;
+  for (const owner of f.people.slice(0, 3)) await f.evening(owner, ['a', 'b', 'c'], evening);
+  for (const owner of f.people.slice(3, 5)) await f.evening(owner, ['a', 'b', 'd'], evening);
+  // The catalogue later retires d in favour of c, after those check-ins.
+  await f.t.run(async (ctx) => {
+    const old = await ctx.db
+      .query('venues')
+      .withIndex('key', (q) => q.eq('key', 'd'))
+      .unique();
+    await ctx.db.patch(old!._id, { canonicalKey: 'c' });
+  });
+  await f.publish(start + 5 * day);
+  assert.deepEqual(
+    (await f.read()).map((route) => route.routeKey),
+    ['a>b>c'],
+    'a>b and b>c are inside a>b>c in the same band',
+  );
 });
 
 test('repeat evenings by one person count once and private stops break a route', async (t) => {

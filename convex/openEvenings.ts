@@ -4,11 +4,13 @@ import { ownerMutation as mutation } from './ownerMutation';
 import { currentPerson } from './people';
 import { submitPersonReport } from './socialSafetyModel';
 import {
+  blockGuest,
   decideJoinRequest,
   eveningVisibility,
   friendsOpenEvenings,
   joinOpenEvening,
   publicOpenEvenings,
+  reportEvidence,
   requestToJoin,
   setEveningVisibility,
 } from './openEveningModel';
@@ -23,6 +25,10 @@ export const status = query({
 export const setVisibility = mutation({
   args: { token: v.string(), memberToken: v.string(), visibility, city: v.string() },
   handler: async (ctx, args) => setEveningVisibility(ctx, await currentPerson(ctx), args),
+});
+export const blockGuestPerson = mutation({
+  args: { token: v.string(), memberToken: v.string(), memberId: v.string() },
+  handler: async (ctx, args) => blockGuest(ctx, await currentPerson(ctx), args),
 });
 export const friends = query({
   args: {},
@@ -63,6 +69,10 @@ export const report = mutation({
     const person = await currentPerson(ctx),
       row = await ctx.db.get(id);
     if (!row || row.visibility !== 'public') throw new ConvexError('Report target unavailable.');
-    await submitPersonReport(ctx, person, { ...args, targetId: row.hostId, publicEvening: true });
+    await submitPersonReport(ctx, person, {
+      ...args,
+      targetId: row.hostId,
+      publicEvening: await reportEvidence(ctx, row),
+    });
   },
 });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Venue } from '../src/lib/domain';
 import { eveningShareText, googleWalkingUrl, MAX_SHARED_STOPS } from '../src/lib/evening-share';
-import { CARD_LINES, shareCard } from '../src/lib/share-card';
+import { CARD_LAYOUT, CARD_LINES, CARD_SIZE, shareCard } from '../src/lib/share-card';
 
 const venue = (index: number, extra: Partial<Venue> = {}): Venue => ({
   id: 'oslo-fixture-' + index,
@@ -59,4 +59,19 @@ test('the image card keeps six lines and counts the rest', () => {
   assert.deepEqual([six.lines.length, six.more], [CARD_LINES, 0]);
   const long = shareCard({ ...base, lines: ['1', '2', '3', '4', '5', '6', '7', '8'] });
   assert.deepEqual([long.lines, long.more], [['1', '2', '3', '4', '5'], 3]);
+});
+
+test('the fullest image card leaves room for the stats and footer', () => {
+  const { heading, record, stop, stats, footer } = CARD_LAYOUT;
+  const chip = record.padY * 2 + record.lines * record.line;
+  const stopsTop = heading.top + heading.lines * heading.line + heading.after + chip + record.after;
+  assert.ok(stopsTop + CARD_LINES * stop.row <= stats.top);
+  // Five lines and the "+N" line take less room than six lines.
+  assert.ok(stopsTop + (CARD_LINES - 1) * stop.row + stop.line <= stats.top);
+  assert.ok(stats.top + stats.value.line + stats.label.line <= footer.top);
+  assert.ok(footer.top + footer.line <= CARD_SIZE.height - CARD_LAYOUT.pad);
+  assert.deepEqual(
+    [CARD_SIZE.width * CARD_SIZE.scale, CARD_SIZE.height * CARD_SIZE.scale],
+    [1080, 1920],
+  );
 });

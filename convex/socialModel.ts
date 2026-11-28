@@ -1149,20 +1149,24 @@ export class SocialModel {
     const result = [];
     for (const row of rows) {
       if (!(await canReadSocialInbox(this.ctx, this.person._id, row))) continue;
+      // A declined requester learns only that the request was not accepted.
+      const anonymous = row.kind === 'join-declined';
       const actor = (await this.ctx.db.get(row.actorId))!;
       const visit = row.visitId ? await this.ctx.db.get(row.visitId) : null;
       result.push({
-        actorId: row.actorId,
+        actorId: anonymous ? this.person._id : row.actorId,
         activityAt: visit?.occurredAt ?? row.createdAt,
         activityGroupKey: visit
           ? `night:${row.actorId}:${visit.night.startsAt}:${visit.night.expiresAt}`
           : row.eventId
             ? `event:${row.eventId}`
-            : `friend:${row.actorId}`,
+            : row.joinRequestId
+              ? `join:${row._id}`
+              : `friend:${row.actorId}`,
         venueName: visit?.venueName ?? null,
         id: row._id,
         kind: row.kind,
-        displayName: actor.displayName,
+        displayName: anonymous ? '' : actor.displayName,
         createdAt: row.createdAt,
         read: row.readAt !== undefined,
         eventId: row.eventId ?? null,
@@ -1172,6 +1176,19 @@ export class SocialModel {
       });
     }
     return result;
+  }
+  /**
+   * Viewing the inbox acknowledges the updates it showed. An update that arrives
+   * later stays unread until a view shows it.
+   */
+  async readInboxItems(ids: Id<'socialInbox'>[]) {
+    if (ids.length > 100) throw new ConvexError('Too many updates.');
+    const now = Date.now();
+    for (const id of new Set(ids)) {
+      const row = await this.ctx.db.get(id);
+      if (row?.recipientId === this.person._id && row.readAt === undefined)
+        await this.writer.db.patch(id, { readAt: now });
+    }
   }
   async readInbox(id: Id<'socialInbox'>) {
     const row = await this.ctx.db.get(id);
