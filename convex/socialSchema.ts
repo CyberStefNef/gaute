@@ -203,6 +203,14 @@ export const socialTables = {
     .index('ownerNight', ['ownerId', 'nightStartsAt', 'cheererId'])
     .index('cheerer', ['cheererId', 'ownerId'])
     .index('night', ['nightStartsAt']),
+  // That an evening's first cheer was announced, so undoing and cheering again
+  // never pushes twice. Names only the owner; expires with the evening's cheers.
+  eveningCheerAlerts: defineTable({
+    ownerId: v.id('people'),
+    nightStartsAt: v.number(),
+  })
+    .index('ownerNight', ['ownerId', 'nightStartsAt'])
+    .index('night', ['nightStartsAt']),
   // Exploration achievements only: never drinks, money, streaks or rankings.
   achievements: defineTable({
     ownerId: v.id('people'),

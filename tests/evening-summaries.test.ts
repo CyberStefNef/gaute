@@ -319,6 +319,20 @@ test('friends who can see an evening can cheer it once; the owner sees who', asy
   );
   assert.equal(received.page.length, 1);
 
+  // Undoing the last cheer deletes the entry, so it never fills the Inbox.
+  await t.run(async (ctx) => uncheerEvening(ctx, (await ctx.db.get(c))!, a, evening.nightStartsAt));
+  assert.deepEqual(
+    (await inbox()).filter((row) => row.kind === 'cheer'),
+    [],
+    'an evening without cheers has no Inbox entry, hidden or not',
+  );
+  await cheer(c);
+  assert.deepEqual(
+    (await inbox()).filter((row) => row.kind === 'cheer').map((row) => row.actorId),
+    [c],
+    'cheering again shows the entry again',
+  );
+
   advance(9 * 24 * HOUR);
   await t.run((ctx) => expireCheers(ctx));
   assert.deepEqual(
@@ -327,6 +341,11 @@ test('friends who can see an evening can cheer it once; the owner sees who', asy
     'cheers end when Activity stops showing the evening',
   );
   assert.equal((await inbox()).filter((row) => row.kind === 'cheer').length, 0);
+  assert.deepEqual(
+    await t.run((ctx) => ctx.db.query('eveningCheerAlerts').collect()),
+    [],
+    'the push marker expires with the cheers',
+  );
 });
 
 test('former friends cannot cheer; unfriending and blocking remove cheers', async (context) => {
