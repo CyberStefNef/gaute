@@ -1166,16 +1166,18 @@ export class SocialModel {
     }
     return result;
   }
-  /** Opening the inbox acknowledges every update it lists. */
-  async readAllInbox() {
+  /**
+   * Viewing the inbox acknowledges the updates it showed. An update that arrives
+   * later stays unread until a view shows it.
+   */
+  async readInboxItems(ids: Id<'socialInbox'>[]) {
+    if (ids.length > 100) throw new ConvexError('Too many updates.');
     const now = Date.now();
-    const rows = await this.ctx.db
-      .query('socialInbox')
-      .withIndex('recipient', (q) => q.eq('recipientId', this.person._id))
-      .order('desc')
-      .take(100);
-    for (const row of rows)
-      if (row.readAt === undefined) await this.writer.db.patch(row._id, { readAt: now });
+    for (const id of new Set(ids)) {
+      const row = await this.ctx.db.get(id);
+      if (row?.recipientId === this.person._id && row.readAt === undefined)
+        await this.writer.db.patch(id, { readAt: now });
+    }
   }
   async readInbox(id: Id<'socialInbox'>) {
     const row = await this.ctx.db.get(id);

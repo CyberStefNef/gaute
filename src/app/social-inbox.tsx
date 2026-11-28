@@ -4,7 +4,10 @@ import InboxIcon from 'lucide-react-native/icons/inbox';
 import { Icon } from '@/components/ui/icon';
 import { activityTime } from '@/lib/activity-time';
 import { useNow } from '@/lib/use-now';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useAppActive } from '@/lib/use-app-active';
+import type { Id } from '../../convex/_generated/dataModel';
 import { View } from 'react-native';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
@@ -58,17 +61,27 @@ function Inbox() {
   );
   const inbox = useSocialQuery(api.social.inbox, {}),
     [error, setError] = useState('');
-  // Opening the inbox reads it: the header badge clears, while rows that were
-  // new on arrival keep their marker for the rest of this visit.
+  // Viewing the inbox reads what it shows: the header badge clears, while rows
+  // that were new keep their marker until opened or until the inbox closes.
   const unreadIds = inbox.data?.filter((item) => !item.read).map((item) => item.id) ?? [];
   const [newOnOpen, setNewOnOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   if (unreadIds.some((id) => !newOnOpen.has(id)))
     setNewOnOpen(new Set([...newOnOpen, ...unreadIds]));
   const unreadKey = unreadIds.join();
-  useEffect(() => {
-    if (!unreadKey || !backend) return;
-    backend.mutation(api.social.readAllInbox, {}).catch((value: Error) => setError(value.message));
-  }, [unreadKey, backend]);
+  const active = useAppActive();
+  // The stack keeps the inbox mounted beneath screens opened from it, so it
+  // reads only while focused in a visible app.
+  useFocusEffect(
+    useCallback(() => {
+      if (!active || !unreadKey || !backend) return;
+      backend
+        .mutation(api.social.readInboxItems, {
+          ids: unreadKey.split(',') as Id<'socialInbox'>[],
+        })
+        .catch((value: Error) => setError(value.message));
+    }, [active, unreadKey, backend]),
+  );
   return (
     <>
       {error || inbox.error ? (
@@ -99,7 +112,7 @@ function Inbox() {
             divider
 
             key={item.id}
-            unread={!item.read || newOnOpen.has(item.id)}
+            unread={(!item.read || newOnOpen.has(item.id)) && !opened.has(item.id)}
             title={t(
               // Each row is a sentence about a person, in the app's plan vocabulary.
               item.kind === 'friend-accepted'
@@ -117,6 +130,7 @@ function Inbox() {
             )}
             description={activityTime(item.createdAt, now.getTime(), locale)}
             onPress={() => {
+              setOpened(new Set([...opened, item.id]));
               void backend!
                 .mutation(api.social.readInbox, { id: item.id })
                 .catch((value) => setError(value.message));
@@ -152,20 +166,25 @@ function GroupActivity() {
     })),
   );
   const [error, setError] = useState('');
-  // As with personal updates, opening the inbox reads group activity; rows keep
-  // their unread marker against the revision that was read on arrival.
-  const [readOnOpen] = useState(s.read);
+  // As with personal updates, viewing the inbox reads the group activity it
+  // shows, and rows that were new keep their marker until the inbox closes.
+  const unreadIds = s.items.filter((n) => n.revision > s.read).map((n) => n.id);
+  const [newOnOpen, setNewOnOpen] = useState<ReadonlySet<string>>(() => new Set());
+  if (unreadIds.some((id) => !newOnOpen.has(id)))
+    setNewOnOpen(new Set([...newOnOpen, ...unreadIds]));
   const latest = s.items.reduce((max, n) => Math.max(max, n.revision), 0);
   const { readNotifications } = s;
   const canRead = s.shared && !s.readonly;
-  useEffect(() => {
-    if (!canRead || latest <= s.read) return;
-    readNotifications(latest).catch((e: unknown) => {
-      setError(e instanceof Error ? e.message : 'Could not update notifications. Try again.');
-    });
-  }, [canRead, latest, s.read, readNotifications]);
+  const active = useAppActive();
+  useFocusEffect(
+    useCallback(() => {
+      if (!active || !canRead || latest <= s.read) return;
+      readNotifications(latest).catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : 'Could not update notifications. Try again.');
+      });
+    }, [active, canRead, latest, s.read, readNotifications]),
+  );
   if (!s.shared || s.readonly || !s.items.length) return null;
-  const isNew = (revision: number) => revision > Math.min(readOnOpen, s.read);
   return (
     <View className="gap-1">
       <Text accessibilityRole="header" className="text-lg font-semibold">
@@ -176,7 +195,7 @@ function GroupActivity() {
         <MenuListItem
           divider
           key={n.id}
-          unread={isNew(n.revision)}
+          unread={n.revision > s.read || newOnOpen.has(n.id)}
           title={t(
             n.kind === 'come-here'
               ? '%{name} wants you to join them at %{venue}.'

@@ -15,7 +15,8 @@ function inbox(
   groupActivity: boolean,
   data: any[] | undefined = [],
   error = '',
-  mutations: string[] = [],
+  mutations: [string, unknown][] = [],
+  { focused = true, active = true } = {},
 ) {
   const jsx = (type: any, props: any) => ({ type, props });
   const mocks: Record<string, unknown> = {
@@ -24,8 +25,14 @@ function inbox(
         typeof initial === 'function' ? initial() : initial,
         () => {},
       ],
-      useEffect: (effect: () => void) => effect(),
+      useCallback: (callback: unknown) => callback,
     },
+    'expo-router': {
+      useFocusEffect: (effect: () => void) => {
+        if (focused) effect();
+      },
+    },
+    '@/lib/use-app-active': { useAppActive: () => active },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': { View: 'View' },
     'zustand/react/shallow': { useShallow: (select: unknown) => select },
@@ -36,8 +43,8 @@ function inbox(
     '@/lib/social-context': {
       useSocial: () => ({
         backend: {
-          mutation: async (name: string) => {
-            mutations.push(name);
+          mutation: async (name: string, args: unknown) => {
+            mutations.push([name, args]);
           },
         },
       }),
@@ -48,7 +55,7 @@ function inbox(
     '@/lib/use-now': { useNow: () => new Date(0) },
     '@/lib/activity-time': { activityTime: () => 'Now' },
     '../../convex/_generated/api': {
-      api: { social: { inbox: 'inbox', readAllInbox: 'readAllInbox' } },
+      api: { social: { inbox: 'inbox', readInboxItems: 'readInboxItems' } },
     },
   };
   const code = transformSync(readFileSync('src/app/social-inbox.tsx', 'utf8'), {
@@ -106,16 +113,26 @@ test('reading an inbox does not require choosing a public name', () => {
   assert.equal(tree.find((node) => node.type === 'SocialEntry')?.props.requireName, false);
 });
 
-test('opening the inbox reads every update while keeping this visit’s unread markers', () => {
-  const mutations: string[] = [];
+test('viewing the inbox reads the updates it shows while keeping their unread markers', () => {
+  const mutations: [string, unknown][] = [];
   const update = { id: 'u1', kind: 'check-in', displayName: 'Ada', createdAt: 0, read: false };
-  const tree = nodes(inbox(false, [update], '', mutations).Inbox());
-  assert.deepEqual(mutations, ['readAllInbox']);
+  const seen = { ...update, id: 'u0', read: true };
+  const tree = nodes(inbox(false, [update, seen], '', mutations).Inbox());
+  assert.deepEqual(mutations, [['readInboxItems', { ids: ['u1'] }]]);
   assert.equal(tree.find((node) => node.type === 'MenuListItem')?.props.unread, true);
 });
 
+test('an inbox covered by another screen or in a background app reads nothing', () => {
+  const update = { id: 'u1', kind: 'check-in', displayName: 'Ada', createdAt: 0, read: false };
+  for (const state of [{ focused: false }, { active: false }]) {
+    const mutations: [string, unknown][] = [];
+    inbox(false, [update], '', mutations, state).Inbox();
+    assert.deepEqual(mutations, []);
+  }
+});
+
 test('an already read inbox sends no read request', () => {
-  const mutations: string[] = [];
+  const mutations: [string, unknown][] = [];
   const update = { id: 'u1', kind: 'check-in', displayName: 'Ada', createdAt: 0, read: true };
   inbox(false, [update], '', mutations).Inbox();
   assert.deepEqual(mutations, []);

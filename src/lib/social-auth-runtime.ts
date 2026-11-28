@@ -350,7 +350,7 @@ export function createSocialAuthRuntime(address: string, auth: Transport) {
         'social:withdrawVisit',
         'social:restrictVisit',
         'social:readInbox',
-        'social:readAllInbox',
+        'social:readInboxItems',
         'groupPrivacy:declineFriendInvitation',
         'social:revokeFriendInvite',
         'events:leave',

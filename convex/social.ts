@@ -213,9 +213,10 @@ export const readInbox = mutation({
   args: { id: v.id('socialInbox') },
   handler: async (ctx, { id }) => new SocialModel(ctx, await currentPerson(ctx)).readInbox(id),
 });
-export const readAllInbox = mutation({
-  args: {},
-  handler: async (ctx) => new SocialModel(ctx, await currentPerson(ctx)).readAllInbox(),
+export const readInboxItems = mutation({
+  args: { ids: v.array(v.id('socialInbox')) },
+  handler: async (ctx, { ids }) =>
+    new SocialModel(ctx, await currentPerson(ctx)).readInboxItems(ids),
 });
 export const history = query({
   args: { paginationOpts: paginationOptsValidator },
