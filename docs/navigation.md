@@ -150,7 +150,8 @@ English and Norwegian.
 
 Ghost's long press, and its error state, open `/settings?section=privacy`, which lists the
 privacy controls first. The Inbox badge counts unread group activity and unread friend
-updates and invitations. Tonight shows a one-line state above the stops (the next stop,
+updates and invitations. Viewing the Inbox reads the updates it shows. The Inbox stays
+mounted beneath screens opened from it, so it reads only while focused in a visible app. Tonight shows a one-line state above the stops (the next stop,
 or that all stops are visited).
 
 Header actions share their glyph centerline and retain their original height.
