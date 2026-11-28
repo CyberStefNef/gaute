@@ -43,7 +43,10 @@ export function Explored() {
   }, []);
   const visited = useMemo(() => visitedSet(ids.data ?? []), [ids.data]);
   const cities = useMemo(() => exploredByCity(visited, venues), [visited, venues]);
-  const nearest = here ? nearestUntried(venues, visited, here) : null;
+  const nearest = useMemo(
+    () => (here ? nearestUntried(venues, visited, here) : null),
+    [here, venues, visited],
+  );
   const points = useMemo(
     () =>
       showUntried
