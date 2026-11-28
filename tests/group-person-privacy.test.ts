@@ -699,7 +699,7 @@ test('group snapshots read independent member policies concurrently and re-read 
   );
 });
 test('your own group evening names who you were with, as the group screen does, and nobody else sees them', async (context) => {
-  const { t, host, a, b, social, seedVenue } = await fixture(context);
+  const { t, queue, host, a, b, auth, social, seedVenue } = await fixture(context);
   await seedVenue('pub', 'The Pub');
   await t.run((ctx) => ctx.db.patch(a, { displayName: 'Alice' }));
   const choice = (await t.run(async (ctx) =>
@@ -783,4 +783,39 @@ test('your own group evening names who you were with, as the group screen does, 
   );
   assert.equal(seen.own, false);
   assert.equal(seen.groupWith, null);
+
+  // A group the screen itself cannot read never breaks Activity.
+  const groupId = await t.run(async (ctx) => (await ctx.db.get(choice.linkId))!.groupId);
+  const extra = await t.run((ctx) =>
+    Promise.all(
+      Array.from({ length: 50 }, (_, index) =>
+        ctx.db.insert('personGroupLinks', {
+          groupId,
+          memberId: `unreconciled-${index}`,
+          personId: b,
+          createdAt: Date.now(),
+          publication: { fields: {}, counts: {} },
+        }),
+      ),
+    ),
+  );
+  const [unreadable] = await summaries(a);
+  assert.deepEqual(
+    unreadable.stops.map((stop) => stop.venueName),
+    ['The Bar', 'The Pub'],
+  );
+  assert.equal(unreadable.groupWith, null);
+  await t.run(async (ctx) => {
+    for (const id of extra) await ctx.db.delete(id);
+  });
+
+  // Once the group starts another evening, the earlier one names nobody.
+  await queue.lifecycle(
+    host.token,
+    { action: 'start', eveningRevision: 1, operationId: 'companion-next-evening' },
+    await auth(),
+  );
+  const [moved] = await summaries(a);
+  assert.equal(moved.nightStartsAt, after.nightStartsAt);
+  assert.equal(moved.groupWith, null);
 });
