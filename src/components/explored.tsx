@@ -65,6 +65,7 @@ export function Explored() {
     [showUntried, venues, visited, cities],
   );
   if (!cities.length) return null;
+  const legend = t('Purple: your places · grey: not tried yet');
   return (
     <View className="gap-2 border-b border-border py-3">
       <Text accessibilityRole="header" className="font-semibold">
@@ -111,10 +112,7 @@ export function Explored() {
         onPress={() => setShowUntried((value) => !value)}
       />
       {showUntried && points.length ? (
-        <ExpandableMap
-          title={t('Explored')}
-          description={t('Purple: your places · grey: not tried yet')}
-        >
+        <ExpandableMap title={t('Explored')} description={legend}>
           {(options) => (
             <SocialMap
               points={points}
@@ -124,6 +122,10 @@ export function Explored() {
             />
           )}
         </ExpandableMap>
+      ) : null}
+      {/* The compact map has no header, so its legend sits beneath it. */}
+      {showUntried && points.length ? (
+        <Text className="text-xs text-muted-foreground">{legend}</Text>
       ) : null}
       <Text className="text-xs text-muted-foreground">{t('Only you can see this.')}</Text>
     </View>
