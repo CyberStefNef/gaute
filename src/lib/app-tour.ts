@@ -12,6 +12,7 @@ export type TourTargetId =
   | 'search'
   | 'price-sort'
   | 'group'
+  | 'route-planner'
   | 'name-setup'
   | 'manage-friends'
   | 'friends-status'
@@ -56,6 +57,11 @@ export const APP_TOUR_STEPS: readonly TourStep[] = [
     target: 'group',
     title: 'Go out together',
     body: 'Start a group for tonight and invite people with a link or QR code. Everyone sees the same stops, says when they are on the way, rates the bars and keeps track of rounds.',
+  },
+  {
+    target: 'route-planner',
+    title: 'Plan a route',
+    body: 'Choose where you start and finish, how many beer stops you want and how much extra walking is fine. Gaute finds cheap bars spread out along the way. Allow more walking time to fit more stops.',
   },
   {
     path: '/community',

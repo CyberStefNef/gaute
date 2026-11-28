@@ -87,10 +87,10 @@ export function publicOffer(offer: Offer): Offer {
     ...(volumeEstimate ? { volumeEstimate } : {}),
     ...(source ? { source } : {}),
     ...(source && offer.sourceDateUnknown ? { sourceDateUnknown: true as const } : {}),
-    ...(source && offer.sourceKind === 'guide' ? guideDates(offer) : {}),
+    ...(source ? sourceDates(offer) : {}),
   };
 }
-function guideDates(
+function sourceDates(
   offer: Pick<Offer, 'sourcePublishedAt' | 'sourceObservedAt' | 'sourceDateUnknown'>,
 ) {
   const published = publicationDate(offer.sourcePublishedAt),
@@ -142,7 +142,7 @@ export function publicPlannedBeer(
     ...(volumeEstimate ? { volumeEstimate } : {}),
     ...(source ? { source } : {}),
     ...(source && item.sourceDateUnknown ? { sourceDateUnknown: true as const } : {}),
-    ...(source && item.sourceKind === 'guide' ? guideDates(item) : {}),
+    ...(source ? sourceDates(item) : {}),
   };
 }
 /** Saved routes keep their observations; stale source metadata is never re-published. */

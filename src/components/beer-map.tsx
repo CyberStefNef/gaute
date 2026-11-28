@@ -31,13 +31,15 @@ import React, { useCallback, useMemo, useRef, useEffect, useState } from 'react'
 import { View, StyleSheet, Text, type ViewInstance } from 'react-native';
 import { Map, Camera, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { perHalf, type Venue } from '@/lib/domain';
-import { comparisonPriceLabel, priceAccessibilityLabel } from '@/lib/price-estimates';
+import { priceAccessibilityLabel } from '@/lib/price-estimates';
+import { priceAvailabilityLabel } from '@/lib/price-display';
 import { offerTermsLabel } from '@/lib/offer-terms';
 import { CITIES, cityForVenue, type CityId } from '@/lib/cities';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
 import { initialMapBounds, createMapViewportUpdates } from '@/lib/native-map-viewport';
 import {
   groupMapPoints,
+  mapPriceLabel,
   mapCompanionVenues,
   mapClusterExpansion,
   visibleMapPoints,
@@ -166,7 +168,7 @@ export default function BeerMap({
     // Currency defaults are read from the external city registry.
     void citiesRevision;
     return points.map((point) =>
-      comparisonPriceLabel(
+      mapPriceLabel(
         point.offer,
         mapPrice(
           price(perHalf(point.offer), point.offer.currency || cityForVenue(point.venue).currency)
@@ -257,7 +259,7 @@ export default function BeerMap({
         perHalf(point.offer),
         point.offer.currency || cityForVenue(point.venue).currency,
       );
-      return comparisonPriceLabel(
+      return mapPriceLabel(
         point.offer,
         mapPrice(value.amount, value.currency),
         point.comparisonEligible !== false,
@@ -295,7 +297,7 @@ export default function BeerMap({
         t(' per half litre') +
         (point.comparisonEligible === false
           ? ', ' +
-            t('Check access and availability') +
+            t(priceAvailabilityLabel(point.offer, null) || 'Check access and availability') +
             '. ' +
             offerTermsLabel(point.offer.condition, t, locale)
           : '')
@@ -652,18 +654,13 @@ export default function BeerMap({
                           paddingHorizontal: 4,
                           borderRadius: 12,
                           borderWidth: 2,
-                          borderColor:
-                            point.comparisonEligible === false
-                              ? colors.mutedForeground
-                              : colors.card,
+                          borderColor: colors.card,
                           backgroundColor:
                             point.venue.id === selected
                               ? colors.accent
-                              : point.comparisonEligible === false
-                                ? colors.secondary
-                                : point.offer
-                                  ? colors.primary
-                                  : colors.card,
+                              : point.offer
+                                ? colors.primary
+                                : colors.card,
                           alignItems: 'center',
                           justifyContent: 'center',
                           elevation: 2,
@@ -680,11 +677,9 @@ export default function BeerMap({
                             color:
                               point.venue.id === selected
                                 ? colors.accentForeground
-                                : point.comparisonEligible === false
-                                  ? colors.foreground
-                                  : point.offer
-                                    ? colors.primaryForeground
-                                    : colors.primary,
+                                : point.offer
+                                  ? colors.primaryForeground
+                                  : colors.primary,
                           }}
                         >
                           {label(point)}

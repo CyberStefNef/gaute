@@ -1,6 +1,8 @@
 name: Validate and deploy
 on:
   pull_request:
+    # Drafts run nothing; marking a PR ready starts validation.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -13,39 +15,20 @@ permissions:
   contents: read
 # Pushes publish web/OTA only. Native publication requires manual opt-in and a
 # changed runtime; serialized jobs recheck publication state before building.
+# One runner validates and builds, so each run pays for one setup and npm ci.
+# Main always re-validates before deploying, so pull requests need not be
+# rebased onto main for every merge.
 jobs:
-  validate:
-    name: Static checks and unit tests
-    concurrency:
-      group: validate-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'latest' }}
-      cancel-in-progress: true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - run: npm ci
-      - name: Check dependencies against the installed Expo SDK
-        run: npx expo install --check
-        env:
-          # Use the SDK's bundled versions so unrelated upstream patch releases
-          # do not change the compatibility gate for this locked native runtime.
-          EXPO_OFFLINE: '1'
-      - run: npm run check
   check:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     concurrency:
       group: check-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'latest' }}
       cancel-in-progress: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       convex:
-        image: ghcr.io/convex/convex-backend@sha256:d715e9ec088784407ca4ba2d3db592702cd328d02c76cdca3852c0018f2a76b4
+        image: ghcr.io/convex/convex-backend@sha256:6644f704e3a22444d5e166c3071a97be429915db962b38d1df1776876b102320
         ports: ['3210:3210', '3211:3211']
         env:
           INSTANCE_NAME: gaute-ci
@@ -72,12 +55,71 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The merge commit and its target-branch parent, for the native comparison.
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - name: Report whether this pull request needs a store build
+        if: github.event_name == 'pull_request'
+        # Advice for the reviewer; the main run decides native publication.
+        continue-on-error: true
+        run: |
+          # Inputs of fingerprint.config.js and app.config.ts. Other files cannot
+          # change the native runtime, so they skip the target-branch install.
+          inputs='^(package\.json|package-lock\.json|app\.config\.ts|fingerprint\.config\.js|\.fingerprintignore|scripts/apple-app-links\.cjs|modules/|assets/|certificates/|src/locales/native-[^/]+\.json$)'
+          if ! git diff --name-only HEAD^1 HEAD | grep -Eq "$inputs"; then
+            echo 'Native runtime unchanged: no native build input changed.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          out="$RUNNER_TEMP/gaute-fingerprints"
+          mkdir -p "$out/head" "$out/base"
+          for platform in android ios; do
+            npx expo-updates fingerprint:generate --platform "$platform" > "$out/head/$platform.json"
+          done
+          git worktree add --quiet --detach "$RUNNER_TEMP/gaute-base" HEAD^1
+          cd "$RUNNER_TEMP/gaute-base"
+          npm ci
+          for platform in android ios; do
+            npx expo-updates fingerprint:generate --platform "$platform" > "$out/base/$platform.json"
+          done
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const report = ['## Native compatibility', '', 'Compared with the target branch in the same environment. This does not confirm that a matching store build has already shipped.', ''];
+          for (const platform of ['android', 'ios']) {
+            const load = revision => JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/gaute-fingerprints/${revision}/${platform}.json`, 'utf8'));
+            const base = load('base'), head = load('head');
+            if (!/^[a-f0-9]{40}$/.test(base.hash) || !/^[a-f0-9]{40}$/.test(head.hash)) throw Error('Missing native fingerprint');
+            if (base.hash === head.hash) {
+              report.push(`- **${platform}:** native runtime unchanged.`);
+              continue;
+            }
+            console.log(`::warning::${platform} native runtime changes. Plan a store build; later OTA updates for this runtime will need that binary.`);
+            report.push(`- **${platform}: new store build needed for this runtime.**`, `  - Base: \`${base.hash}\`; proposed: \`${head.hash}\``);
+            const sources = data => new Map(data.sources.map(source => [source.filePath ?? source.id, source.hash]));
+            const before = sources(base), after = sources(head);
+            for (const key of new Set([...before.keys(), ...after.keys()])) {
+              if (before.get(key) !== after.get(key)) report.push(`  - Changed input: \`${String(key).replace(/[\r\n`]/g, '')}\``);
+            }
+          }
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.join('\n') + '\n');
+          NODE
+      - name: Check dependencies against the installed Expo SDK
+        run: npx expo install --check
+        env:
+          # Use the SDK's bundled versions so unrelated upstream patch releases
+          # do not change the compatibility gate for this locked native runtime.
+          EXPO_OFFLINE: '1'
+      - name: Static checks and unit tests
+        # Run outside the production build configuration, as developers do.
+        run: >-
+          env -u APP_VARIANT -u EXPO_PUBLIC_POSTHOG_ENABLED -u GAUTE_APPLE_TEAM_ID
+          -u GAUTE_APPLE_APP_ID_PREFIX -u EXPO_PUBLIC_PRIVACY_EMAIL
+          -u GAUTE_ANDROID_ARCHITECTURES -u GAUTE_EXTERNAL_SIGNING
+          npm run check
       - name: Deploy functions to the isolated integration backend
         run: |
           admin=$(docker exec '${{ job.services.convex.id }}' ./generate_admin_key.sh)
@@ -85,11 +127,11 @@ jobs:
           echo "CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210" >> "$GITHUB_ENV"
           echo "CONVEX_SELF_HOSTED_ADMIN_KEY=$admin" >> "$GITHUB_ENV"
           CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$admin" node scripts/local-integration.mjs --setup
-      - name: Build web/API and both native JavaScript bundles
+      # Integration tests need only the web/API release. Main exports the native
+      # bundles before deploying, so a native bundling error still blocks release.
+      - name: Build web/API
         if: github.ref != 'refs/heads/main'
-        run: |
-          npm run build:web -- --native
-          npm run build -- --skip-web
+        run: npm run build
         env:
           EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
       - name: Prepare production configuration
@@ -134,6 +176,51 @@ jobs:
               echo "iOS requires a new native store build: App Store $live runs $published, prepared $runtime." >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
+      # Play availability changes only after a manual native release passes
+      # review. Every main run records it before deciding update targets.
+      - name: Collect known Play candidates
+        if: github.ref == 'refs/heads/main'
+        id: candidates
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec --output stdout <<'REMOTE'
+          /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs collect
+          REMOTE
+      - name: Verify actual Play testing availability
+        if: github.ref == 'refs/heads/main'
+        env:
+          GAUTE_PLAY_CANDIDATES_OUTPUT: ${{ steps.candidates.outputs.stdout }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          node scripts/deploy/play-release-state.mjs parse "$RUNNER_TEMP/play-candidates.json"
+          mkdir -p artifacts/gaute-play-sync
+          node scripts/sync-play-release.mjs --candidates "$RUNNER_TEMP/play-candidates.json" --output artifacts/gaute-play-sync/play-release.json
+      - name: Stage verified availability metadata
+        if: github.ref == 'refs/heads/main'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: node scripts/deploy/ssh.mjs upload --source artifacts/gaute-play-sync/play-release.json --target /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Activate verified availability metadata
+        if: github.ref == 'refs/heads/main'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          node scripts/deploy/ssh.mjs exec <<'REMOTE'
+          set -eu
+          /usr/bin/flock --wait 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs activate /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
+          rm /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
+          rmdir /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
+          REMOTE
       - name: Read verified Play testing release
         if: github.ref == 'refs/heads/main'
         id: published
@@ -192,7 +279,7 @@ jobs:
         if: always() && github.ref == 'refs/heads/main'
         run: rm -f "$RUNNER_TEMP/update-key.pem" .expo/google-services.json
   deploy:
-    needs: [validate, check]
+    needs: [check]
     if: github.ref == 'refs/heads/main'
     concurrency:
       group: web-deploy-main

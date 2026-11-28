@@ -19,6 +19,8 @@ const authHandler = httpAction(async (ctx: ActionCtx, request: Request) => {
   // through this action for every authenticated request.
   if (request.method === 'GET' && publicUrl.pathname.endsWith('/api/auth/convex/jwks'))
     response.headers.set('cache-control', 'public, max-age=300');
+  if (request.method === 'GET' && publicUrl.pathname.endsWith('/api/auth/convex/token'))
+    response.headers.set('cache-control', 'no-store');
   return response;
 });
 http.route({ pathPrefix: '/api/auth/', method: 'GET', handler: authHandler });

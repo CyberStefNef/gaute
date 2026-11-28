@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAppTheme } from '@/lib/appearance';
 import { useTranslation } from '@/lib/language';
+import { MAX_ROUTE_STOPS } from '@/lib/routes';
 import Minus from 'lucide-react-native/icons/minus';
 import Plus from 'lucide-react-native/icons/plus';
 import { useState, type Dispatch, type SetStateAction } from 'react';
@@ -21,20 +22,16 @@ import { View } from 'react-native';
 export function RoutePreferences({
   stops,
   extra,
-  spacing,
   exact,
   onStopsChange,
   onExtraChange,
-  onSpacingChange,
   onExactChange,
 }: {
   stops: number;
   extra: number;
-  spacing: number;
   exact: boolean;
   onStopsChange: Dispatch<SetStateAction<number>>;
   onExtraChange: (value: number) => void;
-  onSpacingChange: (value: number) => void;
   onExactChange: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -66,8 +63,9 @@ export function RoutePreferences({
             variant="ghost"
             size="icon"
             className="h-11 w-11 rounded-l-none"
+            disabled={stops >= MAX_ROUTE_STOPS}
             accessibilityLabel={t('More beer stops')}
-            onPress={() => onStopsChange((current) => current + 1)}
+            onPress={() => onStopsChange((current) => Math.min(MAX_ROUTE_STOPS, current + 1))}
           >
             <Plus size={16} color={colors.foreground} />
           </Button>
@@ -116,43 +114,12 @@ export function RoutePreferences({
             <View className="min-w-0 flex-1">
               <Text className="text-left text-sm font-medium">{t('More options')}</Text>
               <Text numberOfLines={1} className="text-left text-xs text-muted-foreground">
-                {t(spacing > 0 ? 'Spread out' : 'Cheapest')} ·{' '}
                 {t(exact ? 'Only 0.5 L servings' : 'All serving sizes')}
               </Text>
             </View>
           </AccordionTrigger>
           <AccordionContent className="pb-0">
             <View className="gap-2 pt-2">
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                value={String(spacing)}
-                accessibilityLabel={t('Stop selection')}
-                className="w-full"
-                onValueChange={(value) => {
-                  if (value) onSpacingChange(Number(value));
-                }}
-              >
-                {[
-                  { label: 'Spread out', value: 500 },
-                  { label: 'Cheapest', value: 0 },
-                ].map((option, i) => (
-                  <ToggleGroupItem
-                    key={option.value}
-                    value={String(option.value)}
-                    isFirst={i === 0}
-                    isLast={i === 1}
-                    className="min-h-11 flex-1"
-                  >
-                    <Text>{t(option.label)}</Text>
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-              <Text className="text-xs text-muted-foreground">
-                {spacing > 0
-                  ? t('At least %{distance} m walking between bars', { distance: spacing })
-                  : t('Choose the cheapest stops along the walk.')}
-              </Text>
               <View className="flex-row items-center gap-1">
                 <Checkbox
                   nativeID="route-half"

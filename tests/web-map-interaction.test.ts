@@ -9,6 +9,7 @@ import * as mapMarkers from '../src/lib/map-markers';
 import * as mapPoints from '../src/lib/map-points';
 import * as cities from '../src/lib/cities';
 import * as priceEstimates from '../src/lib/price-estimates';
+import * as priceDisplay from '../src/lib/price-display';
 import { createMapPriceFormatter } from '../src/lib/currency';
 import { perHalf } from '../src/lib/domain';
 import { offerTermsLabel } from '../src/lib/offer-terms';
@@ -222,6 +223,7 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
     './gaute-map-companion.web': { GauteMapCompanion: 'Companion' },
     '@/lib/domain': { perHalf },
     '@/lib/price-estimates': priceEstimates,
+    '@/lib/price-display': priceDisplay,
     '@/lib/offer-terms': { offerTermsLabel },
     '@/lib/cities': cities,
     '@/lib/use-cities-revision': { useCitiesRevision: () => cities.getCitiesRevision() },
@@ -305,6 +307,27 @@ function harness(points: mapPoints.MapPoint[], zoom = 12, maxZoom = 22) {
 
 // The Explore tab's selection, as tab-activity reports it to the web map.
 const tab = { selected: true };
+
+test('historical web markers retain compact price bubbles and accessible source warnings', () => {
+  const older = point('historical');
+  older.comparisonEligible = false;
+  older.offer = {
+    ...older.offer,
+    source: 'https://venue.example/photo.jpg',
+    sourceObservedAt: '2025-08-09',
+    condition: 'Historical operator photograph; current price unconfirmed',
+  };
+  const h = harness([older], 14);
+  const marker = h.markers()[0];
+  assert.ok(marker);
+  assert.equal((marker.element.children[0] as any).textContent, '75');
+  assert.equal(marker.element.children[0].style.background, THEME.light.primary);
+  assert.equal(marker.element.children[0].style.color, THEME.light.primaryForeground);
+  assert.match(marker.element.attributes['aria-label'], /Price needs confirmation/);
+  marker.element.onclick!();
+  assert.deepEqual(h.selected, ['historical']);
+  h.dispose();
+});
 
 test('city buttons zoom immediately before prices load, independently of the parent callback', () => {
   const h = harness([], 6);

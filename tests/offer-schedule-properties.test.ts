@@ -210,7 +210,7 @@ test('service boundary truth reaches public offers, search and route candidates'
             example.condition,
           );
           assert.equal(
-            corridorStops([pub], walk, date, 300, false, 0, 'oslo').length,
+            corridorStops([pub], walk, date, 300, false, 'oslo').length,
             Number(applies),
             example.condition,
           );
@@ -281,7 +281,7 @@ for (const [qualifier, local] of unsupported) {
       );
       assert.equal(cheapest(pub, date), undefined, qualifier);
       assert.equal(searchVenues([pub], { query: '', date })[0]?.offer, undefined, qualifier);
-      assert.deepEqual(corridorStops([pub], walk, date, 300, false, 0, 'oslo'), [], qualifier);
+      assert.deepEqual(corridorStops([pub], walk, date, 300, false, 'oslo'), [], qualifier);
     }
   });
 }

@@ -9,7 +9,12 @@ import * as offerTerms from '../src/lib/offer-terms';
 import * as estimates from '../src/lib/price-estimates';
 import * as display from '../src/lib/price-display';
 import { searchVenues } from '../src/lib/venue-search';
-import { groupMapPoints, mapPointsForResults } from '../src/lib/map-points';
+import {
+  groupMapPoints,
+  mapPointsForResults,
+  mapPriceLabel,
+  visibleMapPoints,
+} from '../src/lib/map-points';
 import { corridorStops } from '../src/lib/routes';
 
 const date = new Date('2026-10-19T18:00:00Z');
@@ -47,6 +52,104 @@ const walk = {
   distance: 1000,
   duration: 800,
 };
+
+test('the map shows the latest dated historical observation separately from current comparisons', () => {
+  const old: Offer = {
+    ...estimated,
+    id: 'old',
+    priceEstimate: undefined,
+    sourceKind: 'guide',
+    condition: 'Historical visit; current price unconfirmed',
+    sourcePublishedAt: '2022-03-04',
+  };
+  const newer: Offer = { ...old, id: 'newer', price: 90, sourcePublishedAt: '2025-08-09' };
+  const unknown: Offer = {
+    ...old,
+    id: 'undated',
+    sourcePublishedAt: undefined,
+    sourceDateUnknown: true,
+    condition: 'Undated guide report; current price unconfirmed',
+  };
+  const historical = venue('past', [unknown, old, newer]);
+  const current = venue('current', [
+    { ...old, id: 'current', price: 100, condition: 'Regular price' },
+  ]);
+  const results = searchVenues([historical, current, venue('unknown', [unknown])], {
+    query: '',
+    date,
+  });
+  assert.equal(results.find((result) => result.venue.id === 'past')?.displayOffer, newer);
+  const points = mapPointsForResults(results, date, 'historical');
+  assert.equal(points.length, 2);
+  assert.equal(points.find((point) => point.venue.id === 'past')?.comparisonEligible, false);
+  assert.equal(visibleMapPoints(points, [], 14).length, 2);
+  assert.equal(groupMapPoints(points, 14).length, 2);
+  assert.equal(mapPriceLabel(newer, '90', false), '90');
+  assert.equal(mapPriceLabel(newer, '90', true), '90');
+  assert.equal(
+    mapPriceLabel(
+      {
+        ...newer,
+        volumeEstimate: {
+          basis: 'Serving hypothesis',
+          confidence: 'low',
+          sources: ['https://example.org/menu'],
+          alternativesMl: [284],
+        },
+      },
+      '90',
+      false,
+    ),
+    '≈ 90',
+  );
+  assert.equal(
+    display.historicalPriceDate({
+      ...newer,
+      condition: 'Historical tariff under the former operator',
+    }),
+    undefined,
+  );
+  assert.equal(
+    display.historicalPriceDate({ ...newer, condition: 'Historical menu; sold out' }),
+    undefined,
+  );
+  assert.equal(mapPointsForResults(results, date, false).length, 1);
+  assert.equal(domain.cheapest(historical, date), undefined);
+  assert.equal(corridorStops([historical], walk, date, 20).length, 0);
+  assert.equal(
+    mapPointsForResults(
+      searchVenues([historical], { query: '', date, beerId: 'heineken' }),
+      date,
+      'historical',
+    ).length,
+    0,
+  );
+  assert.equal(
+    mapPointsForResults(searchVenues([historical], { query: '', date, max: 50 }), date, false)
+      .length,
+    0,
+  );
+  assert.equal(
+    mapPointsForResults(
+      searchVenues(
+        [
+          {
+            ...historical,
+            availability: {
+              status: 'permanently-closed',
+              checkedAt: '2026-10-19',
+              source: 'https://example.org',
+            },
+          },
+        ],
+        { query: '', date },
+      ),
+      date,
+      'historical',
+    ).length,
+    0,
+  );
+});
 
 test('conditional prices remain in details while only sourced prices receive map bubbles', () => {
   const student = venue('oslo-student', [estimated]);

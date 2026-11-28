@@ -6,9 +6,10 @@ import { useCurrency } from '@/lib/currency-context';
 import { useTranslation } from '@/lib/language';
 import { Text } from './ui/text';
 import { PriceSourceNote } from './price-source-note';
+import { offerTermsLabel } from '@/lib/offer-terms';
 
 export function UnsizedPrices({ venue, details = false }: { venue: Venue; details?: boolean }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { format } = useCurrency();
   const prices = unsizedPricesForDisplay(venue);
   return (
@@ -18,8 +19,10 @@ export function UnsizedPrices({ venue, details = false }: { venue: Venue; detail
           <Text className="text-sm font-medium">
             {price.beer} · {format(price.price, price.currency || cityForVenue(venue).currency)}
           </Text>
-          {details && !!price.condition && (
-            <Text className="text-xs text-muted-foreground">{price.condition}</Text>
+          {details && !!offerTermsLabel(price.condition, t, locale) && (
+            <Text className="text-xs text-muted-foreground">
+              {offerTermsLabel(price.condition, t, locale)}
+            </Text>
           )}
           <PriceSourceNote offer={price} details={details} />
         </View>
