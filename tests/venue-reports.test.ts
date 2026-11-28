@@ -53,8 +53,8 @@ async function database(context: TestContext) {
         options.guest ?? false,
       ),
     );
-  const summary = (viewer: Id<'people'> | null = null) =>
-    t.run((ctx) => venueReportSummary(ctx, 'oslo:tilt', viewer));
+  const summary = (viewer: Id<'people'> | null = null, venueId = 'oslo:tilt', guest = false) =>
+    t.run((ctx) => venueReportSummary(ctx, venueId, viewer && { id: viewer, guest }));
   const tick = (ms: number) => context.mock.timers.tick(ms);
   return { t, people, position, report, summary, tick };
 }
@@ -62,7 +62,7 @@ async function database(context: TestContext) {
 test('only an account at the bar can report, with a fresh precise location', async (context) => {
   const { people, position, report } = await database(context);
   const [a] = people;
-  await assert.rejects(report(a, 'closed', { guest: true }), /Sign in with an account/);
+  await assert.rejects(report(a, 'closed', { guest: true }), /Continue with Google or Apple/);
   await assert.rejects(
     report(a, 'closed', { position: position({ latitude: 59.92 }) }),
     /Move closer to the bar to report it/,
@@ -83,6 +83,18 @@ test('only an account at the bar can report, with a fresh precise location', asy
   await report(a);
 });
 
+test('the venue page offers reporting only where the server can check it', async (context) => {
+  const { people, summary } = await database(context);
+  const [a] = people;
+  // Before the venue index carries coordinates, no action is offered at all.
+  assert.equal((await summary(a, 'oslo:nowhere')).reporting, 'unavailable');
+  assert.equal((await summary(a, 'oslo:gone')).reporting, 'unavailable');
+  // Guests and signed-out viewers are sent to Backup & sync before any location request.
+  assert.equal((await summary(a, 'oslo:tilt', true)).reporting, 'sign-in');
+  assert.equal((await summary(null)).reporting, 'sign-in');
+  assert.equal((await summary(a)).reporting, 'ready');
+});
+
 test('three different people within two weeks warn, without saying who', async (context) => {
   const { t, people, report, summary, tick } = await database(context);
   const [a, b, c, d] = people;
@@ -93,6 +105,7 @@ test('three different people within two weeks warn, without saying who', async (
     closed: false,
     prices: false,
     mine: { closed: true, prices: false },
+    reporting: 'ready',
   });
   await report(c, 'prices');
   assert.equal((await summary()).closed, false, 'two people are not enough');
@@ -120,6 +133,11 @@ test('three different people within two weeks warn, without saying who', async (
   await t.run((ctx) => resolveVenueReports(ctx, 'oslo:tilt', 'closed', 'still-right'));
   assert.equal((await summary()).closed, false);
   assert.deepEqual(await t.run((ctx) => pendingVenueReports(ctx)), []);
+  assert.equal((await summary(c)).mine.closed, false, 'a reviewed report is no longer current');
+  await assert.rejects(
+    t.run((ctx) => resolveVenueReports(ctx, 'oslo:typo', 'closed', 'confirmed')),
+    /listed by venueReports:pending/,
+  );
   tick(1000);
   for (const person of [a, b, d]) await report(person);
   assert.equal((await summary()).closed, true);

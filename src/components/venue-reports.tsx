@@ -12,7 +12,7 @@ import { Card } from './ui/card';
 import { Text } from './ui/text';
 
 type Kind = 'closed' | 'prices';
-const SIGN_IN = 'Sign in with an account to report a bar.';
+const SIGN_IN = 'Continue with Google or Apple in Backup & sync to report a bar.';
 
 /**
  * Shown when several people recently reported this bar from the spot. The
@@ -42,7 +42,9 @@ export function VenueReportNotice({ venueId }: { venueId: string }) {
 /**
  * "Something wrong here?": a signed-in person at the bar reports that it is
  * closed or that prices don't match. Location is asked for only on this tap,
- * checked on the server and never stored.
+ * checked on the server and never stored. Guests are pointed to Backup & sync
+ * without a location request, and venues the server cannot place yet show no
+ * action at all.
  */
 export function VenueReportAction({ venue }: { venue: Venue }) {
   const { t } = useTranslation();
@@ -53,7 +55,7 @@ export function VenueReportAction({ venue }: { venue: Venue }) {
   const [busy, setBusy] = useState<Kind | null>(null);
   const [error, setError] = useState('');
   const locked = useRef(false);
-  const mine = summary.data?.mine ?? { closed: false, prices: false };
+  const data = summary.data;
   async function act(kind: Kind, undo: boolean) {
     if (!backend || locked.current) return;
     locked.current = true;
@@ -67,19 +69,14 @@ export function VenueReportAction({ venue }: { venue: Venue }) {
         await backend.mutation(api.venueReports.report, { venueId: venue.id, kind, position });
       }
     } catch (value) {
-      const message =
-        value && typeof value === 'object' && 'data' in value && typeof value.data === 'string'
-          ? value.data
-          : value instanceof Error
-            ? value.message
-            : 'Action unavailable.';
-      setError(message);
+      setError(value instanceof Error ? value.message : 'Could not connect');
     } finally {
       locked.current = false;
       setBusy(null);
     }
   }
-  if (!backend) return null;
+  if (!backend || !data || data.reporting === 'unavailable') return null;
+  const signIn = data.reporting === 'sign-in' || error === SIGN_IN;
   const choices: { kind: Kind; label: string; done: string }[] = [
     { kind: 'closed', label: 'The bar is closed', done: 'You reported that the bar is closed.' },
     {
@@ -99,13 +96,25 @@ export function VenueReportAction({ venue }: { venue: Venue }) {
       >
         <Text>{t('Something wrong here?')}</Text>
       </Button>
-      {open ? (
+      {open && signIn ? (
+        <View className="gap-2">
+          <Text className="text-sm text-muted-foreground">{t(SIGN_IN)}</Text>
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onPress={() => navigation.open('/identity-settings')}
+          >
+            <Text>{t('Backup & sync')}</Text>
+          </Button>
+        </View>
+      ) : open ? (
         <View className="gap-2">
           <Text className="text-sm text-muted-foreground">
             {t('Report from the bar. Several reports send it for review.')}
           </Text>
           {choices.map((choice) =>
-            mine[choice.kind] ? (
+            data.mine[choice.kind] ? (
               <View key={choice.kind} className="flex-row flex-wrap items-center gap-x-3">
                 <Text accessibilityLiveRegion="polite" className="shrink text-sm">
                   {t(choice.done)}
@@ -134,21 +143,9 @@ export function VenueReportAction({ venue }: { venue: Venue }) {
             ),
           )}
           {error ? (
-            <View className="gap-1">
-              <Text accessibilityRole="alert" className="text-sm text-destructive">
-                {t(error)}
-              </Text>
-              {error === SIGN_IN ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="self-start"
-                  onPress={() => navigation.open('/account')}
-                >
-                  <Text>{t('Open Account')}</Text>
-                </Button>
-              ) : null}
-            </View>
+            <Text accessibilityRole="alert" className="text-sm text-destructive">
+              {t(error)}
+            </Text>
           ) : null}
         </View>
       ) : null}

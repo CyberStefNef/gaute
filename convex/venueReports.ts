@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery, query } from './_generated/server';
+import type { QueryCtx } from './_generated/server';
 import { ownerMutation as mutation } from './ownerMutation';
 import { authComponent } from './auth';
 import { currentPerson } from './people';
@@ -20,19 +21,16 @@ const position = v.object({
   timestamp: v.optional(v.number()),
 });
 
+// Guest (anonymous) sessions are free to create, so they never count as reporters.
+async function isGuest(ctx: QueryCtx) {
+  const user = await authComponent.getAuthUser(ctx);
+  return user.isAnonymous === true;
+}
+
 export const report = mutation({
   args: { venueId: v.string(), kind: venueReportKind, position },
-  handler: async (ctx, { venueId, kind, position }) => {
-    const user = await authComponent.getAuthUser(ctx);
-    await reportVenue(
-      ctx,
-      await currentPerson(ctx),
-      venueId,
-      kind,
-      position,
-      user.isAnonymous === true,
-    );
-  },
+  handler: async (ctx, { venueId, kind, position }) =>
+    reportVenue(ctx, await currentPerson(ctx), venueId, kind, position, await isGuest(ctx)),
 });
 
 export const withdraw = mutation({
@@ -41,12 +39,13 @@ export const withdraw = mutation({
     withdrawVenueReport(ctx, (await currentPerson(ctx))._id, venueId, kind),
 });
 
-/** Public: whether several people reported this bar, never who. */
+/** Public: whether several people reported this bar, never who or how many. */
 export const summary = query({
   args: { venueId: v.string() },
   handler: async (ctx, { venueId }) => {
-    const viewer = await currentPerson(ctx).catch(() => null);
-    return venueReportSummary(ctx, venueId, viewer?._id ?? null);
+    const person = await currentPerson(ctx).catch(() => null);
+    const viewer = person ? { id: person._id, guest: await isGuest(ctx).catch(() => true) } : null;
+    return venueReportSummary(ctx, venueId, viewer);
   },
 });
 

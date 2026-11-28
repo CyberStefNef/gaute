@@ -2062,7 +2062,21 @@
       "route": "/venue/[id]",
       "expect": ["Something wrong here?", "The bar is closed", "Prices don’t match"],
       "avoid": [],
-      "setup": "Signed in with a linked account, open a placed venue and tap Something wrong here?."
+      "setup": "Connected with Continue with Google or Apple in Backup & sync, open a venue whose Convex venue index row has coordinates and tap Something wrong here?."
+    },
+    {
+      "id": "VEN-14",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Report menu for a guest (venue-report-sign-in)",
+      "route": "/venue/[id]",
+      "expect": [
+        "Something wrong here?",
+        "Continue with Google or Apple in Backup & sync to report a bar.",
+        "Backup & sync"
+      ],
+      "avoid": ["The bar is closed", "Checking location…"],
+      "setup": "As a guest, open a venue whose Convex venue index row has coordinates and tap Something wrong here?."
     },
     {
       "id": "VEN-11",
@@ -2082,7 +2096,7 @@
       "route": "/venue/[id]",
       "expect": ["Several people report this bar may be closed. Check before you go."],
       "avoid": [],
-      "setup": "Three linked accounts report the venue closed within 14 days."
+      "setup": "Three Google or Apple accounts report the venue closed within 14 days."
     },
     {
       "id": "VEN-13",
@@ -2092,7 +2106,7 @@
       "route": "/venue/[id]",
       "expect": ["Several people report prices here may have changed."],
       "avoid": [],
-      "setup": "Three linked accounts report that prices don’t match within 14 days."
+      "setup": "Three Google or Apple accounts report that prices don’t match within 14 days."
     },
     {
       "id": "TON-16",

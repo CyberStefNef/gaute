@@ -7,8 +7,10 @@ same rule as [price proposals](price-proposals.md).
 
 ## Who can report
 
-- A Gaute account linked to a sign-in provider. Guest accounts are refused,
-  because they are free to create and would allow repeat votes.
+- A Gaute account connected with **Continue with Google or Apple** in Backup &
+  sync. Guest accounts are refused, because they are free to create and would
+  allow repeat votes. A guest who opens the menu is pointed to Backup & sync
+  instead of being asked for a location.
 - At the bar: a fresh (under one minute), precise (75 m or better, not
   approximate) foreground position within 150 m of the catalogue coordinates,
   including the accuracy margin. This is the shared `checkNearVenue` rule used by
@@ -17,7 +19,10 @@ same rule as [price proposals](price-proposals.md).
 - One current report per person, bar and kind; reporting again refreshes it,
   and Undo removes it. At most 20 reports per person per day.
 - Venues need coordinates in the Convex venue index. They arrive with the next
-  catalogue activation; until then such venues refuse reports.
+  catalogue activation (`convex import --replace` of the index). Until then the
+  `summary` query reports `unavailable` and the venue page shows no report action,
+  so nobody is asked for a location that the server cannot check. Warnings need
+  reports, so none appear before then either.
 
 ## What people see
 
@@ -27,7 +32,9 @@ the last review of that kind), the venue page shows:
 - "Several people report this bar may be closed. Check before you go."
 - "Several people report prices here may have changed."
 
-The page never shows who reported or how many. The catalogue's own
+The page never shows who reported or how many. The `summary` query reads at
+most three reports per kind and returns only the two warnings, the viewer's own
+current reports and whether the viewer can report. The catalogue's own
 `availability` remains the authority, and the map does not change.
 
 ## Review
@@ -41,7 +48,9 @@ npx convex run venueReports:resolve '{"venueId":"<id>","kind":"prices","outcome"
 ```
 
 `pending` lists venues over the threshold, oldest first (at most 200), with the
-kind, number of reporters and first and last report time. Check the bar
+kind, number of reporters and first and last report time. It reads the oldest
+2,000 reports in the window. `resolve` refuses an ID that is neither in the venue
+index nor reported, so a typo cannot record an empty review. Check the bar
 independently. After confirming, update the catalogue through the normal
 [venue contribution workflow](venue-contributions.md), for example
 `availability.status` or the offers, then resolve. Resolving does not change the
@@ -52,4 +61,6 @@ catalogue by itself. Reports from before a resolution no longer count.
 Reports are deleted after 14 days and resolutions after 90 days by the
 `social:expire` job. Reports are part of account deletion, are dropped for the
 merged account in an identity merge, and appear in the personal data export as
-venue, kind and time.
+venue, kind and time. Both tables are part of the encrypted administrative restore
+checkpoint (`securityTables` in `convex/privacySecurity.ts`). No position,
+accuracy or device detail is stored with a report.
