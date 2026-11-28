@@ -45,7 +45,8 @@ export async function yearInReview(
     if (!longestBars || summary.bars > longestBars.value)
       longestBars = { value: summary.bars, date };
     const minutes = Math.round((summary.endedAt - summary.startedAt) / 60_000);
-    if (summary.bars > 1 && (!longestTime || minutes > longestTime.minutes))
+    // Check-ins logged together are not a length of evening worth showing.
+    if (summary.bars > 1 && minutes > 0 && (!longestTime || minutes > longestTime.minutes))
       longestTime = { minutes, date };
     for (const stop of new Map(summary.stops.map((stop) => [stop.venueId, stop])).values()) {
       const bar = barNights.get(stop.venueId) ?? { name: stop.venueName, nights: 0 };

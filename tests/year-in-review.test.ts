@@ -94,6 +94,9 @@ test('favourites need two nights, and a one-bar night has no longest time', asyn
   assert.equal(review.topRoute, null);
   assert.equal(review.longestTime, null);
   assert.deepEqual(review.longestBars, { value: 1, date: '2026-03-03' });
+  // Two bars logged in the same minute still have no length to show.
+  await checkIn(alice, 'oslo:b');
+  assert.equal((await year(alice))!.longestTime, null);
 });
 
 test('the year card shows from 1 November to 31 January and lists highlights without drinks or money', () => {
