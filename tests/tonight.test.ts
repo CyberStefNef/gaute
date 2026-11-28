@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beerCount, plannedBars, movePlannedBar, reorderPlannedBar } from '../src/lib/tonight';
+import {
+  beerCount,
+  plannedBars,
+  movePlannedBar,
+  reorderPlannedBar,
+  remainingBarCount,
+} from '../src/lib/tonight';
 import { applyOperations, type SharedItem } from '../src/lib/shared-protocol';
 import { restoreState } from '../src/lib/restore-state';
 const item = (id: string, venueId = 'bar-a'): SharedItem => ({
@@ -104,4 +110,23 @@ test('dragging retains current counters, new bars, duplicates and visited positi
   assert.equal(reorderPlannedBar(plan, 'bar-a', 'bar-b', true), plan);
   assert.equal(reorderPlannedBar(plan, 'bar-a', 'visited', false), plan);
   assert.equal(reorderPlannedBar(plan, 'bar-a', 'bar-b', false), plan);
+});
+
+test('the Tonight badge counts remaining stops of a plan that is still on', () => {
+  const plan = [{ ...item('one'), done: true }, item('two', 'bar-b'), item('three', 'bar-b')];
+  const state = {
+    plan,
+    shared: false,
+    groupClosed: false,
+    leftTonight: false,
+    groupUnavailable: false,
+  };
+  assert.equal(remainingBarCount(state), 1);
+  assert.equal(remainingBarCount({ ...state, plan: [] }), 0);
+  assert.equal(remainingBarCount({ ...state, plan: [{ ...item('one'), done: true }] }), 0);
+  for (const ended of ['groupClosed', 'leftTonight', 'groupUnavailable'] as const) {
+    assert.equal(remainingBarCount({ ...state, shared: true, [ended]: true }), 0);
+    // A personal plan is not hidden by a stale group flag.
+    assert.equal(remainingBarCount({ ...state, [ended]: true }), 1);
+  }
 });

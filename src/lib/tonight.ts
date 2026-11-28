@@ -44,6 +44,18 @@ export function plannedBars(plan: PlannedBeer[]): PlannedBar[] {
   }));
 }
 
+/** Stops still ahead tonight; an ended, left or unreachable group has none. */
+export function remainingBarCount(state: {
+  plan: PlannedBeer[];
+  shared: boolean;
+  groupClosed: boolean;
+  leftTonight: boolean;
+  groupUnavailable: boolean;
+}): number {
+  if (state.shared && (state.groupClosed || state.leftTonight || state.groupUnavailable)) return 0;
+  return plannedBars(state.plan).filter((bar) => !bar.done).length;
+}
+
 export function beerCount(plan: PlannedBeer[], memberId: string): number {
   return plan.reduce((total, item) => {
     const count = item.beerCounts?.[memberId];

@@ -1171,6 +1171,19 @@ export class SocialModel {
     }
     return result;
   }
+  /**
+   * Viewing the inbox acknowledges the updates it showed. An update that arrives
+   * later stays unread until a view shows it.
+   */
+  async readInboxItems(ids: Id<'socialInbox'>[]) {
+    if (ids.length > 100) throw new ConvexError('Too many updates.');
+    const now = Date.now();
+    for (const id of new Set(ids)) {
+      const row = await this.ctx.db.get(id);
+      if (row?.recipientId === this.person._id && row.readAt === undefined)
+        await this.writer.db.patch(id, { readAt: now });
+    }
+  }
   async readInbox(id: Id<'socialInbox'>) {
     const row = await this.ctx.db.get(id);
     if (!row || row.recipientId !== this.person._id) throw new ConvexError('Update unavailable.');
