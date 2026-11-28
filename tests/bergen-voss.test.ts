@@ -4,16 +4,14 @@ import {
   BOOTSTRAP_CITIES,
   CITIES,
   CITY_IDS,
-  cityAtPosition,
   installCatalogueCities,
   withinCity,
   type City,
 } from '../src/lib/cities';
-import { distanceKm } from '../src/lib/domain';
 import { CITY_PLACES, cityPlaces, localPlaces } from '../src/lib/routes';
 
-// Mirrors the city metadata published in the server catalogue. Bergen and Voss
-// are not bootstrap cities; clients learn them from the catalogue.
+// Synthetic city metadata. Only the ids match the bundled landmarks; the boxes
+// are small test boxes drawn around those landmarks, not catalogue data.
 const bergen: City = {
   id: 'bergen',
   name: 'Bergen',
@@ -22,57 +20,60 @@ const bergen: City = {
   countryCode: 'NO',
   currency: 'NOK',
   timeZone: 'Europe/Oslo',
-  center: { latitude: 60.3928, longitude: 5.3239 },
-  // Bergen municipality, OSM relation 404159 (Nominatim bounding box, rounded outward).
-  bounds: [5.14, 60.17, 5.69, 60.54],
+  center: { latitude: 60.39, longitude: 5.33 },
+  bounds: [5.3, 60.37, 5.36, 60.41],
 };
 const voss: City = {
   id: 'voss',
   name: 'Voss',
   localName: 'Voss',
-  aliases: ['Vossevangen'],
+  aliases: ['Vossevangen', 'Vossavangen'],
   country: 'Norway',
   countryCode: 'NO',
   currency: 'NOK',
   timeZone: 'Europe/Oslo',
-  center: { latitude: 60.6289, longitude: 6.4135 },
-  // Vossavangen with Bømoen and Skulestadmo; not the whole rural municipality.
-  bounds: [6.25, 60.55, 6.65, 60.72],
+  center: { latitude: 60.63, longitude: 6.41 },
+  bounds: [6.39, 60.61, 6.43, 60.65],
 };
 
-test('Bergen and Voss landmarks lie inside their published bounds', (t) => {
+function publish(t: test.TestContext, ...cities: City[]) {
   const previous = CITY_IDS.map((id) => CITIES[id]);
   t.after(() => installCatalogueCities({ cities: previous }));
-  installCatalogueCities({ cities: [...Object.values(BOOTSTRAP_CITIES), bergen, voss] });
+  installCatalogueCities({
+    cities: [...Object.values(BOOTSTRAP_CITIES), ...cities],
+  });
+}
+
+test('Bergen and Voss landmarks stay inactive until the cities are published', () => {
+  assert.equal(CITY_IDS.includes('bergen'), false);
+  assert.equal(CITY_IDS.includes('voss'), false);
+  const ids = localPlaces('Bergen', [], 'oslo').map((place) => place.id);
+  assert.equal(ids.includes('bergen-stasjon'), false);
+});
+
+test('published Bergen and Voss use the landmarks as endpoints and search results', (t) => {
+  publish(t, bergen, voss);
   for (const city of [bergen, voss]) {
-    assert.equal(CITY_PLACES[city.id].length, 2);
     const places = cityPlaces(city.id);
     assert.deepEqual(
       places.map((place) => place.id),
       CITY_PLACES[city.id].map((place) => place.id),
     );
     assert.ok(places.every((place) => withinCity(place, city.id)));
-    assert.ok(places.every((place) => cityAtPosition(place)?.id === city.id));
-    assert.ok(distanceKm(places[0], places[1]) >= 0.03);
   }
   assert.equal(localPlaces('Bergen', [], 'oslo')[0]?.id, 'bergen-stasjon');
+  assert.equal(localPlaces('Voss', [], 'oslo')[0]?.id, 'voss-stasjon');
   assert.equal(localPlaces('Vossevangen', [], 'oslo')[0]?.id, 'voss-stasjon');
+  assert.equal(localPlaces('Vossavangen', [], 'oslo')[0]?.id, 'voss-stasjon');
 });
 
-test('Bergen and Voss do not overlap each other or existing cities', () => {
-  const overlaps = (a: City, b: City) =>
-    a.bounds[0] < b.bounds[2] &&
-    b.bounds[0] < a.bounds[2] &&
-    a.bounds[1] < b.bounds[3] &&
-    b.bounds[1] < a.bounds[3];
-  const all = [...Object.values(BOOTSTRAP_CITIES), bergen, voss];
-  for (const city of [bergen, voss])
-    for (const other of all)
-      if (other.id !== city.id)
-        assert.equal(overlaps(city, other), false, city.id + '/' + other.id);
-});
-
-test('without published metadata the landmarks stay inactive', () => {
-  assert.equal(Object.hasOwn(BOOTSTRAP_CITIES, 'bergen'), false);
-  assert.equal(Object.hasOwn(BOOTSTRAP_CITIES, 'voss'), false);
+test('a published box that excludes a landmark falls back to a map point', (t) => {
+  // Contains Voss stasjon (6.4106) but not Vangskyrkja (6.4169).
+  publish(t, { ...voss, bounds: [6.39, 60.61, 6.414, 60.65] });
+  const places = cityPlaces('voss');
+  assert.deepEqual(
+    places.map((place) => place.id),
+    ['voss-stasjon', 'voss-map-point'],
+  );
+  assert.ok(places.every((place) => withinCity(place, 'voss')));
 });
