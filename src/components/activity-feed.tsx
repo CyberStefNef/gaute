@@ -69,6 +69,8 @@ export function ActivityFeed() {
           {t(error!)}
         </Text>
       ))}
+      {/* A memory leads Activity, above the feed and its empty state. */}
+      {!loading ? <Memories /> : null}
       {loading ? (
         <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
       ) : !feed.length && !errors.length ? (
@@ -81,7 +83,6 @@ export function ActivityFeed() {
           </Button>
         </EmptyState>
       ) : null}
-      {!loading ? <Memories /> : null}
       {!loading ? <FriendsOpenEvenings /> : null}
       {!loading &&
         feed.map((item) => {
