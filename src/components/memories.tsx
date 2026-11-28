@@ -29,16 +29,25 @@ const localDate = (date: string, locale: string) =>
   });
 
 /**
+ * Tonight's night date on this phone (before 06:00 is still last night), or
+ * null when the zone is unknown or its 06:00 boundary is ambiguous. The night
+ * resolver throws then; a memory card must not take Activity down with it.
+ */
+function tonightDate(now: number) {
+  try {
+    return resolveSocialNight(now, Intl.DateTimeFormat().resolvedOptions().timeZone).date;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * "One year ago tonight": the person's own evenings on this night in earlier
  * years. Private, shown only on the day, and shareable as an image.
  */
 export function Memories() {
-  const now = useNow();
-  const tonight = resolveSocialNight(
-    now.getTime(),
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-  ).date;
-  const memories = useSocialQuery(api.records.memories, { date: tonight });
+  const tonight = tonightDate(useNow().getTime());
+  const memories = useSocialQuery(api.records.memories, { date: tonight ?? '' }, tonight !== null);
   if (!memories.data?.length) return null;
   return (
     <View className="gap-3 border-b border-border py-3">
