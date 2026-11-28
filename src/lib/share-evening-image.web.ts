@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
-import { CARD_COLORS, CARD_SIZE, type EveningCard } from './evening-share';
+import { CARD_COLORS, CARD_LAYOUT as L, CARD_SIZE, type EveningCard } from './evening-share';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
@@ -31,6 +31,36 @@ function wrap(context: CanvasRenderingContext2D, text: string, width: number, li
   return kept;
 }
 
+/** A rounded rectangle path, also in browsers without `roundRect`. */
+function roundedRect(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  const r = Math.min(radius, width / 2, height / 2);
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + width, y, x + width, y + height, r);
+  context.arcTo(x + width, y + height, x, y + height, r);
+  context.arcTo(x, y + height, x, y, r);
+  context.arcTo(x, y, x + width, y, r);
+  context.closePath();
+}
+
+/** Text drawn from the top of its line box, like a native `Text` with that line height. */
+function line(
+  context: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  top: number,
+  { size, line: height }: { size: number; line: number },
+) {
+  context.fillText(text, x, top + (height - size) / 2);
+}
+
 /**
  * Draws the same layout as `EveningCardView` at 1080 × 1920. Browsers cannot
  * snapshot a React Native view without another library, so web draws directly.
@@ -42,106 +72,135 @@ export function drawEveningCard(canvas: HTMLCanvasElement, card: EveningCard) {
   const context = canvas.getContext('2d');
   if (!context) throw Error('Images cannot be created in this browser.');
   const c = CARD_COLORS;
+  const { pad, stop } = L;
+  const inner = width - pad * 2;
   context.scale(scale, scale);
   context.fillStyle = c.background;
   context.fillRect(0, 0, width, height);
-  const pad = 20,
-    inner = width - pad * 2;
   context.textBaseline = 'top';
 
-  context.font = `700 18px ${FONT}`;
+  context.font = `700 ${L.brand.size}px ${FONT}`;
   context.fillStyle = c.accent;
-  context.fillText('Gaute', pad, pad);
-  context.font = `400 12px ${FONT}`;
+  line(context, 'Gaute', pad, pad, L.brand);
+  const brand = context.measureText('Gaute').width;
+  context.font = `400 ${L.date.size}px ${FONT}`;
   context.fillStyle = c.muted;
   context.textAlign = 'right';
-  context.fillText(card.date, width - pad, pad + 4);
+  line(
+    context,
+    fit(context, card.date, inner - brand - pad),
+    width - pad,
+    pad + L.date.top,
+    L.date,
+  );
   context.textAlign = 'left';
 
-  let y = pad + 40;
-  context.font = `700 24px ${FONT}`;
+  let y = L.heading.top;
+  context.font = `700 ${L.heading.size}px ${FONT}`;
   context.fillStyle = c.foreground;
-  for (const line of wrap(context, card.heading, inner, 2)) {
-    context.fillText(line, pad, y);
-    y += 30;
+  for (const text of wrap(context, card.heading, inner, L.heading.lines)) {
+    line(context, text, pad, y, L.heading);
+    y += L.heading.line;
   }
-  y += 8;
+  y += L.heading.after;
 
   if (card.record) {
-    context.font = `600 12px ${FONT}`;
+    const { padX, padY } = L.record;
+    context.font = `600 ${L.record.size}px ${FONT}`;
     // Like the in-app chip, a long record wraps onto a second line.
-    const lines = wrap(context, '★ ' + card.record, inner - 24, 2);
-    const chip = Math.max(...lines.map((line) => context.measureText(line).width)) + 24;
-    const tall = 8 + lines.length * 16;
+    const lines = wrap(context, '★ ' + card.record, inner - padX * 2, L.record.lines);
+    const chip = Math.max(...lines.map((text) => context.measureText(text).width)) + padX * 2;
+    const tall = padY * 2 + lines.length * L.record.line;
     context.fillStyle = c.accent;
-    context.beginPath();
-    context.roundRect(pad, y, chip, tall, 12);
+    roundedRect(context, pad, y, chip, tall, L.record.radius);
     context.fill();
     context.fillStyle = c.accentForeground;
-    lines.forEach((line, index) => context.fillText(line, pad + 12, y + 5 + index * 16));
-    y += tall + 16;
+    lines.forEach((text, index) =>
+      line(context, text, pad + padX, y + padY + index * L.record.line, L.record),
+    );
+    y += tall + L.record.after;
   }
 
-  const row = 32;
-  context.font = `600 14px ${FONT}`;
+  context.font = `600 ${stop.size}px ${FONT}`;
   card.stops.forEach((name, index) => {
-    const last = index === card.stops.length - 1 && !card.more;
-    if (!last) {
+    if (index < card.stops.length - 1 || card.more) {
       context.fillStyle = c.muted;
-      context.fillRect(pad + 5, y + 12, 2, row);
+      context.fillRect(pad + (stop.dot - stop.rail) / 2, y + stop.dot, stop.rail, stop.row);
     }
     context.fillStyle = c.foreground;
     context.beginPath();
-    context.arc(pad + 6, y + 9, 6, 0, Math.PI * 2);
+    context.arc(pad + stop.dot / 2, y + stop.line / 2, stop.dot / 2, 0, Math.PI * 2);
     context.fill();
-    context.fillText(fit(context, name, inner - 24), pad + 24, y + 2);
-    y += row;
+    line(context, fit(context, name, inner - stop.text), pad + stop.text, y, stop);
+    y += stop.row;
   });
   if (card.more) {
-    context.font = `400 14px ${FONT}`;
+    context.font = `400 ${stop.size}px ${FONT}`;
     context.fillStyle = c.muted;
-    context.fillText('+' + card.more, pad + 24, y + 2);
+    line(context, '+' + card.more, pad + stop.text, y, stop);
   }
 
-  const statsTop = height - pad - 16 - 12 - 46;
-  const column = (inner - 12 * (card.stats.length - 1)) / Math.max(1, card.stats.length);
+  const { gap } = L.stats;
+  const column = (inner - gap * (card.stats.length - 1)) / Math.max(1, card.stats.length);
   card.stats.forEach((stat, index) => {
-    const x = pad + index * (column + 12);
-    context.font = `700 18px ${FONT}`;
+    const x = pad + index * (column + gap);
+    context.font = `700 ${L.stats.value.size}px ${FONT}`;
     context.fillStyle = c.foreground;
-    context.fillText(fit(context, stat.value, column), x, statsTop);
-    context.font = `400 12px ${FONT}`;
+    line(context, fit(context, stat.value, column), x, L.stats.top, L.stats.value);
+    context.font = `400 ${L.stats.label.size}px ${FONT}`;
     context.fillStyle = c.muted;
-    context.fillText(fit(context, stat.label, column), x, statsTop + 24);
+    line(
+      context,
+      fit(context, stat.label, column),
+      x,
+      L.stats.top + L.stats.value.line,
+      L.stats.label,
+    );
   });
-  context.font = `400 12px ${FONT}`;
+  context.font = `400 ${L.footer.size}px ${FONT}`;
   context.fillStyle = c.muted;
-  context.fillText(card.footer, pad, height - pad - 14);
+  line(context, fit(context, card.footer, inner), pad, L.footer.top, L.footer);
+}
+
+/** The finished PNG, built without waiting so the share still counts as part of the tap. */
+function eveningImageFile(card: EveningCard) {
+  const canvas = document.createElement('canvas');
+  drawEveningCard(canvas, card);
+  const data = atob(canvas.toDataURL('image/png').split(',')[1] ?? '');
+  if (!data) throw Error('Images cannot be created in this browser.');
+  const bytes = Uint8Array.from(data, (char) => char.charCodeAt(0));
+  return new File([bytes], 'gaute-evening.png', { type: 'image/png' });
+}
+
+function download(file: File) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /**
  * Shares the image through the Web Share API when the browser accepts files,
- * otherwise downloads it so the person can post it themselves.
+ * otherwise downloads it so the person can post it themselves. A browser that
+ * refuses the share (for example because the tap is too long ago) also gets
+ * the download; a person who closes the share sheet gets nothing.
  */
 export async function shareEveningImage(
   _view: RefObject<ViewInstance | null>,
   card: EveningCard,
   title: string,
 ) {
-  const canvas = document.createElement('canvas');
-  drawEveningCard(canvas, card);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw Error('Images cannot be created in this browser.');
-  const file = new File([blob], 'gaute-evening.png', { type: 'image/png' });
+  const file = eveningImageFile(card);
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title });
-    return true;
+    try {
+      await navigator.share({ files: [file], title });
+      return true;
+    } catch (error) {
+      if ((error as { name?: unknown } | null)?.name !== 'NotAllowedError') throw error;
+    }
   }
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  download(file);
   return true;
 }

@@ -85,7 +85,10 @@ export function EveningSummary({
           heading={area ? t('%{v0} evening', { v0: area }) : t('Evening out')}
           // The heading names the area, so the image's narrow stat columns skip it.
           stats={[
-            { value: String(evening.bars), label: t('barsLabel', { count: evening.bars }) },
+            {
+              value: String(evening.bars),
+              label: t('barsLabel', { count: evening.bars }),
+            },
             { value: time, label: t('time') },
           ]}
           summary={[
@@ -185,7 +188,10 @@ function ShareEveningOutside({
   const venues = useCatalogueData(selectVenues);
   const records = useSocialQuery(api.records.mine, {});
   const view = useRef<ViewInstance>(null);
-  const [fallback, setFallback] = useState<{ url: string; text: string } | null>(null);
+  const [fallback, setFallback] = useState<{
+    url: string;
+    text: string;
+  } | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -215,7 +221,8 @@ function ShareEveningOutside({
     try {
       if (!(await shareLink(url, t('My evening on Gaute'), text))) setFallback({ url, text });
     } catch (value) {
-      if (value instanceof Error && value.name === 'AbortError') return;
+      // Closing the share sheet is not an error.
+      if ((value as { name?: unknown } | null)?.name === 'AbortError') return;
       setFallback({ url, text });
     }
   }
@@ -227,7 +234,8 @@ function ShareEveningOutside({
         setError('This device cannot share images.');
       else setPreviewing(false);
     } catch (value) {
-      if (value instanceof Error && value.name === 'AbortError') return;
+      // Closing the share sheet is not an error.
+      if ((value as { name?: unknown } | null)?.name === 'AbortError') return;
       setError('The image could not be shared.');
     } finally {
       setBusy(false);
