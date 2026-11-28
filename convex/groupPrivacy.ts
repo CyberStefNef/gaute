@@ -12,6 +12,7 @@ import { canReadSocialInbox } from './socialInboxPolicy';
 import { sealPrivate, openPrivate } from './privateEnvelope';
 import { resolveSocialNight } from '../src/lib/social-night';
 import { sharingEnabled, assertPersonMayShare } from './sharingPolicy';
+import { assertJoinAdmission } from './openEveningModel';
 import type { QueryCtx } from './_generated/server';
 const credentials = {
   eveningRevision: v.optional(v.number()),
@@ -158,6 +159,7 @@ export const perform = mutation({
         if (owner && owner !== person._id) throw new ConvexError('Use your own group identity.');
       } else if (args.memberToken) await queue.linkPerson(args.token, args.memberToken, person);
       else if (args.method !== 'member') throw new ConvexError('Prove group membership first.');
+      else await assertJoinAdmission(ctx, args.token, person);
       if (args.exceptionConfirmed || args.reviewChanges) {
         const visible = await queue.get(args.token, { ...args, viewerPerson: person._id });
         const actual = visible.metadata.members.map((member) => member.id).sort();

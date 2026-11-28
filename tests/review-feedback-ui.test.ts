@@ -38,7 +38,11 @@ function harness(
   const platform = { OS: 'android' };
   const social: any = {
     enabled: true,
-    backend: {},
+    backend: {
+      mutation: async (name: string, args: any) => {
+        calls.push(['mutation', name, args.memberId]);
+      },
+    },
     state: { status: 'active' },
     busy: false,
     transition: null,
@@ -80,6 +84,7 @@ function harness(
     memberSafety: async (...args: any[]) => {
       calls.push(['safety', ...args]);
     },
+    currentGroupProof: () => ({ token: 'token', memberToken: 'member' }),
   };
   const useState = (initial: any) => {
     const i = index++;
@@ -171,6 +176,9 @@ function harness(
     },
     '@/lib/scan-invite': { scannedInviteTarget: () => '/join' },
     '@/lib/tonight': { beerCount: () => 0 },
+    '../../convex/_generated/api': {
+      api: { openEvenings: { blockGuestPerson: 'openEvenings:blockGuestPerson' } },
+    },
   };
   const code = transformSync(readFileSync(file, 'utf8'), {
     loader: 'tsx',
@@ -260,8 +268,10 @@ test('Group puts member removal beside each person and moves saved groups to its
   h.button(h.render(), 'Block').props.onPress();
   h.button(h.render(), 'Block and remove').props.onPress();
   await h.flush();
-  assert.deepEqual(h.calls.slice(1, 3), [
+  assert.deepEqual(h.calls.slice(1, 4), [
     ['safety', 'block', 'peer'],
+    // Blocking in Gaute too, so the link no longer admits them.
+    ['mutation', 'openEvenings:blockGuestPerson', 'peer'],
     ['safety', 'remove-member', 'peer'],
   ]);
   h.button(h.render(), 'Your groups').props.onPress();

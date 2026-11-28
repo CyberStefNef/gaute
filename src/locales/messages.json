@@ -2042,5 +2042,11 @@
   "First evening in a new city": "Første kveld i en ny by",
   "New city": "Ny by",
   "My evening on Gaute": "Kvelden min på Gaute",
-  "Share evening": "Del kvelden"
+  "Share evening": "Del kvelden",
+  "Request not accepted.": "Forespørselen ble ikke godtatt.",
+  "Tonight has ended.": "Kvelden er avsluttet.",
+  "Report target unavailable.": "Det du vil rapportere, er ikke tilgjengelig.",
+  "Decline and block": "Avslå og blokker",
+  "Decline and block %{v0}": "Avslå og blokker %{v0}",
+  "Only the group admin can block a guest.": "Bare gruppeadministratoren kan blokkere en gjest."
 }

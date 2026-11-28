@@ -16,6 +16,8 @@ import { CreateGroupButton } from '@/components/create-group-button';
 import { InviteButton } from '@/components/invite-button';
 import { RoundPayments } from '@/components/round-payments';
 import { useStore } from '@/lib/store';
+import { useSocial } from '@/lib/social-context';
+import { api } from '../../convex/_generated/api';
 import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useAppTheme } from '@/lib/appearance';
@@ -34,8 +36,10 @@ function groupActionId() {
   return uniqueId('evening-');
 }
 export default function Group() {
+  const { backend } = useSocial();
   const s = useStore(
       useShallow((state) => ({
+        currentGroupProof: state.currentGroupProof,
         currentMemberId: state.currentMemberId,
         discardEndedEveningEdits: state.discardEndedEveningEdits,
         groupAdminMemberId: state.groupAdminMemberId,
@@ -430,6 +434,12 @@ export default function Group() {
                           await s.memberSafety('remove-member', confirmation.memberId!);
                         else if (confirmation.action === 'block') {
                           await s.memberSafety('block', confirmation.memberId!);
+                          // Blocking in Gaute keeps them from rejoining through the link.
+                          if (backend)
+                            await backend.mutation(api.openEvenings.blockGuestPerson, {
+                              ...s.currentGroupProof(),
+                              memberId: confirmation.memberId!,
+                            });
                           await s.memberSafety('remove-member', confirmation.memberId!);
                         } else {
                           await s.groupLifecycle(

@@ -46,8 +46,8 @@ export const page = query({
   },
 });
 export const popularRoutes = query({
-  args: {},
-  handler: async (ctx) => readPopularRoutes(ctx),
+  args: { city: v.string() },
+  handler: async (ctx, { city }) => readPopularRoutes(ctx, city),
 });
 const continueRef = makeFunctionReference<'mutation'>('community:continueBuild');
 export const continueBuild = internalMutation({

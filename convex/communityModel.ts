@@ -5,6 +5,7 @@ import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
 import { hiddenAt } from './socialPolicy';
 import { sharingEnabled } from './sharingPolicy';
+import { findCityForVenue, isCanonicalCityId } from '../src/lib/cities';
 export const COMMUNITY_POLICY = 'all-time-v1' as const;
 const day = 86_400_000;
 /** Contributions count from the public launch; earlier visits are never backfilled. */
@@ -114,12 +115,21 @@ export const ROUTE_STOPS = { min: 2, max: 4 } as const;
  * The ordered bars an eligible contributor visited before this visit on the
  * same evening, ending here. Every earlier stop must itself be eligible.
  */
+/** The current catalogue venue and its city, as the heatmap counts it. */
+async function routeStop(ctx: Pick<QueryCtx, 'db'>, venueId: string) {
+  const venue = await venueById(ctx, venueId).catch(() => null);
+  if (!venue) return null;
+  // The catalogue's venue index names the city; older rows infer it from the ID.
+  return { id: venue.key, city: venue.city ?? findCityForVenue({ id: venue.key })?.id };
+}
 async function routeEndingAt(
   ctx: Pick<QueryCtx, 'db'>,
   row: Doc<'communityLedger'>,
   build: Doc<'communityBuilds'>,
 ) {
   const visit = (await ctx.db.get(row.visitId))!;
+  const last = await routeStop(ctx, visit.venueId);
+  if (!last) return { venues: [], city: undefined };
   const earlier = await ctx.db
     .query('visits')
     .withIndex('ownerTime', (q) =>
@@ -130,7 +140,7 @@ async function routeEndingAt(
     )
     .order('desc')
     .take(20);
-  const venues = [visit.venueId];
+  const venues = [last.id];
   for (const candidate of earlier) {
     if (candidate.night.startsAt !== visit.night.startsAt) continue;
     if (venues.length >= ROUTE_STOPS.max) break;
@@ -140,18 +150,24 @@ async function routeEndingAt(
       .unique();
     // An ineligible stop breaks the chain: nothing before it can be joined.
     if (!ledger || !(await eligible(ctx, ledger, build))) break;
-    if (candidate.venueId === venues[0]) continue;
-    if (venues.includes(candidate.venueId)) break;
-    venues.unshift(candidate.venueId);
+    // A retired venue ID counts as its current one; a venue the catalogue no
+    // longer has breaks the chain, as it leaves the heatmap.
+    const stop = await routeStop(ctx, candidate.venueId);
+    if (!stop || stop.city !== last.city) break;
+    if (stop.id === venues[0]) continue;
+    if (venues.includes(stop.id)) break;
+    venues.unshift(stop.id);
   }
-  return venues;
+  return { venues, city: last.city };
 }
 async function collectRoutes(
   ctx: MutationCtx,
   row: Doc<'communityLedger'>,
   build: Doc<'communityBuilds'>,
 ) {
-  const venues = await routeEndingAt(ctx, row, build);
+  const { venues, city } = await routeEndingAt(ctx, row, build);
+  // Routes are listed by city; a venue no city claims has no route.
+  if (!city) return;
   for (let length = ROUTE_STOPS.min; length <= venues.length; length++) {
     const venueIds = venues.slice(-length);
     const routeKey = venueIds.join('>');
@@ -177,6 +193,7 @@ async function collectRoutes(
         buildId: build._id,
         routeKey,
         venueIds,
+        city,
         contributors: 1,
       });
   }
@@ -302,7 +319,8 @@ export async function readCommunityPage(ctx: Pick<QueryCtx, 'db'>, cursor: strin
   };
 }
 /** Routes reach the same five-contributor threshold and epoch fence as venues. */
-export async function readPopularRoutes(ctx: Pick<QueryCtx, 'db'>) {
+export async function readPopularRoutes(ctx: Pick<QueryCtx, 'db'>, city: string) {
+  if (!isCanonicalCityId(city)) return [];
   await assertRestoreAccess(ctx);
   const state = await currentState(ctx),
     build = state?.publishedBuild ? await ctx.db.get(state.publishedBuild) : null;
@@ -314,21 +332,37 @@ export async function readPopularRoutes(ctx: Pick<QueryCtx, 'db'>) {
     build.state !== 'published'
   )
     return [];
-  const rows = await ctx.db
-    .query('communityRoutes')
-    .withIndex('build', (q) => q.eq('buildId', build._id).gte('contributors', 5))
-    .order('desc')
-    .take(40);
+  const rows = (
+    await ctx.db
+      .query('communityRoutes')
+      .withIndex('city', (q) => q.eq('buildId', build._id).eq('city', city).gte('contributors', 5))
+      .order('desc')
+      .take(40)
+  ).map((row) => ({ row, band: popularityBand(row.contributors)! }));
+  // A shorter route inside a longer one of the same band repeats it.
+  const inside = (short: string, long: string) =>
+    short !== long && ('>' + long + '>').includes('>' + short + '>');
+  const distinct = rows.filter(
+    ({ row, band }) =>
+      !rows.some(
+        (other) => other.band.weight === band.weight && inside(row.routeKey, other.row.routeKey),
+      ),
+  );
+  // Order by band only, so daily builds never reveal a count inside a band.
+  distinct.sort(
+    (a, b) => b.band.weight - a.band.weight || a.row.routeKey.localeCompare(b.row.routeKey),
+  );
   const result = [];
-  for (const row of rows) {
+  for (const { row, band } of distinct.slice(0, 10)) {
     const names = [];
-    for (const venueId of row.venueIds) names.push((await venueById(ctx, venueId))?.name ?? null);
+    for (const venueId of row.venueIds)
+      names.push((await venueById(ctx, venueId).catch(() => null))?.name ?? null);
     if (names.some((name) => name === null)) continue;
     result.push({
       routeKey: row.routeKey,
       venueIds: row.venueIds,
       venueNames: names as string[],
-      label: popularityBand(row.contributors)!.label,
+      label: band.label,
     });
   }
   return result;
@@ -381,5 +415,8 @@ export async function cleanupCommunity(ctx: MutationCtx) {
     )
       await ctx.db.delete(row._id);
   }
-  await ctx.db.patch(state._id, { cleanupCursor: page.isDone ? null : page.continueCursor });
+  // Readers of the published pages subscribe to this row: write only on change.
+  const cleanupCursor = page.isDone ? null : page.continueCursor;
+  if ((state.cleanupCursor ?? null) !== cleanupCursor)
+    await ctx.db.patch(state._id, { cleanupCursor });
 }

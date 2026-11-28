@@ -35,16 +35,25 @@ const message = (value: unknown, fallback: string) =>
   value instanceof Error ? value.message : fallback;
 
 function useJoin() {
-  const { backend } = useSocial();
+  const { backend, transition } = useSocial();
   const navigation = useAppNavigation();
   const me = useSocialQuery(api.people.me, {});
-  const joinShared = useStore((state) => state.joinShared);
+  const { joinShared, ready, pendingChanges } = useStore(
+    useShallow((state) => ({
+      joinShared: state.joinShared,
+      ready: state.ready,
+      pendingChanges: state.pendingChanges,
+    })),
+  );
   return async (id: Id<'openEvenings'>) => {
     if (!backend || !me.data) return;
     if (!me.data.displayName.trim()) {
       navigation.open('/account');
       return;
     }
+    // The same checks as an invitation, before the approval is used.
+    if (pendingChanges) throw new Error('Sync your pending changes before joining another group.');
+    if (!ready || transition) throw new Error('Action unavailable.');
     const { token } = await backend.mutation(api.openEvenings.join, { id });
     await joinShared(token, me.data.displayName);
     navigation.open('/tonight');
@@ -423,12 +432,23 @@ export function JoinRequests() {
   const [error, setError] = useState('');
   const requests = inbox.data?.filter((item) => item.kind === 'join-request') ?? [];
   if (!requests.length) return null;
-  async function decide(requestId: Id<'joinRequests'>, approve: boolean) {
+  async function decide(
+    requestId: Id<'joinRequests'>,
+    approve: boolean,
+    block?: { otherId: Id<'people'>; label: string },
+  ) {
     if (!backend) return;
     setBusy(requestId);
     setError('');
     try {
       await backend.mutation(api.openEvenings.decide, { requestId, approve });
+      // A decline lasts for this evening; a block also keeps later evenings apart.
+      if (block)
+        await backend.mutation(api.social.setBlock, {
+          otherId: block.otherId,
+          blocked: true,
+          label: block.label.slice(0, 40),
+        });
     } catch (value) {
       setError(message(value, 'This request is unavailable.'));
     } finally {
@@ -458,6 +478,20 @@ export function JoinRequests() {
               onPress={() => void decide(item.joinRequestId!, false)}
             >
               <Text>{t('Decline')}</Text>
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={Boolean(busy) || !item.joinRequestId}
+              accessibilityLabel={t('Decline and block %{v0}', { v0: item.displayName })}
+              onPress={() =>
+                void decide(item.joinRequestId!, false, {
+                  otherId: item.actorId,
+                  label: item.displayName,
+                })
+              }
+            >
+              <Text className="text-destructive">{t('Decline and block')}</Text>
             </Button>
           </View>
         </View>
