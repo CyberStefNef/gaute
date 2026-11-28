@@ -29,7 +29,13 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
       storage: 'database',
       window: 60,
       max: 120,
-      customRules: { '/sign-in/anonymous': { window: 60, max: 20 }, '/convex/jwks': false },
+      customRules: {
+        '/sign-in/anonymous': { window: 60, max: 20 },
+        // Sync can request tokens in bursts. Better Auth resets after an idle
+        // interval, so use a short window for this existing-session endpoint.
+        '/convex/token': { window: 10, max: 600 },
+        '/convex/jwks': false,
+      },
     },
     database: authComponent.adapter(ctx),
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },

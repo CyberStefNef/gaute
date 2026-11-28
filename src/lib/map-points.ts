@@ -4,17 +4,35 @@ import type { CompanionVenue } from './map-companion';
 import { MAP_MARKER_HEIGHT, MAP_MARKER_GAP, mapMarkerBounds } from './map-markers';
 import { restrictedVenue } from './venue-access';
 import { compareText } from './sort-text';
+import { historicalPriceDate } from './price-display';
+import { comparisonPriceLabel } from './price-estimates';
 export type MapPoint = { venue: Venue; offer: Offer; comparisonEligible?: boolean };
 export type MapVenuePoint = { venue: Venue; offer?: Offer; comparisonEligible?: boolean };
+/** Keep bubbles compact; source dates and serving qualifications belong in details. */
+export function mapPriceLabel(offer: Offer, formatted: string, _comparisonEligible = true): string {
+  return comparisonPriceLabel(offer, formatted);
+}
+
 export type Bounds = [number, number, number, number];
 export function mapPointsForResults<
   T extends { venue: Venue; offer?: Offer; displayOffer?: Offer },
->(results: T[], date: Date | null, showConditional = true): (T & MapPoint)[] {
+>(
+  results: T[],
+  date: Date | null,
+  showConditional: boolean | 'historical' = true,
+): (T & MapPoint)[] {
   return results.flatMap((result) => {
     const fallback = result.displayOffer;
     const offer =
       result.offer ||
-      (showConditional && date && fallback && !eligible(fallback, date) ? fallback : undefined);
+      (showConditional &&
+      date &&
+      fallback &&
+      !restrictedVenue(result.venue) &&
+      !eligible(fallback, date) &&
+      (showConditional !== 'historical' || historicalPriceDate(fallback))
+        ? fallback
+        : undefined);
     return offer && !offer.priceEstimate
       ? [{ ...result, offer, comparisonEligible: !!result.offer }]
       : [];
@@ -56,7 +74,9 @@ export function visibleMapPoints(
   targetId?: string,
 ): MapVenuePoint[] {
   points = points.filter(
-    (point) => !point.offer.priceEstimate && point.comparisonEligible !== false,
+    (point) =>
+      !point.offer.priceEstimate &&
+      (point.comparisonEligible !== false || !!historicalPriceDate(point.offer)),
   );
   if (zoom < UNPRICED_MAP_MIN_ZOOM || !bounds) return points;
   const ids = new Set(points.map((point) => point.venue.id));

@@ -71,6 +71,24 @@ test('imported observations retain their facts without borrowing menu verificati
   ])
     assert.equal(publicOffer({ ...offer, sourceKind: 'menu', source }).sourceKind, 'imported');
 });
+test('dated menu photographs retain source dates through repeated catalogue projections', () => {
+  const photo = publicOffer({
+    ...offer,
+    sourceKind: 'menu',
+    source: 'https://venue.example/bar-photo.jpg',
+    sourceObservedAt: '2025-08-09',
+    sourcePublishedAt: '2025-08-10',
+    condition: 'Historical bar photograph; current price unconfirmed',
+  });
+  assert.equal(photo.sourceObservedAt, '2025-08-09');
+  assert.equal(photo.sourcePublishedAt, '2025-08-10');
+  assert.deepEqual(publicOffer(photo), photo);
+  assert.equal(guideReference(photo), undefined, 'An operator photograph remains menu evidence');
+  assert.equal(
+    publicOffer({ ...photo, source: 'https://private.ts.net/photo.jpg' }).sourceObservedAt,
+    undefined,
+  );
+});
 test('queues accept source-less imported beers while rejecting malformed optional metadata', () => {
   const item = {
     id: 'beer',

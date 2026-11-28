@@ -331,49 +331,59 @@ export function venuePlace(v: Venue): RoutePlace {
   };
 }
 // Local tangent-plane projection keeps corridor tests accurate over city-scale walks.
+// Returns the distance to the path and how far along the path the nearest point is.
 function pathProjection(
   point: { latitude: number; longitude: number },
   path: LngLat[],
 ): { distance: number; progress: number } {
-  if (!path.length) return { distance: Infinity, progress: 0 };
   const scaleX = 111320 * Math.cos((point.latitude * Math.PI) / 180),
     scaleY = 111320;
   let nearest = Infinity,
     along = 0,
-    total = 0,
-    progress = 0;
+    total = 0;
   for (let i = 0; i < path.length; i++) {
     const a = path[i],
       b = path[Math.min(i + 1, path.length - 1)];
     const ax = (a[0] - point.longitude) * scaleX,
       ay = (a[1] - point.latitude) * scaleY;
-    const bx = (b[0] - point.longitude) * scaleX,
-      by = (b[1] - point.latitude) * scaleY;
-    const dx = bx - ax,
-      dy = by - ay,
-      length = dx * dx + dy * dy,
-      segment = Math.sqrt(length);
-    const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
+    const dx = (b[0] - point.longitude) * scaleX - ax,
+      dy = (b[1] - point.latitude) * scaleY - ay,
+      length = Math.hypot(dx, dy);
+    const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (length * length))) : 0;
     const distance = Math.hypot(ax + t * dx, ay + t * dy);
-    if (distance < nearest) {
-      nearest = distance;
-      along = total + t * segment;
-    }
-    total += segment;
+    if (distance < nearest) [nearest, along] = [distance, total + t * length];
+    total += length;
   }
-  progress = total ? along / total : 0;
-  return { distance: nearest, progress };
+  return { distance: nearest, progress: total ? along / total : 0 };
 }
+/** Stops one route can ask for. */
+export const MAX_ROUTE_STOPS = 12;
+// Bars compared per walk. The walking service accepts 100 points per matrix
+// request, including the start and end.
+const SHORTLIST = 60;
+// Metres per second; OSRM's foot profile walks at about 5 km/h.
+const WALKING_SPEED = 1.4;
+// Two consecutive stops on the same corner cost this share of a typical beer price
+// extra. The extra shrinks with the square of the shortfall, to nothing at an even
+// spacing.
+const SPREAD_WEIGHT = 0.5;
+// Spacing beyond this no longer makes a walk feel more spread out.
+const MAX_SPACING_METERS = 1000;
+// Partial routes the search continues at each stop: the cheapest, plus the quickest.
+const BEAM_BY_COST = 200,
+  BEAM_BY_TIME = 100;
+// Finished routes the local search improves before the best is chosen.
+const FINALISTS = 5;
 export function corridorStops(
   venues: Venue[],
   walk: WalkingRoute,
   date: Date,
   extraSeconds: number,
   exactHalf = false,
-  minSpacingMeters = 500,
   cityId?: CityId,
+  wanted = 1,
 ): RouteStop[] {
-  const width = Math.max(120, (extraSeconds * 1.4) / 2 + 80);
+  const width = Math.max(120, (extraSeconds * WALKING_SPEED) / 2 + 80);
   const first = walk.coordinates[0],
     city =
       first &&
@@ -397,9 +407,7 @@ export function corridorStops(
           { latitude: venue.latitude, longitude: venue.longitude },
           walk.coordinates,
         );
-      return offer && projection.distance <= width
-        ? [{ venue, offer, progress: projection.progress }]
-        : [];
+      return offer && projection.distance <= width ? [{ venue, offer, ...projection }] : [];
     })
     .sort(
       (a, b) =>
@@ -407,99 +415,293 @@ export function corridorStops(
         a.offer.price - b.offer.price ||
         a.venue.id.localeCompare(b.venue.id),
     );
-  if (minSpacingMeters <= 0)
-    return candidates.slice(0, 24).map(({ venue, offer }) => ({ venue, offer }));
-  // Reserve cheap choices along the whole walk before filling the matrix limit.
-  // Geometry only diversifies this shortlist; matrix walking distances enforce spacing.
-  const chosen: typeof candidates = [];
-  const take = (candidate: (typeof candidates)[number]) => {
-    if (!chosen.includes(candidate) && chosen.length < 24) chosen.push(candidate);
+  const stops = Math.max(1, Math.min(MAX_ROUTE_STOPS, Math.floor(wanted))),
+    kept = new Set<(typeof candidates)[number]>();
+  const keep = (list: typeof candidates) => {
+    for (const c of list) if (kept.size < SHORTLIST) kept.add(c);
   };
-  const bins = Array.from({ length: 8 }, (_, i) =>
-    candidates.filter((c) => Math.min(7, Math.floor(c.progress * 8)) === i),
-  );
-  for (const bin of bins) if (bin.length) take(bin[0]);
-  for (const bin of bins) {
-    const second = bin.find(
-      (c) =>
-        !chosen.includes(c) &&
-        chosen.every(
-          (s) =>
-            distanceKm(venuePlace(c.venue), venuePlace(s.venue)) * 1000 >= minSpacingMeters / 2,
-        ),
+  // The cheapest bars can sit so far off the walk that only one or two detours fit.
+  // Keep the cheapest bars close enough for every wanted stop to fit (a detour walks
+  // out and back).
+  const reach = Math.max(40, (extraSeconds * WALKING_SPEED) / (2 * stops));
+  keep(candidates.filter((c) => c.distance <= reach).slice(0, stops));
+  // Keep the cheapest bars in every stretch of the walk, so stops can spread along it.
+  const stretches = 2 * (stops + 1);
+  for (let i = 0; i < stretches; i++)
+    keep(
+      candidates
+        .filter((c) => Math.min(stretches - 1, Math.floor(c.progress * stretches)) === i)
+        .slice(0, 2),
     );
-    if (second) take(second);
-  }
-  for (const c of candidates)
-    if (
-      chosen.every(
-        (s) => distanceKm(venuePlace(c.venue), venuePlace(s.venue)) * 1000 >= minSpacingMeters / 2,
-      )
-    )
-      take(c);
-  for (const c of candidates) take(c);
-  return chosen.map(({ venue, offer }) => ({ venue, offer }));
+  keep(candidates);
+  return candidates.filter((c) => kept.has(c)).map(({ venue, offer }) => ({ venue, offer }));
 }
-// Beam search compares price first within a hard walking-time budget. Matrix rows:
-// start, candidates..., end. Keep shortest ordering for identical subsets/endpoints.
+/** How strongly a route prefers stops spaced along the walk. */
+export type RouteSpacing = {
+  /** Walking distance between consecutive stops that counts as evenly spread. */
+  meters: number;
+  /** Price added for two consecutive stops at the same spot. */
+  penalty: number;
+};
+// Beam search over visiting orders within a hard walking-time budget. Matrix rows:
+// start, candidates..., end. Every state at a depth has as many stops, so the deepest
+// reachable depth wins. Within it, the lowest cost wins: beer prices plus a penalty
+// for consecutive stops closer than the spacing.
 export function chooseStops(
   candidates: RouteStop[],
   matrix: WalkingMatrix,
   wanted: number,
   maxSeconds: number,
-  minSpacingMeters = 500,
+  spacing?: RouteSpacing,
 ): number[] {
-  const count = Math.min(candidates.length, Math.max(0, Math.floor(wanted))),
-    end = candidates.length + 1;
-  type State = { indices: number[]; mask: number; last: number; seconds: number; cost: number };
-  let states: State[] = [{ indices: [], mask: 0, last: 0, seconds: 0, cost: 0 }],
-    best: State | undefined;
+  const n = candidates.length,
+    count = Math.min(n, Math.max(0, Math.floor(wanted))),
+    end = n + 1;
+  // A state is one visiting order; `parent` links back to its earlier stops. `set`
+  // and `check` are XORs of random codes for its stops, so they identify the set
+  // whatever the order. States that continue to the next depth store `visited`,
+  // one bit per candidate in 30-bit words.
+  type State = {
+    parent?: State;
+    last: number;
+    seconds: number;
+    total: number;
+    cost: number;
+    set: number;
+    check: number;
+    visited?: number[];
+  };
   const value = (a: number, b: number) => {
     const v = matrix.durations[a]?.[b];
     return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : Infinity;
   };
-  const spaced = (a: number, b: number) => {
-    const forward = matrix.distances[a]?.[b],
-      reverse = matrix.distances[b]?.[a];
-    return (
-      typeof forward === 'number' &&
-      Number.isFinite(forward) &&
-      forward >= minSpacingMeters &&
-      typeof reverse === 'number' &&
-      Number.isFinite(reverse) &&
-      reverse >= minSpacingMeters
-    );
+  const price = candidates.map((c) => perHalf(c.offer)),
+    crowding = routeCrowding(matrix, value, spacing);
+  // A fixed seed keeps plans repeatable.
+  let seed = 0x2545f491;
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return (t ^ (t >>> 14)) >>> 0;
   };
+  const setCodes = candidates.map(random),
+    checkCodes = candidates.map(random),
+    lastCodes = candidates.map(random);
+  // Whether a state holds the same stops as `parent` plus `last`.
+  const sameStops = (state: State, parent: State, last: number) =>
+    state.last === last && state.parent!.visited!.every((word, i) => word === parent.visited![i]);
+  // Flat copies of the walking times and spacing penalties, indexed row * size + column.
+  const size = n + 2,
+    time = new Float64Array(size * size),
+    crowd = new Float64Array(size * size);
+  for (let a = 0; a < size; a++)
+    for (let b = 0; b < size; b++) {
+      time[a * size + b] = value(a, b);
+      crowd[a * size + b] = a && b !== end ? crowding(a, b) : 0;
+    }
+  let states: State[] = [
+      {
+        last: 0,
+        seconds: 0,
+        total: 0,
+        cost: 0,
+        set: 0,
+        check: 0,
+        visited: Array(Math.ceil(n / 30)).fill(0),
+      },
+    ],
+    finalists: State[] = [];
   for (let depth = 0; depth < count; depth++) {
-    const next = new Map<string, State>();
-    for (const s of states)
-      for (let i = 0; i < candidates.length; i++) {
-        if (s.mask & (1 << i)) continue;
-        if (minSpacingMeters > 0 && s.indices.some((j) => !spaced(j + 1, i + 1))) continue;
+    // The same stops ending at the same bar: keep the quickest and the cheapest order.
+    const kept = new Map<number, { quick: State; cheap: State }>();
+    for (const parent of states) {
+      const visited = parent.visited!,
+        from = parent.last * size;
+      for (let i = 0; i < n; i++) {
+        if ((visited[(i / 30) | 0] >> (i % 30)) & 1) continue;
         const last = i + 1,
-          seconds = s.seconds + value(s.last, last);
-        if (seconds + value(last, end) > maxSeconds) continue;
-        const state = {
-          indices: [...s.indices, i],
-          mask: s.mask | (1 << i),
-          last,
-          seconds,
-          cost: s.cost + perHalf(candidates[i].offer),
-        };
-        const key = state.mask + ':' + last,
-          prior = next.get(key);
-        if (!prior || state.seconds < prior.seconds) next.set(key, state);
+          seconds = parent.seconds + time[from + last],
+          total = seconds + time[last * size + end];
+        if (total > maxSeconds) continue;
+        const cost = parent.cost + price[i] + crowd[from + last],
+          set = parent.set ^ setCodes[i],
+          check = parent.check ^ checkCodes[i],
+          key = ((set ^ lastCodes[i]) >>> 0) * 2 ** 21 + (check >>> 11),
+          entry = kept.get(key);
+        // Two different sets share a 53-bit key with negligible odds; the later one
+        // is skipped, as pruning would most likely have dropped it anyway.
+        if (entry && !sameStops(entry.quick, parent, last)) continue;
+        if (entry && seconds >= entry.quick.seconds && cost >= entry.cheap.cost) continue;
+        const state = { parent, last, seconds, total, cost, set, check };
+        if (!entry) kept.set(key, { quick: state, cheap: state });
+        else {
+          if (seconds < entry.quick.seconds) entry.quick = state;
+          if (cost < entry.cheap.cost) entry.cheap = state;
+        }
       }
-    states = [...next.values()]
-      .sort(
-        (a, b) =>
-          a.cost - b.cost || a.seconds + value(a.last, end) - (b.seconds + value(b.last, end)),
-      )
-      .slice(0, 500);
-    if (!states.length) break;
-    best = states[0];
+    }
+    if (!kept.size) break;
+    const reached = [...kept.values()].flatMap(({ quick, cheap }) =>
+        quick === cheap ? [quick] : [quick, cheap],
+      ),
+      byCost = smallest(reached, BEAM_BY_COST, (a, b) => a.cost - b.cost || a.total - b.total);
+    finalists = byCost.slice(0, FINALISTS);
+    // Pruning by cost alone lets cheap detours crowd out the quick orders that
+    // still have room for more stops, so the quickest states also continue.
+    const byTime = smallest(reached, BEAM_BY_TIME, (a, b) => a.total - b.total || a.cost - b.cost);
+    states = [...new Set([...byCost, ...byTime])];
+    for (const state of states) {
+      const visited = state.parent!.visited!.slice(),
+        i = state.last - 1;
+      visited[(i / 30) | 0] |= 1 << (i % 30);
+      state.visited = visited;
+    }
   }
-  return best?.indices || [];
+  // Polish a few of the best routes: the cheapest unpolished one is not always the
+  // cheapest after polishing.
+  let chosen: { rows: number[]; seconds: number; cost: number } | undefined;
+  for (const finalist of finalists) {
+    const rows: number[] = [];
+    for (let s: State | undefined = finalist; s?.parent; s = s.parent) rows.unshift(s.last);
+    const route = polishStops(rows, price, time, crowd, count, maxSeconds);
+    if (
+      !chosen ||
+      route.rows.length > chosen.rows.length ||
+      (route.rows.length === chosen.rows.length &&
+        (route.cost < chosen.cost - 1e-6 ||
+          (route.cost <= chosen.cost + 1e-6 && route.seconds < chosen.seconds)))
+    )
+      chosen = route;
+  }
+  return chosen ? chosen.rows.map((row) => row - 1) : [];
+}
+// The k smallest items in order, without sorting the whole list. Reorders `items`.
+function smallest<T>(items: T[], k: number, compare: (a: T, b: T) => number): T[] {
+  const kth = k - 1;
+  let low = 0,
+    high = items.length - 1;
+  // Wirth's selection: partition around the kth item until it is in place, with
+  // everything before it smaller or equal.
+  while (k < items.length && low < high) {
+    const pivot = items[kth];
+    let i = low,
+      j = high;
+    do {
+      while (compare(items[i], pivot) < 0) i++;
+      while (compare(pivot, items[j]) < 0) j--;
+      if (i <= j) {
+        const swap = items[i];
+        items[i] = items[j];
+        items[j] = swap;
+        i++;
+        j--;
+      }
+    } while (i <= j);
+    if (j < kth) low = i;
+    if (kth < i) high = j;
+  }
+  return items.slice(0, k).sort(compare);
+}
+// Penalty for walking straight from matrix row a to row b, rising from 0 at the
+// spacing to the full penalty at the same spot.
+function routeCrowding(
+  matrix: WalkingMatrix,
+  value: (a: number, b: number) => number,
+  spacing?: RouteSpacing,
+): (a: number, b: number) => number {
+  if (!spacing || !(spacing.meters > 0) || !(spacing.penalty > 0)) return () => 0;
+  return (a, b) => {
+    const measured = matrix.distances[a]?.[b],
+      meters =
+        typeof measured === 'number' && Number.isFinite(measured) && measured >= 0
+          ? measured
+          : value(a, b) * WALKING_SPEED,
+      shortfall = Math.max(0, 1 - meters / spacing.meters);
+    return spacing.penalty * shortfall * shortfall;
+  };
+}
+// The beam can prune the best set, so improve its pick locally: add stops that fit,
+// swap stops for ones that lower the cost, and move each stop to its best place.
+// Each accepted change adds a stop, lowers the cost, or at the same cost shortens
+// the walk, so the loop ends. `time` and `crowd` are the flat matrices from
+// chooseStops; rows count the start as 0.
+function polishStops(
+  initial: number[],
+  price: number[],
+  time: Float64Array,
+  crowd: Float64Array,
+  count: number,
+  maxSeconds: number,
+): { rows: number[]; seconds: number; cost: number } {
+  type Route = { rows: number[]; seconds: number; cost: number };
+  const size = price.length + 2,
+    end = size - 1;
+  const leg = (a: number, b: number) => time[a * size + b],
+    gap = (a: number, b: number) => crowd[a * size + b];
+  const measure = (rows: number[]): Route => {
+    let seconds = 0,
+      cost = 0;
+    for (let i = 0; i <= rows.length; i++) {
+      const from = i ? rows[i - 1] : 0,
+        to = i < rows.length ? rows[i] : end;
+      seconds += leg(from, to);
+      cost += gap(from, to) + (to === end ? 0 : price[to - 1]);
+    }
+    return { rows, seconds, cost };
+  };
+  const better = (a: Route, b: Route) =>
+    a.cost < b.cost - 1e-6 || (a.cost <= b.cost + 1e-6 && a.seconds < b.seconds - 0.5);
+  // Insert a matrix row where the walk still fits and the route costs least. Each
+  // position only changes the two legs around it.
+  const insert = (route: Route, row: number) => {
+    const { rows } = route;
+    let found: Route | undefined,
+      at = 0;
+    for (let i = 0; i <= rows.length; i++) {
+      const from = i ? rows[i - 1] : 0,
+        to = i < rows.length ? rows[i] : end;
+      const tried = {
+        rows,
+        seconds: route.seconds + leg(from, row) + leg(row, to) - leg(from, to),
+        cost: route.cost + price[row - 1] + gap(from, row) + gap(row, to) - gap(from, to),
+      };
+      if (tried.seconds <= maxSeconds && (!found || better(tried, found))) [found, at] = [tried, i];
+    }
+    return found && measure([...rows.slice(0, at), row, ...rows.slice(at)]);
+  };
+  const without = (route: Route, row: number) => measure(route.rows.filter((r) => r !== row));
+  const reorder = (route: Route) => {
+    for (let improved = true; improved;) {
+      improved = false;
+      for (const row of route.rows) {
+        const moved = insert(without(route, row), row);
+        if (moved && better(moved, route)) [route, improved] = [moved, true];
+      }
+    }
+    return route;
+  };
+  let route = reorder(measure(initial));
+  for (;;) {
+    const unused = price.map((_, i) => i + 1).filter((row) => !route.rows.includes(row));
+    let next: Route | undefined;
+    if (route.rows.length < count)
+      for (const row of unused) {
+        const added = insert(route, row);
+        if (added && (!next || better(added, next))) next = added;
+      }
+    if (!next)
+      for (const out of route.rows) {
+        const rest = without(route, out);
+        for (const row of unused) {
+          const swapped = insert(rest, row);
+          if (swapped && better(swapped, next || route)) next = swapped;
+        }
+      }
+    if (!next) break;
+    route = reorder(next);
+  }
+  return route;
 }
 function aborted(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error('Route cancelled.');
@@ -512,7 +714,6 @@ export async function planBeerRoute(
     stopCount: number;
     maxExtraMinutes: number;
     exactHalf?: boolean;
-    minSpacingMeters?: number;
     date?: Date;
     excludedVenueIds?: string[];
     signal?: AbortSignal;
@@ -524,10 +725,8 @@ export async function planBeerRoute(
   if (!city || !withinCity(end, city.id) || (end.city !== undefined && end.city !== city.id))
     throw new Error('Choose a start and destination in the same supported city.');
   if (distanceKm(start, end) < 0.03) throw new Error('Choose different start and end places.');
-  const requestedStops = Math.max(1, Math.floor(options.stopCount)),
+  const requestedStops = Math.max(1, Math.min(MAX_ROUTE_STOPS, Math.floor(options.stopCount))),
     maxExtraSeconds = Math.max(0, Math.min(60, options.maxExtraMinutes)) * 60;
-  const minSpacingMeters = Math.max(0, Math.min(2000, options.minSpacingMeters ?? 500)),
-    mode = minSpacingMeters > 0 ? ('spread' as const) : ('cheapest' as const);
   const date = options.date || new Date();
   const direct = await client.walk([start, end], signal);
   aborted(signal);
@@ -539,8 +738,8 @@ export async function planBeerRoute(
     date,
     maxExtraSeconds,
     options.exactHalf,
-    minSpacingMeters,
     city.id,
+    requestedStops,
   );
   const base = {
     start,
@@ -549,8 +748,6 @@ export async function planBeerRoute(
     considered: candidates.length,
     requestedStops,
     maxExtraSeconds,
-    minSpacingMeters,
-    mode,
     excludedVenueIds,
     exactHalf: options.exactHalf ?? false,
   };
@@ -560,39 +757,37 @@ export async function planBeerRoute(
     signal,
   );
   aborted(signal);
-  const indices = chooseStops(
-    candidates,
-    matrix,
-    requestedStops,
-    direct.duration + maxExtraSeconds,
-    minSpacingMeters,
-  );
+  // Even spacing divides the walk between the stops. The penalty scales with the
+  // typical price, so it weighs the same in every currency.
+  const prices = candidates.map((c) => perHalf(c.offer)).sort((a, b) => a - b);
+  let indices = chooseStops(candidates, matrix, requestedStops, direct.duration + maxExtraSeconds, {
+    meters: Math.min(MAX_SPACING_METERS, direct.distance / (requestedStops + 1)),
+    penalty: SPREAD_WEIGHT * prices[Math.floor(prices.length / 2)],
+  });
   if (!indices.length) return { ...base, stops: [], walk: direct };
-  let stops = indices.map((i) => candidates[i]);
-  let walk = await client.walk([start, ...stops.map((s) => venuePlace(s.venue)), end], signal);
+  const route = () => [start, ...indices.map((i) => venuePlace(candidates[i].venue)), end];
+  let walk = await client.walk(route(), signal);
   aborted(signal);
   // Different waypoint snapping/turn penalties can differ from the matrix. Never
-  // show a plan outside the promised budget: remove stops and recheck if needed.
-  while (stops.length && walk.duration > direct.duration + maxExtraSeconds + 1) {
+  // show a plan outside the promised budget: drop the stop whose detour costs the
+  // most walking time, then recheck.
+  const seconds = (a: number, b: number) => matrix.durations[a]?.[b] ?? Infinity;
+  while (indices.length && walk.duration > direct.duration + maxExtraSeconds + 1) {
+    const rows = [0, ...indices.map((i) => i + 1), candidates.length + 1];
     let remove = 0,
       biggest = -Infinity;
-    for (let i = 0; i < stops.length; i++) {
-      const prev = i ? venuePlace(stops[i - 1].venue) : start,
-        next = i < stops.length - 1 ? venuePlace(stops[i + 1].venue) : end,
-        here = venuePlace(stops[i].venue);
-      const extra = distanceKm(prev, here) + distanceKm(here, next) - distanceKm(prev, next);
-      if (extra > biggest) {
-        biggest = extra;
-        remove = i;
-      }
+    for (let i = 1; i < rows.length - 1; i++) {
+      const detour =
+        seconds(rows[i - 1], rows[i]) +
+        seconds(rows[i], rows[i + 1]) -
+        seconds(rows[i - 1], rows[i + 1]);
+      if (detour > biggest) [biggest, remove] = [detour, i - 1];
     }
-    stops = stops.filter((_, i) => i !== remove);
-    walk = stops.length
-      ? await client.walk([start, ...stops.map((s) => venuePlace(s.venue)), end], signal)
-      : direct;
+    indices = indices.filter((_, i) => i !== remove);
+    walk = indices.length ? await client.walk(route(), signal) : direct;
     aborted(signal);
   }
-  return { ...base, stops, walk };
+  return { ...base, stops: indices.map((i) => candidates[i]), walk };
 }
 
 // FOSSGIS asks for <=1 request/sec. Serialize requests across the route + search

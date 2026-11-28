@@ -11,6 +11,25 @@ const outdated =
   /historical|current price unverified|current price unconfirmed|photo date unknown|applicability unverified|undated|source date unknown/i;
 const soldOut = /sold out|out of stock|sluts[åa]ld|uts[åa]ld|utsolgt|udsolgt/i;
 
+/** A source date qualifies an older observation, never today's price. */
+export function historicalPriceDate(offer: Offer): string | undefined {
+  if (
+    offer.priceEstimate ||
+    offer.sourceDateUnknown ||
+    (offer.sourceKind !== 'menu' && offer.sourceKind !== 'guide') ||
+    soldOut.test(offer.condition) ||
+    /former operator|previous operator|not applicable|before .*reopening|before .*takeover/i.test(
+      offer.condition,
+    ) ||
+    !/historical|historic price|current price unconfirmed|current price unverified|current price applicability unverified/i.test(
+      offer.condition,
+    )
+  )
+    return undefined;
+  const date = offer.sourceObservedAt || offer.sourcePublishedAt;
+  return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
+}
+
 /** Context for a venue card, never a substitute for an eligible comparison. */
 export function offerForDisplay(venue: Venue, date: Date | null): Offer | undefined {
   const comparable = date ? cheapest(venue, date) : undefined;
@@ -25,6 +44,9 @@ export function offerForDisplay(venue: Venue, date: Date | null): Offer | undefi
   return (
     current.find((offer) => !membership.test(offer.condition)) ??
     current[0] ??
+    offers
+      .filter((offer) => historicalPriceDate(offer))
+      .sort((a, b) => historicalPriceDate(b)!.localeCompare(historicalPriceDate(a)!))[0] ??
     offers.find((offer) => offer.priceEstimate) ??
     offers[0]
   );
