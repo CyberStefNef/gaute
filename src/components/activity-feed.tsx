@@ -33,8 +33,12 @@ export function ActivityFeed() {
     { presence: presence.data ?? [], inbox: inbox.data ?? [] },
     now.getTime(),
   );
-  // An evening of two or more bars replaces that night's single check-in row.
+  // An evening of two or more bars replaces that night's single check-in row,
+  // keeping that row's current place and meet-up action.
   const eveningKeys = new Set((evenings.data ?? []).map((evening) => evening.key));
+  const replaced = new Map(
+    visits.filter((visit) => eveningKeys.has(visit.key)).map((visit) => [visit.key, visit]),
+  );
   const feed = [
     ...(evenings.data ?? []).map((evening) => ({
       kind: 'evening' as const,
@@ -105,7 +109,20 @@ export function ActivityFeed() {
                   </Text>
                 </View>
                 {item.kind === 'evening' ? (
-                  <EveningSummary evening={item.evening} now={now.getTime()} />
+                  <EveningSummary
+                    evening={item.evening}
+                    now={now.getTime()}
+                    footer={(() => {
+                      const visit = replaced.get(item.evening.key);
+                      return visit ? (
+                        <ActivityDetail
+                          item={visit.items[0]}
+                          personId={visit.personId}
+                          now={now.getTime()}
+                        />
+                      ) : null;
+                    })()}
+                  />
                 ) : item.kind === 'visit' ? (
                   <ActivityDetail
                     item={item.visit.items[0]}

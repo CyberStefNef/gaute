@@ -14,6 +14,7 @@ import { findPerson, grantPersonAccess, maySelectPerson, personForSession } from
 import { blocked, socialPair } from './socialPolicy';
 import { readPrivateSync, writePrivateSync } from './privateSync';
 import { EventModel } from './eventModel';
+import { refreshAchievements } from './achievementModel';
 import { validatePrivateSync } from '../src/lib/private-sync-state';
 import type { PrivateSyncState } from '../src/lib/private-sync-state';
 
@@ -366,7 +367,8 @@ const phases = [
   // Merged visits become private, so neither identity keeps a friends share.
   ['eveningShares', 'owner', 'ownerId', 'delete'],
   ['eveningShares', 'owner', 'ownerId', 'delete-target'],
-  // Records and their public links are recalculated from later visits.
+  // Public links end with the merge; the records themselves are rebuilt from
+  // the merged visits in the last phase.
   ['achievementShares', 'owner', 'ownerId', 'delete'],
   ['achievementShares', 'owner', 'ownerId', 'delete-target'],
   ['achievements', 'owner', 'ownerId', 'delete'],
@@ -377,6 +379,7 @@ const phases = [
   ['joinRequests', 'host', 'hostId', 'delete'],
   ['openEvenings', 'host', 'hostId', 'delete'],
   ['openEvenings', 'host', 'hostId', 'delete-target'],
+  ['visits', 'ownerTime', 'ownerId', 'rebuild-achievements'],
 ] as const;
 export async function advanceMerge(
   ctx: MutationCtx,
@@ -406,6 +409,7 @@ export async function advanceMerge(
       cursorMode = [
         'privatize-target',
         'rebuild-places',
+        'rebuild-achievements',
         'restrict-friends',
         'device-target',
       ].includes(mode);
@@ -416,6 +420,14 @@ export async function advanceMerge(
       : { page: await query.take(25), isDone: false, continueCursor: '' };
     if (!page.page.length) {
       await next();
+      return;
+    }
+    if (mode === 'rebuild-achievements') {
+      // Oldest visits first, so the night records form the same progression.
+      const nights = (page.page as Doc<'visits'>[]).map((visit) => visit.night.startsAt);
+      await refreshAchievements(ctx, target, nights);
+      if (page.isDone) await next();
+      else await ctx.db.patch(job._id, { cursor: page.continueCursor });
       return;
     }
     for (const row of page.page as any[]) {

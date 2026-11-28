@@ -44,7 +44,9 @@ export function EveningSummary({
   footer?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { hours, minutes } = eveningDuration(evening, now);
+  // The query does not re-run at the morning boundary, so the clock decides.
+  const live = evening.live && evening.liveUntil > now;
+  const { hours, minutes } = eveningDuration({ ...evening, live }, now);
   const area = eveningArea(evening.stops);
   const time = hours
     ? t('%{v0} h %{v1}', { v0: hours, v1: minutes })
@@ -52,14 +54,14 @@ export function EveningSummary({
   return (
     <View className="gap-3">
       <Text className="text-sm text-muted-foreground">
-        {evening.live ? t('Out now') : area ? t('%{v0} evening', { v0: area }) : t('Evening out')}
+        {live ? t('Out now') : area ? t('%{v0} evening', { v0: area }) : t('Evening out')}
       </Text>
       <StopStrip
         stops={evening.stops.map((stop, index) => ({
           key: stop.venueId + index,
           name: stop.venueName,
         }))}
-        current={evening.live ? evening.stops.length - 1 : undefined}
+        current={live ? evening.stops.length - 1 : undefined}
       />
       <View className="flex-row flex-wrap gap-x-3 gap-y-2">
         <Stat value={String(evening.bars)} label={t('barsLabel', { count: evening.bars })} />
@@ -67,8 +69,8 @@ export function EveningSummary({
         {area ? <Stat value={area} label={t('area')} /> : null}
       </View>
       {evening.own ? <RecordChip nightStartsAt={evening.nightStartsAt} /> : null}
-      {evening.own ? <EveningShareControl evening={evening} /> : null}
-      {evening.own && !evening.live ? (
+      {evening.own ? <EveningShareControl evening={evening} live={live} /> : null}
+      {evening.own && !live ? (
         <ShareEveningOutside
           evening={evening}
           summary={[
@@ -86,12 +88,12 @@ export function EveningSummary({
   );
 }
 
-function EveningShareControl({ evening }: { evening: Evening }) {
+function EveningShareControl({ evening, live }: { evening: Evening; live: boolean }) {
   const { t } = useTranslation();
   const { backend } = useSocial();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (!evening.shareable && !evening.shared) return null;
+  if (!(evening.shareable && !live) && !evening.shared) return null;
   async function change(share: boolean) {
     if (!backend) return;
     setBusy(true);
