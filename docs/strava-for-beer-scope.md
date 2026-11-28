@@ -89,7 +89,14 @@ The implementation differs from the proposal in these ways:
   than through the route sheet.
 - Record pages reuse the existing social card image; per-type preview images
   need a rasteriser, which is a dependency decision. `/r/` stays crawlable so
-  link previews work; the page is `noindex` by meta tag and header.
+  link previews work; the page is `noindex` by meta tag and header. The
+  hosted server reads the page through the public `records:publicRecord`
+  query rather than an internal one: the token is the capability, and the
+  query returns only the page's fields.
 - Removing a guest who joined through an approval uses the existing group
   removal and block. As with any invitation, a person who once held the group
-  link keeps it; the host's block is the lasting remedy.
+  link keeps it; the host's block is the lasting remedy. Block in Group also
+  blocks the guest's Gaute identity, and a person whom the group's admin has
+  blocked cannot create a new membership through the link. While an evening is
+  open to anyone nearby, a new membership through the link also respects the
+  12-member cap, which counts approved requesters who have not joined yet.

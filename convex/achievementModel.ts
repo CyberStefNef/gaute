@@ -29,12 +29,26 @@ async function nightVisits(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, start
 }
 
 async function removeAchievement(ctx: MutationCtx, achievement: Doc<'achievements'>) {
-  for (const share of await ctx.db
-    .query('achievementShares')
-    .withIndex('achievement', (q) => q.eq('achievementId', achievement._id))
-    .take(20))
-    await ctx.db.delete(share._id);
+  // Every link goes, however many times the record was shared.
+  for (;;) {
+    const shares = await ctx.db
+      .query('achievementShares')
+      .withIndex('achievement', (q) => q.eq('achievementId', achievement._id))
+      .take(100);
+    if (!shares.length) break;
+    for (const share of shares) await ctx.db.delete(share._id);
+  }
   await ctx.db.delete(achievement._id);
+}
+
+/** The record's link that is still public, if any. At most one is active. */
+function activeShare(ctx: Pick<QueryCtx, 'db'>, achievementId: Id<'achievements'>) {
+  return ctx.db
+    .query('achievementShares')
+    .withIndex('achievement', (q) =>
+      q.eq('achievementId', achievementId).eq('revokedAt', undefined),
+    )
+    .first();
 }
 
 /**
@@ -75,6 +89,14 @@ async function updateNightRecord(
     .query('achievements')
     .withIndex('ownerKey', (q) => q.eq('ownerId', owner).eq('key', key))
     .unique();
+  // Too few bars for any record: skip reading the rest of the history.
+  if (bars < MIN_RECORD_BARS) {
+    if (existing) {
+      await removeAchievement(ctx, existing);
+      await promoteBestNight(ctx, owner, now);
+    }
+    return null;
+  }
   const best = (
     await ctx.db
       .query('achievements')
@@ -87,40 +109,92 @@ async function updateNightRecord(
     best?.value ?? (await historicalBest(ctx, owner, nightStartsAt)),
   );
   if (bars <= threshold) {
-    if (existing) await removeAchievement(ctx, existing);
+    if (existing) {
+      await removeAchievement(ctx, existing);
+      await promoteBestNight(ctx, owner, now);
+    }
     return null;
   }
   if (existing) {
-    if (existing.value !== bars) await ctx.db.patch(existing._id, { value: bars });
+    if (existing.value !== bars) {
+      await ctx.db.patch(existing._id, { value: bars });
+      if (bars < existing.value) await promoteBestNight(ctx, owner, now);
+    }
     return null;
   }
+  return insertNightRecord(ctx, owner, visits, bars, now);
+}
+
+function insertNightRecord(
+  ctx: MutationCtx,
+  owner: Id<'people'>,
+  visits: Doc<'visits'>[],
+  bars: number,
+  now: number,
+) {
   const night = visits[0].night;
-  const id = await ctx.db.insert('achievements', {
+  return ctx.db.insert('achievements', {
     ownerId: owner,
     kind: 'night-record',
-    key,
+    key: 'night-record:' + night.startsAt,
     value: bars,
-    nightStartsAt,
+    nightStartsAt: night.startsAt,
     nightExpiresAt: night.expiresAt,
     nightDate: night.date,
     occurredAt: Math.max(...visits.map((visit) => visit.occurredAt)),
     createdAt: now,
   });
-  return id;
 }
 
-async function updateMilestones(ctx: MutationCtx, owner: Id<'people'>, now: number) {
+/**
+ * After a record lost bars, another recent night may now be the best one.
+ * Bounded to recent history, like the first record's threshold.
+ */
+async function promoteBestNight(ctx: MutationCtx, owner: Id<'people'>, now: number) {
+  const recorded = await ctx.db
+    .query('achievements')
+    .withIndex('ownerKind', (q) => q.eq('ownerId', owner).eq('kind', 'night-record'))
+    .order('desc')
+    .first();
+  const visits = await ctx.db
+    .query('visits')
+    .withIndex('ownerTime', (q) => q.eq('ownerId', owner))
+    .order('desc')
+    .take(500);
+  const nights = new Map<number, Doc<'visits'>[]>();
+  for (const visit of visits)
+    nights.set(visit.night.startsAt, [...(nights.get(visit.night.startsAt) ?? []), visit]);
+  let best: { visits: Doc<'visits'>[]; bars: number } | null = null;
+  for (const night of nights.values()) {
+    const bars = new Set(night.map((visit) => visit.venueId)).size;
+    // The earliest of equal nights set the record first.
+    if (
+      !best ||
+      bars > best.bars ||
+      (bars === best.bars && night[0].occurredAt < best.visits[0].occurredAt)
+    )
+      best = { visits: night, bars };
+  }
+  if (!best || best.bars < MIN_RECORD_BARS || best.bars <= (recorded?.value ?? 0)) return;
+  const key = 'night-record:' + best.visits[0].night.startsAt;
+  const existing = await ctx.db
+    .query('achievements')
+    .withIndex('ownerKey', (q) => q.eq('ownerId', owner).eq('key', key))
+    .unique();
+  if (existing) await ctx.db.patch(existing._id, { value: best.bars });
+  else await insertNightRecord(ctx, owner, best.visits, best.bars, now);
+}
+
+async function updateMilestones(
+  ctx: MutationCtx,
+  owner: Id<'people'>,
+  places: Doc<'personalPlaces'>[],
+  now: number,
+) {
   // The Nth first visit is when the Nth-place milestone was reached, even for
   // history from before achievements existed.
-  const firstVisits = (
-    await ctx.db
-      .query('personalPlaces')
-      .withIndex('ownerLast', (q) => q.eq('ownerId', owner))
-      .take(MILESTONES[MILESTONES.length - 1] + 1)
-  )
-    .map((place) => place.firstVisitAt)
-    .sort((a, b) => a - b);
-  const places = firstVisits.length;
+  const firstVisits = places.map((place) => place.firstVisitAt).sort((a, b) => a - b);
+  const count = firstVisits.length;
   const created: Id<'achievements'>[] = [];
   for (const value of MILESTONES) {
     const key = 'milestone:' + value;
@@ -128,7 +202,7 @@ async function updateMilestones(ctx: MutationCtx, owner: Id<'people'>, now: numb
       .query('achievements')
       .withIndex('ownerKey', (q) => q.eq('ownerId', owner).eq('key', key))
       .unique();
-    if (places >= value && !existing)
+    if (count >= value && !existing)
       created.push(
         await ctx.db.insert('achievements', {
           ownerId: owner,
@@ -139,7 +213,7 @@ async function updateMilestones(ctx: MutationCtx, owner: Id<'people'>, now: numb
           createdAt: now,
         }),
       );
-    else if (places < value && existing) await removeAchievement(ctx, existing);
+    else if (count < value && existing) await removeAchievement(ctx, existing);
   }
   return created;
 }
@@ -152,11 +226,12 @@ const CITY_PLACE_LIMIT = 1000;
  * first city. Places learn their city from the catalogue's venue index once;
  * a venue the index cannot place does not count.
  */
-async function updateFirstCities(ctx: MutationCtx, owner: Id<'people'>, now: number) {
-  const places = await ctx.db
-    .query('personalPlaces')
-    .withIndex('ownerLast', (q) => q.eq('ownerId', owner))
-    .take(CITY_PLACE_LIMIT);
+async function updateFirstCities(
+  ctx: MutationCtx,
+  owner: Id<'people'>,
+  places: Doc<'personalPlaces'>[],
+  now: number,
+) {
   const first = new Map<string, Doc<'personalPlaces'>>();
   for (const place of places) {
     let city = place.city;
@@ -214,7 +289,8 @@ async function updateFirstCities(ctx: MutationCtx, owner: Id<'people'>, now: num
 
 /**
  * Recalculates after a visit is added, corrected or removed. Corrections and
- * removals can withdraw an achievement and its public links, never add a toast.
+ * removals can withdraw an achievement and its public links. The app toasts
+ * only achievements whose own moment was the last few minutes.
  */
 export async function refreshAchievements(
   ctx: MutationCtx,
@@ -227,8 +303,14 @@ export async function refreshAchievements(
     const id = await updateNightRecord(ctx, owner, night, now);
     if (id) created.push(id);
   }
-  created.push(...(await updateMilestones(ctx, owner, now)));
-  created.push(...(await updateFirstCities(ctx, owner, now)));
+  // Newest places first, so a very long history drops its oldest places.
+  const places = await ctx.db
+    .query('personalPlaces')
+    .withIndex('ownerLast', (q) => q.eq('ownerId', owner))
+    .order('desc')
+    .take(CITY_PLACE_LIMIT);
+  created.push(...(await updateMilestones(ctx, owner, places, now)));
+  created.push(...(await updateFirstCities(ctx, owner, places, now)));
   return created;
 }
 
@@ -253,12 +335,7 @@ export async function ownAchievements(ctx: Pick<QueryCtx, 'db'>, owner: Id<'peop
     .take(50);
   const result = [];
   for (const row of rows) {
-    const share = (
-      await ctx.db
-        .query('achievementShares')
-        .withIndex('achievement', (q) => q.eq('achievementId', row._id))
-        .take(20)
-    ).find((candidate) => candidate.revokedAt === undefined);
+    const share = await activeShare(ctx, row._id);
     result.push({
       ...publicAchievement(row),
       shared: Boolean(share),
@@ -299,12 +376,11 @@ export async function revokeAchievementShares(
   achievementId: Id<'achievements'>,
   now = Date.now(),
 ) {
-  for (const share of await ctx.db
-    .query('achievementShares')
-    .withIndex('achievement', (q) => q.eq('achievementId', achievementId))
-    .take(20))
-    if (share.ownerId === person._id && share.revokedAt === undefined)
-      await ctx.db.patch(share._id, { revokedAt: now });
+  for (;;) {
+    const share = await activeShare(ctx, achievementId);
+    if (!share || share.ownerId !== person._id) break;
+    await ctx.db.patch(share._id, { revokedAt: now });
+  }
 }
 
 /**

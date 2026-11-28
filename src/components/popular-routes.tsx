@@ -4,7 +4,6 @@ import { useShallow } from 'zustand/react/shallow';
 import type { FunctionReturnType } from 'convex/server';
 import { api } from '../../convex/_generated/api';
 import { useCatalogueData } from '@/lib/catalogue-provider';
-import { findCityForVenue } from '@/lib/cities';
 import type { Catalogue } from '@/lib/domain';
 import { useTranslation } from '@/lib/language';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
@@ -23,11 +22,9 @@ export function PopularRoutes() {
   const { t } = useTranslation();
   const { backend } = useSocial();
   const city = useStore((state) => state.city);
-  const routes = useSocialQuery(api.community.popularRoutes, {}, Boolean(backend));
+  const routes = useSocialQuery(api.community.popularRoutes, { city }, Boolean(backend));
   if (!backend || routes.error) return null;
-  const local = (routes.data ?? []).filter((route) =>
-    route.venueIds.every((id) => findCityForVenue({ id })?.id === city),
-  );
+  const local = routes.data ?? [];
   return (
     <View className="gap-2">
       <Text accessibilityRole="header" className="text-base font-semibold">
@@ -40,7 +37,7 @@ export function PopularRoutes() {
           {t('Popular routes appear once enough people share their evenings.')}
         </Text>
       ) : (
-        local.slice(0, 10).map((route) => <PopularRouteCard key={route.routeKey} route={route} />)
+        local.map((route) => <PopularRouteCard key={route.routeKey} route={route} />)
       )}
     </View>
   );
@@ -66,8 +63,10 @@ function PopularRouteCard({ route }: { route: PopularRoute }) {
   const available = stops.every(Boolean);
   function start(replace: boolean) {
     setConfirming(false);
-    if (replace) for (const item of plan) remove(item.id);
-    const room = replace ? remainingSlots + plan.length : remainingSlots;
+    // Stops already visited tonight stay: they are the evening so far.
+    const replaced = replace ? plan.filter((item) => !item.done) : [];
+    for (const item of replaced) remove(item.id);
+    const room = remainingSlots + replaced.length;
     if (route.venueIds.length > room) {
       setMessage(
         t('This group has room for %{v0} more beers. Start a new group to add this route.', {
@@ -76,7 +75,13 @@ function PopularRouteCard({ route }: { route: PopularRoute }) {
       );
       return;
     }
-    if (stops.every((venue) => add(venue!))) navigation.open('/tonight');
+    let added = false;
+    try {
+      added = stops.every((venue) => add(venue!));
+    } catch {
+      // The saved plan may still be loading.
+    }
+    if (added) navigation.open('/tonight');
     else setMessage(t('Some stops could not be added.'));
   }
   return (

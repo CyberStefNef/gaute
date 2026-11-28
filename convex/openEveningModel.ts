@@ -7,6 +7,7 @@ import { blocked, friendship } from './socialPolicy';
 import { assertPersonMayShare, sharingEnabled } from './sharingPolicy';
 import { sealPrivate, openPrivate } from './privateEnvelope';
 import { insertSocialInbox } from './socialNotificationModel';
+import { venueById } from './venueIdentity';
 import { isCanonicalCityId } from '../src/lib/cities';
 
 const DAY = 86_400_000;
@@ -43,7 +44,10 @@ export async function mayHostPublicly(ctx: Pick<QueryCtx, 'db'>, person: Doc<'pe
   );
 }
 
-/** The evening is still tonight's, still open, and its host is visible. */
+/**
+ * The evening is still tonight's and still open, and its host is visible and
+ * still the group's admin tonight. A host who left or handed over loses it.
+ */
 async function liveEvening(ctx: QueryCtx | MutationCtx, row: Doc<'openEvenings'>) {
   const now = Date.now();
   if (!sharingEnabled() || row.expiresAt <= now) return null;
@@ -53,15 +57,100 @@ async function liveEvening(ctx: QueryCtx | MutationCtx, row: Doc<'openEvenings'>
   if ((await new SocialModel(ctx, host).ghostStatus()).mode !== 'off') return null;
   const overview = await new SharedQueue(ctx).eveningOverview(row.groupId, now);
   if (!overview?.live || overview.eveningRevision !== row.eveningRevision) return null;
+  if (!overview.adminMemberId) return null;
+  const admin = await ctx.db
+    .query('personGroupLinks')
+    .withIndex('groupMember', (q) =>
+      q.eq('groupId', row.groupId).eq('memberId', overview.adminMemberId!),
+    )
+    .unique();
+  if (admin?.personId !== row.hostId) return null;
   return { host, overview };
 }
 
-async function memberOf(ctx: Pick<QueryCtx, 'db'>, groupId: Id<'groups'>, person: Id<'people'>) {
+/** People linked to the group's memberships, including the host. */
+async function groupPeople(ctx: Pick<QueryCtx, 'db'>, groupId: Id<'groups'>) {
   const links = await ctx.db
     .query('personGroupLinks')
     .withIndex('group', (q) => q.eq('groupId', groupId))
     .take(60);
-  return links.some((link) => link.personId === person);
+  return new Set(links.map((link) => link.personId));
+}
+async function memberOf(ctx: Pick<QueryCtx, 'db'>, groupId: Id<'groups'>, person: Id<'people'>) {
+  return (await groupPeople(ctx, groupId)).has(person);
+}
+/** A stranger never meets someone in the group who blocked them, or whom they blocked. */
+async function blockedByGroup(
+  ctx: Pick<QueryCtx, 'db'>,
+  groupId: Id<'groups'>,
+  person: Id<'people'>,
+) {
+  for (const other of await groupPeople(ctx, groupId))
+    if (other !== person && (await blocked(ctx, person, other))) return true;
+  return false;
+}
+/** Members tonight plus approved requesters who have not joined yet. */
+async function committedMembers(
+  ctx: Pick<QueryCtx, 'db'>,
+  row: Doc<'openEvenings'>,
+  members: number,
+) {
+  const people = await groupPeople(ctx, row.groupId);
+  const approved = await ctx.db
+    .query('joinRequests')
+    .withIndex('evening', (q) => q.eq('openEveningId', row._id).eq('state', 'approved'))
+    .take(OPEN_EVENING_LIMITS.pendingPerEvening + OPEN_EVENING_LIMITS.publicMembers);
+  return members + approved.filter((request) => !people.has(request.requesterId)).length;
+}
+
+/**
+ * Checked before any new membership: the admin's block keeps a person out of
+ * the group, and an evening open to anyone nearby stays within its cap even
+ * when someone forwards the group link.
+ */
+export async function assertJoinAdmission(
+  ctx: Pick<QueryCtx, 'db'>,
+  token: string,
+  person: Doc<'people'>,
+) {
+  const admission = await new SharedQueue(ctx as QueryCtx).joinAdmission(token);
+  if (
+    admission.adminPersonId &&
+    admission.adminPersonId !== person._id &&
+    (await blocked(ctx, person._id, admission.adminPersonId))
+  )
+    throw new ConvexError('This evening is unavailable.');
+  const row = await ctx.db
+    .query('openEvenings')
+    .withIndex('group', (q) => q.eq('groupId', admission.groupId))
+    .unique();
+  if (row?.visibility === 'public' && admission.members >= OPEN_EVENING_LIMITS.publicMembers)
+    throw new ConvexError('This evening is full.');
+}
+
+/**
+ * The host's Block in Group: besides the group's own block and removal, the
+ * two people block each other in Gaute, so the guest cannot rejoin through the
+ * link or ask to join the host's later evenings.
+ */
+export async function blockGuest(
+  ctx: MutationCtx,
+  person: Doc<'people'>,
+  input: { token: string; memberToken: string; memberId: string },
+) {
+  const queue = new SharedQueue(ctx);
+  const admin = await queue.eveningAdmin(input.token, input.memberToken);
+  if (!admin.admin) throw new ConvexError('Only the group admin can block a guest.');
+  if ((await queue.linkedPerson(input.token, input.memberToken)) !== person._id)
+    throw new ConvexError('Membership ownership required.');
+  const guest = await ctx.db
+    .query('personGroupLinks')
+    .withIndex('groupMember', (q) => q.eq('groupId', admin.groupId).eq('memberId', input.memberId))
+    .unique();
+  // An unlinked membership has no Gaute identity to block; the group block holds.
+  if (!guest || guest.personId === person._id) return { blocked: false };
+  await new SocialModel(ctx, person).setBlock(guest.personId, true);
+  return { blocked: true };
 }
 
 export async function eveningVisibility(
@@ -124,7 +213,9 @@ export async function setEveningVisibility(
       binding({ groupId: admin.groupId, eveningRevision: overview.eveningRevision }),
     ),
     expiresAt: overview.expiresAt,
-    createdAt: existing?.createdAt ?? Date.now(),
+    // A new round of the evening is opened anew.
+    createdAt:
+      existing?.eveningRevision === overview.eveningRevision ? existing.createdAt : Date.now(),
   };
   if (existing && existing.eveningRevision === row.eveningRevision) {
     // Narrowing to friends ends strangers' pending requests; approvals remain.
@@ -153,17 +244,20 @@ export async function closeOpenEvening(ctx: MutationCtx, row: Doc<'openEvenings'
   await ctx.db.delete(row._id);
 }
 
-function projection(
+async function projection(
+  ctx: Pick<QueryCtx, 'db'>,
   row: Doc<'openEvenings'>,
   overview: NonNullable<Awaited<ReturnType<SharedQueue['eveningOverview']>>>,
 ) {
   const next = overview.stops.find((stop) => !stop.done) ?? null;
+  // A stop's name is text a member typed; the city sees only the catalogue's.
+  const venue = next ? await venueById(ctx, next.venueId).catch(() => null) : null;
   return {
     id: row._id,
     visibility: row.visibility,
     city: row.city,
     going: overview.members,
-    nextStop: next ? { venueId: next.venueId, venueName: next.venueName } : null,
+    nextStop: venue ? { venueId: venue.key, venueName: venue.name } : null,
     // Coarse: the half hour the host opened the evening, never a live position.
     openedAt: Math.floor(row.createdAt / 1_800_000) * 1_800_000,
   };
@@ -182,7 +276,7 @@ export async function friendsOpenEvenings(ctx: QueryCtx, viewer: Doc<'people'>) 
       const live = await liveEvening(ctx, row);
       if (!live) continue;
       result.push({
-        ...projection(row, live.overview),
+        ...(await projection(ctx, row, live.overview)),
         hostId: friend.id,
         hostName: friend.displayName,
         stops: live.overview.stops,
@@ -215,7 +309,7 @@ export async function publicOpenEvenings(ctx: QueryCtx, viewer: Doc<'people'>, c
       .withIndex('pair', (q) => q.eq('openEveningId', row._id).eq('requesterId', viewer._id))
       .unique();
     result.push({
-      ...projection(row, live.overview),
+      ...(await projection(ctx, row, live.overview)),
       full: live.overview.members >= OPEN_EVENING_LIMITS.publicMembers,
       request: request ? { id: request._id, state: request.state } : null,
     });
@@ -231,8 +325,12 @@ async function admitted(ctx: MutationCtx, viewer: Doc<'people'>, row: Doc<'openE
     .query('joinRequests')
     .withIndex('pair', (q) => q.eq('openEveningId', row._id).eq('requesterId', viewer._id))
     .unique();
-  if (request?.state !== 'approved' || request.claimedAt !== undefined) return false;
-  await ctx.db.patch(request._id, { claimedAt: Date.now() });
+  if (request?.state !== 'approved') return false;
+  // An approval admits one membership. A claim whose join did not complete
+  // (pending edits elsewhere, a lost response) may be retried until it does.
+  if (request.claimedAt !== undefined && (await memberOf(ctx, row.groupId, viewer._id)))
+    return false;
+  if (request.claimedAt === undefined) await ctx.db.patch(request._id, { claimedAt: Date.now() });
   return true;
 }
 
@@ -244,14 +342,22 @@ export async function joinOpenEvening(
 ) {
   assertPersonMayShare(viewer);
   const row = await ctx.db.get(id);
-  if (!row || row.hostId === viewer._id || (await blocked(ctx, viewer._id, row.hostId)))
+  if (!row || row.hostId === viewer._id || (await blockedByGroup(ctx, row.groupId, viewer._id)))
     throw new ConvexError('This evening is unavailable.');
   const live = await liveEvening(ctx, row);
   if (!live || !(await admitted(ctx, viewer, row)))
     throw new ConvexError('This evening is unavailable.');
+  // The cap is enforced again when the membership is created.
   if (row.visibility === 'public' && live.overview.members >= OPEN_EVENING_LIMITS.publicMembers)
     throw new ConvexError('This evening is full.');
   return openPrivate<{ token: string }>(row.sealed, binding(row));
+}
+
+/** What a stranger saw of an evening, for a report's evidence. */
+export async function reportEvidence(ctx: QueryCtx | MutationCtx, row: Doc<'openEvenings'>) {
+  const live = await liveEvening(ctx, row);
+  const seen = live ? await projection(ctx, row, live.overview) : null;
+  return { city: row.city, nextStop: seen?.nextStop?.venueName ?? '' };
 }
 
 export async function requestToJoin(
@@ -266,7 +372,7 @@ export async function requestToJoin(
     !row ||
     row.visibility !== 'public' ||
     row.hostId === viewer._id ||
-    (await blocked(ctx, viewer._id, row.hostId))
+    (await blockedByGroup(ctx, row.groupId, viewer._id))
   )
     throw new ConvexError('This evening is unavailable.');
   const live = await liveEvening(ctx, row);
@@ -279,7 +385,9 @@ export async function requestToJoin(
     if (existing.state === 'declined') throw new ConvexError('Request not accepted.');
     return existing._id;
   }
-  if (live.overview.members >= OPEN_EVENING_LIMITS.publicMembers)
+  if (
+    (await committedMembers(ctx, row, live.overview.members)) >= OPEN_EVENING_LIMITS.publicMembers
+  )
     throw new ConvexError('This evening is full.');
   const pending = await ctx.db
     .query('joinRequests')
@@ -287,14 +395,14 @@ export async function requestToJoin(
     .take(OPEN_EVENING_LIMITS.pendingPerEvening);
   if (pending.length >= OPEN_EVENING_LIMITS.pendingPerEvening)
     throw new ConvexError('This evening has too many requests right now.');
-  const outstanding = await ctx.db
+  // Requests to evenings that have since closed no longer count.
+  let outstanding = 0;
+  for (const request of await ctx.db
     .query('joinRequests')
     .withIndex('requester', (q) => q.eq('requesterId', viewer._id).eq('state', 'pending'))
-    .take(OPEN_EVENING_LIMITS.outstandingPerRequester + 1);
-  if (
-    outstanding.filter((request) => request.expiresAt > Date.now()).length >=
-    OPEN_EVENING_LIMITS.outstandingPerRequester
-  )
+    .take(50))
+    if (request.expiresAt > Date.now() && (await ctx.db.get(request.openEveningId))) outstanding++;
+  if (outstanding >= OPEN_EVENING_LIMITS.outstandingPerRequester)
     throw new ConvexError('Wait for an answer before asking to join more evenings.');
   const now = Date.now();
   const requestId = await ctx.db.insert('joinRequests', {
@@ -329,7 +437,10 @@ export async function decideJoinRequest(
   const row = await ctx.db.get(request.openEveningId);
   const live = row && (await liveEvening(ctx, row));
   if (!row || !live) throw new ConvexError('This evening is unavailable.');
-  if (approve && live.overview.members >= OPEN_EVENING_LIMITS.publicMembers)
+  if (
+    approve &&
+    (await committedMembers(ctx, row, live.overview.members)) >= OPEN_EVENING_LIMITS.publicMembers
+  )
     throw new ConvexError('This evening is full.');
   const now = Date.now();
   await ctx.db.patch(requestId, { state: approve ? 'approved' : 'declined', decidedAt: now });

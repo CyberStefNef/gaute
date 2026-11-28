@@ -727,7 +727,6 @@
   "Enable push alerts": "Aktiver pushvarsler",
   "Push alerts are available in the mobile app. Group activity appears here on the web.": "Pushvarsler er tilgjengelige i mobilappen. Gruppeaktivitet vises her på nettet.",
   "Group activity": "Gruppeaktivitet",
-  "Mark all read": "Merk alle som lest",
   "No updates yet. Check in at a bar or send a Come here invite to get the evening started.": "Ingen oppdateringer ennå. Sjekk inn på en bar eller send en Kom hit-invitasjon for å starte kvelden.",
   "Unread": "Ulest",
   "Come here!": "Kom hit!",
@@ -2049,5 +2048,11 @@
   "Share image": "Del bildet",
   "Only your own stops are in the image.": "Bare dine egne stopp er med i bildet.",
   "This device cannot share images.": "Denne enheten kan ikke dele bilder.",
-  "The image could not be shared.": "Bildet kunne ikke deles."
+  "The image could not be shared.": "Bildet kunne ikke deles.",
+  "Request not accepted.": "Forespørselen ble ikke godtatt.",
+  "Tonight has ended.": "Kvelden er avsluttet.",
+  "Report target unavailable.": "Det du vil rapportere, er ikke tilgjengelig.",
+  "Decline and block": "Avslå og blokker",
+  "Decline and block %{v0}": "Avslå og blokker %{v0}",
+  "Only the group admin can block a guest.": "Bare gruppeadministratoren kan blokkere en gjest."
 }

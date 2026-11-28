@@ -73,6 +73,7 @@ test('ordered stops collapse repeated check-ins and count distinct bars', () => 
     venueId,
     venueName: venueId,
     occurredAt: at,
+    receivedAt: at,
     endedAt,
     night,
   });
@@ -97,6 +98,9 @@ test('ordered stops collapse repeated check-ins and count distinct bars', () => 
     night.expiresAt + 13 * 3_600_000,
   );
   assert.equal(late.endedAt, night.expiresAt);
+  // A back-dated check-in is history and never makes the evening look live.
+  const backDated = { ...visit('b', START + 2), receivedAt: START + 2 + HOUR };
+  assert.equal(summarizeNight([visit('a', START, START + 1), backDated], START + 4).live, false);
 });
 
 test('friends see an evening of two or more shared bars, never private stops', async (context) => {
@@ -188,7 +192,7 @@ test('a group evening reaches friends only after its member shares it once it en
   assert.deepEqual(await evenings(b), [], 'group stops stay inside the group');
   const [own] = await evenings(a);
   assert.equal(own.live, true);
-  assert.equal(own.shareable, false);
+  assert.equal(own.liveUntil, night.expiresAt, 'the client hides Share until then');
   const share = () =>
     t.run(async (ctx) => shareEvening(ctx, (await ctx.db.get(a))!, night.startsAt, true));
   await assert.rejects(share(), /after it ends/);
@@ -210,6 +214,45 @@ test('a group evening reaches friends only after its member shares it once it en
 
   await t.run(async (ctx) => unshareEvening(ctx, (await ctx.db.get(a))!, night.startsAt));
   assert.deepEqual(await evenings(b), []);
+});
+
+test('a shared group evening never shows friends a stop checked in after the share', async (context) => {
+  const { t, a, b, connect, evenings, advance } = await database(context);
+  await connect();
+  const night = resolveSocialNight(Date.now(), 'Europe/Oslo');
+  const groupVisit = (venueId: string, endedAt?: number) =>
+    t.run(async (ctx) => {
+      const person = (await ctx.db.get(a))!;
+      await ctx.db.patch(a, { shareRevision: person.shareRevision + 1 });
+      return ctx.db.insert('visits', {
+        ownerId: a,
+        operationId: crypto.randomUUID(),
+        inputHash: 'test',
+        venueId,
+        venueName: venueId,
+        occurredAt: Date.now(),
+        receivedAt: Date.now(),
+        night,
+        audience: 'group',
+        shareRevision: person.shareRevision + 1,
+        ...(endedAt ? { endedAt } : {}),
+      });
+    });
+  await groupVisit('oslo:one', Date.now() + HOUR);
+  advance(HOUR);
+  await groupVisit('oslo:two', Date.now() + HOUR);
+  advance(2 * HOUR);
+  // Every stop ended before the morning boundary, so the member may share now.
+  await t.run(async (ctx) => shareEvening(ctx, (await ctx.db.get(a))!, night.startsAt, true));
+  assert.equal((await evenings(b))[0].live, false);
+  advance(HOUR);
+  await groupVisit('oslo:three');
+  const [seen] = await evenings(b);
+  assert.deepEqual(
+    seen.stops.map((stop) => stop.venueId),
+    ['oslo:one', 'oslo:two'],
+  );
+  assert.equal(seen.live, false, 'friends never see the later stop as current');
 });
 
 test('the stop strip folds long evenings and stats use cities as areas', () => {

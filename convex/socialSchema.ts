@@ -219,7 +219,7 @@ export const socialTables = {
   })
     .index('token', ['tokenHash'])
     .index('owner', ['ownerId', 'createdAt'])
-    .index('achievement', ['achievementId']),
+    .index('achievement', ['achievementId', 'revokedAt']),
   // A host's choice to let friends, or anyone in the city, join tonight's
   // evening. The group capability is sealed and released only to someone the
   // host's choice admits: a friend, or a stranger the host approved.

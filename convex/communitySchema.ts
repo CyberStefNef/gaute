@@ -61,8 +61,11 @@ export const communityTables = {
     buildId: v.id('communityBuilds'),
     routeKey: v.string(),
     venueIds: v.array(v.string()),
+    // Every stop is in this city; routes are listed by the city chosen in the app.
+    city: v.optional(v.string()),
     contributors: v.number(),
   })
     .index('route', ['buildId', 'routeKey'])
-    .index('build', ['buildId', 'contributors']),
+    .index('build', ['buildId', 'contributors'])
+    .index('city', ['buildId', 'city', 'contributors']),
 };
