@@ -22,7 +22,7 @@ import {
   type AppTab,
 } from '@/lib/navigation';
 import { useStore } from '@/lib/store';
-import { plannedBars } from '@/lib/tonight';
+import { remainingBarCount } from '@/lib/tonight';
 import { useTourTarget } from './use-tour-target';
 
 export function AppTabButton({
@@ -35,7 +35,7 @@ export function AppTabButton({
   const gaute = useGaute(),
     { colors } = useAppTheme(),
     { t } = useTranslation(),
-    count = useStore((state) => (tab === 'tonight' ? plannedBars(state.plan).length : 0));
+    count = useStore((state) => (tab === 'tonight' ? remainingBarCount(state) : 0));
   const button = useRef<ComponentRef<typeof View>>(null);
   useTourTarget(`tab:${tab}`, button);
   const Icon = {
