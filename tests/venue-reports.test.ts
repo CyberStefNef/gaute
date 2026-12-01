@@ -13,7 +13,6 @@ import {
   resolveVenueReports,
   venueReportSummary,
   withdrawVenueReport,
-  type VenueReportKind,
 } from '../convex/venueReportModel';
 import { checkNearVenue } from '../src/lib/price-proposals';
 import { venueIndexWithRedirects } from '../src/lib/venue-id';
@@ -40,7 +39,6 @@ async function database(context: TestContext) {
   });
   const report = (
     person: Id<'people'>,
-    kind: VenueReportKind = 'closed',
     options: { venueId?: string; position?: object; guest?: boolean } = {},
   ) =>
     t.run(async (ctx) =>
@@ -48,7 +46,6 @@ async function database(context: TestContext) {
         ctx,
         (await ctx.db.get(person))!,
         options.venueId ?? 'oslo:tilt',
-        kind,
         (options.position ?? position()) as never,
         options.guest ?? false,
       ),
@@ -62,24 +59,21 @@ async function database(context: TestContext) {
 test('only an account at the bar can report, with a fresh precise location', async (context) => {
   const { people, position, report } = await database(context);
   const [a] = people;
-  await assert.rejects(report(a, 'closed', { guest: true }), /Continue with Google or Apple/);
+  await assert.rejects(report(a, { guest: true }), /Continue with Google or Apple/);
   await assert.rejects(
-    report(a, 'closed', { position: position({ latitude: 59.92 }) }),
+    report(a, { position: position({ latitude: 59.92 }) }),
     /Move closer to the bar to report it/,
   );
   await assert.rejects(
-    report(a, 'closed', { position: position({ accuracy: 120 }) }),
+    report(a, { position: position({ accuracy: 120 }) }),
     /fresh, precise location/,
   );
   await assert.rejects(
-    report(a, 'closed', { position: position({ timestamp: Date.now() - 120_000 }) }),
+    report(a, { position: position({ timestamp: Date.now() - 120_000 }) }),
     /fresh, precise location/,
   );
-  await assert.rejects(
-    report(a, 'closed', { venueId: 'oslo:nowhere' }),
-    /no verified map location/,
-  );
-  await assert.rejects(report(a, 'closed', { venueId: 'oslo:gone' }), /unavailable/);
+  await assert.rejects(report(a, { venueId: 'oslo:nowhere' }), /no verified map location/);
+  await assert.rejects(report(a, { venueId: 'oslo:gone' }), /unavailable/);
   await report(a);
 });
 
@@ -101,41 +95,30 @@ test('three different people within two weeks warn, without saying who', async (
   await report(a);
   await report(a);
   await report(b);
-  assert.deepEqual(await summary(a), {
-    closed: false,
-    prices: false,
-    mine: { closed: true, prices: false },
-    reporting: 'ready',
-  });
-  await report(c, 'prices');
+  assert.deepEqual(await summary(a), { closed: false, mine: true, reporting: 'ready' });
   assert.equal((await summary()).closed, false, 'two people are not enough');
   await report(c);
   const warned = await summary();
-  assert.equal(warned.closed, true);
-  assert.equal(warned.prices, false);
+  assert.deepEqual(warned, { closed: true, mine: false, reporting: 'sign-in' });
   assert.ok(!JSON.stringify(warned).includes(a), 'no reporter identities');
   assert.deepEqual(
-    (await t.run((ctx) => pendingVenueReports(ctx))).map((row) => [
-      row.venueId,
-      row.kind,
-      row.reporters,
-    ]),
-    [['oslo:tilt', 'closed', 3]],
+    (await t.run((ctx) => pendingVenueReports(ctx))).map((row) => [row.venueId, row.reporters]),
+    [['oslo:tilt', 3]],
   );
 
   // Withdrawing drops below the threshold.
-  await t.run((ctx) => withdrawVenueReport(ctx, c, 'oslo:tilt', 'closed'));
+  await t.run((ctx) => withdrawVenueReport(ctx, c, 'oslo:tilt'));
   assert.equal((await summary()).closed, false);
   await report(c);
 
   // A review clears the warning; only newer reports count after it.
   tick(1000);
-  await t.run((ctx) => resolveVenueReports(ctx, 'oslo:tilt', 'closed', 'still-right'));
+  await t.run((ctx) => resolveVenueReports(ctx, 'oslo:tilt', 'still-right'));
   assert.equal((await summary()).closed, false);
   assert.deepEqual(await t.run((ctx) => pendingVenueReports(ctx)), []);
-  assert.equal((await summary(c)).mine.closed, false, 'a reviewed report is no longer current');
+  assert.equal((await summary(c)).mine, false, 'a reviewed report is no longer current');
   await assert.rejects(
-    t.run((ctx) => resolveVenueReports(ctx, 'oslo:typo', 'closed', 'confirmed')),
+    t.run((ctx) => resolveVenueReports(ctx, 'oslo:typo', 'confirmed')),
     /listed by venueReports:pending/,
   );
   tick(1000);
@@ -157,7 +140,6 @@ test('a person can report at most a few dozen bars a day', async (context) => {
       await ctx.db.insert('venueReports', {
         venueId: `oslo:other-${index}`,
         reporterId: a,
-        kind: 'closed',
         createdAt: Date.now(),
       });
   });
@@ -167,11 +149,11 @@ test('a person can report at most a few dozen bars a day', async (context) => {
 test('your own reports are in your data export', async (context) => {
   const { t, people, report } = await database(context);
   const [a] = people;
-  await report(a, 'prices');
+  await report(a);
   const page = await t.run(async (ctx) =>
     exportPersonPage(ctx, (await ctx.db.get(a))!, 'venue-reports', { numItems: 10, cursor: null }),
   );
-  assert.deepEqual(page.page, [{ venueId: 'oslo:tilt', kind: 'prices', createdAt: START }]);
+  assert.deepEqual(page.page, [{ venueId: 'oslo:tilt', createdAt: START }]);
 });
 
 test('the proximity check is shared and the venue index carries coordinates', () => {

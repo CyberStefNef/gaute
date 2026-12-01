@@ -842,7 +842,7 @@ for (const action of ['check-in', 'submit'] as const) {
       });
       try {
         if (action === 'submit') {
-          press(view, 'Know the price?');
+          press(view, 'Add the price');
           await settle();
           setPrice(view, '89');
           await settle();
@@ -852,7 +852,7 @@ for (const action of ['check-in', 'submit'] as const) {
           db.exec('BEGIN IMMEDIATE');
           locked = true;
         }
-        press(view, action === 'submit' ? 'Submit price proposal' : 'Know the price?');
+        press(view, action === 'submit' ? 'Submit price proposal' : 'Add the price');
         await settle();
         assert.equal(failed, true);
         assert.equal(JSON.stringify(view.value).includes('Thanks for the price!'), false);
@@ -880,7 +880,7 @@ for (const action of ['check-in', 'submit'] as const) {
             fault === 'lost response' ? 1 : 0,
           );
         }
-        press(view, action === 'submit' ? 'Submit price proposal' : 'Know the price?');
+        press(view, action === 'submit' ? 'Submit price proposal' : 'Add the price');
         await settle();
         if (action === 'submit') {
           assert.equal(JSON.stringify(view.value).includes('Thanks for the price!'), true);
@@ -919,7 +919,7 @@ test('local lifecycle price.checkIn: discarded responses and a new venue mount c
       });
     },
   });
-  press(old, 'Know the price?');
+  press(old, 'Add the price');
   await settle();
   assert.equal(calls, 1);
   old.close();
@@ -949,7 +949,7 @@ test('local lifecycle price.checkIn: discarded responses and a new venue mount c
     assert.ok(
       nodes(next.value).some(
         (node) =>
-          node.type === 'Button' && JSON.stringify(node.props.children).includes('Know the price?'),
+          node.type === 'Button' && JSON.stringify(node.props.children).includes('Add the price'),
       ),
     );
   } finally {
@@ -965,7 +965,7 @@ test('local lifecycle price.propose: leaving an unsent draft issues no mutation 
     return Response.json({ token: 'discarded-draft-authority', expiresAt: Date.now() + 600000 });
   };
   const old = priceComponent({ $fetch: fetcher });
-  press(old, 'Know the price?');
+  press(old, 'Add the price');
   await settle();
   setPrice(old, '89');
   await settle();

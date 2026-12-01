@@ -111,14 +111,14 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
     <View className={validCheckIn ? 'mt-4 gap-3 border-t border-border pt-4' : 'gap-1'}>
       {!validCheckIn ? (
         <Button
-          variant="link"
+          variant="outline"
           size="sm"
-          className="self-start px-0"
+          className="self-start"
           disabled={busy}
           onPress={() => void act(false)}
         >
           <Text>
-            {t(busy ? 'Checking location…' : hasPrice ? 'Price is wrong?' : 'Know the price?')}
+            {t(busy ? 'Checking location…' : hasPrice ? 'A price is wrong' : 'Add the price')}
           </Text>
         </Button>
       ) : (

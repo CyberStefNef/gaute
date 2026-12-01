@@ -21,7 +21,6 @@ import { offerForDisplay, priceAvailabilityLabel } from '@/lib/price-display';
 import { offerTermsLabel } from '@/lib/offer-terms';
 import { cityForVenue } from '@/lib/cities';
 import { VenueOffers } from '@/components/venue-offers';
-import { PriceProposal } from '@/components/price-proposal';
 import { VenueDirections } from '@/components/venue-directions';
 import { priceLabel, comparisonPriceLabel } from '@/lib/price-estimates';
 import { PriceEstimateNote } from '@/components/price-estimate-note';
@@ -230,9 +229,6 @@ export default function VenueDetail() {
                 </Text>
               </Button>
             )}
-            {!closed && hasLocation && (
-              <PriceProposal key={`${venue.id}:${offer.id}`} venue={venue} offer={offer} />
-            )}
           </Card>
         ) : closed ? (
           <EmptyState
@@ -274,11 +270,10 @@ export default function VenueDetail() {
                 </Text>
               </Button>
             )}
-            {hasLocation && <PriceProposal key={venue.id} venue={venue} />}
           </Card>
         )}
         {!closed && hasLocation ? (
-          <VenueReportAction key={`report:${venue.id}`} venue={venue} />
+          <VenueReportAction key={`report:${venue.id}`} venue={venue} offer={offer} />
         ) : null}
         <VenueOffers
           key={venue.id}

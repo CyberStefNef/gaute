@@ -1,90 +1,73 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '../../convex/_generated/api';
-import type { Venue } from '@/lib/domain';
+import type { Offer, Venue } from '@/lib/domain';
 import { useTranslation } from '@/lib/language';
 import { getPriceCheckInPosition } from '@/lib/location';
 import { checkNearVenue } from '@/lib/price-proposals';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useAppNavigation } from '@/lib/use-app-navigation';
+import { PriceProposal } from './price-proposal';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Text } from './ui/text';
 
-type Kind = 'closed' | 'prices';
-const SIGN_IN = 'Continue with Google or Apple in Backup & sync to report a bar.';
+const SIGN_IN = 'Continue with Google or Apple in Backup & sync to report that a bar is closed.';
 
 /**
- * Shown when several people recently reported this bar from the spot. The
- * catalogue stays the authority until a reviewer confirms; this only warns.
+ * Shown when several people recently reported this bar closed from the spot.
+ * The catalogue stays the authority until a reviewer confirms; this only warns.
  */
 export function VenueReportNotice({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const summary = useSocialQuery(api.venueReports.summary, { venueId });
-  const data = summary.data;
-  if (!data?.closed && !data?.prices) return null;
+  if (!summary.data?.closed) return null;
   return (
-    <Card className="mt-4 gap-2 p-4" accessibilityRole="alert">
-      {data.closed ? (
-        <Text className="text-sm font-medium">
-          {t('Several people report this bar may be closed. Check before you go.')}
-        </Text>
-      ) : null}
-      {data.prices ? (
-        <Text className="text-sm font-medium">
-          {t('Several people report prices here may have changed.')}
-        </Text>
-      ) : null}
+    <Card className="mt-4 p-4" accessibilityRole="alert">
+      <Text className="text-sm font-medium">
+        {t('Several people report this bar may be closed. Check before you go.')}
+      </Text>
     </Card>
   );
 }
 
 /**
- * "Something wrong here?": a signed-in person at the bar reports that it is
- * closed or that prices don't match. Location is asked for only on this tap,
- * checked on the server and never stored. Guests are pointed to Backup & sync
- * without a location request, and venues the server cannot place yet show no
- * action at all.
+ * "Something wrong here?": the one place to correct a venue from the spot.
+ * A price goes through the price proposal form (no account needed). "The bar
+ * is closed" needs a Google or Apple account and coordinates in the server's
+ * venue index; guests are pointed to Backup & sync without a location request,
+ * and the choice is left out while the server cannot place the venue.
  */
-export function VenueReportAction({ venue }: { venue: Venue }) {
+export function VenueReportAction({ venue, offer }: { venue: Venue; offer?: Offer }) {
   const { t } = useTranslation();
   const { backend } = useSocial();
   const navigation = useAppNavigation();
   const summary = useSocialQuery(api.venueReports.summary, { venueId: venue.id });
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState<Kind | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const locked = useRef(false);
-  const data = summary.data;
-  async function act(kind: Kind, undo: boolean) {
+  const data = backend ? summary.data : undefined;
+  async function act(undo: boolean) {
     if (!backend || locked.current) return;
     locked.current = true;
-    setBusy(kind);
+    setBusy(true);
     setError('');
     try {
-      if (undo) await backend.mutation(api.venueReports.withdraw, { venueId: venue.id, kind });
+      if (undo) await backend.mutation(api.venueReports.withdraw, { venueId: venue.id });
       else {
         const position = await getPriceCheckInPosition();
         checkNearVenue(venue, position, undefined, 'Move closer to the bar to report it.');
-        await backend.mutation(api.venueReports.report, { venueId: venue.id, kind, position });
+        await backend.mutation(api.venueReports.report, { venueId: venue.id, position });
       }
     } catch (value) {
       setError(value instanceof Error ? value.message : 'Could not connect');
     } finally {
       locked.current = false;
-      setBusy(null);
+      setBusy(false);
     }
   }
-  if (!backend || !data || data.reporting === 'unavailable') return null;
-  const signIn = data.reporting === 'sign-in' || error === SIGN_IN;
-  const choices: { kind: Kind; label: string; done: string }[] = [
-    { kind: 'closed', label: 'The bar is closed', done: 'You reported that the bar is closed.' },
-    {
-      kind: 'prices',
-      label: 'Prices don’t match',
-      done: 'You reported that prices don’t match.',
-    },
-  ];
+  const signIn = data?.reporting === 'sign-in' || error === SIGN_IN;
   return (
     <View className="mb-4 gap-2">
       <Button
@@ -96,57 +79,55 @@ export function VenueReportAction({ venue }: { venue: Venue }) {
       >
         <Text>{t('Something wrong here?')}</Text>
       </Button>
-      {open && signIn ? (
-        <View className="gap-2">
-          <Text className="text-sm text-muted-foreground">{t(SIGN_IN)}</Text>
-          <Button
-            variant="outline"
-            size="sm"
-            className="self-start"
-            onPress={() => navigation.open('/identity-settings')}
-          >
-            <Text>{t('Backup & sync')}</Text>
-          </Button>
-        </View>
-      ) : open ? (
-        <View className="gap-2">
+      {open ? (
+        <View className="gap-3">
           <Text className="text-sm text-muted-foreground">
-            {t('Report from the bar. Several reports send it for review.')}
+            {t('Report from the bar. Reports are reviewed before the listing changes.')}
           </Text>
-          {choices.map((choice) =>
-            data.mine[choice.kind] ? (
-              <View key={choice.kind} className="flex-row flex-wrap items-center gap-x-3">
-                <Text accessibilityLiveRegion="polite" className="shrink text-sm">
-                  {t(choice.done)}
-                </Text>
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="min-w-11 px-1"
-                  disabled={busy !== null}
-                  onPress={() => void act(choice.kind, true)}
-                >
-                  <Text>{t('Undo')}</Text>
-                </Button>
-              </View>
-            ) : (
+          {!data || data.reporting === 'unavailable' ? null : data.mine ? (
+            <View className="flex-row flex-wrap items-center gap-x-3">
+              <Text accessibilityLiveRegion="polite" className="shrink text-sm">
+                {t('You reported that the bar is closed.')}
+              </Text>
               <Button
-                key={choice.kind}
+                variant="link"
+                size="sm"
+                className="min-w-11 px-1"
+                disabled={busy}
+                onPress={() => void act(true)}
+              >
+                <Text>{t('Undo')}</Text>
+              </Button>
+            </View>
+          ) : signIn ? (
+            <View className="gap-2">
+              <Text className="text-sm text-muted-foreground">{t(SIGN_IN)}</Text>
+              <Button
                 variant="outline"
                 size="sm"
                 className="self-start"
-                disabled={busy !== null}
-                onPress={() => void act(choice.kind, false)}
+                onPress={() => navigation.open('/identity-settings')}
               >
-                <Text>{t(busy === choice.kind ? 'Checking location…' : choice.label)}</Text>
+                <Text>{t('Backup & sync')}</Text>
               </Button>
-            ),
+            </View>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start"
+              disabled={busy}
+              onPress={() => void act(false)}
+            >
+              <Text>{t(busy ? 'Checking location…' : 'The bar is closed')}</Text>
+            </Button>
           )}
-          {error ? (
+          {error && !signIn ? (
             <Text accessibilityRole="alert" className="text-sm text-destructive">
               {t(error)}
             </Text>
           ) : null}
+          <PriceProposal venue={venue} offer={offer} />
         </View>
       ) : null}
     </View>

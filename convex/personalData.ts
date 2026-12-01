@@ -335,7 +335,6 @@ export async function exportPersonPage(
       ...result,
       page: result.page.map((row) => ({
         venueId: row.venueId,
-        kind: row.kind,
         createdAt: row.createdAt,
       })),
     };

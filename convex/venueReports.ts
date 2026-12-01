@@ -4,7 +4,6 @@ import type { QueryCtx } from './_generated/server';
 import { ownerMutation as mutation } from './ownerMutation';
 import { authComponent } from './auth';
 import { currentPerson } from './people';
-import { venueReportKind } from './venueReportSchema';
 import {
   pendingVenueReports,
   reportVenue,
@@ -28,18 +27,18 @@ async function isGuest(ctx: QueryCtx) {
 }
 
 export const report = mutation({
-  args: { venueId: v.string(), kind: venueReportKind, position },
-  handler: async (ctx, { venueId, kind, position }) =>
-    reportVenue(ctx, await currentPerson(ctx), venueId, kind, position, await isGuest(ctx)),
+  args: { venueId: v.string(), position },
+  handler: async (ctx, { venueId, position }) =>
+    reportVenue(ctx, await currentPerson(ctx), venueId, position, await isGuest(ctx)),
 });
 
 export const withdraw = mutation({
-  args: { venueId: v.string(), kind: venueReportKind },
-  handler: async (ctx, { venueId, kind }) =>
-    withdrawVenueReport(ctx, (await currentPerson(ctx))._id, venueId, kind),
+  args: { venueId: v.string() },
+  handler: async (ctx, { venueId }) =>
+    withdrawVenueReport(ctx, (await currentPerson(ctx))._id, venueId),
 });
 
-/** Public: whether several people reported this bar, never who or how many. */
+/** Public: whether several people reported this bar closed, never who or how many. */
 export const summary = query({
   args: { venueId: v.string() },
   handler: async (ctx, { venueId }) => {
@@ -59,9 +58,7 @@ export const pending = internalQuery({
 export const resolve = internalMutation({
   args: {
     venueId: v.string(),
-    kind: venueReportKind,
     outcome: v.union(v.literal('confirmed'), v.literal('still-right')),
   },
-  handler: async (ctx, { venueId, kind, outcome }) =>
-    resolveVenueReports(ctx, venueId, kind, outcome),
+  handler: async (ctx, { venueId, outcome }) => resolveVenueReports(ctx, venueId, outcome),
 });

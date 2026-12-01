@@ -2060,8 +2060,8 @@
       "screen": "Venue",
       "state": "Report menu (venue-report-menu)",
       "route": "/venue/[id]",
-      "expect": ["Something wrong here?", "The bar is closed", "Prices don’t match"],
-      "avoid": [],
+      "expect": ["Something wrong here?", "The bar is closed", "A price is wrong"],
+      "avoid": ["Price is wrong?"],
       "setup": "Connected with Continue with Google or Apple in Backup & sync, open a venue whose Convex venue index row has coordinates and tap Something wrong here?."
     },
     {
@@ -2072,8 +2072,9 @@
       "route": "/venue/[id]",
       "expect": [
         "Something wrong here?",
-        "Continue with Google or Apple in Backup & sync to report a bar.",
-        "Backup & sync"
+        "Continue with Google or Apple in Backup & sync to report that a bar is closed.",
+        "Backup & sync",
+        "A price is wrong"
       ],
       "avoid": ["The bar is closed", "Checking location…"],
       "setup": "As a guest, open a venue whose Convex venue index row has coordinates and tap Something wrong here?."
@@ -2099,14 +2100,24 @@
       "setup": "Three Google or Apple accounts report the venue closed within 14 days."
     },
     {
-      "id": "VEN-13",
+      "id": "VEN-15",
       "section": "Explore",
       "screen": "Venue",
-      "state": "Prices warning (venue-report-prices)",
+      "state": "Price form from the report menu (venue-report-price)",
       "route": "/venue/[id]",
-      "expect": ["Several people report prices here may have changed."],
-      "avoid": [],
-      "setup": "Three Google or Apple accounts report that prices don’t match within 14 days."
+      "expect": ["Checked in · submit within 10 minutes", "Submit price proposal"],
+      "avoid": ["Price is wrong?"],
+      "setup": "Open Something wrong here? within 150 m of a synthetic venue and tap A price is wrong."
+    },
+    {
+      "id": "VEN-16",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Report menu before the venue index has coordinates (venue-report-unplaced)",
+      "route": "/venue/[id]",
+      "expect": ["Something wrong here?", "A price is wrong"],
+      "avoid": ["The bar is closed", "Backup & sync"],
+      "setup": "Open a synthetic venue whose Convex venue index row has no coordinates and tap Something wrong here?."
     },
     {
       "id": "TON-16",
