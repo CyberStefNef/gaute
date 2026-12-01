@@ -226,6 +226,42 @@ export const CITY_PLACES: Record<CityId, RoutePlace[]> = {
       longitude: 13.0080007,
     },
   ],
+  bergen: [
+    {
+      id: 'bergen-stasjon',
+      name: 'Bergen stasjon',
+      detail: 'Railway station',
+      // Entur National Stop Register: NSR:StopPlace:59983.
+      latitude: 60.390434,
+      longitude: 5.333511,
+    },
+    {
+      id: 'bergen-fisketorget',
+      name: 'Fisketorget',
+      detail: 'Torget · Bryggen',
+      // OpenStreetMap marketplace node 25647522.
+      latitude: 60.3946308,
+      longitude: 5.3237097,
+    },
+  ],
+  voss: [
+    {
+      id: 'voss-stasjon',
+      name: 'Voss stasjon',
+      detail: 'Railway station',
+      // Entur National Stop Register: NSR:StopPlace:59958.
+      latitude: 60.62893,
+      longitude: 6.410571,
+    },
+    {
+      id: 'voss-vangskyrkja',
+      name: 'Vangskyrkja',
+      detail: 'Vangen',
+      // OpenStreetMap place-of-worship way 177527231.
+      latitude: 60.6287725,
+      longitude: 6.4168502,
+    },
+  ],
 };
 // Published cities do not need bundled landmarks. The map provides two editable
 // geographic defaults until the user chooses venues, addresses or map pins.

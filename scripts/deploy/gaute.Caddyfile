@@ -1,5 +1,7 @@
 # BEGIN GAUTE MANAGED
 www.gaute.beer {
+ # The host publishes HTTPS over TCP only. Clear cached HTTP/3 advertisements.
+ header >Alt-Svc clear
  # Keep a shorter, RSA certificate chain for Safari compatibility.
  tls {
   key_type rsa2048
@@ -12,6 +14,7 @@ www.gaute.beer {
  redir https://gaute.beer{uri} permanent
 }
 gaute.beer {
+ header >Alt-Svc clear
  tls {
   key_type rsa2048
   issuer acme {
