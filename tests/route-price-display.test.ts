@@ -16,9 +16,14 @@ function text(node: any): string {
   if (Array.isArray(node)) return node.map(text).join('');
   return typeof node === 'object' ? text(node.children) : String(node);
 }
+let personalCurrency: string | undefined;
 const mocks: Record<string, unknown> = {
   '@/lib/currency-context': {
-    useCurrency: () => ({ format: (value: number, currency: string) => `${value} ${currency}` }),
+    // A selected personal currency converts every amount; otherwise prices stay local.
+    useCurrency: () => ({
+      format: (value: number, currency: string) =>
+        personalCurrency ? `${value * 10} ${personalCurrency}` : `${value} ${currency}`,
+    }),
   },
   '@/lib/language': { useTranslation: () => ({ t: (value: string) => value, number: String }) },
   '@/lib/offer-terms': { offerTermsLabel: () => '' },
@@ -81,4 +86,30 @@ test('route totals keep explicit offer currencies separate despite a city defaul
 test('saved route amounts without city metadata do not invent a currency', () => {
   assert.ok(summary([{ price: 50 }]).includes('50 Currency unavailable'));
   assert.ok(summary([], 'SEK').includes('0 SEK'));
+});
+test('bar-to-bar suggestions show prices and totals in the selected currency', () => {
+  const stops = ['a', 'b'].map((id, i) => ({
+    venue: { id, name: 'Bar ' + id },
+    offer: { id: 'offer-' + id, beer: 'Lager', ml: 400, price: 50 + i * 10, currency: 'NOK' },
+  }));
+  const plan = {
+    start: { id: 'venue-a' },
+    end: { id: 'venue-b' },
+    walk: { distance: 1000, duration: 600 },
+    direct: { duration: 600 },
+    maxExtraSeconds: 0,
+    requestedStops: 2,
+    stops,
+  };
+  personalCurrency = 'EUR';
+  try {
+    assert.ok(text(module.exports.RouteSummary({ plan, currency: 'NOK' })).includes('1100 EUR'));
+    const itinerary = text(
+      module.exports.RouteItinerary({ plan, currency: 'NOK', onDismiss() {}, onStop() {} }),
+    );
+    assert.ok(itinerary.includes('500 EUR') && itinerary.includes('600 EUR'), itinerary);
+    assert.ok(!itinerary.includes('NOK'), itinerary);
+  } finally {
+    personalCurrency = undefined;
+  }
 });

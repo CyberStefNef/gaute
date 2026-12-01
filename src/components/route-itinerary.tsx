@@ -46,11 +46,7 @@ export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: s
             {estimatedTotal ? '≈ ' : ''}
             {[...totals]
               .map(([source, amount]) =>
-                source
-                  ? barToBar
-                    ? number(amount) + ' ' + source
-                    : format(amount, source)
-                  : number(amount) + ' ' + t('Currency unavailable'),
+                source ? format(amount, source) : number(amount) + ' ' + t('Currency unavailable'),
               )
               .join(' + ')}
           </Text>
@@ -99,11 +95,7 @@ export function RouteItinerary({
   const { format } = useCurrency();
   const barToBar = routeEndsAtStops(plan);
   const amount = (value: number, source?: string) =>
-    source
-      ? barToBar
-        ? number(value) + ' ' + source
-        : format(value, source)
-      : number(value) + ' ' + t('Currency unavailable');
+    source ? format(value, source) : number(value) + ' ' + t('Currency unavailable');
   return (
     <Card className="gap-0 px-3 py-1">
       {!barToBar && <Endpoint label="A" place={plan.start} />}
@@ -169,7 +161,9 @@ export function RouteItinerary({
               variant="ghost"
               size="sm"
               disabled={dismissDisabled}
-              accessibilityLabel={t('Dismiss %{name} and replan route', { name: stop.venue.name })}
+              accessibilityLabel={t('Dismiss %{name} and replan route', {
+                name: stop.venue.name,
+              })}
               onPress={() => onDismiss(stop.venue.id)}
             >
               <Text>{t('Dismiss')}</Text>
