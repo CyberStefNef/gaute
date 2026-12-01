@@ -9,6 +9,7 @@ import {
   shareAchievement,
 } from './achievementModel';
 import { yearInReview } from './yearModel';
+import { memoriesOn } from './memoryModel';
 
 export const mine = query({
   args: {},
@@ -20,6 +21,14 @@ export const year = query({
   handler: async (ctx, { year }) => {
     if (!Number.isInteger(year) || year < 2020 || year > 2100) return null;
     return yearInReview(ctx, (await currentPerson(ctx))._id, year);
+  },
+});
+/** Private: the person's own evenings on this night in earlier years. */
+export const memories = query({
+  args: { date: v.string() },
+  handler: async (ctx, { date }) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+    return memoriesOn(ctx, (await currentPerson(ctx))._id, date);
   },
 });
 export const share = mutation({

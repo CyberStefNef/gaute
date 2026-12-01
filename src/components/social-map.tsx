@@ -3,16 +3,16 @@ import { View, StyleSheet } from 'react-native';
 import { Map, Camera, GeoJSONSource, Layer, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useOfflineMapStyle } from '@/lib/map-theme';
 import { useAppTheme } from '@/lib/appearance';
-import { socialMapFeatures, type SocialMapPoint } from '@/lib/social-map-data';
+import { socialMapFeatures } from '@/lib/social-map-data';
+import type { SocialMapProps } from './social-map-style';
 import { MapAttribution } from './map-attribution';
 import { MapLoadStatus } from './map-load-status';
-export type SocialMapProps = {
-  points: SocialMapPoint[];
-  onSelect: (venueId: string) => void;
-  expanded?: boolean;
-  heatmap?: boolean;
-};
-export default function SocialMap({ points, onSelect, heatmap = false }: SocialMapProps) {
+export default function SocialMap({
+  points,
+  onSelect,
+  heatmap = false,
+  cluster = true,
+}: SocialMapProps) {
   const { isDark } = useAppTheme(),
     style = useOfflineMapStyle(isDark);
   const camera = useRef<CameraRef>(null),
@@ -54,7 +54,7 @@ export default function SocialMap({ points, onSelect, heatmap = false }: SocialM
           <GeoJSONSource
             id="social-places"
             data={socialMapFeatures(points)}
-            cluster={!heatmap}
+            cluster={cluster && !heatmap}
             clusterRadius={45}
             clusterMaxZoom={14}
             onPress={(event) => {
@@ -87,10 +87,14 @@ export default function SocialMap({ points, onSelect, heatmap = false }: SocialM
                   'case',
                   ['==', ['get', 'kind'], 'destination'],
                   '#2679DC',
+                  ['==', ['get', 'kind'], 'untried'],
+                  '#9A8FA6',
                   '#6A0DAD',
                 ],
-                'circle-radius': heatmap ? 6 : ['case', ['has', 'point_count'], 18, 13],
-                'circle-stroke-width': 2,
+                'circle-radius': heatmap
+                  ? 6
+                  : ['case', ['has', 'point_count'], 18, ['==', ['get', 'kind'], 'untried'], 6, 13],
+                'circle-stroke-width': ['case', ['==', ['get', 'kind'], 'untried'], 1, 2],
                 'circle-stroke-color': '#FFFFFF',
               }}
             />
@@ -100,8 +104,10 @@ export default function SocialMap({ points, onSelect, heatmap = false }: SocialM
                 type="symbol"
                 layout={{
                   'text-field': [
-                    'to-string',
-                    ['coalesce', ['get', 'point_count'], ['get', 'count'], 1],
+                    'case',
+                    ['==', ['get', 'kind'], 'untried'],
+                    '',
+                    ['to-string', ['coalesce', ['get', 'point_count'], ['get', 'count'], 1]],
                   ],
                   'text-font': ['Noto Sans Regular'],
                   'text-size': 12,

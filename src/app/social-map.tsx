@@ -21,6 +21,7 @@ import { socialMapPoints } from '@/lib/social-map-data';
 import { api } from '../../convex/_generated/api';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { Records } from '@/components/records';
+import { Explored } from '@/components/explored';
 export default function SocialMapPage() {
   const navigation = useAppNavigation();
   const { mode } = useLocalSearchParams<{ mode?: string }>(),
@@ -59,6 +60,7 @@ export default function SocialMapPage() {
           {mine ? (
             <>
               <Records />
+              <Explored />
               <MyPlaces />
             </>
           ) : (

@@ -4,9 +4,14 @@ import { View } from 'react-native';
 import { useAppTheme } from '@/lib/appearance';
 import { createWebMap, fitWebBounds, useWebMapStyle } from '@/lib/web-map.web';
 import { socialMapFeatures } from '@/lib/social-map-data';
-import type { SocialMapProps } from './social-map';
+import type { SocialMapProps } from './social-map-style';
 import { MapLoadStatus } from './map-load-status';
-export default function SocialMap({ points, onSelect, heatmap = false }: SocialMapProps) {
+export default function SocialMap({
+  points,
+  onSelect,
+  heatmap = false,
+  cluster = true,
+}: SocialMapProps) {
   const { isDark } = useAppTheme(),
     initialDark = useRef(isDark),
     root = useRef<HTMLDivElement>(null),
@@ -49,7 +54,7 @@ export default function SocialMap({ points, onSelect, heatmap = false }: SocialM
         m.addSource('social-places', {
           type: 'geojson',
           data: features,
-          cluster: !heatmap,
+          cluster: cluster && !heatmap,
           clusterRadius: 45,
           clusterMaxZoom: 14,
         });
@@ -71,9 +76,18 @@ export default function SocialMap({ points, onSelect, heatmap = false }: SocialM
           type: 'circle',
           source: 'social-places',
           paint: {
-            'circle-color': ['case', ['==', ['get', 'kind'], 'destination'], '#2679DC', '#6A0DAD'],
-            'circle-radius': heatmap ? 6 : ['case', ['has', 'point_count'], 18, 13],
-            'circle-stroke-width': 2,
+            'circle-color': [
+              'case',
+              ['==', ['get', 'kind'], 'destination'],
+              '#2679DC',
+              ['==', ['get', 'kind'], 'untried'],
+              '#9A8FA6',
+              '#6A0DAD',
+            ],
+            'circle-radius': heatmap
+              ? 6
+              : ['case', ['has', 'point_count'], 18, ['==', ['get', 'kind'], 'untried'], 6, 13],
+            'circle-stroke-width': ['case', ['==', ['get', 'kind'], 'untried'], 1, 2],
             'circle-stroke-color': '#FFFFFF',
           },
         });
@@ -83,7 +97,12 @@ export default function SocialMap({ points, onSelect, heatmap = false }: SocialM
           type: 'symbol',
           source: 'social-places',
           layout: {
-            'text-field': ['to-string', ['coalesce', ['get', 'point_count'], ['get', 'count'], 1]],
+            'text-field': [
+              'case',
+              ['==', ['get', 'kind'], 'untried'],
+              '',
+              ['to-string', ['coalesce', ['get', 'point_count'], ['get', 'count'], 1]],
+            ],
             'text-font': ['Noto Sans Regular'],
             'text-size': 12,
             'text-allow-overlap': true,
@@ -101,7 +120,7 @@ export default function SocialMap({ points, onSelect, heatmap = false }: SocialM
     return () => {
       m.off('style.load', draw);
     };
-  }, [data, heatmap]);
+  }, [data, heatmap, cluster]);
   return (
     <View className="flex-1">
       <div ref={root} style={{ position: 'absolute', inset: 0 }} />

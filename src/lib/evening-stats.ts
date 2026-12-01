@@ -23,6 +23,19 @@ export function eveningDuration(
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }
 
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/** "45 min", "2 h" or "2 h 15", as every evening card writes durations. */
+export function durationText(t: Translate, totalMinutes: number) {
+  const hours = Math.floor(totalMinutes / 60),
+    minutes = totalMinutes % 60;
+  return hours
+    ? minutes
+      ? t('%{v0} h %{v1}', { v0: hours, v1: minutes })
+      : t('%{v0} h', { v0: hours })
+    : t('%{v0} min', { v0: minutes });
+}
+
 /** v1 areas are cities: the catalogue has no neighbourhoods. */
 export function eveningArea(stops: { venueId: string }[]) {
   const cities = [

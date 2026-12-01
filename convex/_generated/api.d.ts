@@ -44,6 +44,7 @@ import type * as identity from "../identity.js";
 import type * as identityMerge from "../identityMerge.js";
 import type * as identityModel from "../identityModel.js";
 import type * as identitySchema from "../identitySchema.js";
+import type * as memoryModel from "../memoryModel.js";
 import type * as model from "../model.js";
 import type * as moderation from "../moderation.js";
 import type * as openEveningModel from "../openEveningModel.js";
@@ -129,6 +130,7 @@ declare const fullApi: ApiFromModules<{
   identityMerge: typeof identityMerge;
   identityModel: typeof identityModel;
   identitySchema: typeof identitySchema;
+  memoryModel: typeof memoryModel;
   model: typeof model;
   moderation: typeof moderation;
   openEveningModel: typeof openEveningModel;

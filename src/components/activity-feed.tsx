@@ -15,6 +15,7 @@ import { EmptyState } from './screen';
 import { ActivityDetail } from './friends-hub';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
+import { Memories } from './memories';
 import { EveningSummary } from './evening-summary';
 import { FriendsOpenEvenings } from './open-evenings';
 
@@ -72,6 +73,8 @@ export function ActivityFeed() {
           {t(error!)}
         </Text>
       ))}
+      {/* A memory leads Activity, above the feed and its empty state. */}
+      {!loading ? <Memories /> : null}
       {loading ? (
         <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
       ) : !feed.length && !errors.length ? (
