@@ -12,10 +12,10 @@ venue for an operator; a price proposal goes to operator review.
 
 ## Who can report a bar closed
 
-- A Gaute account connected with **Continue with Google or Apple** in Backup &
-  sync. Guest accounts are refused, because they are free to create and would
-  allow repeat votes. A guest who opens the dialog is pointed to Backup & sync
-  instead of being asked for a location.
+- Anyone using Gaute, including guest accounts. No sign-in step is required.
+  Guest accounts are free to create, so one determined person with a spoofed
+  location could fake the three reports a warning needs. The warning only says
+  "may be closed", and the catalogue changes only after an operator review.
 - At the bar: a fresh (under one minute), precise (75 m or better, not
   approximate) foreground position within 150 m of the catalogue coordinates,
   including the accuracy margin. This is the shared `checkNearVenue` rule used by
@@ -25,7 +25,7 @@ venue for an operator; a price proposal goes to operator review.
   and Undo removes it. At most 20 reports per person per day.
 - Venues need coordinates in the Convex venue index. They arrive with the next
   catalogue activation (`convex import --replace` of the index). Until then the
-  `summary` query reports `unavailable` and the dialog leaves out **The bar is
+  `summary` query returns `canReport: false` and the dialog leaves out **The bar is
   closed**, so nobody is asked for a location that the server cannot check. The
   price choice still works, because price proposals check the hosted catalogue.
   Warnings need reports, so none appear before then either.
@@ -38,7 +38,7 @@ Several people reported it closed in the last two weeks. Check before you go."
 
 The page never shows who reported or how many. The `summary` query reads at
 most three reports and returns only the warning, whether the viewer's own report
-is current and whether the viewer can report. The catalogue's own
+is current and whether the venue can be reported yet. The catalogue's own
 `availability` remains the authority, and the map does not change.
 
 ## Review

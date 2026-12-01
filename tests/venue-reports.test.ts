@@ -37,29 +37,24 @@ async function database(context: TestContext) {
     timestamp: Date.now(),
     ...change,
   });
-  const report = (
-    person: Id<'people'>,
-    options: { venueId?: string; position?: object; guest?: boolean } = {},
-  ) =>
+  const report = (person: Id<'people'>, options: { venueId?: string; position?: object } = {}) =>
     t.run(async (ctx) =>
       reportVenue(
         ctx,
         (await ctx.db.get(person))!,
         options.venueId ?? 'oslo:tilt',
         (options.position ?? position()) as never,
-        options.guest ?? false,
       ),
     );
-  const summary = (viewer: Id<'people'> | null = null, venueId = 'oslo:tilt', guest = false) =>
-    t.run((ctx) => venueReportSummary(ctx, venueId, viewer && { id: viewer, guest }));
+  const summary = (viewer: Id<'people'> | null = null, venueId = 'oslo:tilt') =>
+    t.run((ctx) => venueReportSummary(ctx, venueId, viewer));
   const tick = (ms: number) => context.mock.timers.tick(ms);
   return { t, people, position, report, summary, tick };
 }
 
-test('only an account at the bar can report, with a fresh precise location', async (context) => {
+test('only someone at the bar can report, with a fresh precise location', async (context) => {
   const { people, position, report } = await database(context);
   const [a] = people;
-  await assert.rejects(report(a, { guest: true }), /Continue with Google or Apple/);
   await assert.rejects(
     report(a, { position: position({ latitude: 59.92 }) }),
     /Move closer to the bar to report it/,
@@ -81,12 +76,10 @@ test('the venue page offers reporting only where the server can check it', async
   const { people, summary } = await database(context);
   const [a] = people;
   // Before the venue index carries coordinates, no action is offered at all.
-  assert.equal((await summary(a, 'oslo:nowhere')).reporting, 'unavailable');
-  assert.equal((await summary(a, 'oslo:gone')).reporting, 'unavailable');
-  // Guests and signed-out viewers are sent to Backup & sync before any location request.
-  assert.equal((await summary(a, 'oslo:tilt', true)).reporting, 'sign-in');
-  assert.equal((await summary(null)).reporting, 'sign-in');
-  assert.equal((await summary(a)).reporting, 'ready');
+  assert.equal((await summary(a, 'oslo:nowhere')).canReport, false);
+  assert.equal((await summary(a, 'oslo:gone')).canReport, false);
+  assert.equal((await summary(a)).canReport, true);
+  assert.equal((await summary(null)).canReport, true);
 });
 
 test('three different people within two weeks warn, without saying who', async (context) => {
@@ -95,11 +88,11 @@ test('three different people within two weeks warn, without saying who', async (
   await report(a);
   await report(a);
   await report(b);
-  assert.deepEqual(await summary(a), { closed: false, mine: true, reporting: 'ready' });
+  assert.deepEqual(await summary(a), { closed: false, mine: true, canReport: true });
   assert.equal((await summary()).closed, false, 'two people are not enough');
   await report(c);
   const warned = await summary();
-  assert.deepEqual(warned, { closed: true, mine: false, reporting: 'sign-in' });
+  assert.deepEqual(warned, { closed: true, mine: false, canReport: true });
   assert.ok(!JSON.stringify(warned).includes(a), 'no reporter identities');
   assert.deepEqual(
     (await t.run((ctx) => pendingVenueReports(ctx))).map((row) => [row.venueId, row.reporters]),

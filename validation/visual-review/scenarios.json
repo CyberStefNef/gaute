@@ -2067,22 +2067,7 @@
         "Send the price you see for review."
       ],
       "avoid": ["Price is wrong?"],
-      "setup": "Connected with Continue with Google or Apple in Backup & sync, open a venue whose Convex venue index row has coordinates and tap Something wrong here?."
-    },
-    {
-      "id": "VEN-14",
-      "section": "Explore",
-      "screen": "Venue",
-      "state": "Report dialog for a guest (venue-report-sign-in)",
-      "route": "/venue/[id]",
-      "expect": [
-        "Something wrong here?",
-        "Continue with Google or Apple in Backup & sync to report that a bar is closed.",
-        "Backup & sync",
-        "A price is wrong"
-      ],
-      "avoid": ["The bar is closed", "Checking location…"],
-      "setup": "As a guest, open a venue whose Convex venue index row has coordinates and tap Something wrong here?."
+      "setup": "Open a venue whose Convex venue index row has coordinates and tap Something wrong here?."
     },
     {
       "id": "VEN-11",
@@ -2105,7 +2090,7 @@
         "Several people reported it closed in the last two weeks. Check before you go."
       ],
       "avoid": [],
-      "setup": "Three Google or Apple accounts report the venue closed within 14 days."
+      "setup": "Three synthetic people report the venue closed within 14 days."
     },
     {
       "id": "VEN-15",
@@ -2140,7 +2125,7 @@
       "route": "/venue/[id]",
       "expect": ["Move closer to the bar to report it.", "The bar is closed"],
       "avoid": ["You reported that the bar is closed."],
-      "setup": "As a Google or Apple account more than 150 m from a synthetic venue, open Something wrong here? and tap The bar is closed."
+      "setup": "More than 150 m from a synthetic venue, open Something wrong here? and tap The bar is closed."
     },
     {
       "id": "VEN-16",
@@ -2149,7 +2134,7 @@
       "state": "Report dialog before the venue index has coordinates (venue-report-unplaced)",
       "route": "/venue/[id]",
       "expect": ["Something wrong here?", "A price is wrong"],
-      "avoid": ["The bar is closed", "Backup & sync"],
+      "avoid": ["The bar is closed"],
       "setup": "Open a synthetic venue whose Convex venue index row has no coordinates and tap Something wrong here?."
     },
     {

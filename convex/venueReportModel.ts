@@ -7,11 +7,6 @@ import { assertPersonMayShare } from './sharingPolicy';
 import { venueById } from './venueIdentity';
 
 const DAY = 86_400_000;
-/**
- * Whether the viewer can report this venue closed: `unavailable` until the
- * venue index has its coordinates, `sign-in` for guests and signed-out viewers.
- */
-export type VenueReporting = 'ready' | 'sign-in' | 'unavailable';
 /** Reports count for two weeks; older ones are deleted. */
 export const REPORT_WINDOW = 14 * DAY;
 /** Different people needed before the venue page warns and review starts. */
@@ -20,7 +15,6 @@ export const DAILY_REPORT_LIMIT = 20;
 /** The operator queue reads at most this many of the window's oldest reports. */
 export const PENDING_SCAN_LIMIT = 2000;
 const RESOLUTION_RETENTION = 90 * DAY;
-const SIGN_IN = 'Continue with Google or Apple in Backup & sync to report that a bar is closed.';
 
 /** Reports from before the last review of this venue no longer count. */
 async function since(ctx: Pick<QueryCtx, 'db'>, venueId: string, now: number) {
@@ -53,7 +47,7 @@ const placed = (venue: Doc<'venues'> | null) =>
   Boolean(venue && Number.isFinite(venue.latitude) && Number.isFinite(venue.longitude));
 
 /**
- * A signed-in person at the bar reports that it is closed. One current report
+ * A person at the bar reports that it is closed. One current report
  * per person and bar. Wrong prices go through price proposals instead.
  */
 export async function reportVenue(
@@ -61,11 +55,8 @@ export async function reportVenue(
   person: Doc<'people'>,
   venueId: string,
   position: Position,
-  guest: boolean,
   now = Date.now(),
 ) {
-  // Guest accounts are free to create, so one person could vote many times.
-  if (guest) throw new ConvexError(SIGN_IN);
   assertPersonMayShare(person);
   const venue = await venueById(ctx, venueId);
   if (!venue) throw new ConvexError('This venue is unavailable.');
@@ -98,28 +89,25 @@ export async function withdrawVenueReport(ctx: MutationCtx, person: Id<'people'>
 
 /**
  * What a venue page shows: whether several people recently reported it closed,
- * whether the viewer's own report is current and whether the viewer can report.
+ * whether the viewer's own report is current and whether the venue can be
+ * reported yet.
  * Never who reported or how many.
  */
 export async function venueReportSummary(
   ctx: Pick<QueryCtx, 'db'>,
   venueId: string,
-  viewer: { id: Id<'people'>; guest: boolean } | null,
+  viewer: Id<'people'> | null,
   now = Date.now(),
 ) {
   const venue = await venueById(ctx, venueId);
   const key = venue?.key ?? venueId;
-  const reporting: VenueReporting = !placed(venue)
-    ? 'unavailable'
-    : !viewer || viewer.guest
-      ? 'sign-in'
-      : 'ready';
   const from = await since(ctx, key, now);
-  const own = viewer ? await ownReport(ctx, viewer.id, key) : null;
+  const own = viewer ? await ownReport(ctx, viewer, key) : null;
   return {
     closed: await overThreshold(ctx, key, from),
     mine: Boolean(own && own.createdAt >= from),
-    reporting,
+    // The server checks proximity, so reporting waits for the index's coordinates.
+    canReport: placed(venue),
   };
 }
 

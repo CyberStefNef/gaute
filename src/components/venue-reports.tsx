@@ -12,14 +12,11 @@ import { getPriceCheckInPosition } from '@/lib/location';
 import { checkNearVenue } from '@/lib/price-proposals';
 import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
-import { useAppNavigation } from '@/lib/use-app-navigation';
 import { PlanOptions } from './plan-options';
 import { PriceProposal } from './price-proposal';
 import { Button } from './ui/button';
 import { Icon } from './ui/icon';
 import { Text } from './ui/text';
-
-const SIGN_IN = 'Continue with Google or Apple in Backup & sync to report that a bar is closed.';
 
 /**
  * Shown when several people recently reported this bar closed from the spot.
@@ -82,15 +79,13 @@ function Choice({
 
 /**
  * "Something wrong here?" opens one dialog for correcting a venue from the
- * spot. "A price is wrong" continues to the price form (no account needed).
- * "The bar is closed" needs a Google or Apple account and coordinates in the
- * server's venue index; guests are pointed to Backup & sync without a location
- * request, and the choice is left out while the server cannot place the venue.
+ * spot. "A price is wrong" continues to the price form. "The bar is closed"
+ * needs coordinates in the server's venue index, so the choice is left out
+ * while the server cannot place the venue.
  */
 export function VenueReportAction({ venue, offer }: { venue: Venue; offer?: Offer }) {
   const { t } = useTranslation();
   const { backend } = useSocial();
-  const navigation = useAppNavigation();
   const summary = useSocialQuery(api.venueReports.summary, { venueId: venue.id });
   const [step, setStep] = useState<'closed' | 'menu' | 'price' | 'sent'>('closed');
   const [busy, setBusy] = useState(false);
@@ -121,11 +116,10 @@ export function VenueReportAction({ venue, offer }: { venue: Venue; offer?: Offe
     setStep('closed');
     setError('');
   }
-  const signIn = data?.reporting === 'sign-in' || error === SIGN_IN;
   const priceStep = step === 'price' || step === 'sent';
 
   let closedChoice: ReactNode = null;
-  if (data && data.reporting !== 'unavailable') {
+  if (data?.canReport) {
     if (data.mine)
       closedChoice = (
         <Choice
@@ -144,29 +138,6 @@ export function VenueReportAction({ venue, offer }: { venue: Venue; offer?: Offe
             </Button>
           }
         />
-      );
-    else if (signIn)
-      closedChoice = (
-        <View className="gap-2 rounded-xl border border-border p-4">
-          <View className="flex-row items-center gap-3">
-            <Icon as={DoorClosed} size={22} className="text-muted-foreground" />
-            <Text className="min-w-0 flex-1 text-base font-semibold text-muted-foreground">
-              {t('The bar is closed')}
-            </Text>
-          </View>
-          <Text className="text-sm text-muted-foreground">{t(SIGN_IN)}</Text>
-          <Button
-            variant="outline"
-            size="sm"
-            className="self-start"
-            onPress={() => {
-              close();
-              navigation.open('/identity-settings');
-            }}
-          >
-            <Text>{t('Backup & sync')}</Text>
-          </Button>
-        </View>
       );
     else
       closedChoice = (
@@ -221,7 +192,7 @@ export function VenueReportAction({ venue, offer }: { venue: Venue; offer?: Offe
                 {t('Report from the bar. Reports are reviewed before the listing changes.')}
               </Text>
               {closedChoice}
-              {error && !signIn ? (
+              {error ? (
                 <Text accessibilityRole="alert" className="text-sm text-destructive">
                   {t(error)}
                 </Text>
