@@ -4,12 +4,18 @@ import { CARD_COLORS, CARD_LAYOUT as L, CARD_SIZE, type ShareCard } from './shar
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
+/** Whole characters, so shortening never splits an emoji such as a toast's flag. */
+function characters(text: string) {
+  if (typeof Intl.Segmenter !== 'function') return Array.from(text);
+  return Array.from(new Intl.Segmenter().segment(text), (part) => part.segment);
+}
+
 /** Shortens text with an ellipsis until it fits the width. */
 function fit(context: CanvasRenderingContext2D, text: string, width: number) {
   if (context.measureText(text).width <= width) return text;
-  let value = text;
-  while (value && context.measureText(value + '…').width > width) value = value.slice(0, -1);
-  return value.trimEnd() + '…';
+  const kept = characters(text);
+  while (kept.length && context.measureText(kept.join('') + '…').width > width) kept.pop();
+  return kept.join('').trimEnd() + '…';
 }
 
 /** Word-wraps text into at most `lines` lines. */

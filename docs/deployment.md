@@ -68,7 +68,7 @@ Repository variables include `PLAY_UPLOAD_CERT_SHA256`, optional `PUBLIC_PRIVACY
 
 Google setup is migrating to **Gaute** (`gaute-apps`); see the [migration state and cutover gates](google-play-release.md#google-project-migration). `PLAY_SERVICE_ACCOUNT_JSON` now holds the verified new-project publisher with the same app permissions. The active Firebase SDK secret and EAS push binding still use `gaute-beer` for installed Android builds. The new SDK file is staged separately in GitHub and EAS; setting that candidate variable does not select it in `app.config.ts` or start a release.
 
-The server provides Node 24 at `/usr/local/bin/node`, `gaute.service`, Caddy, `/etc/gaute/gaute.env`, and state under `/var/lib/gaute`. `GAUTE_CONVEX_URL` in `gaute.env` (added by the installer when missing) points the hosted server at Convex on the private bridge for shared record pages at `/r/<token>`; it reads only the public `records:publicRecord` query. The deployer can stage immutable code releases, stage/register Play metadata, switch the web pointer and restart the service. Play metadata updates use the same deployment lock.
+The server provides Node 24 at `/usr/local/bin/node`, `gaute.service`, Caddy, `/etc/gaute/gaute.env`, and state under `/var/lib/gaute`. `GAUTE_CONVEX_URL` in `gaute.env` (written by the installer on every release, like `GAUTE_PLAY_RELEASE_FILE`) points the hosted server at Convex on the private bridge for shared record pages at `/r/<token>`; it reads only the public `records:publicRecord` query. The deployer can stage immutable code releases, stage/register Play metadata, switch the web pointer and restart the service. Play metadata updates use the same deployment lock.
 
 ## Recovery and manual operations
 

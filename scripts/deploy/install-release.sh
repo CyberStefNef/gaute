@@ -65,9 +65,9 @@ rollback() {
 }
 trap rollback ERR INT TERM
 # Preserve service secrets and the independently curated catalogue. Convex data lives outside releases.
-sudo -n sed -i -e 's|^GAUTE_WEB_DIR=.*|GAUTE_WEB_DIR=/opt/gaute/current/web|' -e '/^GAUTE_APK_FILE=/d' -e '/^GAUTE_PLAY_RELEASE_FILE=/d' /etc/gaute/gaute.env
-printf '%s\n' 'GAUTE_PLAY_RELEASE_FILE=/var/lib/gaute/play-release.json' | sudo -n tee -a /etc/gaute/gaute.env > /dev/null
-sudo -n grep -q '^GAUTE_CONVEX_URL=' /etc/gaute/gaute.env || printf '%s\n' 'GAUTE_CONVEX_URL=http://172.19.0.1:3210' | sudo -n tee -a /etc/gaute/gaute.env > /dev/null
+# Shared record pages (/r/<token>) read Convex on the private bridge, as in convex.compose.yml.
+sudo -n sed -i -e 's|^GAUTE_WEB_DIR=.*|GAUTE_WEB_DIR=/opt/gaute/current/web|' -e '/^GAUTE_APK_FILE=/d' -e '/^GAUTE_PLAY_RELEASE_FILE=/d' -e '/^GAUTE_CONVEX_URL=/d' /etc/gaute/gaute.env
+printf '%s\n' 'GAUTE_PLAY_RELEASE_FILE=/var/lib/gaute/play-release.json' 'GAUTE_CONVEX_URL=http://172.19.0.1:3210' | sudo -n tee -a /etc/gaute/gaute.env > /dev/null
 sudo -n ln -sfn "$release_dir" /opt/gaute/.current-next
 sudo -n mv -Tf /opt/gaute/.current-next /opt/gaute/current
 sudo -n systemctl restart gaute.service

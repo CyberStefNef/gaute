@@ -2,7 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Venue } from '../src/lib/domain';
 import { eveningShareText, googleWalkingUrl, MAX_SHARED_STOPS } from '../src/lib/evening-share';
-import { CARD_LAYOUT, CARD_LINES, CARD_SIZE, shareCard } from '../src/lib/share-card';
+import {
+  CARD_LAYOUT,
+  CARD_LINES,
+  CARD_LINES_WITH_TOAST,
+  CARD_SIZE,
+  shareCard,
+} from '../src/lib/share-card';
+import { toastLines } from '../src/lib/share-card-image.web';
+import { TOASTS, toastLine } from '../src/lib/toasts';
 
 const venue = (index: number, extra: Partial<Venue> = {}): Venue => ({
   id: 'oslo-fixture-' + index,
@@ -74,4 +82,45 @@ test('the fullest image card leaves room for the stats and footer', () => {
     [CARD_SIZE.width * CARD_SIZE.scale, CARD_SIZE.height * CARD_SIZE.scale],
     [1080, 1920],
   );
+});
+
+test('a toast fits between the fullest card and the stats', () => {
+  const { heading, record, stop, toast, stats } = CARD_LAYOUT;
+  const chip = record.padY * 2 + record.lines * record.line;
+  const stopsTop = heading.top + heading.lines * heading.line + heading.after + chip + record.after;
+  // The toast is drawn upwards from just above the stats.
+  const toastTop = stats.top - toast.after - toast.lines * toast.line;
+  assert.ok(stopsTop + CARD_LINES_WITH_TOAST * stop.row <= toastTop);
+  assert.ok(stopsTop + (CARD_LINES_WITH_TOAST - 1) * stop.row + stop.line <= toastTop);
+  const base = { heading: 'Oslo evening', date: '', connected: true, stats: [], footer: '' };
+  const lines = ['1', '2', '3', '4', '5', '6'];
+  const toasted = shareCard({ ...base, lines, toast: 'Prost! 🇩🇪' });
+  assert.deepEqual([toasted.lines, toasted.more], [['1', '2', '3'], 3]);
+  const four = shareCard({ ...base, lines: lines.slice(0, 4), toast: 'Prost! 🇩🇪' });
+  assert.deepEqual([four.lines.length, four.more], [CARD_LINES_WITH_TOAST, 0]);
+});
+
+test('long toasts wrap onto two lines and keep their flag whole', () => {
+  const inner = CARD_SIZE.width - CARD_LAYOUT.pad * 2;
+  const font = (unit: number) => ({
+    // Every UTF-16 unit is `unit` wide, so a flag is four units.
+    measureText: (text: string) => ({ width: text.length * unit }) as TextMetrics,
+  });
+  for (const toast of TOASTS) {
+    const lines = toastLines(font(9), toastLine(toast), inner);
+    assert.ok(lines.length <= CARD_LAYOUT.toast.lines, toast.id);
+    assert.ok(
+      lines.every((text) => font(9).measureText(text).width <= inner),
+      toast.id,
+    );
+    assert.ok(lines.at(-1)!.endsWith(toast.flag), toast.id);
+  }
+  // In a wider font the Spanish chant needs three lines, so the second is
+  // shortened by whole characters: the flag goes, never half of it.
+  const spanish = toastLine(TOASTS.find((toast) => toast.id === 'es-arriba')!);
+  const shortened = toastLines(font(10), spanish, inner);
+  assert.deepEqual(shortened, ['¡Arriba, abajo, al', 'centro y pa’ dentro!…']);
+  const half = toastLines(font(10), 'Skål skål skål skål skål skål skål skål skål skål 🇳🇴', inner);
+  assert.doesNotMatch(half.join(''), /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+  assert.equal([...half.join('').matchAll(/[\u{1F1E6}-\u{1F1FF}]/gu)].length % 2, 0);
 });
