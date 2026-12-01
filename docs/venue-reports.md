@@ -53,8 +53,8 @@ npx convex run venueReports:resolve '{"venueId":"<id>","outcome":"still-right"}'
 
 `pending` lists venues over the threshold, oldest first (at most 200), with the
 number of reporters and first and last report time. It reads the oldest
-2,000 reports in the window. `resolve` refuses an ID that is neither in the venue
-index nor reported, so a typo cannot record an empty review. Check the bar
+2,000 reports in the window. `resolve` returns `resolved: false` with a reason for an ID that is
+neither in the venue index nor reported, so a typo cannot record an empty review. Check the bar
 independently. After confirming, update the catalogue through the normal
 [venue contribution workflow](venue-contributions.md), for example
 `availability.status`, then resolve. Resolving does not change the

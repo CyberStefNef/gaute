@@ -163,9 +163,12 @@ export async function resolveVenueReports(
     .query('venueReports')
     .withIndex('venue', (q) => q.eq('venueId', key))
     .first();
+  // Operators run this from the CLI, which hides thrown error messages, so
+  // the refusal is a readable result.
   if (!venueKey && !reported)
-    throw new ConvexError('Resolve a venue ID listed by venueReports:pending.');
+    return { resolved: false, reason: 'Resolve a venue ID listed by venueReports:pending.' };
   await ctx.db.insert('venueReportResolutions', { venueId: key, outcome, resolvedAt: now });
+  return { resolved: true, venueId: key, outcome };
 }
 
 export async function expireVenueReports(ctx: MutationCtx, now = Date.now()) {

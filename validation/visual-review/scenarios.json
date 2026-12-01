@@ -2120,6 +2120,16 @@
       "setup": "Send a price from the What does it cost? dialog."
     },
     {
+      "id": "VEN-18",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Closed report refused away from the bar (venue-report-too-far)",
+      "route": "/venue/[id]",
+      "expect": ["Move closer to the bar to report it.", "The bar is closed"],
+      "avoid": ["You reported that the bar is closed."],
+      "setup": "As a Google or Apple account more than 150 m from a synthetic venue, open Something wrong here? and tap The bar is closed."
+    },
+    {
       "id": "VEN-16",
       "section": "Explore",
       "screen": "Venue",

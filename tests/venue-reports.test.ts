@@ -117,10 +117,10 @@ test('three different people within two weeks warn, without saying who', async (
   assert.equal((await summary()).closed, false);
   assert.deepEqual(await t.run((ctx) => pendingVenueReports(ctx)), []);
   assert.equal((await summary(c)).mine, false, 'a reviewed report is no longer current');
-  await assert.rejects(
-    t.run((ctx) => resolveVenueReports(ctx, 'oslo:typo', 'confirmed')),
-    /listed by venueReports:pending/,
-  );
+  assert.deepEqual(await t.run((ctx) => resolveVenueReports(ctx, 'oslo:typo', 'confirmed')), {
+    resolved: false,
+    reason: 'Resolve a venue ID listed by venueReports:pending.',
+  });
   tick(1000);
   for (const person of [a, b, d]) await report(person);
   assert.equal((await summary()).closed, true);
