@@ -149,8 +149,10 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
     }
   }
 
+  // Selected chips use the primary outline and text, which read in both themes.
   const chip = (selected: boolean) =>
-    `min-h-11 min-w-16 rounded-full px-4 ${selected ? 'border-primary bg-secondary' : ''}`;
+    `min-h-11 min-w-16 rounded-full px-4 ${selected ? 'border-2 border-primary bg-primary/10' : ''}`;
+  const chipText = (selected: boolean) => (selected ? 'font-semibold text-primary' : '');
   const beerName = beerTypeId
     ? (beers.find((option) => option.id === beerTypeId)?.name ?? t('Selected beer'))
     : t('Beer not specified');
@@ -209,6 +211,8 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
                   accessibilityLabel={`${t('Price')} (${currency})`}
                   placeholder="0"
                   placeholderTextColor={`${colors.mutedForeground}66`}
+                  cursorColor={colors.primary}
+                  selectionColor={colors.primary}
                   value={price}
                   onChangeText={setPrice}
                   keyboardType="decimal-pad"
@@ -242,7 +246,7 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
                           setMl(String(size));
                         }}
                       >
-                        <Text>{litres(size)}</Text>
+                        <Text className={chipText(selected)}>{litres(size)}</Text>
                       </Button>
                     );
                   })}
@@ -255,7 +259,7 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
                     disabled={busy}
                     onPress={() => setCustomSize(true)}
                   >
-                    <Text>{t('Other')}</Text>
+                    <Text className={chipText(customSize)}>{t('Other')}</Text>
                   </Button>
                 </View>
                 {customSize && (
@@ -291,7 +295,7 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
                         disabled={busy}
                         onPress={() => setCondition(selected ? '' : preset.value)}
                       >
-                        <Text>{t(preset.label)}</Text>
+                        <Text className={chipText(selected)}>{t(preset.label)}</Text>
                       </Button>
                     );
                   })}

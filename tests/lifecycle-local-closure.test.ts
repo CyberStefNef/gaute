@@ -598,7 +598,9 @@ for (const fault of ['before request', 'mutation response', 'profile save'] as c
         './ui/card': { Card: 'Card' },
         './ui/menu-list': { MenuListItem: 'MenuListItem' },
         './plan-options': { PlanOptions: 'PlanOptions' },
-        '@/lib/appearance': { useAppTheme: () => ({ colors: { mutedForeground: '#75647D' } }) },
+        '@/lib/appearance': {
+          useAppTheme: () => ({ colors: { mutedForeground: '#75647D', primary: '#6A0DAD' } }),
+        },
       },
       {
         onDeleted: () => {
@@ -763,7 +765,9 @@ function priceComponent(
       './ui/input': { Input: 'Input' },
       './ui/icon': { Icon: 'Icon' },
       './plan-options': { PlanOptions: 'PlanOptions' },
-      '@/lib/appearance': { useAppTheme: () => ({ colors: { mutedForeground: '#75647D' } }) },
+      '@/lib/appearance': {
+        useAppTheme: () => ({ colors: { mutedForeground: '#75647D', primary: '#6A0DAD' } }),
+      },
       './beer-select': { BeerSelect: 'BeerSelect' },
       'react-native': { View: 'View', Pressable: 'Pressable' },
       'lucide-react-native/icons/chevron-right': 'ChevronRight',
@@ -1031,7 +1035,9 @@ for (const stage of ['plan', 'profile'] as const) {
         './ui/card': { Card: 'Card' },
         './ui/menu-list': { MenuListItem: 'MenuListItem' },
         './plan-options': { PlanOptions: 'PlanOptions' },
-        '@/lib/appearance': { useAppTheme: () => ({ colors: { mutedForeground: '#75647D' } }) },
+        '@/lib/appearance': {
+          useAppTheme: () => ({ colors: { mutedForeground: '#75647D', primary: '#6A0DAD' } }),
+        },
       },
       {
         onDeleted: () => {
