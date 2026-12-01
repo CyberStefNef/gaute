@@ -69,7 +69,9 @@ function ShareCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
       ref={ref}
       collapsable={false}
       accessible
-      accessibilityLabel={[card.heading, card.date, ...card.lines].join(', ')}
+      accessibilityLabel={[card.heading, card.date, ...card.lines, card.toast ?? '']
+        .filter(Boolean)
+        .join(', ')}
       style={{
         width: CARD_SIZE.width * u,
         height: CARD_SIZE.height * u,
@@ -172,6 +174,22 @@ function ShareCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
         >
           +{card.more}
         </CardText>
+      ) : null}
+      {card.toast ? (
+        // Like the record chip, a long toast wraps onto a second line. It ends
+        // just above the stats.
+        <View
+          style={{
+            position: 'absolute',
+            bottom: (CARD_SIZE.height - L.stats.top + L.toast.after) * u,
+            left: L.pad * u,
+            right: L.pad * u,
+          }}
+        >
+          <CardText {...L.toast} weight="700" color={c.accent}>
+            {card.toast}
+          </CardText>
+        </View>
       ) : null}
       <View
         style={{

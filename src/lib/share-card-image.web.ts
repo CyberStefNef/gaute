@@ -61,6 +61,15 @@ function line(
   context.fillText(text, x, top + (height - size) / 2);
 }
 
+/** A toast's lines on the card: at most two, the rest shortened. */
+export function toastLines(
+  context: Pick<CanvasRenderingContext2D, 'measureText'>,
+  toast: string,
+  width: number,
+) {
+  return wrap(context as CanvasRenderingContext2D, toast, width, L.toast.lines);
+}
+
 /**
  * Draws the same layout as `ShareCardView` at 1080 × 1920. Browsers cannot
  * snapshot a React Native view without another library, so web draws directly.
@@ -140,6 +149,15 @@ export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard) {
     line(context, '+' + card.more, pad + stop.text, y, stop);
   }
 
+  if (card.toast) {
+    // Like the record chip, a long toast wraps onto a second line. It ends
+    // just above the stats.
+    context.font = `700 ${L.toast.size}px ${FONT}`;
+    context.fillStyle = c.accent;
+    const lines = toastLines(context, card.toast, inner);
+    const top = L.stats.top - L.toast.after - lines.length * L.toast.line;
+    lines.forEach((text, index) => line(context, text, pad, top + index * L.toast.line, L.toast));
+  }
   const { gap } = L.stats;
   const column = (inner - gap * (card.stats.length - 1)) / Math.max(1, card.stats.length);
   card.stats.forEach((stat, index) => {

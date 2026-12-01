@@ -21,9 +21,9 @@ export function googleWalkingUrl(venues: readonly (Venue | undefined)[]): string
 }
 
 /** A share-sheet message: one summary line and the numbered stops. */
-export function eveningShareText(summary: string, stopNames: readonly string[]) {
+export function eveningShareText(summary: string, stopNames: readonly string[], toast?: string) {
   const shown = stopNames.slice(0, MAX_SHARED_STOPS);
   const lines = shown.map((name, index) => `${index + 1}. ${name.replace(/\s+/g, ' ').trim()}`);
   if (stopNames.length > shown.length) lines.push(`+${stopNames.length - shown.length}`);
-  return [summary, ...lines].join('\n');
+  return [summary, ...lines, ...(toast ? ['', toast] : [])].join('\n');
 }

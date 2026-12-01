@@ -2317,6 +2317,26 @@
       "setup": "Check in twice with a group of three or more members, then open Activity as that member while the group's evening is still the current one."
     },
     {
+      "id": "ACT-15",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Toast picker on a shared evening (activity-toast-picker)",
+      "route": "/activity",
+      "expect": ["Add a toast", "No toast", "Surprise me", "Skål skadle, fudle vert me adle!"],
+      "avoid": [],
+      "setup": "On your own finished evening, open Add a toast."
+    },
+    {
+      "id": "ACT-16",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Shared image with a toast (activity-toast-image)",
+      "route": "/activity",
+      "expect": ["Share image", "¡Arriba, abajo, al centro y pa’ dentro!"],
+      "avoid": [],
+      "setup": "After ACT-15, pick the Spanish chant, then choose Share evening, Share as image."
+    },
+    {
       "id": "COM-03",
       "section": "Friends",
       "screen": "Community routes",

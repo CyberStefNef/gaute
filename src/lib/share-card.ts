@@ -12,17 +12,22 @@ export type ShareCard = {
   connected: boolean;
   stats: { value: string; label: string }[];
   record?: string;
+  /** A toast signing off the card, e.g. "Prost! 🇩🇪". */
+  toast?: string;
   footer: string;
 };
 
 /** The image fits six lines; longer lists show the first five and a count. */
 export const CARD_LINES = 6;
+/** A toast takes the room of two lines. */
+export const CARD_LINES_WITH_TOAST = 4;
 
 export function shareCard(
   input: Omit<ShareCard, 'lines' | 'more'> & { lines: readonly string[] },
 ): ShareCard {
+  const max = input.toast ? CARD_LINES_WITH_TOAST : CARD_LINES;
   const lines = input.lines.map((line) => line.replace(/\s+/g, ' ').trim());
-  const shown = lines.length <= CARD_LINES ? lines : lines.slice(0, CARD_LINES - 1);
+  const shown = lines.length <= max ? lines : lines.slice(0, max - 1);
   return { ...input, lines: shown, more: lines.length - shown.length };
 }
 
@@ -41,7 +46,8 @@ export const CARD_SIZE = { width: 270, height: 480, scale: 4 } as const;
  * Positions and type sizes in card units, shared by the native card and the
  * web canvas so both images match. Every line has a fixed height, so the
  * fullest card (two-line heading, two-line record, six lines) still fits above
- * the stats: 60 + 2·30 + 8 + (8 + 2·16) + 16 + 6·32 = 376 ≤ 386.
+ * the stats: 60 + 2·30 + 8 + (8 + 2·16) + 16 + 6·32 = 376 ≤ 386. A toast sits
+ * just above the stats in the room of two lines: 312 + 2·22 + 12 = 368 ≤ 386.
  */
 export const CARD_LAYOUT = {
   pad: 20,
@@ -58,6 +64,7 @@ export const CARD_LAYOUT = {
     after: 16,
   },
   stop: { row: 32, size: 14, line: 18, dot: 12, rail: 2, text: 24 },
+  toast: { size: 18, line: 22, lines: 2, after: 12 },
   stats: {
     top: 386,
     gap: 12,
