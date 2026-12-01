@@ -75,3 +75,12 @@ For adding/researching venues or correcting prices, read
 [skills/gaute-venues/SKILL.md](skills/gaute-venues/SKILL.md). Real catalogue data and
 drafts belong in the server contribution workflow, never in tracked JSON or PRs.
 Application tests use synthetic fixtures only.
+
+## Outbound communication
+
+Venue research uses public sources. Prepare any outreach requests as local drafts;
+do not send email, forward mail, submit contact forms, or message venues on the
+user's behalf. Requests to fix venues or complete prices do not authorize contact,
+even when they follow a question about sending. Report evidence gaps explicitly.
+An explicit user request to change this no-send rule is required before outreach.
+Do not bypass the rule through another tool, browser, shell, account, or agent.
