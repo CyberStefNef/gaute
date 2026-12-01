@@ -131,7 +131,9 @@ function Inbox() {
                           ? '%{v0} accepted your request to join'
                           : item.kind === 'join-declined'
                             ? 'Request not accepted'
-                            : '%{v0} updated a plan',
+                            : item.kind === 'cheer'
+                              ? '%{v0} cheered your evening'
+                              : '%{v0} updated a plan',
               { v0: item.displayName },
             )}
             description={activityTime(item.createdAt, now.getTime(), locale)}
@@ -150,6 +152,7 @@ function Inbox() {
                   pathname: '/venue/[id]',
                   params: { id: item.venueId },
                 });
+              else if (item.kind === 'cheer') navigation.open('/activity');
               else if (item.kind === 'join-approved' || item.kind === 'join-declined')
                 navigation.open({ pathname: '/community', params: { section: 'events' } });
               else navigation.open('/community');

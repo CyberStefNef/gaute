@@ -1,21 +1,20 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { View, type ViewInstance } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 import Share2 from 'lucide-react-native/icons/share-2';
 import { useAppTheme } from '@/lib/appearance';
 import { useCatalogueData } from '@/lib/catalogue-provider';
-import type { Catalogue } from '@/lib/domain';
-import { eveningCard, eveningShareText, googleWalkingUrl } from '@/lib/evening-share';
-import { eveningArea, eveningDuration } from '@/lib/evening-stats';
+import type { Catalogue, Venue } from '@/lib/domain';
+import { eveningShareText, googleWalkingUrl } from '@/lib/evening-share';
+import { shareCard } from '@/lib/share-card';
+import { eveningArea, eveningDistanceKm, eveningDuration } from '@/lib/evening-stats';
 import { useTranslation } from '@/lib/language';
 import { shareLink } from '@/lib/link-actions';
 import { SHARED_BASE_URL } from '@/lib/shared-protocol';
-import { shareEveningImage } from '@/lib/share-evening-image';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { api } from '../../convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
 import { CopyLink } from './copy-link';
-import { FittedEveningCard } from './evening-card';
-import { PlanOptions } from './plan-options';
+import { ShareCardPreview } from './share-card';
 import { StopStrip } from './stop-strip';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
@@ -29,6 +28,13 @@ import {
 
 export type Evening = FunctionReturnType<typeof api.social.evenings>[number];
 const selectVenues = (catalogue: Catalogue) => catalogue.venues;
+// Every evening row reads the same catalogue: index it once per catalogue.
+const venueIndexes = new WeakMap<readonly Venue[], Map<string, Venue>>();
+function venueIndex(venues: readonly Venue[]) {
+  let index = venueIndexes.get(venues);
+  if (!index) venueIndexes.set(venues, (index = new Map(venues.map((venue) => [venue.id, venue]))));
+  return index;
+}
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -52,14 +58,21 @@ export function EveningSummary({
   now: number;
   footer?: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, number } = useTranslation();
+  const venues = venueIndex(useCatalogueData(selectVenues));
   // The query does not re-run at the morning boundary, so the clock decides.
   const live = evening.live && evening.liveUntil > now;
   const { hours, minutes } = eveningDuration({ ...evening, live }, now);
   const area = eveningArea(evening.stops);
+  const km = eveningDistanceKm(evening.stops, venues);
   const time = hours
-    ? t('%{v0} h %{v1}', { v0: hours, v1: minutes })
+    ? minutes
+      ? t('%{v0} h %{v1}', { v0: hours, v1: minutes })
+      : t('%{v0} h', { v0: hours })
     : t('%{v0} min', { v0: minutes });
+  // Under 100 m is not a walk between bars (or venues share coordinates).
+  const distance =
+    km === null || km < 0.1 ? null : { value: number(km), label: t('km between bars') };
   return (
     <View className="gap-3">
       <Text className="text-sm text-muted-foreground">
@@ -75,9 +88,11 @@ export function EveningSummary({
       <View className="flex-row flex-wrap gap-x-3 gap-y-2">
         <Stat value={String(evening.bars)} label={t('barsLabel', { count: evening.bars })} />
         <Stat value={time} label={t('time')} />
+        {distance ? <Stat {...distance} /> : null}
         {area ? <Stat value={area} label={t('area')} /> : null}
       </View>
       {evening.own ? <RecordChip nightStartsAt={evening.nightStartsAt} /> : null}
+      {evening.own ? <CheeredBy names={evening.cheers} /> : <CheersButton evening={evening} />}
       {evening.own ? <EveningShareControl evening={evening} live={live} /> : null}
       {evening.own && !live ? (
         <ShareEveningOutside
@@ -90,11 +105,13 @@ export function EveningSummary({
               label: t('barsLabel', { count: evening.bars }),
             },
             { value: time, label: t('time') },
+            ...(distance ? [distance] : []),
           ]}
           summary={[
             t('My evening on Gaute'),
             `${evening.bars} ${t('barsLabel', { count: evening.bars })}`,
             time,
+            distance && `${distance.value} ${distance.label}`,
             area,
           ]
             .filter(Boolean)
@@ -102,6 +119,71 @@ export function EveningSummary({
         />
       ) : null}
       {footer}
+    </View>
+  );
+}
+
+function CheeredBy({ names }: { names: string[] }) {
+  const { t } = useTranslation();
+  if (!names.length) return null;
+  return (
+    <Text className="text-sm text-muted-foreground">
+      🍻{' '}
+      {names.length === 1
+        ? t('Cheered by %{v0}', { v0: names[0] })
+        : names.length === 2
+          ? t('Cheered by %{v0} and %{v1}', { v0: names[0], v1: names[1] })
+          : t('Cheered by %{v0} and %{count} others', {
+              v0: names[0],
+              count: names.length - 1,
+            })}
+    </Text>
+  );
+}
+
+/** A friend's one-tap "Cheers" on an evening they can see. Tap again to undo. */
+function CheersButton({ evening }: { evening: Evening }) {
+  const { t } = useTranslation();
+  const { backend } = useSocial();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function toggle() {
+    if (!backend) return;
+    setBusy(true);
+    setError('');
+    try {
+      await backend.mutation(
+        evening.cheered ? api.social.uncheerEvening : api.social.cheerEvening,
+        { ownerId: evening.personId, nightStartsAt: evening.nightStartsAt },
+      );
+    } catch (value) {
+      setError(value instanceof Error ? value.message : 'Action unavailable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View className="gap-1">
+      <Button
+        variant={evening.cheered ? 'secondary' : 'outline'}
+        size="sm"
+        className="self-start"
+        disabled={busy || !backend}
+        accessibilityState={{ selected: evening.cheered }}
+        accessibilityLabel={
+          evening.cheered
+            ? t('Undo cheers for %{v0}', { v0: evening.displayName })
+            : t('Cheers to %{v0}', { v0: evening.displayName })
+        }
+        onPress={() => void toggle()}
+      >
+        <Text>🍻 {evening.cheered ? t('Cheered') : t('Cheers')}</Text>
+      </Button>
+      {error ? (
+        <Text accessibilityRole="alert" className="text-sm text-destructive">
+          {t(error)}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -187,31 +269,26 @@ function ShareEveningOutside({
   const { colors } = useAppTheme();
   const venues = useCatalogueData(selectVenues);
   const records = useSocialQuery(api.records.mine, {});
-  const view = useRef<ViewInstance>(null);
-  const [fallback, setFallback] = useState<{
-    url: string;
-    text: string;
-  } | null>(null);
+  const [fallback, setFallback] = useState<{ url: string; text: string } | null>(null);
   const [previewing, setPreviewing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const record = records.data?.find(
     (row) => row.kind === 'night-record' && row.nightStartsAt === evening.nightStartsAt,
   );
-  const card = eveningCard({
+  const card = shareCard({
     heading,
     date: new Date(evening.startedAt).toLocaleDateString(locale, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     }),
-    stops: evening.stops.map((stop) => stop.venueName),
+    lines: evening.stops.map((stop) => stop.venueName),
+    connected: true,
     stats,
     record: record ? achievementText(t, record) : undefined,
     footer: 'gaute.beer',
   });
   async function shareText() {
-    const byId = new Map(venues.map((venue) => [venue.id, venue]));
+    const byId = venueIndex(venues);
     const url =
       googleWalkingUrl(evening.stops.map((stop) => byId.get(stop.venueId))) ?? SHARED_BASE_URL;
     const text = eveningShareText(
@@ -224,21 +301,6 @@ function ShareEveningOutside({
       // Closing the share sheet is not an error.
       if ((value as { name?: unknown } | null)?.name === 'AbortError') return;
       setFallback({ url, text });
-    }
-  }
-  async function shareImage() {
-    setBusy(true);
-    setError('');
-    try {
-      if (!(await shareEveningImage(view, card, t('My evening on Gaute'))))
-        setError('This device cannot share images.');
-      else setPreviewing(false);
-    } catch (value) {
-      // Closing the share sheet is not an error.
-      if ((value as { name?: unknown } | null)?.name === 'AbortError') return;
-      setError('The image could not be shared.');
-    } finally {
-      setBusy(false);
     }
   }
   return (
@@ -268,22 +330,12 @@ function ShareEveningOutside({
         </>
       ) : null}
       {previewing ? (
-        <PlanOptions title={t('Share as image')} close={() => setPreviewing(false)}>
-          <View className="items-center gap-3 pb-2">
-            <FittedEveningCard ref={view} card={card} />
-            <Text className="text-xs text-muted-foreground">
-              {t('Only your own stops are in the image.')}
-            </Text>
-            <Button className="self-stretch" disabled={busy} onPress={() => void shareImage()}>
-              <Text>{t('Share image')}</Text>
-            </Button>
-            {error ? (
-              <Text accessibilityRole="alert" className="text-sm text-destructive">
-                {t(error)}
-              </Text>
-            ) : null}
-          </View>
-        </PlanOptions>
+        <ShareCardPreview
+          card={card}
+          title={t('My evening on Gaute')}
+          note={t('Only your own stops are in the image.')}
+          close={() => setPreviewing(false)}
+        />
       ) : null}
     </View>
   );

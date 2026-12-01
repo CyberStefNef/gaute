@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
-import { CARD_COLORS, CARD_LAYOUT as L, CARD_SIZE, type EveningCard } from './evening-share';
+import { CARD_COLORS, CARD_LAYOUT as L, CARD_SIZE, type ShareCard } from './share-card';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
@@ -62,10 +62,10 @@ function line(
 }
 
 /**
- * Draws the same layout as `EveningCardView` at 1080 × 1920. Browsers cannot
+ * Draws the same layout as `ShareCardView` at 1080 × 1920. Browsers cannot
  * snapshot a React Native view without another library, so web draws directly.
  */
-export function drawEveningCard(canvas: HTMLCanvasElement, card: EveningCard) {
+export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard) {
   const { width, height, scale } = CARD_SIZE;
   canvas.width = width * scale;
   canvas.height = height * scale;
@@ -122,8 +122,8 @@ export function drawEveningCard(canvas: HTMLCanvasElement, card: EveningCard) {
   }
 
   context.font = `600 ${stop.size}px ${FONT}`;
-  card.stops.forEach((name, index) => {
-    if (index < card.stops.length - 1 || card.more) {
+  card.lines.forEach((name, index) => {
+    if (card.connected && (index < card.lines.length - 1 || card.more)) {
       context.fillStyle = c.muted;
       context.fillRect(pad + (stop.dot - stop.rail) / 2, y + stop.dot, stop.rail, stop.row);
     }
@@ -163,13 +163,13 @@ export function drawEveningCard(canvas: HTMLCanvasElement, card: EveningCard) {
 }
 
 /** The finished PNG, built without waiting so the share still counts as part of the tap. */
-function eveningImageFile(card: EveningCard) {
+function shareImageFile(card: ShareCard) {
   const canvas = document.createElement('canvas');
-  drawEveningCard(canvas, card);
+  drawShareCard(canvas, card);
   const data = atob(canvas.toDataURL('image/png').split(',')[1] ?? '');
   if (!data) throw Error('Images cannot be created in this browser.');
   const bytes = Uint8Array.from(data, (char) => char.charCodeAt(0));
-  return new File([bytes], 'gaute-evening.png', { type: 'image/png' });
+  return new File([bytes], 'gaute.png', { type: 'image/png' });
 }
 
 function download(file: File) {
@@ -187,12 +187,12 @@ function download(file: File) {
  * refuses the share (for example because the tap is too long ago) also gets
  * the download; a person who closes the share sheet gets nothing.
  */
-export async function shareEveningImage(
+export async function shareCardImage(
   _view: RefObject<ViewInstance | null>,
-  card: EveningCard,
+  card: ShareCard,
   title: string,
 ) {
-  const file = eveningImageFile(card);
+  const file = shareImageFile(card);
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });

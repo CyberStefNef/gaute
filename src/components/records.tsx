@@ -10,7 +10,11 @@ import { shareLink } from '@/lib/link-actions';
 import { SHARED_BASE_URL } from '@/lib/shared-protocol';
 import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { useAppNavigation } from '@/lib/use-app-navigation';
+import { useNow } from '@/lib/use-now';
+import { reviewYear, yearHighlights } from '@/lib/year-review';
+import { shareCard } from '@/lib/share-card';
 import { CopyLink } from './copy-link';
+import { ShareCardPreview } from './share-card';
 import { SettingToggle } from './setting-toggle';
 import { toast } from './ui/sonner';
 import { Badge } from './ui/badge';
@@ -30,6 +34,8 @@ export function achievementText(
       ? t('First evening in %{city}', { city: CITIES[achievement.city!].localName })
       : t('First evening in a new city');
   }
+  if (achievement.kind === 'route-completed')
+    return t('Completed a popular %{count}-stop route', { count: achievement.value });
   return achievement.kind === 'night-record'
     ? t('New record: %{count} different bars in one evening', { count: achievement.value })
     : t('%{count} different places explored', { count: achievement.value });
@@ -86,12 +92,83 @@ export function RecordChip({ nightStartsAt }: { nightStartsAt: number }) {
   );
 }
 
+/** From 1 November: a private look back at the year, shareable as an image. */
+function YourYear() {
+  const { t, number } = useTranslation();
+  const year = reviewYear(useNow());
+  const review = useSocialQuery(api.records.year, { year: year ?? 0 }, year !== null);
+  const [previewing, setPreviewing] = useState(false);
+  const data = review.data;
+  if (year === null || !data) return null;
+  const lines = yearHighlights(
+    data,
+    t,
+    (id) => (Object.hasOwn(CITIES, id) ? CITIES[id as keyof typeof CITIES].localName : undefined),
+    (minutes) =>
+      minutes < 60
+        ? t('%{v0} min', { v0: minutes })
+        : minutes % 60
+          ? t('%{v0} h %{v1}', { v0: Math.floor(minutes / 60), v1: minutes % 60 })
+          : t('%{v0} h', { v0: minutes / 60 }),
+  );
+  const stats = [
+    { value: number(data.places), label: t('placesLabel', { count: data.places }) },
+    { value: number(data.evenings), label: t('eveningsLabel', { count: data.evenings }) },
+    { value: number(data.cities.length), label: t('citiesLabel', { count: data.cities.length }) },
+  ];
+  return (
+    <View className="gap-2 border-b border-border pb-3">
+      <Text accessibilityRole="header" className="font-semibold">
+        {t('Your %{v0} in Gaute', { v0: year })}
+      </Text>
+      <View className="flex-row flex-wrap gap-x-3 gap-y-2">
+        {stats.map((stat) => (
+          <View key={stat.label} className="min-w-20 flex-1">
+            <Text className="font-semibold">{stat.value}</Text>
+            <Text className="text-xs text-muted-foreground">{stat.label}</Text>
+          </View>
+        ))}
+      </View>
+      {lines.map((line) => (
+        <Text key={line} className="text-sm">
+          {line}
+        </Text>
+      ))}
+      <Text className="text-xs text-muted-foreground">{t('Only you can see this.')}</Text>
+      <Button
+        variant="outline"
+        size="sm"
+        className="self-start"
+        onPress={() => setPreviewing(true)}
+      >
+        <Text>{t('Share as image')}</Text>
+      </Button>
+      {previewing ? (
+        <ShareCardPreview
+          card={shareCard({
+            heading: t('My %{v0} on Gaute', { v0: year }),
+            date: String(year),
+            lines,
+            connected: false,
+            stats,
+            footer: 'gaute.beer',
+          })}
+          title={t('My %{v0} on Gaute', { v0: year })}
+          note={t('The image shows only these totals and highlights.')}
+          close={() => setPreviewing(false)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 export function Records() {
   const { t, locale } = useTranslation();
   const records = useSocialQuery(api.records.mine, {});
-  if (!records.data?.length) return null;
+  if (!records.data?.length) return <YourYear />;
   return (
     <View className="gap-1">
+      <YourYear />
       <Text accessibilityRole="header" className="font-semibold">
         {t('Records')}
       </Text>
@@ -106,7 +183,9 @@ export function Records() {
                 ? t('Record')
                 : record.kind === 'first-city'
                   ? t('New city')
-                  : t('Milestone')}
+                  : record.kind === 'route-completed'
+                    ? t('Popular route')
+                    : t('Milestone')}
             </Text>
           </Badge>
           <Text className="font-semibold">{achievementText(t, record)}</Text>
@@ -165,7 +244,7 @@ function RecordShare({ record }: { record: Achievement }) {
   }
   return (
     <View className="gap-2">
-      {record.kind === 'night-record' ? (
+      {record.kind === 'night-record' || record.kind === 'route-completed' ? (
         <SettingToggle
           label={t('Show bar names after the evening ends')}
           checked={showVenues}

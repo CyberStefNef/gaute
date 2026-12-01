@@ -183,6 +183,23 @@ test('durable merge resumes batches, deduplicates visits, preserves both group r
       'Europe/Oslo',
       0,
     );
+    // Cheers on and by both people, each with the owner's Inbox entry.
+    for (const [ownerId, cheererId, nightStartsAt] of [
+      [f.target, f.other, 1],
+      [f.other, f.source, 2],
+      [f.source, f.other, 3],
+      [f.other, f.target, 4],
+    ] as const) {
+      await ctx.db.insert('eveningCheers', { ownerId, cheererId, nightStartsAt, createdAt: 1 });
+      await ctx.db.insert('eveningCheerAlerts', { ownerId, nightStartsAt });
+      await ctx.db.insert('socialInbox', {
+        recipientId: ownerId,
+        actorId: cheererId,
+        kind: 'cheer',
+        sourceKey: `cheer:${nightStartsAt}`,
+        createdAt: 1,
+      });
+    }
     for (const ownerId of [f.source, f.target])
       await ctx.db.insert('calendarConnections', {
         ownerId,
@@ -257,6 +274,25 @@ test('durable merge resumes batches, deduplicates visits, preserves both group r
   assert.equal(
     connections.find((row) => row.calendarId === `calendar-${f.source}`)?.credentialOwnerId,
     f.source,
+  );
+  assert.deepEqual(
+    await f.t.run((ctx) => ctx.db.query('eveningCheers').collect()),
+    [],
+    'a merge drops cheers on and by both people',
+  );
+  assert.deepEqual(
+    (await f.t.run((ctx) => ctx.db.query('eveningCheerAlerts').collect())).map(
+      (row) => row.ownerId,
+    ),
+    [f.other, f.other],
+    'only the other person keeps their push markers',
+  );
+  assert.deepEqual(
+    (await f.t.run((ctx) => ctx.db.query('socialInbox').collect())).filter(
+      (row) => row.kind === 'cheer',
+    ),
+    [],
+    'no cheer entry outlives its cheer',
   );
   assert.deepEqual(f.revoked, ['source-session']);
   assert.equal((await f.t.run((ctx) => findPerson(ctx, 'source')))?._id, f.target);

@@ -5,7 +5,7 @@
  */
 export type PublicRecord = {
   firstName: string;
-  kind: 'night-record' | 'milestone' | 'first-city';
+  kind: 'night-record' | 'milestone' | 'first-city' | 'route-completed';
   value: number;
   date: string;
   live: boolean;
@@ -28,17 +28,25 @@ export function recordText(record: PublicRecord, cityName: CityName = () => unde
     const city = record.city ? cityName(record.city) : undefined;
     return city ? `First evening in ${city}` : 'First evening in a new city';
   }
+  if (record.kind === 'route-completed') return `Completed a popular ${record.value}-stop route`;
   return record.kind === 'night-record'
     ? `${record.value} different bars in one evening`
     : `${record.value} different places explored`;
 }
 function recordTitle(record: PublicRecord) {
   if (record.kind === 'first-city') return `${record.firstName} explored a new city on Gaute`;
+  if (record.kind === 'route-completed')
+    return `${record.firstName} completed a popular route on Gaute`;
   return record.kind === 'night-record'
     ? `${record.firstName} set a new record on Gaute`
     : `${record.firstName} reached a milestone on Gaute`;
 }
-const CHIPS = { 'night-record': 'New record', milestone: 'Milestone', 'first-city': 'New city' };
+const CHIPS = {
+  'night-record': 'New record',
+  milestone: 'Milestone',
+  'first-city': 'New city',
+  'route-completed': 'Popular route',
+};
 function formatDate(date: string) {
   const parsed = new Date(date + 'T12:00:00Z');
   return Number.isNaN(parsed.getTime())

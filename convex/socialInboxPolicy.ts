@@ -96,6 +96,17 @@ export async function canReadSocialInbox(
       request.state === (row.kind === 'join-approved' ? 'approved' : 'declined')
     );
   }
+  if (row.kind === 'cheer') {
+    // Shown while the cheer exists and the two are still friends.
+    const night = Number(row.sourceKey.slice('cheer:'.length));
+    const cheer = await ctx.db
+      .query('eveningCheers')
+      .withIndex('ownerNight', (q) =>
+        q.eq('ownerId', recipient).eq('nightStartsAt', night).eq('cheererId', row.actorId),
+      )
+      .unique();
+    return Boolean(cheer) && (await friendship(ctx, recipient, row.actorId))?.state === 'accepted';
+  }
   if (row.visitId) {
     const visit = await ctx.db.get(row.visitId);
     return Boolean(visit && (await maySeeVisit(ctx, recipient, visit)));

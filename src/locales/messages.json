@@ -1937,8 +1937,19 @@
   "%{v0} evening": "Kveld i %{v0}",
   "Evening out": "Kveld ute",
   "%{v0} h %{v1}": "%{v0} t %{v1}",
+  "%{v0} h": "%{v0} t",
   "time": "tid",
   "area": "område",
+  "km between bars": "km mellom barene",
+  "Cheered": "Skålt",
+  "Cheers on your evenings": "Skål for kveldene dine",
+  "Cheers to %{v0}": "Skål for %{v0}",
+  "Undo cheers for %{v0}": "Angre skål for %{v0}",
+  "Cheered by %{v0}": "%{v0} skålte",
+  "Cheered by %{v0} and %{v1}": "%{v0} og %{v1} skålte",
+  "Cheered by %{v0} and %{count} others": "%{v0} og %{count} andre skålte",
+  "%{v0} cheered your evening": "%{v0} skålte for kvelden din",
+  "Turn off Ghost mode to cheer.": "Slå av spøkelsesmodus for å skåle.",
   "Friends can see your stops from this evening.": "Venner kan se stoppene dine fra denne kvelden.",
   "Only your group saw this evening. Sharing shows friends your own stops.": "Bare gruppen din så denne kvelden. Deling viser vennene dine dine egne stopp.",
   "Share with friends": "Del med venner",
@@ -1952,6 +1963,8 @@
   "Records": "Rekorder",
   "Record": "Rekord",
   "Milestone": "Milepæl",
+  "Popular route": "Populær rute",
+  "Completed a popular %{count}-stop route": "Fullførte en populær rute med %{count} stopp",
   "Only you can see these unless you share one.": "Bare du ser disse, med mindre du deler en.",
   "Show bar names after the evening ends": "Vis barnavn når kvelden er over",
   "Anyone with the link can see this.": "Alle som har lenken, kan se dette.",
@@ -2049,6 +2062,45 @@
   "Only your own stops are in the image.": "Bare dine egne stopp er med i bildet.",
   "This device cannot share images.": "Denne enheten kan ikke dele bilder.",
   "The image could not be shared.": "Bildet kunne ikke deles.",
+  "placesLabel": {
+    "en": {
+      "one": "place",
+      "other": "places"
+    },
+    "nb": {
+      "one": "sted",
+      "other": "steder"
+    }
+  },
+  "eveningsLabel": {
+    "en": {
+      "one": "evening",
+      "other": "evenings"
+    },
+    "nb": {
+      "one": "kveld",
+      "other": "kvelder"
+    }
+  },
+  "citiesLabel": {
+    "en": {
+      "one": "city",
+      "other": "cities"
+    },
+    "nb": {
+      "one": "by",
+      "other": "byer"
+    }
+  },
+  "Your %{v0} in Gaute": "Ditt %{v0} på Gaute",
+  "My %{v0} on Gaute": "Mitt %{v0} på Gaute",
+  "Most visited: %{v0}": "Mest besøkt: %{v0}",
+  "Favourite route: %{v0}": "Favorittrute: %{v0}",
+  "Most bars in one evening: %{v0}": "Flest barer på én kveld: %{v0}",
+  "Longest evening: %{v0}": "Lengste kveld: %{v0}",
+  "Cities: %{v0}": "Byer: %{v0}",
+  "Only you can see this.": "Bare du kan se dette.",
+  "The image shows only these totals and highlights.": "Bildet viser bare disse tallene og høydepunktene.",
   "Request not accepted.": "Forespørselen ble ikke godtatt.",
   "Tonight has ended.": "Kvelden er avsluttet.",
   "Report target unavailable.": "Det du vil rapportere, er ikke tilgjengelig.",

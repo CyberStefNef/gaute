@@ -8,7 +8,7 @@ import { canReadSocialInbox } from './socialInboxPolicy';
 import { personForSession } from './personIdentity';
 import { components } from './_generated/api';
 export const defaultNotificationPreferences = {
-  alerts: { invitations: true, reminders: true, checkIns: false },
+  alerts: { invitations: true, reminders: true, checkIns: false, cheers: true },
   quiet: { enabled: false, startsMinute: 22 * 60, endsMinute: 9 * 60, timeZone: 'Europe/Oslo' },
 };
 type Preferences = Pick<Doc<'socialNotificationPreferences'>, 'alerts' | 'quiet'>;
@@ -143,7 +143,7 @@ export async function enableAllSocialNotifications(
     .withIndex('owner', (q) => q.eq('ownerId', ownerId))
     .unique();
   await saveNotificationPreferences(ctx, ownerId, {
-    alerts: { invitations: true, reminders: true, checkIns: true },
+    alerts: { invitations: true, reminders: true, checkIns: true, cheers: true },
     quiet: prefs?.quiet ?? defaultNotificationPreferences.quiet,
   });
   const device =
@@ -231,8 +231,10 @@ export async function currentSocialPush(
       ? 'checkIns'
       : inbox.kind === 'event-reminder'
         ? 'reminders'
-        : 'invitations';
-  if (!preferences.alerts[category] || isQuiet(preferences.quiet)) return null;
+        : inbox.kind === 'cheer'
+          ? 'cheers'
+          : 'invitations';
+  if (!(preferences.alerts[category] ?? true) || isQuiet(preferences.quiet)) return null;
   if (
     inbox.eventId &&
     inbox.eventRevision !== undefined &&
@@ -329,6 +331,7 @@ export async function mergeNotificationPreferences(
     invitations: x.alerts.invitations && y.alerts.invitations,
     reminders: x.alerts.reminders && y.alerts.reminders,
     checkIns: x.alerts.checkIns && y.alerts.checkIns,
+    cheers: (x.alerts.cheers ?? true) && (y.alerts.cheers ?? true),
   };
   const same = JSON.stringify(x.quiet) === JSON.stringify(y.quiet);
   const quiet =

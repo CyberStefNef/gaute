@@ -95,7 +95,7 @@ function PreferencesScreen() {
         ) : null}
         {prefs ? (
           <>
-            {(['invitations', 'reminders', 'checkIns'] as const).map((key) => (
+            {(['invitations', 'reminders', 'checkIns', 'cheers'] as const).map((key) => (
               <SettingToggle
                 key={key}
                 label={t(
@@ -103,15 +103,16 @@ function PreferencesScreen() {
                     invitations: 'Invitations and responses',
                     reminders: 'Plan reminders',
                     checkIns: 'Friend check-ins',
+                    cheers: 'Cheers on your evenings',
                   }[key],
                 )}
-                checked={prefs.alerts[key]}
+                checked={prefs.alerts[key] ?? true}
                 disabled={busy}
                 busy={busy}
                 onPress={() =>
                   void run(() =>
                     backend!.mutation(mutation('socialNotifications:save'), {
-                      alerts: { ...prefs.alerts, [key]: !prefs.alerts[key] },
+                      alerts: { ...prefs.alerts, [key]: !(prefs.alerts[key] ?? true) },
                       quiet: prefs.quiet,
                     }),
                   )

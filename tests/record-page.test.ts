@@ -66,3 +66,14 @@ test('a first-city page names the city only when the server sent it', () => {
   assert.match(recordPage({ ...city, city: null }, token, names), /First evening in a new city/);
   assert.match(recordPage({ ...city, city: 'unknown' }, token, names), /a new city/);
 });
+
+test('a completed popular route has its own title, chip and stops', () => {
+  const html = recordPage(
+    { ...record, firstName: 'Ingrid', kind: 'route-completed', value: 3, venues: ['A', 'B', 'C'] },
+    token,
+  );
+  assert.match(html, /<title>Ingrid completed a popular route on Gaute<\/title>/);
+  assert.match(html, /Completed a popular 3-stop route · 14 November 2026/);
+  assert.match(html, /<span class="chip">Popular route<\/span>/);
+  assert.match(html, /<li>C<\/li>/);
+});

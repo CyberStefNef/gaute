@@ -1,11 +1,10 @@
-import { useState, type ReactNode, type Ref } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { PixelRatio, View, type TextStyle, type ViewInstance } from 'react-native';
-import {
-  CARD_COLORS,
-  CARD_LAYOUT as L,
-  CARD_SIZE,
-  type EveningCard as Card,
-} from '@/lib/evening-share';
+import { CARD_COLORS, CARD_LAYOUT as L, CARD_SIZE, type ShareCard as Card } from '@/lib/share-card';
+import { useTranslation } from '@/lib/language';
+import { shareCardImage } from '@/lib/share-card-image';
+import { PlanOptions } from './plan-options';
+import { Button } from './ui/button';
 import { Text } from './ui/text';
 
 /**
@@ -56,12 +55,12 @@ function CardText({
 }
 
 /**
- * The picture a person shares of their own finished evening. It uses fixed
- * brand colours and fixed measurements (`CARD_LAYOUT`) so the image looks the
- * same wherever it is posted. The web share draws the same layout on a canvas
- * (`share-evening-image.web.ts`).
+ * The picture a person shares of their own finished evening or their year. It
+ * uses fixed brand colours and fixed measurements (`CARD_LAYOUT`) so the image
+ * looks the same wherever it is posted. The web share draws the same layout on
+ * a canvas (`share-card-image.web.ts`).
  */
-function EveningCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
+function ShareCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
   const c = CARD_COLORS;
   const u = cardUnit();
   const { stop } = L;
@@ -70,7 +69,7 @@ function EveningCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> })
       ref={ref}
       collapsable={false}
       accessible
-      accessibilityLabel={[card.heading, card.date, ...card.stops].join(', ')}
+      accessibilityLabel={[card.heading, card.date, ...card.lines].join(', ')}
       style={{
         width: CARD_SIZE.width * u,
         height: CARD_SIZE.height * u,
@@ -128,10 +127,10 @@ function EveningCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> })
           </CardText>
         </View>
       ) : null}
-      {card.stops.map((name, index) => (
+      {card.lines.map((name, index) => (
         <View key={index} style={{ height: stop.row * u, flexDirection: 'row' }}>
           <View style={{ width: stop.text * u }}>
-            {index < card.stops.length - 1 || card.more ? (
+            {card.connected && (index < card.lines.length - 1 || card.more) ? (
               <View
                 style={{
                   position: 'absolute',
@@ -216,7 +215,7 @@ function EveningCardView({ card, ref }: { card: Card; ref?: Ref<ViewInstance> })
  * wrapper is scaled and rounded, so the captured picture keeps its full size
  * and square corners, like the web image.
  */
-export function FittedEveningCard({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
+function FittedShareCard({ card, ref }: { card: Card; ref?: Ref<ViewInstance> }) {
   const u = cardUnit();
   const width = CARD_SIZE.width * u;
   const height = CARD_SIZE.height * u;
@@ -245,9 +244,57 @@ export function FittedEveningCard({ card, ref }: { card: Card; ref?: Ref<ViewIns
             transform: [{ scale }],
           }}
         >
-          <EveningCardView ref={ref} card={card} />
+          <ShareCardView ref={ref} card={card} />
         </View>
       </View>
     </View>
+  );
+}
+
+/** Previews a card in a modal and shares it as a picture through the share sheet. */
+export function ShareCardPreview({
+  card,
+  title,
+  note,
+  close,
+}: {
+  card: Card;
+  title: string;
+  note: string;
+  close: () => void;
+}) {
+  const { t } = useTranslation();
+  const view = useRef<ViewInstance>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function share() {
+    setBusy(true);
+    setError('');
+    try {
+      if (!(await shareCardImage(view, card, title))) setError('This device cannot share images.');
+      else close();
+    } catch (value) {
+      // Closing the share sheet is not an error.
+      if ((value as { name?: unknown } | null)?.name === 'AbortError') return;
+      setError('The image could not be shared.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <PlanOptions title={t('Share as image')} close={close}>
+      <View className="items-center gap-3 pb-2">
+        <FittedShareCard ref={view} card={card} />
+        <Text className="text-xs text-muted-foreground">{note}</Text>
+        <Button className="self-stretch" disabled={busy} onPress={() => void share()}>
+          <Text>{t('Share image')}</Text>
+        </Button>
+        {error ? (
+          <Text accessibilityRole="alert" className="text-sm text-destructive">
+            {t(error)}
+          </Text>
+        ) : null}
+      </View>
+    </PlanOptions>
   );
 }

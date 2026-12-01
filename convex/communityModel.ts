@@ -318,10 +318,10 @@ export async function readCommunityPage(ctx: Pick<QueryCtx, 'db'>, cursor: strin
     updatedAt: build.startedAt,
   };
 }
-/** Routes reach the same five-contributor threshold and epoch fence as venues. */
-export async function readPopularRoutes(ctx: Pick<QueryCtx, 'db'>, city: string) {
-  if (!isCanonicalCityId(city)) return [];
-  await assertRestoreAccess(ctx);
+/** A route is public once this many people contributed it, as for venues. */
+const POPULAR_ROUTE_CONTRIBUTORS = 5;
+/** The published build within the current epoch, or null while nothing is public. */
+async function publishedBuild(ctx: Pick<QueryCtx, 'db'>) {
   const state = await currentState(ctx),
     build = state?.publishedBuild ? await ctx.db.get(state.publishedBuild) : null;
   if (
@@ -331,11 +331,35 @@ export async function readPopularRoutes(ctx: Pick<QueryCtx, 'db'>, city: string)
     build.epoch !== state.epoch ||
     build.state !== 'published'
   )
-    return [];
+    return null;
+  return build;
+}
+/** Which of these route keys are popular routes in the published build. */
+export async function popularRouteKeys(ctx: Pick<QueryCtx, 'db'>, routeKeys: readonly string[]) {
+  const build = await publishedBuild(ctx);
+  const popular = new Set<string>();
+  if (!build) return popular;
+  for (const routeKey of new Set(routeKeys)) {
+    const row = await ctx.db
+      .query('communityRoutes')
+      .withIndex('route', (q) => q.eq('buildId', build._id).eq('routeKey', routeKey))
+      .unique();
+    if (row && row.contributors >= POPULAR_ROUTE_CONTRIBUTORS) popular.add(routeKey);
+  }
+  return popular;
+}
+/** Routes reach the same five-contributor threshold and epoch fence as venues. */
+export async function readPopularRoutes(ctx: Pick<QueryCtx, 'db'>, city: string) {
+  if (!isCanonicalCityId(city)) return [];
+  await assertRestoreAccess(ctx);
+  const build = await publishedBuild(ctx);
+  if (!build) return [];
   const rows = (
     await ctx.db
       .query('communityRoutes')
-      .withIndex('city', (q) => q.eq('buildId', build._id).eq('city', city).gte('contributors', 5))
+      .withIndex('city', (q) =>
+        q.eq('buildId', build._id).eq('city', city).gte('contributors', POPULAR_ROUTE_CONTRIBUTORS),
+      )
       .order('desc')
       .take(40)
   ).map((row) => ({ row, band: popularityBand(row.contributors)! }));
