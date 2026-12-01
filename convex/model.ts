@@ -962,6 +962,42 @@ export class SharedQueue {
     }
     return this.commit(state, tables, result, memberHash);
   }
+  /**
+   * The other members' names as the group screen shows this person, for the
+   * group's evening on this night only. Null once the group has moved on to
+   * another evening, when the person is no longer a member, or when the group
+   * cannot be read: Activity must never fail because of this lookup.
+   */
+  async eveningCompanions(
+    linkId: Id<'personGroupLinks'>,
+    person: Doc<'people'>,
+    nightStartsAt: number,
+  ) {
+    const link = await this.ctx.db.get(linkId);
+    if (!link || link.personId !== person._id) return null;
+    const group = await this.ctx.db.get(link.groupId);
+    // Decide on the group document alone, so older evenings read no members.
+    if (
+      !group ||
+      group.metadata.deletion ||
+      group.metadata.eveningNight?.startsAt !== nightStartsAt
+    )
+      return null;
+    try {
+      const state = await this.load(group.key, ['members']);
+      const member = state.metadata.members.find((row) => row.id === link.memberId);
+      if (!member || member.suspended) return null;
+      // The group screen's projection, without the accepted-operation read it
+      // adds for editing, which would re-run Activity on every own group edit.
+      const privacy = await groupPrivacyPolicy(this.ctx, group._id, member.id, person._id);
+      return project(state, member.tokenHash, 'edit', privacy)
+        .metadata.members.filter((row) => row.id !== member.id)
+        .map((row) => row.name);
+    } catch (error) {
+      if (error instanceof QueueError) return null;
+      throw error;
+    }
+  }
   async personGroupChoice(groupKey: string, person: Doc<'people'>, memberId?: string) {
     const group = await this.ctx.db
       .query('groups')
