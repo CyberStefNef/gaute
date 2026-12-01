@@ -2103,11 +2103,21 @@
       "id": "VEN-15",
       "section": "Explore",
       "screen": "Venue",
-      "state": "Price form from the report menu (venue-report-price)",
+      "state": "Price dialog from the report menu (venue-report-price)",
       "route": "/venue/[id]",
-      "expect": ["Checked in · submit within 10 minutes", "Submit price proposal"],
+      "expect": ["What does it cost?", "Send for review", "Which price is this?"],
       "avoid": ["Price is wrong?"],
-      "setup": "Open Something wrong here? within 150 m of a synthetic venue and tap A price is wrong."
+      "setup": "Open Something wrong here? within 150 m of a synthetic venue, tap A price is wrong and type a price."
+    },
+    {
+      "id": "VEN-17",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Price sent for review (venue-report-price-sent)",
+      "route": "/venue/[id]",
+      "expect": ["Sent for review", "Prices are checked before the listing changes.", "Done"],
+      "avoid": ["Send for review"],
+      "setup": "Send a price from the What does it cost? dialog."
     },
     {
       "id": "VEN-16",
