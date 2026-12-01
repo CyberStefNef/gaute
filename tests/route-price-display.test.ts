@@ -113,3 +113,30 @@ test('bar-to-bar suggestions show prices and totals in the selected currency', (
     personalCurrency = undefined;
   }
 });
+test('a bar-to-bar itinerary keeps its layout while a dismissed first stop is hidden', () => {
+  const stops = ['b', 'c'].map((id) => ({
+    venue: { id, name: 'Bar ' + id },
+    offer: { id: 'offer-' + id, beer: 'Lager', ml: 400, price: 50, currency: 'NOK' },
+  }));
+  // The full plan started at the dismissed bar "a"; only its remaining stops are shown.
+  const visible = {
+    start: { id: 'venue-a', name: 'Bar a' },
+    end: { id: 'venue-c', name: 'Bar c' },
+    walk: { distance: 1000, duration: 600 },
+    direct: { duration: 600 },
+    maxExtraSeconds: 0,
+    requestedStops: 3,
+    stops,
+  };
+  const itinerary = text(
+    module.exports.RouteItinerary({
+      plan: visible,
+      barToBar: true,
+      currency: 'NOK',
+      onDismiss() {},
+      onStop() {},
+    }),
+  );
+  assert.ok(!itinerary.includes('/ 0.5 L'), itinerary);
+  assert.ok(!itinerary.includes('Pay'), itinerary);
+});

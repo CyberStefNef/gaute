@@ -84,16 +84,18 @@ export function RouteItinerary({
   onStop,
   onDismiss,
   dismissDisabled,
+  barToBar = routeEndsAtStops(plan),
 }: {
   plan: RoutePlan;
   currency?: string;
   onStop: (venueId: string, offerId: string) => void;
   onDismiss: (venueId: string) => void;
   dismissDisabled?: boolean;
+  /** Pass the full plan's shape when `plan` hides dismissed stops. */
+  barToBar?: boolean;
 }) {
   const { t, number, locale } = useTranslation();
   const { format } = useCurrency();
-  const barToBar = routeEndsAtStops(plan);
   const amount = (value: number, source?: string) =>
     source ? format(value, source) : number(value) + ' ' + t('Currency unavailable');
   return (

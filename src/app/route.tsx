@@ -802,6 +802,7 @@ function RoutePlanner({
             <View className="mt-3">
               <RouteItinerary
                 plan={visiblePlan!}
+                barToBar={routeEndsAtStops(plan)}
                 currency={cityConfig.currency}
                 dismissDisabled={gpsBusy || saving || (suggest && !validLimits)}
                 onDismiss={(id) =>
