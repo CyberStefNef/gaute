@@ -1,11 +1,11 @@
 # Venue reports
 
-On a venue page, **Something wrong here?** is the one place to correct a venue
-from the spot. It offers two choices:
+On a venue page, **Something wrong here?** opens one dialog for correcting a
+venue from the spot. It offers two choices:
 
 - **The bar is closed**, described here.
-- **A price is wrong** (**Add the price** when none is listed), which opens the
-  [price proposal](price-proposals.md) form inline.
+- **A price is wrong** (**Add the price** when none is listed), which continues
+  to the [price proposal](price-proposals.md) step in the same dialog.
 
 Neither changes the catalogue. A closed report warns other people and queues the
 venue for an operator; a price proposal goes to operator review.
@@ -14,7 +14,7 @@ venue for an operator; a price proposal goes to operator review.
 
 - A Gaute account connected with **Continue with Google or Apple** in Backup &
   sync. Guest accounts are refused, because they are free to create and would
-  allow repeat votes. A guest who opens the menu is pointed to Backup & sync
+  allow repeat votes. A guest who opens the dialog is pointed to Backup & sync
   instead of being asked for a location.
 - At the bar: a fresh (under one minute), precise (75 m or better, not
   approximate) foreground position within 150 m of the catalogue coordinates,
@@ -25,7 +25,7 @@ venue for an operator; a price proposal goes to operator review.
   and Undo removes it. At most 20 reports per person per day.
 - Venues need coordinates in the Convex venue index. They arrive with the next
   catalogue activation (`convex import --replace` of the index). Until then the
-  `summary` query reports `unavailable` and the menu leaves out **The bar is
+  `summary` query reports `unavailable` and the dialog leaves out **The bar is
   closed**, so nobody is asked for a location that the server cannot check. The
   price choice still works, because price proposals check the hosted catalogue.
   Warnings need reports, so none appear before then either.
@@ -33,8 +33,8 @@ venue for an operator; a price proposal goes to operator review.
 ## What people see
 
 When **3 different people** report a bar closed within **14 days** (and since
-its last review), the venue page shows "Several people report this bar may be
-closed. Check before you go."
+its last review), the venue page shows a warning: "This bar may be closed.
+Several people reported it closed in the last two weeks. Check before you go."
 
 The page never shows who reported or how many. The `summary` query reads at
 most three reports and returns only the warning, whether the viewer's own report

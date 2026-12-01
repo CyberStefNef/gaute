@@ -854,7 +854,7 @@ for (const action of ['check-in', 'submit'] as const) {
       });
       try {
         if (action === 'submit') {
-          press(view, 'Add the price');
+          press(view, 'Check in at the bar');
           await settle();
           setPrice(view, '89');
           await settle();
@@ -864,10 +864,13 @@ for (const action of ['check-in', 'submit'] as const) {
           db.exec('BEGIN IMMEDIATE');
           locked = true;
         }
-        press(view, action === 'submit' ? 'Send for review' : 'Add the price');
+        press(view, action === 'submit' ? 'Send for review' : 'Check in at the bar');
         await settle();
         assert.equal(failed, true);
-        assert.equal(JSON.stringify(view.value).includes('Sent for review'), false);
+        assert.equal(
+          JSON.stringify(view.value).includes('Prices are checked before the listing changes.'),
+          false,
+        );
         assert.ok(nodes(view.value).some((node) => node.props.accessibilityRole === 'alert'));
         if (locked) {
           db.exec('ROLLBACK');
@@ -892,10 +895,13 @@ for (const action of ['check-in', 'submit'] as const) {
             fault === 'lost response' ? 1 : 0,
           );
         }
-        press(view, action === 'submit' ? 'Send for review' : 'Add the price');
+        press(view, action === 'submit' ? 'Send for review' : 'Check in at the bar');
         await settle();
         if (action === 'submit') {
-          assert.equal(JSON.stringify(view.value).includes('Sent for review'), true);
+          assert.equal(
+            JSON.stringify(view.value).includes('Prices are checked before the listing changes.'),
+            true,
+          );
           assert.equal(Number(db.prepare('SELECT count(*) AS n FROM price_proposals').get().n), 1);
         } else {
           assert.equal(JSON.stringify(view.value).includes('Checked in at the bar'), true);
@@ -928,7 +934,7 @@ test('local lifecycle price.checkIn: discarded responses and a new venue mount c
       });
     },
   });
-  press(old, 'Add the price');
+  press(old, 'Check in at the bar');
   await settle();
   assert.equal(calls, 1);
   old.close();
@@ -955,7 +961,8 @@ test('local lifecycle price.checkIn: discarded responses and a new venue mount c
     assert.ok(
       nodes(next.value).some(
         (node) =>
-          node.type === 'Button' && JSON.stringify(node.props.children).includes('Add the price'),
+          node.type === 'Button' &&
+          JSON.stringify(node.props.children).includes('Check in at the bar'),
       ),
     );
   } finally {
@@ -971,7 +978,7 @@ test('local lifecycle price.propose: leaving an unsent draft issues no mutation 
     return Response.json({ token: 'discarded-draft-authority', expiresAt: Date.now() + 600000 });
   };
   const old = priceComponent({ $fetch: fetcher });
-  press(old, 'Add the price');
+  press(old, 'Check in at the bar');
   await settle();
   setPrice(old, '89');
   await settle();
@@ -981,12 +988,19 @@ test('local lifecycle price.propose: leaving an unsent draft issues no mutation 
   try {
     await settle();
     assert.equal(requests, 1);
+    // The dialog shows its fields before check-in, but never the old draft.
     assert.equal(
-      nodes(restarted.value).some((node) => node.type === 'Input'),
-      false,
+      nodes(restarted.value).find(
+        (node) =>
+          node.type === 'Input' && String(node.props.accessibilityLabel).startsWith('Price ('),
+      )?.props.value,
+      '',
     );
     assert.equal(JSON.stringify(restarted.value).includes('Checked in at the bar'), false);
-    assert.equal(JSON.stringify(restarted.value).includes('Sent for review'), false);
+    assert.equal(
+      JSON.stringify(restarted.value).includes('Prices are checked before the listing changes.'),
+      false,
+    );
   } finally {
     restarted.close();
   }
