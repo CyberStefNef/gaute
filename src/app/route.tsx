@@ -64,6 +64,11 @@ function positiveDecimal(value: string) {
   const trimmed = value.trim();
   return /^\d+(?:[.,]\d{1,2})?$/.test(trimmed) ? Number(trimmed.replace(',', '.')) : 0;
 }
+/** Rounds up to the given decimals, for limits that must still fit the value. */
+function roundedUp(value: number, decimals: number) {
+  const scale = 10 ** decimals;
+  return String(Math.ceil(value * scale - 1e-6) / scale);
+}
 
 export default function RoutePlannerScreen() {
   return (
@@ -207,8 +212,24 @@ function RoutePlanner({
   const { refreshing, cataloguePaused } = useCatalogueStatus();
   const initialPlan = initialSaved?.plan;
   const [suggest, setSuggest] = useState(() => !!initialPlan && routeEndsAtStops(initialPlan));
-  const [budget, setBudget] = useState('');
-  const [maxWalk, setMaxWalk] = useState('');
+  const { price: displayedPrice, rates } = useCurrency();
+  // A saved suggestion opens with limits it fits, so another route can be suggested at once.
+  const [budget, setBudget] = useState(() =>
+    suggest && initialPlan
+      ? roundedUp(
+          initialPlan.stops.reduce(
+            (total, { offer }) =>
+              total +
+              displayedPrice(offer.price, offer.currency || CITIES[initialCity].currency).amount,
+            0,
+          ),
+          2,
+        )
+      : '',
+  );
+  const [maxWalk, setMaxWalk] = useState(() =>
+    suggest && initialPlan ? roundedUp(initialPlan.walk.distance / 1000, 1) : '',
+  );
   const [suggestionMessage, setSuggestionMessage] = useState('');
   // A search is reusable only for the venues, budget and dismissals it was built from.
   const suggestionSearch = useRef<
@@ -232,7 +253,6 @@ function RoutePlanner({
   const city = suggest ? initialCity : cityForRoutePlace(start)?.id || initialCity;
   const cityConfig = CITIES[city];
   // The budget is entered in the currency prices are shown in, then compared in the city's.
-  const { price: displayedPrice, rates } = useCurrency();
   const budgetCurrency = displayedPrice(0, cityConfig.currency).currency;
   const cityBudget = displayPrice(budgetAmount, budgetCurrency, cityConfig.currency, rates).amount;
   const venues = useMemo(() => {
