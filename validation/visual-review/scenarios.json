@@ -2225,6 +2225,26 @@
       "setup": "Sign in as Maja after the evenings seed."
     },
     {
+      "id": "ACT-07",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Share evening menu (activity-evening-share-menu)",
+      "route": "/activity",
+      "expect": ["Share as text", "Share as image"],
+      "avoid": ["Out now"],
+      "setup": "After ACT-06, press Share evening on your own finished evening."
+    },
+    {
+      "id": "ACT-08",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Evening image preview (activity-evening-image-preview)",
+      "route": "/activity",
+      "expect": ["Share as image", "Only your own stops are in the image.", "Share image"],
+      "avoid": ["Out now"],
+      "setup": "After ACT-07, choose Share as image. The card shows only your own stops, the night record and the stats."
+    },
+    {
       "id": "COM-03",
       "section": "Friends",
       "screen": "Community routes",
