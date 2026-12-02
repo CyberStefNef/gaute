@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import DoorClosed from 'lucide-react-native/icons/door-closed';
+import Flag from 'lucide-react-native/icons/flag';
 import Tag from 'lucide-react-native/icons/tag';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import { api } from '../../convex/_generated/api';
@@ -154,12 +155,12 @@ export function VenueReportAction({ venue, offer }: { venue: Venue; offer?: Offe
   return (
     <View className="mb-4">
       <Button
-        variant="link"
-        size="sm"
-        className="self-start px-0"
+        variant="outline"
+        className="self-start"
         accessibilityState={{ expanded: step !== 'closed' }}
         onPress={() => setStep('menu')}
       >
+        <Icon as={Flag} size={16} className="text-primary" />
         <Text>{t('Something wrong here?')}</Text>
       </Button>
       {step !== 'closed' && (
