@@ -82,7 +82,9 @@ export function PriceProposal({
     : 0;
   const format = number ?? String;
   const litres = (value: number) =>
-    `${(value / 1000).toLocaleString(locale, { maximumFractionDigits: 2 })} L`;
+    t('%{litres} L', {
+      litres: (value / 1000).toLocaleString(locale, { maximumFractionDigits: 2 }),
+    });
 
   async function post(action: string, body: unknown) {
     let response: Response;

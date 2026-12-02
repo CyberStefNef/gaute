@@ -1695,6 +1695,7 @@
   "This venue is unavailable.": "Dette stedet er ikke tilgjengelig.",
   "The bar is closed": "Baren er stengt",
   "A price is wrong": "En pris er feil",
+  "%{litres} L": "%{litres} l",
   "This bar may be closed": "Denne baren kan være stengt",
   "Several people reported it closed in the last two weeks. Check before you go.": "Flere har meldt at den er stengt de siste to ukene. Sjekk før du går.",
   "Three reports within two weeks warn others.": "Tre meldinger innen to uker varsler andre.",
