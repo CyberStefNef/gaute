@@ -13,6 +13,7 @@ import {
 } from '../src/lib/routes';
 import { withinCity } from '../src/lib/cities';
 import type { Venue } from '../src/lib/domain';
+import { searchRouteSuggestions } from '../src/lib/route-suggestions';
 const venue = (id: string, price: number, latitude = 59.91, longitude = 10.75): Venue => ({
   id,
   name: 'Bar ' + id,
@@ -39,6 +40,96 @@ const candidates = [venue('cheap', 50), venue('mid', 70), venue('dear', 100)].ma
 const matrix = (durations: (number | null)[][]): WalkingMatrix => ({
   durations,
   distances: durations,
+});
+test('suggestions honor the price and walking limits and refresh to different bars', async () => {
+  const signal = new AbortController().signal;
+  let matrixCalls = 0;
+  const search = await searchRouteSuggestions(
+    {
+      city: 'oslo',
+      venues: [venue('a', 40), venue('b', 50), venue('c', 60), venue('expensive', 120)],
+      budget: 110,
+      meters: 500,
+      stopCount: 3,
+      exactHalf: false,
+      excludedVenueIds: [],
+    },
+    signal,
+    {
+      async matrix() {
+        matrixCalls++;
+        return matrix([
+          [0, 400, 500],
+          [400, 0, 500],
+          [500, 500, 0],
+        ]);
+      },
+      async walk(points) {
+        return {
+          coordinates: points.map((point) => [point.longitude, point.latitude]),
+          distance: points.every((point) => point.id !== 'venue-c') ? 501 : 500,
+          duration: 360,
+        };
+      },
+    },
+  );
+  for (const expected of [
+    ['a', 'c'],
+    ['b', 'c'],
+  ]) {
+    const plan = await search(signal);
+    assert.ok(plan);
+    assert.deepEqual(plan.stops.map((stop) => stop.venue.id).sort(), expected);
+    assert.equal(plan.walk.distance, 500);
+    assert.equal(new URL(walkingDirectionsUrl(plan)).searchParams.has('waypoints'), false);
+    const { isRoutePlan } = await import('../src/lib/route-sharing');
+    assert.equal(isRoutePlan(JSON.parse(JSON.stringify(plan))), true);
+  }
+  assert.equal(await search(signal), undefined);
+  assert.equal(matrixCalls, 1);
+});
+test('suggestions use the actual serving price and skip unreachable legs', async () => {
+  const signal = new AbortController().signal;
+  const smallServing = venue('small', 30);
+  smallServing.offers[0].ml = 250;
+  smallServing.offers.push({ ...smallServing.offers[0], id: 'large', ml: 500, price: 50 });
+  const other = venue('other', 40);
+  const isolated = venue('isolated', 10);
+  const search = await searchRouteSuggestions(
+    {
+      city: 'oslo',
+      venues: [isolated, smallServing, other],
+      budget: 70,
+      meters: 100,
+      stopCount: 3,
+      exactHalf: false,
+      excludedVenueIds: [],
+    },
+    signal,
+    {
+      async matrix() {
+        return matrix([
+          [0, null, null],
+          [null, 0, 100],
+          [null, 100, 0],
+        ]);
+      },
+      async walk(points) {
+        return {
+          coordinates: points.map((point) => [point.longitude, point.latitude]),
+          distance: 100,
+          duration: 75,
+        };
+      },
+    },
+  );
+  const plan = await search(signal);
+  assert.ok(plan);
+  assert.deepEqual(
+    plan.stops.map((stop) => stop.offer.price),
+    [30, 40],
+  );
+  assert.equal(await search(signal), undefined);
 });
 test('walking-time budget excludes a cheap but unreachable detour and selects the cheapest feasible pair', () => {
   const m = matrix([
