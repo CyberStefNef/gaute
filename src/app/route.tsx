@@ -16,6 +16,7 @@ import ArrowUpDown from 'lucide-react-native/icons/arrow-up-down';
 import Check from 'lucide-react-native/icons/check';
 import Footprints from 'lucide-react-native/icons/footprints';
 import Plus from 'lucide-react-native/icons/plus';
+import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 import X from 'lucide-react-native/icons/x';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -696,26 +697,10 @@ function RoutePlanner({
               : t(plan ? (suggest ? 'Suggest another route' : 'Replan route') : 'Plan a route')}
           </Text>
         </Button>
-        {loadingSuggestionVenues && <FieldStatus description={t('Loading prices…')} />}
-        {!!suggestionMessage && (
-          <Text accessibilityLiveRegion="polite" className="mt-2 text-sm">
-            {t(suggestionMessage)}
-          </Text>
-        )}
-        {excludedVenueIds.length > 0 && (
-          <View className="mt-2 gap-1">
-            <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
-              {t('Dismissed pubs are excluded from this route.')}
-            </Text>
-            <Button variant="ghost" disabled={!canPlan} onPress={() => void findRoute([])}>
-              <Text>{t('Include dismissed pubs')}</Text>
-            </Button>
-          </View>
-        )}
         {busy && (
           <Button
-            variant="ghost"
-            className="mt-2"
+            variant="outline"
+            className="mt-3 min-h-11 py-2"
             onPress={() => {
               request.current?.abort();
               setBusy(false);
@@ -724,6 +709,31 @@ function RoutePlanner({
             <X size={15} color={colors.mutedForeground} />
             <Text>{t('Cancel')}</Text>
           </Button>
+        )}
+        {loadingSuggestionVenues && <FieldStatus description={t('Loading prices…')} />}
+        {!!suggestionMessage && (
+          <Text accessibilityLiveRegion="polite" className="mt-2 text-sm">
+            {t(suggestionMessage)}
+          </Text>
+        )}
+        {excludedVenueIds.length > 0 && (
+          <View className="mt-3 flex-row flex-wrap items-center gap-x-3 gap-y-2">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="min-w-0 flex-1 basis-48 text-sm text-muted-foreground"
+            >
+              {t('Dismissed pubs are excluded from this route.')}
+            </Text>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!canPlan}
+              onPress={() => void findRoute([])}
+            >
+              <RotateCcw size={15} color={colors.secondaryForeground} />
+              <Text>{t('Include dismissed pubs')}</Text>
+            </Button>
+          </View>
         )}
         {planIsCurrent && plan && (
           <View className="mt-4">

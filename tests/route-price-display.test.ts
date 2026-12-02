@@ -34,6 +34,8 @@ const mocks: Record<string, unknown> = {
   './venue-access-note': { VenueAccessNote: 'Access' },
   '@/components/ui/button': { Button: 'Button' },
   '@/components/ui/card': { Card: 'Card' },
+  '@/components/ui/icon': { Icon: 'Icon' },
+  'lucide-react-native/icons/x': 'X',
   '@/components/ui/separator': { Separator: 'Separator' },
   '@/components/ui/text': { Text: 'Text' },
   'react-native': { Pressable: 'Pressable', View: 'View' },

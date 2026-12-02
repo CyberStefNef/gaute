@@ -62,7 +62,9 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
   );
   const gaute = useGaute();
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
-  const scroll = useCompanionScroll('tonight', scrollableRef);
+  const scroll = useCompanionScroll('tonight', scrollableRef, {
+    inset: contentStyle.paddingBottom,
+  });
   const addSpot = useGauteSpot(t('Add a bar'), onExplore, 'tonight');
   // Opening the group, a stale error beside a finished sync or an edit the
   // person must fix is not a connection problem; the shared notice explains it.
@@ -88,6 +90,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
     <View className="min-h-0 flex-1">
       <Animated.ScrollView
         onScroll={scroll.onScroll}
+        onContentSizeChange={scroll.onContentSizeChange}
         onScrollBeginDrag={scroll.begin}
         onMomentumScrollBegin={scroll.begin}
         scrollEventThrottle={16}
@@ -105,6 +108,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
           offset={scroll.offset}
           activity={scroll.activity}
           readOffset={scroll.readOffset}
+          extent={scroll.extent}
         >
           <View className="gap-4">
             {/* The first stop card says what is next; only a finished plan needs a line. */}

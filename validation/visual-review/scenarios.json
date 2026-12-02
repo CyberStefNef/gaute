@@ -115,6 +115,26 @@
       "setup": "Apply filters with no matches."
     },
     {
+      "id": "PRI-04",
+      "section": "Prices",
+      "screen": "Prices",
+      "state": "Scrolled price list",
+      "route": "/prices",
+      "expect": ["Prices", "Add to Tonight"],
+      "avoid": [],
+      "setup": "Open Prices and scroll into the list."
+    },
+    {
+      "id": "PRI-05",
+      "section": "Prices",
+      "screen": "Prices",
+      "state": "End of the price list",
+      "route": "/prices",
+      "expect": ["Prices"],
+      "avoid": [],
+      "setup": "Open Prices and scroll to the end of the list."
+    },
+    {
       "id": "VEN-01",
       "section": "Explore",
       "screen": "Venue",
@@ -244,6 +264,40 @@
       "expect": ["Route planner", "Suggest another route", "Beer total"],
       "avoid": [],
       "setup": "Select Suggest a route, enter a night budget and maximum walk, then tap Plan a route."
+    },
+    {
+      "id": "ROU-07",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Suggested route stops",
+      "route": "/route",
+      "expect": ["Route planner", "Route stop 1:", "Dismiss"],
+      "avoid": [],
+      "setup": "Plan a suggested route, then scroll to its stops."
+    },
+    {
+      "id": "ROU-08",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Dismissed pubs excluded",
+      "route": "/route",
+      "expect": [
+        "Route planner",
+        "Dismissed pubs are excluded from this route.",
+        "Include dismissed pubs"
+      ],
+      "avoid": [],
+      "setup": "Plan a suggested route, dismiss its first stop and wait for the new route."
+    },
+    {
+      "id": "ROU-09",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "End of a planned route",
+      "route": "/route",
+      "expect": ["Route planner", "Save & share"],
+      "avoid": [],
+      "setup": "Plan a suggested route and scroll to the end of the planner."
     },
     {
       "id": "ROU-02",
@@ -1672,6 +1726,16 @@
       "avoid": [],
       "setup": "Open Community places and prepare: eligible aggregates.",
       "gate": "Public anonymity / operational approval"
+    },
+    {
+      "id": "COM-03",
+      "section": "Community",
+      "screen": "Community",
+      "state": "Friends with updates",
+      "route": "/community",
+      "expect": ["Community", "Friends", "Invite to meet"],
+      "avoid": [],
+      "setup": "Seed friends and activity with review:seed, then open Community."
     },
     {
       "id": "FMP-01",

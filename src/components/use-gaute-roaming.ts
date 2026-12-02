@@ -1,9 +1,13 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import { useCompanionMotion } from '@gaute/companion-engine/react-native';
 import type { GautePresence } from '@/lib/gaute-presence';
 import { gauteRoamBounds } from '@/lib/gaute-roaming';
-import { readGauteSurfaces } from '@/lib/gaute-world';
+import type { MeasuredSurface } from '@gaute/companion-engine';
+
+// Card tops always have text or controls just above them, so Gaute walks only
+// on the page floor and never stands on content.
+const noSurfaces = (): Promise<MeasuredSurface[]> => Promise.resolve([]);
 
 export function useGauteRoaming({
   presence,
@@ -34,10 +38,6 @@ export function useGauteRoaming({
     () => gauteRoamBounds(width, height, top, bottom),
     [width, height, top, bottom],
   );
-  const readSurfaces = useCallback(
-    () => readGauteSurfaces(presence.world, surface),
-    [presence, surface],
-  );
   const worldVersion = useSyncExternalStore(
     presence.world.subscribe,
     presence.world.getVersion,
@@ -49,7 +49,7 @@ export function useGauteRoaming({
     bounds,
     enabled,
     interactive,
-    readSurfaces,
+    readSurfaces: noSurfaces,
     revision: `${surface}:${revision}:${worldVersion}`,
     behavior: presence.behavior,
     owner: surface,

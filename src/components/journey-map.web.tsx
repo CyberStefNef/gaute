@@ -1,14 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import type { Map } from 'maplibre-gl';
 import { useAppTheme } from '@/lib/appearance';
-import {
-  createWebMap,
-  addWebMarker,
-  drawWalk,
-  fitWebBounds,
-  useWebMapStyle,
-} from '@/lib/web-map.web';
+import { createWebMap, addWebMarker, drawWalk, useWebMapStyle } from '@/lib/web-map.web';
+import { fitCamera } from '@/lib/map-fit';
+import type { LngLat } from '@/lib/routes';
 import { useWebMapZoomControls } from './web-map-zoom-controls.web';
 import type { JourneyMapProps, JourneyMarker } from './journey-map';
 
@@ -28,6 +24,26 @@ export default function JourneyMap({
   useEffect(() => {
     pick.current = onPick;
   }, [onPick]);
+  // Fit the stops as well as the walk, so every marker stays in view.
+  const geometry = JSON.stringify([
+    ...coordinates,
+    ...markers.map((marker): LngLat => [marker.longitude, marker.latitude]),
+  ]);
+  const fitted = useRef(geometry);
+  const fit = useCallback(() => {
+    const current = map.current,
+      element = root.current;
+    if (!current || !element) return;
+    const view = fitCamera(JSON.parse(fitted.current) as LngLat[], {
+      width: element.clientWidth,
+      height: element.clientHeight,
+    });
+    if (view) current.jumpTo(view);
+  }, []);
+  useEffect(() => {
+    fitted.current = geometry;
+    fit();
+  }, [geometry, fit]);
   useEffect(() => {
     if (!root.current) return;
     const current = createWebMap(root.current, initialDark.current);
@@ -35,19 +51,19 @@ export default function JourneyMap({
     current.on('click', (event) =>
       pick.current?.({ latitude: event.lngLat.lat, longitude: event.lngLat.lng }),
     );
-    const observer = new ResizeObserver(() => current.resize());
+    const observer = new ResizeObserver(() => {
+      current.resize();
+      // The first layout, or expanding the map, gives the route a new frame.
+      fit();
+    });
     observer.observe(root.current);
     return () => {
       observer.disconnect();
       current.remove();
       map.current = null;
     };
-  }, []);
+  }, [fit]);
   useWebMapStyle(map, isDark);
-  const geometry = JSON.stringify(coordinates);
-  useEffect(() => {
-    if (map.current) fitWebBounds(map.current, JSON.parse(geometry));
-  }, [geometry]);
   useEffect(() => {
     const current = map.current;
     if (!current) return;

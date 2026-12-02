@@ -24,6 +24,7 @@ import { FullWindowOverlay } from 'react-native-screens';
 import Animated, {
   cancelAnimation,
   Easing,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -49,7 +50,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useGauteRoaming } from './use-gaute-roaming';
 import { webAttributes } from '@/lib/web-attributes';
 import { sheetForPath, tabForPath } from '@/lib/navigation';
-import { readGauteSurfaces } from '@/lib/gaute-world';
+import { gauteCoversContent } from '@/lib/gaute-roaming';
 
 function Host({ children }: { children: ReactNode }) {
   return Platform.OS === 'ios' ? <FullWindowOverlay>{children}</FullWindowOverlay> : children;
@@ -170,6 +171,15 @@ export function GauteCompanion({
   // navigation must not retain a chain of old worklet closures and hosts.
   const interactionKind = interaction?.kind;
   const surface = layer !== 'app' ? '/' + layer : home ? state.tab : path;
+  // The page's scroll extent tells whether content lies under Gaute. He hides
+  // instead of covering it, and appears again on the empty end of the page.
+  const readExtent = useCallback(
+    () => presence.world.getScroll(surface)?.extent,
+    [presence, surface],
+  );
+  const extent = useSyncExternalStore(presence.world.subscribe, readExtent, readExtent);
+  const [covering, setCovering] = useState(false);
+  const shown = useSharedValue(1);
   const {
     actorRef,
     isManipulating,
@@ -191,12 +201,13 @@ export function GauteCompanion({
     enabled:
       visible &&
       active &&
+      !covering &&
       !reduced &&
       !state.paused &&
       !inFlight &&
       pose === 'idle' &&
       (!home || state.tab !== 'map'),
-    interactive: visible && active && !inFlight && !state.paused && !reduced,
+    interactive: visible && active && !covering && !inFlight && !state.paused && !reduced,
     width,
     height,
     top: insets.top,
@@ -246,7 +257,7 @@ export function GauteCompanion({
       sceneProgress.value >= 0.33 &&
       sceneProgress.value < 0.5;
     return {
-      opacity: p.opacity,
+      opacity: p.opacity * (interaction || flying.value ? 1 : shown.value),
       transform: [
         { translateX: bakedSquash ? Math.round(p.x - 24) : p.x - 24 },
         { translateY: bakedSquash ? Math.round(p.y - 48) : p.y - 48 },
@@ -260,6 +271,15 @@ export function GauteCompanion({
   };
   const animated = useAnimatedStyle(actorStyle);
   const hitStyle = useAnimatedStyle(actorStyle);
+  useAnimatedReaction(
+    () => !!extent && gauteCoversContent({ x: x.value, y: y.value }, extent),
+    (now, before) => {
+      if (now === before) return;
+      shown.set(withTiming(now ? 0 : 1, { duration: 160 }));
+      scheduleOnRN(setCovering, now);
+    },
+    [extent],
+  );
   const normalSprite = useAnimatedStyle(() => ({
     opacity:
       interaction &&
@@ -371,8 +391,9 @@ export function GauteCompanion({
         interaction.kind === 'account'
           ? { x: Math.max(48, (width - Math.min(width, 760)) / 2 + 48), y: insets.top + 150 }
           : {
+              // Land on the page floor, where roaming continues.
               x: Math.max(48, Math.min(width - 48, origin.x + (origin.x < width / 2 ? 95 : -95))),
-              y: insets.top + 140,
+              y: roamBounds.bottom,
             };
       sceneDestination.set(destination);
       sceneExit.set(destination);
@@ -419,6 +440,7 @@ export function GauteCompanion({
     height,
     insets.top,
     insets.bottom,
+    roamBounds.bottom,
     presence,
     sceneOrigin,
     sceneAnchor,
@@ -465,61 +487,6 @@ export function GauteCompanion({
       hide.remove();
     };
   }, []);
-  useEffect(() => {
-    if (!interaction || !visible || reduced || state.paused) return;
-    let alive = true;
-    // Measure after the sheet has risen or the account page has mounted. Land
-    // on a real control so normal roaming doesn't immediately fall away again.
-    const timer = setTimeout(
-      () => {
-        void readGauteSurfaces(presence.world, surface)
-          .then((surfaces) => {
-            if (!alive || presence.getSnapshot().interaction?.id !== interaction.id) return;
-            if (interaction.kind === 'account' && presence.getSnapshot().profileIcon) return;
-            const landing = surfaces
-              .filter(
-                ({ rect }) =>
-                  rect.top >= insets.top + 60 &&
-                  rect.top < height - 100 &&
-                  rect.right - rect.left >= 60,
-              )
-              .sort((a, b) => a.rect.top - b.rect.top)[0];
-            if (!landing) return;
-            scheduleOnUI(() => {
-              'worklet';
-              const point = {
-                x: Math.max(
-                  landing.rect.left + 20,
-                  Math.min(landing.rect.right - 20, sceneDestination.get().x),
-                ),
-                y: landing.rect.top,
-              };
-              sceneDestination.set(point);
-              x.set(point.x);
-              y.set(point.y);
-            });
-          })
-          .catch(() => {});
-      },
-      interaction.kind === 'account' ? 180 : 620,
-    );
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [
-    interaction,
-    visible,
-    reduced,
-    state.paused,
-    presence,
-    surface,
-    insets.top,
-    height,
-    sceneDestination,
-    x,
-    y,
-  ]);
   useEffect(() => {
     if (layer !== 'app' || !ready) return;
     const previous = previousPlan.current;
@@ -732,7 +699,7 @@ export function GauteCompanion({
           {/* Android must hit this 48px view to register its pan gesture. */}
           <GestureDetector gesture={gesture}>
             <Animated.View
-              pointerEvents="auto"
+              pointerEvents={covering && !inFlight ? 'none' : 'auto'}
               style={[{ position: 'absolute', top: 0, left: 0, width: 48, height: 48 }, hitStyle]}
             >
               <Pressable
@@ -745,8 +712,8 @@ export function GauteCompanion({
                   gauteInteraction: interaction?.kind ?? '',
                   gauteLayer: layer,
                 })}
-                disabled={inFlight}
-                pointerEvents={inFlight ? 'none' : 'auto'}
+                disabled={inFlight || covering}
+                pointerEvents={inFlight || covering ? 'none' : 'auto'}
                 accessibilityRole="button"
                 accessibilityLabel={
                   state.paused

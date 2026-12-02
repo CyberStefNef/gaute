@@ -108,6 +108,11 @@ visible surfaces and safe bounds, accounting for keyboard, navigation, and inset
   pass `offset`, `activity`, and `readOffset` to the provider around its content.
   Pass the active registry scroll source to `useCompanionMotion`.
   Standing, walking, and climbing actors remain attached while scrolling.
+  Pass `{ inset }` (the empty space reserved after the content, such as bottom
+  padding), `onContentSizeChange` to the scroll view and `extent` to the provider
+  to register a `ScrollExtent`. Its UI-runtime `offset`, `height`, `inset` and
+  window `viewport()` tell a host where the content ends, so it can keep its
+  actor off content.
 - `useCompanionMotion`: accepts host-owned x/y shared values, bounds, surface
   reader, revision, and active/interactive flags. Returns a pan gesture, motion
   state and compatibility `lift`/`scrollShift` shared values (both zero). Pass the
