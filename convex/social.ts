@@ -323,10 +323,7 @@ export const evenings = query({
   handler: async (ctx) => {
     const person = await currentPerson(ctx);
     const model = new SocialModel(ctx, person);
-    const queue = new SharedQueue(ctx);
-    return eveningSummaries(ctx, person, await model.friends(), Date.now(), (linkId, night) =>
-      queue.eveningCompanions(linkId, person, night),
-    );
+    return eveningSummaries(ctx, person, await model.friends(), Date.now());
   },
 });
 export const shareEveningWithFriends = mutation({

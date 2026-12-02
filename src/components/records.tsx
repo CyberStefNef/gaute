@@ -20,6 +20,7 @@ import { SettingToggle } from './setting-toggle';
 import { toast } from './ui/sonner';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { StatsLine } from './stats-line';
 import { Text } from './ui/text';
 
 export type Achievement = FunctionReturnType<typeof api.records.mine>[number];
@@ -87,8 +88,10 @@ export function RecordChip({ nightStartsAt }: { nightStartsAt: number }) {
   );
   if (!record) return null;
   return (
-    <Badge variant="accent" className="max-w-full self-start whitespace-normal rounded-xl py-1">
-      <Text className="shrink">★ {achievementText(t, record)}</Text>
+    <Badge variant="accent" className="max-w-full self-start">
+      <Text numberOfLines={1} className="shrink">
+        ★ {achievementText(t, record)}
+      </Text>
     </Badge>
   );
 }
@@ -117,14 +120,7 @@ function YourYear() {
       <Text accessibilityRole="header" className="font-semibold">
         {t('Your %{v0} in Gaute', { v0: year })}
       </Text>
-      <View className="flex-row flex-wrap gap-x-3 gap-y-2">
-        {stats.map((stat) => (
-          <View key={stat.label} className="min-w-20 flex-1">
-            <Text className="font-semibold">{stat.value}</Text>
-            <Text className="text-xs text-muted-foreground">{stat.label}</Text>
-          </View>
-        ))}
-      </View>
+      <StatsLine parts={stats.map((stat) => ({ value: stat.value, unit: stat.label }))} />
       {lines.map((line) => (
         <Text key={line} className="text-sm">
           {line}
@@ -173,21 +169,23 @@ export function Records() {
       </Text>
       {records.data.map((record) => (
         <View key={record.id} className="gap-2 border-b border-border py-3">
-          <Badge variant="accent" className="self-start">
-            <Text>
-              {record.kind === 'night-record'
-                ? t('Record')
-                : record.kind === 'first-city'
-                  ? t('New city')
-                  : record.kind === 'route-completed'
-                    ? t('Popular route')
-                    : t('Milestone')}
+          <View className="flex-row items-center gap-2">
+            <Badge variant="accent">
+              <Text>
+                {record.kind === 'night-record'
+                  ? t('Record')
+                  : record.kind === 'first-city'
+                    ? t('New city')
+                    : record.kind === 'route-completed'
+                      ? t('Popular route')
+                      : t('Milestone')}
+              </Text>
+            </Badge>
+            <Text className="text-xs text-muted-foreground">
+              {new Date(record.occurredAt).toLocaleDateString(locale)}
             </Text>
-          </Badge>
+          </View>
           <Text className="font-semibold">{achievementText(t, record)}</Text>
-          <Text className="text-sm text-muted-foreground">
-            {new Date(record.occurredAt).toLocaleDateString(locale)}
-          </Text>
           <RecordShare record={record} />
         </View>
       ))}

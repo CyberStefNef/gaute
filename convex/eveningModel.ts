@@ -32,15 +32,7 @@ export type EveningSummary = {
   cheers: string[];
   /** Friend's evening: the viewer cheered it. */
   cheered: boolean;
-  /** Own group evening: the other members, as the group screen names them. */
-  groupWith: string[] | null;
 };
-
-/** Looks up who else was in a group evening, for the owner's eyes only. */
-export type CompanionLookup = (
-  linkId: Id<'personGroupLinks'>,
-  nightStartsAt: number,
-) => Promise<string[] | null>;
 
 /** Ordered stops without repeated consecutive check-ins at the same venue. */
 export function summarizeNight(
@@ -112,7 +104,6 @@ export async function eveningSummaries(
   viewer: Doc<'people'>,
   friends: { id: Id<'people'>; displayName: string; muted: boolean }[],
   now = Date.now(),
-  companions?: CompanionLookup,
 ): Promise<EveningSummary[]> {
   if (!sharingEnabled()) return [];
   const since = now - EVENING_WINDOW;
@@ -174,23 +165,10 @@ export async function eveningSummaries(
           return friend ? [friend.displayName] : [];
         }),
         cheered: !owner.own && Boolean(await cheerRow(ctx, owner.id, nightStartsAt, viewer._id)),
-        groupWith: await ownCompanions(owner.own, visits, nightStartsAt, companions),
       });
     }
   }
   return result.sort((a, b) => b.endedAt - a.endedAt).slice(0, MAX_SUMMARIES);
-}
-
-/** Never for friends' evenings: group names stay with the group's members. */
-async function ownCompanions(
-  own: boolean,
-  visits: Doc<'visits'>[],
-  nightStartsAt: number,
-  companions?: CompanionLookup,
-) {
-  const linkId = visits.find((visit) => visit.audience === 'group')?.groupLinkId;
-  if (!own || !linkId || !companions) return null;
-  return companions(linkId, nightStartsAt);
 }
 
 async function ownNight(ctx: Pick<QueryCtx, 'db'>, owner: Id<'people'>, nightStartsAt: number) {

@@ -273,7 +273,13 @@ test('the stop strip folds long evenings and stats use cities as areas', () => {
     stripSlots(stops).map((slot) => (slot.kind === 'more' ? `+${slot.count}` : slot.stop.name)),
     ['Bar 0', 'Bar 1', '+4', 'Bar 6'],
   );
-  assert.equal(stripSlots(stops.slice(0, 5)).length, 5);
+  assert.equal(stripSlots(stops.slice(0, 4)).length, 4);
+  assert.deepEqual(
+    stripSlots(stops.slice(0, 5)).map((slot) =>
+      slot.kind === 'more' ? `+${slot.count}` : slot.stop.name,
+    ),
+    ['Bar 0', 'Bar 1', '+2', 'Bar 4'],
+  );
   assert.deepEqual(eveningDuration({ startedAt: 0, endedAt: 220 * 60_000 }, 10 ** 12), {
     hours: 3,
     minutes: 40,

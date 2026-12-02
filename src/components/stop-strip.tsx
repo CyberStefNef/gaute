@@ -17,7 +17,7 @@ export function StopStrip({
   current?: number;
   className?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, number } = useTranslation();
   if (!stops.length) return null;
   const slots = stripSlots(stops);
   const names = stops.map((stop) => stop.name).join(', ');
@@ -31,7 +31,7 @@ export function StopStrip({
         {slots.map((slot, position) => {
           const planned = slot.kind === 'stop' && current !== undefined && slot.index > current;
           return (
-            <View key={position} className="flex-1 flex-row items-center">
+            <View key={position} className="flex-1 basis-0 flex-row items-center">
               {position > 0 ? (
                 <View
                   className={cn(
@@ -70,14 +70,15 @@ export function StopStrip({
           );
         })}
       </View>
+      {/* Equal columns under the dots; one line each, so long names end in an ellipsis. */}
       <View className="flex-row">
         {slots.map((slot, position) => (
           <Text
             key={position}
-            numberOfLines={2}
-            className="min-w-0 flex-1 px-0.5 text-center text-xs text-muted-foreground"
+            numberOfLines={1}
+            className="min-w-0 flex-1 basis-0 px-1 text-center text-xs text-muted-foreground"
           >
-            {slot.kind === 'more' ? t('%{count} more', { count: slot.count }) : slot.stop.name}
+            {slot.kind === 'more' ? '+' + number(slot.count) : slot.stop.name}
           </Text>
         ))}
       </View>

@@ -6,8 +6,11 @@ export type StripSlot =
   | { kind: 'stop'; stop: StripStop; index: number }
   | { kind: 'more'; count: number };
 
-/** At most five slots fit 390 px: long evenings keep both ends and fold the middle. */
-export function stripSlots(stops: StripStop[], max = 5): StripSlot[] {
+/**
+ * At most four slots, so each one-line label stays readable on a 390 px card:
+ * longer evenings keep both ends and fold the middle into "+N".
+ */
+export function stripSlots(stops: StripStop[], max = 4): StripSlot[] {
   const all = stops.map((stop, index) => ({ kind: 'stop' as const, stop, index }));
   if (stops.length <= max) return all;
   return [...all.slice(0, 2), { kind: 'more', count: stops.length - 3 }, all[stops.length - 1]];

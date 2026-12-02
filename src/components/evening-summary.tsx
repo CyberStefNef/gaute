@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import Check from 'lucide-react-native/icons/check';
 import Share2 from 'lucide-react-native/icons/share-2';
 import { useAppTheme } from '@/lib/appearance';
 import { useCatalogueData } from '@/lib/catalogue-provider';
@@ -15,9 +16,13 @@ import { useSocial, useSocialQuery } from '@/lib/social-context';
 import { api } from '../../convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
 import { CopyLink } from './copy-link';
+import { PlanOptions } from './plan-options';
 import { ShareCardPreview } from './share-card';
+import { StatsLine } from './stats-line';
 import { StopStrip } from './stop-strip';
 import { Button } from './ui/button';
+import { Icon } from './ui/icon';
+import { MenuListItem } from './ui/menu-list';
 import { Text } from './ui/text';
 import { achievementText, RecordChip } from './records';
 import {
@@ -35,19 +40,6 @@ function venueIndex(venues: readonly Venue[]) {
   let index = venueIndexes.get(venues);
   if (!index) venueIndexes.set(venues, (index = new Map(venues.map((venue) => [venue.id, venue]))));
   return index;
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <View className="min-h-12 min-w-20 flex-1">
-      <Text className="font-semibold" numberOfLines={2}>
-        {value}
-      </Text>
-      <Text className="text-xs text-muted-foreground" numberOfLines={2}>
-        {label}
-      </Text>
-    </View>
-  );
 }
 
 export function EveningSummary({
@@ -70,8 +62,9 @@ export function EveningSummary({
   // Under 100 m is not a walk between bars (or venues share coordinates).
   const distance =
     km === null || km < 0.1 ? null : { value: number(km), label: t('km between bars') };
+  const bars = { value: number(evening.bars), unit: t('barsLabel', { count: evening.bars }) };
   return (
-    <View className="gap-3">
+    <View className="gap-2">
       <Text className="text-sm text-muted-foreground">
         {live ? t('Out now') : area ? t('%{v0} evening', { v0: area }) : t('Evening out')}
       </Text>
@@ -82,14 +75,16 @@ export function EveningSummary({
         }))}
         current={live ? evening.stops.length - 1 : undefined}
       />
-      <View className="flex-row flex-wrap gap-x-3 gap-y-2">
-        <Stat value={String(evening.bars)} label={t('barsLabel', { count: evening.bars })} />
-        <Stat value={time} label={t('time')} />
-        {distance ? <Stat {...distance} /> : null}
-        {area ? <Stat value={area} label={t('area')} /> : null}
-      </View>
+      <StatsLine
+        parts={[
+          bars,
+          { value: time },
+          ...(distance ? [{ value: distance.value, unit: 'km' }] : []),
+          // A finished evening already names its area above.
+          ...(live && area ? [{ value: area }] : []),
+        ]}
+      />
       {evening.own ? <RecordChip nightStartsAt={evening.nightStartsAt} /> : null}
-      {evening.own ? <GroupWith names={evening.groupWith} /> : null}
       {evening.own ? <CheeredBy names={evening.cheers} /> : <CheersButton evening={evening} />}
       {evening.own ? <EveningShareControl evening={evening} live={live} /> : null}
       {evening.own && !live ? (
@@ -118,27 +113,6 @@ export function EveningSummary({
       ) : null}
       {footer}
     </View>
-  );
-}
-
-/** Own group evening: who else was there, as the group screen names them. */
-function GroupWith({ names }: { names: string[] | null }) {
-  const { t } = useTranslation();
-  if (!names?.length) return null;
-  return (
-    <Text className="text-sm text-muted-foreground">
-      {names.length === 1
-        ? t('With %{v0}', { v0: names[0] })
-        : names.length === 2
-          ? t('With %{v0} and %{v1}', { v0: names[0], v1: names[1] })
-          : names.length === 3
-            ? t('With %{v0}, %{v1} and %{v2}', { v0: names[0], v1: names[1], v2: names[2] })
-            : t('With %{v0}, %{v1} and %{count} others', {
-                v0: names[0],
-                v1: names[1],
-                count: names.length - 2,
-              })}
-    </Text>
   );
 }
 
@@ -271,7 +245,9 @@ function EveningShareControl({ evening, live }: { evening: Evening; live: boolea
 
 /**
  * An optional toast to sign off the shared text and image, from the plain
- * "Skål!" to the chants people shout. Off until the person picks one.
+ * "Skål!" to the chants people shout. One button on the card; the choices open
+ * in a sheet, named by language rather than by flag, which not every browser
+ * draws.
  */
 function ToastPicker({
   value,
@@ -280,75 +256,107 @@ function ToastPicker({
   value: Toast | null;
   change: (toast: Toast | null) => void;
 }) {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const spoken = (toast: Toast) => `${toast.toast}, ${t(toast.language)}`;
   return (
-    <View className="gap-2">
+    <>
       <Button
         variant="ghost"
         size="sm"
-        className="max-w-full self-start"
-        accessibilityLabel={value ? t('Toast: %{v0}', { v0: spoken(value) }) : t('Add a toast')}
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((shown) => !shown)}
+        className="max-w-full shrink"
+        accessibilityLabel={
+          value
+            ? t('Toast: %{v0}', { v0: `${value.toast}, ${t(value.language)}` })
+            : t('Add a toast')
+        }
+        onPress={() => setOpen(true)}
       >
-        <Text>🥂 {value ? toastLine(value) : t('Add a toast')}</Text>
+        <Text numberOfLines={1} className="shrink">
+          🥂 {value ? value.toast : t('Add a toast')}
+        </Text>
+        {value ? <Text className="text-muted-foreground">{t(value.language)}</Text> : null}
       </Button>
       {open ? (
-        <View className="gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="self-start"
-            accessibilityLabel={t('Surprise me')}
-            onPress={() => change(randomToast(Math.random, value))}
-          >
-            <Text>🎲 {t('Surprise me')}</Text>
-          </Button>
-          <View
-            role="radiogroup"
-            accessibilityLabel={t('Add a toast')}
-            className="flex-row flex-wrap gap-2"
-          >
-            <Button
-              variant={value ? 'outline' : 'secondary'}
-              size="sm"
-              role="radio"
-              accessibilityState={{ checked: !value }}
-              onPress={() => change(null)}
-            >
-              <Text>{t('No toast')}</Text>
-            </Button>
-            {toastsFor(language).map((toast) => (
-              <Button
-                key={toast.id}
-                variant={value?.id === toast.id ? 'secondary' : 'outline'}
-                size="sm"
-                className="max-w-full"
-                role="radio"
-                accessibilityState={{ checked: value?.id === toast.id }}
-                accessibilityLabel={spoken(toast)}
-                onPress={() => change(toast)}
-              >
-                <Text>
-                  {toast.flag} {toast.toast}
-                </Text>
-              </Button>
-            ))}
-          </View>
-          {value ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              accessibilityLabel={`${spoken(value)} · ${t(value.meaning)}`}
-              className="text-sm text-muted-foreground"
-            >
-              {t(value.language)} · {t(value.meaning)}
-            </Text>
-          ) : null}
-        </View>
+        <ToastSheet
+          value={value}
+          change={(toast) => {
+            change(toast);
+            setOpen(false);
+          }}
+          close={() => setOpen(false)}
+        />
       ) : null}
-    </View>
+    </>
+  );
+}
+
+function ToastSheet({
+  value,
+  change,
+  close,
+}: {
+  value: Toast | null;
+  change: (toast: Toast | null) => void;
+  close: () => void;
+}) {
+  const { t, language } = useTranslation();
+  const toasts = toastsFor(language);
+  const languages = [...new Set(toasts.map((toast) => toast.language))];
+  const mark = (checked: boolean) =>
+    checked ? (
+      <Icon as={Check} size={18} className="text-primary" />
+    ) : (
+      <View className="w-[18px]" />
+    );
+  return (
+    <PlanOptions title={t('Add a toast')} close={close}>
+      <View className="gap-1 px-2 pb-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onPress={() => change(randomToast(Math.random, value))}
+        >
+          <Text>🎲 {t('Surprise me')}</Text>
+        </Button>
+        <View role="radiogroup" accessibilityLabel={t('Add a toast')}>
+          <MenuListItem
+            role="radio"
+            accessibilityState={{ checked: !value }}
+            title={t('No toast')}
+            icon={mark(!value)}
+            chevron={false}
+            divider
+            onPress={() => change(null)}
+          />
+          {languages.map((name) => (
+            <View key={name}>
+              <Text
+                accessibilityRole="header"
+                className="pt-3 text-xs font-semibold text-muted-foreground"
+              >
+                {t(name)}
+              </Text>
+              {toasts
+                .filter((toast) => toast.language === name)
+                .map((toast) => (
+                  <MenuListItem
+                    key={toast.id}
+                    role="radio"
+                    accessibilityState={{ checked: value?.id === toast.id }}
+                    accessibilityLabel={`${toast.toast}, ${t(name)}`}
+                    title={toast.toast}
+                    description={t(toast.meaning)}
+                    icon={mark(value?.id === toast.id)}
+                    chevron={false}
+                    onPress={() => change(toast)}
+                  />
+                ))}
+            </View>
+          ))}
+        </View>
+      </View>
+    </PlanOptions>
   );
 }
 
@@ -411,23 +419,25 @@ function ShareEveningOutside({
   }
   return (
     <View className="gap-2">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="self-start">
-            <Share2 size={15} color={colors.primary} />
-            <Text>{t('Share evening')}</Text>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem onPress={() => void shareText()}>
-            <Text>{t('Share as text')}</Text>
-          </DropdownMenuItem>
-          <DropdownMenuItem onPress={() => setPreviewing(true)}>
-            <Text>{t('Share as image')}</Text>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <ToastPicker value={toast} change={setToast} />
+      <View className="flex-row flex-wrap items-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              <Share2 size={15} color={colors.primary} />
+              <Text>{t('Share evening')}</Text>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onPress={() => void shareText()}>
+              <Text>{t('Share as text')}</Text>
+            </DropdownMenuItem>
+            <DropdownMenuItem onPress={() => setPreviewing(true)}>
+              <Text>{t('Share as image')}</Text>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <ToastPicker value={toast} change={setToast} />
+      </View>
       {fallback ? (
         <>
           <Text selectable className="text-xs leading-5">

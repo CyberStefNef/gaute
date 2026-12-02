@@ -2307,16 +2307,6 @@
       "gate": "Only on the anniversary of an evening"
     },
     {
-      "id": "ACT-14",
-      "section": "Activity",
-      "screen": "Activity",
-      "state": "Own group evening with who you were with (activity-group-with)",
-      "route": "/activity",
-      "expect": ["With"],
-      "avoid": [],
-      "setup": "Check in twice with a group of three or more members, then open Activity as that member while the group's evening is still the current one."
-    },
-    {
       "id": "ACT-15",
       "section": "Activity",
       "screen": "Activity",
