@@ -974,20 +974,32 @@ export async function searchPlaces(
   );
 }
 
+export function routeEndsAtStops(plan: RoutePlan) {
+  const first = plan.stops[0];
+  const last = plan.stops[plan.stops.length - 1];
+  return (
+    plan.maxExtraSeconds === 0 &&
+    plan.stops.length >= 2 &&
+    plan.start.id === 'venue-' + first.venue.id &&
+    plan.end.id === 'venue-' + last.venue.id
+  );
+}
+
 export function walkingDirectionsUrl(plan: RoutePlan, provider: 'google' | 'apple' = 'google') {
   const coords = (p: RoutePlace) => p.latitude + ',' + p.longitude;
+  const stops = routeEndsAtStops(plan) ? plan.stops.slice(1, -1) : plan.stops;
   if (provider === 'apple') {
     const params = new URLSearchParams({
       source: coords(plan.start),
       destination: coords(plan.end),
       mode: 'walking',
     });
-    for (const stop of plan.stops) params.append('waypoint', coords(venuePlace(stop.venue)));
+    for (const stop of stops) params.append('waypoint', coords(venuePlace(stop.venue)));
     return 'https://maps.apple.com/directions?' + params;
   }
   return googleWalkingDirections([
     coords(plan.start),
-    ...plan.stops.map((s) => coords(venuePlace(s.venue))),
+    ...stops.map((s) => coords(venuePlace(s.venue))),
     coords(plan.end),
   ]);
 }

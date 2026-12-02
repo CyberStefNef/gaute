@@ -7,22 +7,32 @@ export type RouteMapProps = {
   start: RoutePlace;
   end: RoutePlace;
   plan?: RoutePlan;
+  /** False when the route starts and ends at its first and last stops. */
+  showEndpoints?: boolean;
   onStop: (id: string) => void;
   onPick?: (position: { latitude: number; longitude: number }) => void;
   expanded?: boolean;
 };
-export default function RouteMap({ start, end, plan, onStop, onPick, expanded }: RouteMapProps) {
+export default function RouteMap({
+  start,
+  end,
+  plan,
+  showEndpoints = true,
+  onStop,
+  onPick,
+  expanded,
+}: RouteMapProps) {
   const { t } = useTranslation();
   const markers = useMemo<JourneyMarker[]>(
     () =>
       [
-        { place: start, label: 'A', venueId: '' },
+        ...(showEndpoints ? [{ place: start, label: 'A', venueId: '' }] : []),
         ...(plan?.stops ?? []).map((stop, i) => ({
           place: venuePlace(stop.venue),
           label: String(i + 1),
           venueId: stop.venue.id,
         })),
-        { place: end, label: 'B', venueId: '' },
+        ...(showEndpoints ? [{ place: end, label: 'B', venueId: '' }] : []),
       ].map(({ place, label, venueId }) => ({
         id: 'route-' + label + '-' + place.id,
         label,
@@ -35,7 +45,7 @@ export default function RouteMap({ start, end, plan, onStop, onPick, expanded }:
           else if (venueId) onStop(venueId);
         },
       })),
-    [start, end, plan, onStop, onPick],
+    [start, end, plan, showEndpoints, onStop, onPick],
   );
   return (
     <JourneyMap
