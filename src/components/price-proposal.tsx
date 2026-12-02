@@ -201,7 +201,8 @@ export function PriceProposal({
             <Icon as={ChevronRight} size={20} className="text-muted-foreground" />
           </Pressable>
 
-          <View className="flex-row items-center gap-3 rounded-2xl border-2 border-primary/40 bg-card px-4">
+          {/* The input is the whole field, so its focus ring wraps the currency too. */}
+          <View className="justify-center">
             <Input
               accessibilityLabel={`${t('Price')} (${currency})`}
               placeholder="0"
@@ -213,9 +214,14 @@ export function PriceProposal({
               keyboardType="decimal-pad"
               maxLength={8}
               editable={!busy}
-              className="h-20 flex-1 border-0 bg-transparent px-0 text-5xl leading-tight font-semibold shadow-none dark:bg-transparent"
+              className="h-20 rounded-2xl border-2 border-primary/40 bg-card pr-20 pl-4 text-5xl leading-tight font-semibold shadow-none dark:bg-card"
             />
-            <Text className="text-2xl font-medium text-muted-foreground">{currency}</Text>
+            <Text
+              pointerEvents="none"
+              className="absolute right-4 text-2xl font-medium text-muted-foreground"
+            >
+              {currency}
+            </Text>
           </View>
 
           <View className="gap-2">
