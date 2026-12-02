@@ -4,7 +4,7 @@ import { CARD_COLORS, CARD_LAYOUT as L, CARD_SIZE, type ShareCard } from './shar
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-/** Whole characters, so shortening never splits an emoji such as a toast's flag. */
+/** Whole characters, so shortening never splits an emoji such as a flag. */
 function characters(text: string) {
   if (typeof Intl.Segmenter !== 'function') return Array.from(text);
   return Array.from(new Intl.Segmenter().segment(text), (part) => part.segment);

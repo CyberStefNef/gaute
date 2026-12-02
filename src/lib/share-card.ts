@@ -12,7 +12,7 @@ export type ShareCard = {
   connected: boolean;
   stats: { value: string; label: string }[];
   record?: string;
-  /** A toast signing off the card, e.g. "Prost! 🇩🇪". */
+  /** A toast signing off the card, e.g. "Prost!". */
   toast?: string;
   footer: string;
 };

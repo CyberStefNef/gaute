@@ -10,7 +10,7 @@ import {
   shareCard,
 } from '../src/lib/share-card';
 import { toastLines } from '../src/lib/share-card-image.web';
-import { TOASTS, toastLine } from '../src/lib/toasts';
+import { TOASTS } from '../src/lib/toasts';
 
 const venue = (index: number, extra: Partial<Venue> = {}): Venue => ({
   id: 'oslo-fixture-' + index,
@@ -100,27 +100,22 @@ test('a toast fits between the fullest card and the stats', () => {
   assert.deepEqual([four.lines.length, four.more], [CARD_LINES_WITH_TOAST, 0]);
 });
 
-test('long toasts wrap onto two lines and keep their flag whole', () => {
+test('long toasts wrap onto two lines, and shortening never splits an emoji', () => {
   const inner = CARD_SIZE.width - CARD_LAYOUT.pad * 2;
   const font = (unit: number) => ({
-    // Every UTF-16 unit is `unit` wide, so a flag is four units.
+    // Every UTF-16 unit is `unit` wide, so a flag emoji is four units.
     measureText: (text: string) => ({ width: text.length * unit }) as TextMetrics,
   });
-  for (const toast of TOASTS) {
-    const lines = toastLines(font(9), toastLine(toast), inner);
-    assert.ok(lines.length <= CARD_LAYOUT.toast.lines, toast.id);
-    assert.ok(
-      lines.every((text) => font(9).measureText(text).width <= inner),
-      toast.id,
-    );
-    assert.ok(lines.at(-1)!.endsWith(toast.flag), toast.id);
-  }
-  // In a wider font the Spanish chant needs three lines, so the second is
-  // shortened by whole characters: the flag goes, never half of it.
-  const spanish = toastLine(TOASTS.find((toast) => toast.id === 'es-arriba')!);
-  const shortened = toastLines(font(10), spanish, inner);
-  assert.deepEqual(shortened, ['¡Arriba, abajo, al', 'centro y pa’ dentro!…']);
+  // A narrow and a wide font: every toast fits in two whole lines, never shortened.
+  for (const unit of [9, 10])
+    for (const toast of TOASTS) {
+      const lines = toastLines(font(unit), toast.toast, inner);
+      assert.ok(lines.length <= CARD_LAYOUT.toast.lines, toast.id);
+      assert.equal(lines.join(' '), toast.toast, toast.id);
+    }
+  // Text that needs an ellipsis loses whole characters, never half a flag.
   const half = toastLines(font(10), 'Skål skål skål skål skål skål skål skål skål skål 🇳🇴', inner);
+  assert.match(half[1], /…$/);
   assert.doesNotMatch(half.join(''), /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
   assert.equal([...half.join('').matchAll(/[\u{1F1E6}-\u{1F1FF}]/gu)].length % 2, 0);
 });

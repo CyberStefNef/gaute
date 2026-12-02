@@ -7,7 +7,7 @@ import { useCatalogueData } from '@/lib/catalogue-provider';
 import type { Catalogue, Venue } from '@/lib/domain';
 import { eveningShareText, googleWalkingUrl } from '@/lib/evening-share';
 import { shareCard } from '@/lib/share-card';
-import { randomToast, toastLine, toastsFor, type Toast } from '@/lib/toasts';
+import { randomToast, toastsFor, type Toast } from '@/lib/toasts';
 import { durationText, eveningArea, eveningDistanceKm, eveningDuration } from '@/lib/evening-stats';
 import { useTranslation } from '@/lib/language';
 import { shareLink } from '@/lib/link-actions';
@@ -247,7 +247,7 @@ function EveningShareControl({ evening, live }: { evening: Evening; live: boolea
  * An optional toast to sign off the shared text and image, from the plain
  * "Skål!" to the chants people shout. One button on the card; the choices open
  * in a sheet, named by language rather than by flag, which not every browser
- * draws.
+ * draws. The shared text and image end with the toast as written.
  */
 function ToastPicker({
   value,
@@ -397,13 +397,13 @@ function ShareEveningOutside({
     connected: true,
     stats,
     record: record ? achievementText(t, record) : undefined,
-    toast: toast ? toastLine(toast) : undefined,
+    toast: toast?.toast,
     footer: 'gaute.beer',
   });
   const text = eveningShareText(
     summary,
     evening.stops.map((stop) => stop.venueName),
-    toast ? toastLine(toast) : undefined,
+    toast?.toast,
   );
   async function shareText() {
     const byId = venueIndex(venues);

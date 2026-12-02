@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import messages from '../src/locales/messages.json';
-import { TOASTS, randomToast, toastLine, toastsFor } from '../src/lib/toasts';
+import { TOASTS, randomToast, toastsFor } from '../src/lib/toasts';
 import { eveningShareText } from '../src/lib/evening-share';
 import { CARD_LINES_WITH_TOAST, shareCard } from '../src/lib/share-card';
 import { toastLines } from '../src/lib/share-card-image.web';
@@ -38,23 +38,21 @@ test('the app language’s own toasts come first, and Surprise me can pick any',
 });
 
 test('a toast signs off the shared text and image', () => {
-  const prost = TOASTS.find((toast) => toast.id === 'de-prost')!;
-  assert.equal(toastLine(prost), 'Prost! 🇩🇪');
   assert.equal(eveningShareText('Summary', ['Tilt']), 'Summary\n1. Tilt');
-  assert.equal(eveningShareText('Summary', ['Tilt'], 'Prost! 🇩🇪'), 'Summary\n1. Tilt\n\nProst! 🇩🇪');
+  assert.equal(eveningShareText('Summary', ['Tilt'], 'Prost!'), 'Summary\n1. Tilt\n\nProst!');
 
   const base = { heading: 'H', date: 'D', connected: true, stats: [], footer: 'gaute.beer' };
   const lines = ['1', '2', '3', '4', '5', '6'];
   assert.equal(shareCard({ ...base, lines }).more, 0);
-  const toasted = shareCard({ ...base, lines, toast: 'Prost! 🇩🇪' });
-  assert.equal(toasted.toast, 'Prost! 🇩🇪');
+  const toasted = shareCard({ ...base, lines, toast: 'Prost!' });
+  assert.equal(toasted.toast, 'Prost!');
   assert.equal(toasted.lines.length, CARD_LINES_WITH_TOAST - 1, 'a toast takes two lines’ room');
   assert.equal(toasted.more, 3);
 
   // About 9 px per character at 18 px bold: the long Spanish toast needs two lines.
   const measure = { measureText: (text: string) => ({ width: text.length * 9 }) as TextMetrics };
   const spanish = TOASTS.find((toast) => toast.id === 'es-arriba')!;
-  const wrapped = toastLines(measure, toastLine(spanish), 230);
+  const wrapped = toastLines(measure, spanish.toast, 230);
   assert.equal(wrapped.length, 2);
   assert.ok(wrapped.every((line) => line.length * 9 <= 230));
 });
