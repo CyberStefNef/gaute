@@ -23,6 +23,7 @@ export function RoutePreferences({
   stops,
   extra,
   exact,
+  suggestion = false,
   onStopsChange,
   onExtraChange,
   onExactChange,
@@ -30,6 +31,7 @@ export function RoutePreferences({
   stops: number;
   extra: number;
   exact: boolean;
+  suggestion?: boolean;
   onStopsChange: Dispatch<SetStateAction<number>>;
   onExtraChange: (value: number) => void;
   onExactChange: (value: boolean) => void;
@@ -47,9 +49,9 @@ export function RoutePreferences({
             variant="ghost"
             size="icon"
             className="h-11 w-11 rounded-r-none"
-            disabled={stops <= 1}
+            disabled={stops <= (suggestion ? 2 : 1)}
             accessibilityLabel={t('Fewer beer stops')}
-            onPress={() => onStopsChange((current) => Math.max(1, current - 1))}
+            onPress={() => onStopsChange((current) => Math.max(suggestion ? 2 : 1, current - 1))}
           >
             <Minus size={16} color={colors.foreground} />
           </Button>
@@ -71,34 +73,36 @@ export function RoutePreferences({
           </Button>
         </View>
       </View>
-      <View className="gap-2">
-        <Text className="text-sm font-medium">{t('Extra walking')}</Text>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          value={String(extra)}
-          accessibilityLabel={t('Extra walking time')}
-          className="w-full"
-          onValueChange={(value) => {
-            if (value) onExtraChange(Number(value));
-          }}
-        >
-          {[5, 10, 20, 30].map((minutes, i) => (
-            <ToggleGroupItem
-              key={minutes}
-              value={String(minutes)}
-              isFirst={i === 0}
-              isLast={i === 3}
-              className="min-h-11 flex-1 px-1"
-              accessibilityLabel={minutes + t(' minutes extra walking')}
-            >
-              <Text>
-                +{minutes} {t('min')}
-              </Text>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </View>
+      {!suggestion && (
+        <View className="gap-2">
+          <Text className="text-sm font-medium">{t('Extra walking')}</Text>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            value={String(extra)}
+            accessibilityLabel={t('Extra walking time')}
+            className="w-full"
+            onValueChange={(value) => {
+              if (value) onExtraChange(Number(value));
+            }}
+          >
+            {[5, 10, 20, 30].map((minutes, i) => (
+              <ToggleGroupItem
+                key={minutes}
+                value={String(minutes)}
+                isFirst={i === 0}
+                isLast={i === 3}
+                className="min-h-11 flex-1 px-1"
+                accessibilityLabel={minutes + t(' minutes extra walking')}
+              >
+                <Text>
+                  +{minutes} {t('min')}
+                </Text>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </View>
+      )}
       <Accordion
         type="single"
         collapsible
