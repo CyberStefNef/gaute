@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { queueMarkers } from '../src/lib/queue-route';
+import { fitCamera } from '../src/lib/map-fit';
 
 type Element = { type: string; props: Record<string, any>; children: unknown[] };
 function find(node: any, type: string): Element[] {
@@ -28,7 +29,7 @@ function load(name: string) {
       return [
         slots[index],
         (value: unknown) => {
-          slots[index] = value;
+          slots[index] = typeof value === 'function' ? value(slots[index]) : value;
         },
       ];
     },
@@ -61,11 +62,13 @@ function load(name: string) {
     resize() {},
     remove() {},
     isStyleLoaded: () => true,
+    jumpTo: (...arguments_: unknown[]) => moves.push(arguments_),
     scrollZoom: { enable() {}, disable() {} },
   };
   const camera = {
     fitBounds: (...arguments_: unknown[]) => moves.push(arguments_),
     jumpTo: (...arguments_: unknown[]) => moves.push(arguments_),
+    easeTo: (...arguments_: unknown[]) => moves.push(arguments_),
   };
   const placed: { element: any; removed: boolean }[] = [];
   const mocks: Record<string, unknown> = {
@@ -86,6 +89,7 @@ function load(name: string) {
       venuePlace: (venue: unknown) => venue,
     },
     '@/lib/queue-route': { queueMarkers },
+    '@/lib/map-fit': { fitCamera },
     './map-zoom-controls': { MapZoomControls: 'Zoom' },
     './map-load-status': { MapLoadStatus: 'Status' },
     '@/lib/web-map.web': {
@@ -120,8 +124,15 @@ function load(name: string) {
     },
     module,
     module.exports,
+    // Browsers report an observed element's first size straight away.
     class {
-      observe() {}
+      changed: () => void;
+      constructor(changed: () => void) {
+        this.changed = changed;
+      }
+      observe() {
+        this.changed();
+      }
       disconnect() {}
     },
     { createElement: () => ({ style: {}, setAttribute() {} }) },
@@ -136,7 +147,11 @@ function load(name: string) {
       const element = module.exports.default(props);
       for (const view of find(element, 'Camera')) view.props.ref.current = camera;
       for (const view of find(element, 'div'))
-        if (view.props.ref) view.props.ref.current ??= { style: {} };
+        if (view.props.ref)
+          view.props.ref.current ??= { style: {}, clientWidth: 358, clientHeight: 224 };
+      // The native map's frame is measured by layout.
+      for (const view of find(element, 'View'))
+        view.props.onLayout?.({ nativeEvent: { layout: { width: 358, height: 224 } } });
       const pending = effects;
       effects = [];
       pending.forEach((effect) => effect());

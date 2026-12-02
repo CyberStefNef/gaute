@@ -17,6 +17,7 @@ test('Android scroll geometry cannot be rewound by delayed JavaScript scroll eve
     };
   };
   const offset = value(0);
+  let offsetCreated = false;
   let nativeOffset = 4200;
   const content = {};
   const scrollRef = {
@@ -43,7 +44,9 @@ test('Android scroll geometry cannot be rewound by delayed JavaScript scroll eve
     'react-native-gesture-handler': {},
     'react-native-worklets': {},
     'react-native-reanimated': {
-      useSharedValue: (initial: unknown) => (initial === 0 ? offset : value(initial)),
+      // The first zero-initialised value is the surface geometry offset.
+      useSharedValue: (initial: unknown) =>
+        initial === 0 && !offsetCreated ? ((offsetCreated = true), offset) : value(initial),
       useAnimatedReaction: () => {},
       useAnimatedScrollHandler: () => () => {},
       useAnimatedRef: () => {

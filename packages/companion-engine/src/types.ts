@@ -21,7 +21,21 @@ export type ScrollBinding = {
   readOffset?: () => number;
 };
 export type MeasuredSurface = Surface & { scroll?: ScrollBinding };
-export type ScrollSource = Pick<ScrollBinding, 'offset' | 'activity' | 'readOffset'>;
+/**
+ * Where a scroll view's content ends, so a host can keep its actor off content.
+ * Values are read on the UI runtime; `viewport` measures in window coordinates.
+ */
+export type ScrollExtent = {
+  /** The latest scroll offset reported by the scroll view's events. */
+  offset: { get(): number };
+  /** Content height, including the empty `inset` reserved at its end. */
+  height: { get(): number };
+  inset: number;
+  viewport: () => { pageX: number; pageY: number; width: number; height: number } | null;
+};
+export type ScrollSource = Pick<ScrollBinding, 'offset' | 'activity' | 'readOffset'> & {
+  extent?: ScrollExtent;
+};
 export type SurfaceSource = {
   scope: () => string;
   measure: () => MeasuredSurface | undefined | Promise<MeasuredSurface | undefined>;

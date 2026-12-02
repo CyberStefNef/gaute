@@ -46,6 +46,7 @@ function companion(
     companionLayer: () => layer,
     mapVisible: () => false,
     tabs: new Map(),
+    world: { subscribe: () => () => {}, getScroll: () => undefined },
     setRoute: () => {},
     attachPage: (read: presenceHelpers.GautePageCapture) => {
       capture = read;
@@ -91,6 +92,7 @@ function companion(
         return value;
       },
       useAnimatedStyle: () => ({}),
+      useAnimatedReaction: () => {},
       cancelAnimation: () => assert.equal(ui, true),
       Easing: { linear: 'linear' },
       withTiming: (target: number, { duration }: { duration: number }) => {
@@ -110,7 +112,7 @@ function companion(
     '@/lib/appearance': { useAppTheme: () => ({ colors: {} }) },
     '@/lib/web-attributes': { webAttributes: () => ({}) },
     '@/lib/navigation': navigation,
-    '@/lib/gaute-world': { readGauteSurfaces: async () => [] },
+    '@/lib/gaute-roaming': { gauteCoversContent: () => false },
     './gaute-map-avatar': {},
     './gaute-animated-sprite': {},
     './ui/text': {},

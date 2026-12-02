@@ -63,7 +63,14 @@ import {
 } from './motion-runtime';
 import { rebaseScrollSurfaces, SurfaceRegistry } from './registry';
 import { measureSurfaceBatch, type NativeSurfaceRef } from './measure';
-import type { MeasuredSurface, Rect, Leg, ScrollSource, SurfaceSource } from './types';
+import type {
+  MeasuredSurface,
+  Rect,
+  Leg,
+  ScrollExtent,
+  ScrollSource,
+  SurfaceSource,
+} from './types';
 
 const WorldContext = createContext<SurfaceRegistry | null>(null);
 const ScopeContext = createContext<string | undefined>(undefined);
@@ -122,14 +129,20 @@ export function CompanionScrollProvider({
   offset,
   activity,
   readOffset,
+  extent,
   children,
 }: {
   offset: SharedValue<number>;
   activity: SharedValue<ScrollActivity>;
   readOffset: () => number;
+  /** Lets the host tell whether content lies under the actor. */
+  extent?: ScrollExtent;
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ offset, activity, readOffset }), [offset, activity, readOffset]);
+  const value = useMemo(
+    () => ({ offset, activity, readOffset, extent }),
+    [offset, activity, readOffset, extent],
+  );
   const registry = useContext(WorldContext);
   const scope = useContext(ScopeContext);
   useEffect(() => {
@@ -140,8 +153,26 @@ export function CompanionScrollProvider({
 export function useCompanionScroll<T extends Component | ViewInstance | ElementType>(
   owner: string,
   ref: AnimatedRef<T> | null,
+  /** Empty space the scroll view reserves after its content, such as bottom padding. */
+  { inset = 0 }: { inset?: number } = {},
 ) {
   const offset = useSharedValue(0);
+  // Event offsets for the content extent. Android's `offset` belongs to native
+  // surface geometry and only changes when measured, so it is kept separate.
+  const position = useSharedValue(0);
+  const contentHeight = useSharedValue(0);
+  const onContentSizeChange = useCallback(
+    (_width: number, height: number) => contentHeight.set(height),
+    [contentHeight],
+  );
+  const viewport = useCallback(() => {
+    'worklet';
+    return ref ? measure(ref) : null;
+  }, [ref]);
+  const extent = useMemo<ScrollExtent>(
+    () => ({ offset: position, height: contentHeight, inset, viewport }),
+    [position, contentHeight, inset, viewport],
+  );
   const contentRef = useAnimatedRef<ViewInstance>();
   const contentReady = useSharedValue(false);
   const nativeGeometry = Platform.OS === 'android';
@@ -183,6 +214,7 @@ export function useCompanionScroll<T extends Component | ViewInstance | ElementT
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       offset.set(event.contentOffset.y);
+      position.set(event.contentOffset.y);
       if (isUserScroll(activity.value, owner)) activity.set(armUserScroll(owner));
     },
     onBeginDrag: () => {
@@ -198,13 +230,27 @@ export function useCompanionScroll<T extends Component | ViewInstance | ElementT
     () => createScrollHandlers(owner, offset, activity, Date.now, Platform.OS !== 'android'),
     [owner, offset, activity],
   );
+  const recordOffset = useCallback(
+    (y: number) => {
+      position.set(y);
+      handlers.recordOffset(y);
+    },
+    [position, handlers],
+  );
+  const onNativeScroll = useCallback(
+    (event: { nativeEvent: { contentOffset: { y: number } } }) =>
+      recordOffset(event.nativeEvent.contentOffset.y),
+    [recordOffset],
+  );
   return {
     offset,
     activity,
     readOffset,
-    onScroll: Platform.OS === 'android' ? handlers.onScroll : onScroll,
+    extent,
+    onContentSizeChange,
+    onScroll: Platform.OS === 'android' ? onNativeScroll : onScroll,
     begin: handlers.begin,
-    recordOffset: handlers.recordOffset,
+    recordOffset,
   };
 }
 

@@ -25,6 +25,12 @@ renders outside `GauteProvider`. Everything else uses `useAppNavigation()`.
 | Venue lists                    | Follow the FlashList implementation in `src/components/browse-screen.tsx` and recycling behavior in `src/components/venue-card.tsx`.                                                      |
 | Icons                          | Import from `lucide-react-native/icons/<name>`. Use `src/components/ui/icon.tsx` for class-based styling. `.oxlintrc.json` restricts root icon imports.                                   |
 
+Gaute, the companion, walks only on the page floor and never covers content. He
+hides while scroll content or a fixed footer is under him and appears again on the
+empty end of a page. A screen with its own scroll view (not `ScreenScroll`) passes
+`useCompanionScroll`'s `onContentSizeChange` and `extent` and keeps `contentStyle`'s
+bottom padding, as Tonight and Prices do.
+
 Import application controls through these wrappers instead of directly from their
 underlying libraries. For a missing control, compose the existing controls first.
 If a new control needs an installed RN Primitives package, keep that integration in
