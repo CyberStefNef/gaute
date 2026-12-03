@@ -6,6 +6,7 @@ import {
   MAX_ROUTE_STOPS,
   planBeerRoute,
   walkingDirectionsUrl,
+  type LngLat,
   type RoutePlace,
   type RouteStop,
   type WalkingClient,
@@ -130,6 +131,61 @@ test('suggestions use the actual serving price and skip unreachable legs', async
     [30, 40],
   );
   assert.equal(await search(signal), undefined);
+});
+test('suggestions near a point start at a close bar and leave out bars beyond the walk', async () => {
+  const signal = new AbortController().signal;
+  // One hundredth of a degree of latitude is about 1.1 km.
+  const near = { latitude: 59.91, longitude: 10.75 };
+  const venues = [
+    venue('door', 90, 59.9101),
+    venue('corner', 80, 59.9105),
+    venue('far', 30, 59.925),
+    venue('remote', 20, 59.99),
+  ];
+  const asked: string[][] = [];
+  const client = {
+    async matrix(points: RoutePlace[]) {
+      asked.push(points.map((point) => point.id));
+      return matrix(points.map((_, row) => points.map((_, column) => (row === column ? 0 : 400))));
+    },
+    async walk(points: RoutePlace[]) {
+      return {
+        coordinates: points.map((point) => [point.longitude, point.latitude] as LngLat),
+        distance: 400 * (points.length - 1),
+        duration: 300,
+      };
+    },
+  };
+  const options = {
+    city: 'oslo' as const,
+    venues,
+    budget: Infinity,
+    meters: 2000,
+    stopCount: 2,
+    exactHalf: false,
+    excludedVenueIds: [],
+  };
+  const plan = await (await searchRouteSuggestions({ ...options, near }, signal, client))(signal);
+  assert.ok(plan);
+  // The cheapest pair that starts close by: the night begins at a near bar, not the cheap far one.
+  assert.deepEqual(
+    plan.stops.map((stop) => stop.venue.id),
+    ['corner', 'far'],
+  );
+  assert.equal(plan.start.id, 'venue-corner');
+  assert.deepEqual(asked[0].sort(), ['venue-corner', 'venue-door', 'venue-far']);
+  // Anywhere in the city, the cheapest bars win regardless of where they are.
+  const anywhere = await (await searchRouteSuggestions(options, signal, client))(signal);
+  assert.deepEqual(anywhere?.stops.map((stop) => stop.venue.id).sort(), ['far', 'remote']);
+  // With nothing close by, the night starts at the nearest bars instead of finding no route.
+  const outside = await (
+    await searchRouteSuggestions(
+      { ...options, near: { latitude: 59.96, longitude: 10.75 }, meters: 500 },
+      signal,
+      client,
+    )
+  )(signal);
+  assert.ok(outside);
 });
 test('walking-time budget excludes a cheap but unreachable detour and selects the cheapest feasible pair', () => {
   const m = matrix([

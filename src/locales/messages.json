@@ -1942,5 +1942,22 @@
   "Invitations to a group or a plan arrive here, where you join or decline. So do replies and updates from friends.": "Invitasjoner til en gruppe eller en plan kommer hit, der du blir med eller avslår. Det gjør også svar og oppdateringer fra venner.",
   "Turn on Ghost to hide tonight’s sharing from friends. Hold it to open privacy settings. What friends have already seen cannot be recalled.": "Slå på Ghost for å skjule kveldens deling for venner. Hold inne for å åpne personverninnstillinger. Det venner allerede har sett, kan ikke trekkes tilbake.",
   "Share your invite link or QR code from Manage friends. Your friend accepts the invitation to connect.": "Del invitasjonslenken eller QR-koden fra Administrer venner. Vennen din godtar invitasjonen for å koble dere sammen.",
-  "Choose where you start and finish, how many beer stops you want and how much extra walking is fine. Gaute finds cheap bars spread out along the way. Allow more walking time to fit more stops.": "Velg hvor du starter og slutter, hvor mange ølstopp du vil ha og hvor mye ekstra gange som er greit. Gaute finner billige barer spredt utover ruten. Tillat mer gangtid for å få plass til flere stopp."
+  "Where should we start?": "Hvor skal vi starte?",
+  "How many bars?": "Hvor mange barer?",
+  "How far will you walk?": "Hvor langt vil du gå?",
+  "Finding you…": "Finner deg …",
+  "Looking for cheap beer…": "Leter etter billig øl …",
+  "Here is the cheapest route I found.": "Her er den billigste ruten jeg fant.",
+  "Same as last time?": "Samme som sist?",
+  "Ready when you are.": "Klar når du er.",
+  "City centre": "Sentrum",
+  "Anywhere": "Hele byen",
+  "All options": "Alle valg",
+  "Ask Gaute": "Spør Gaute",
+  "Change start": "Endre start",
+  "Change number of bars": "Endre antall barer",
+  "Change walking distance": "Endre gåavstand",
+  "Gaute does not cover where you are yet. Choose another start.": "Gaute dekker ikke stedet du er ennå. Velg en annen start.",
+  "No route found. Try a longer walk.": "Fant ingen rute. Prøv en lengre gåtur.",
+  "Gaute asks three quick questions and finds a cheap bar route. Every other setting is under All options.": "Gaute stiller tre raske spørsmål og finner en billig barrute. Alle andre innstillinger ligger under Alle valg."
 }

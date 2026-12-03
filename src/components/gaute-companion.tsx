@@ -179,6 +179,8 @@ export function GauteCompanion({
   );
   const extent = useSyncExternalStore(presence.world.subscribe, readExtent, readExtent);
   const [covering, setCovering] = useState(false);
+  const speaking = state.speaking;
+  const concealed = covering || speaking;
   const shown = useSharedValue(1);
   const {
     actorRef,
@@ -201,13 +203,13 @@ export function GauteCompanion({
     enabled:
       visible &&
       active &&
-      !covering &&
+      !concealed &&
       !reduced &&
       !state.paused &&
       !inFlight &&
       pose === 'idle' &&
       (!home || state.tab !== 'map'),
-    interactive: visible && active && !covering && !inFlight && !state.paused && !reduced,
+    interactive: visible && active && !concealed && !inFlight && !state.paused && !reduced,
     width,
     height,
     top: insets.top,
@@ -275,11 +277,21 @@ export function GauteCompanion({
     () => !!extent && gauteCoversContent({ x: x.value, y: y.value }, extent),
     (now, before) => {
       if (now === before) return;
-      shown.set(withTiming(now ? 0 : 1, { duration: 160 }));
+      shown.set(withTiming(now || speaking ? 0 : 1, { duration: 160 }));
       scheduleOnRN(setCovering, now);
     },
-    [extent],
+    [extent, speaking],
   );
+  const wasConcealed = useRef(false);
+  useEffect(() => {
+    if (concealed === wasConcealed.current) return;
+    wasConcealed.current = concealed;
+    // Covering already fades on the UI thread; this also follows Gaute starting or ending a talk.
+    scheduleOnUI(() => {
+      'worklet';
+      shown.set(withTiming(concealed ? 0 : 1, { duration: 160 }));
+    });
+  }, [concealed, shown]);
   const normalSprite = useAnimatedStyle(() => ({
     opacity:
       interaction &&
@@ -699,7 +711,7 @@ export function GauteCompanion({
           {/* Android must hit this 48px view to register its pan gesture. */}
           <GestureDetector gesture={gesture}>
             <Animated.View
-              pointerEvents={covering && !inFlight ? 'none' : 'auto'}
+              pointerEvents={concealed && !inFlight ? 'none' : 'auto'}
               style={[{ position: 'absolute', top: 0, left: 0, width: 48, height: 48 }, hitStyle]}
             >
               <Pressable
@@ -712,8 +724,8 @@ export function GauteCompanion({
                   gauteInteraction: interaction?.kind ?? '',
                   gauteLayer: layer,
                 })}
-                disabled={inFlight || covering}
-                pointerEvents={inFlight || covering ? 'none' : 'auto'}
+                disabled={inFlight || concealed}
+                pointerEvents={inFlight || concealed ? 'none' : 'auto'}
                 accessibilityRole="button"
                 accessibilityLabel={
                   state.paused

@@ -239,11 +239,11 @@
       "id": "ROU-01",
       "section": "Explore",
       "screen": "Route",
-      "state": "Route creation",
+      "state": "Gaute asks where to start",
       "route": "/route",
-      "expect": ["Route planner", "Close", "Suggest a route"],
+      "expect": ["Route planner", "Where should we start?", "All options"],
       "avoid": [],
-      "setup": "Open Route and prepare: route creation."
+      "setup": "Open Route with no earlier answers."
     },
     {
       "id": "ROU-05",
@@ -253,7 +253,7 @@
       "route": "/route",
       "expect": ["Route planner", "Night budget", "Maximum walk"],
       "avoid": [],
-      "setup": "Open Route and select Suggest a route."
+      "setup": "Open Route and tap All options."
     },
     {
       "id": "ROU-06",
@@ -261,9 +261,9 @@
       "screen": "Route",
       "state": "Suggested bar-to-bar route",
       "route": "/route",
-      "expect": ["Route planner", "Suggest another route", "Beer total"],
+      "expect": ["Here is the cheapest route I found.", "Suggest another route", "Beer total"],
       "avoid": [],
-      "setup": "Select Suggest a route, enter a night budget and maximum walk, then tap Plan a route."
+      "setup": "Answer Gaute's three questions and wait for the route."
     },
     {
       "id": "ROU-07",
@@ -273,7 +273,7 @@
       "route": "/route",
       "expect": ["Route planner", "Route stop 1:", "Dismiss"],
       "avoid": [],
-      "setup": "Plan a suggested route, then scroll to its stops."
+      "setup": "Answer Gaute's three questions, then scroll to the route's stops."
     },
     {
       "id": "ROU-08",
@@ -287,7 +287,7 @@
         "Include dismissed pubs"
       ],
       "avoid": [],
-      "setup": "Plan a suggested route, dismiss its first stop and wait for the new route."
+      "setup": "Answer Gaute's three questions, dismiss the first stop and wait for the new route."
     },
     {
       "id": "ROU-09",
@@ -297,7 +297,37 @@
       "route": "/route",
       "expect": ["Route planner", "Save & share"],
       "avoid": [],
-      "setup": "Plan a suggested route and scroll to the end of the planner."
+      "setup": "Answer Gaute's three questions and scroll to the end of the planner."
+    },
+    {
+      "id": "ROU-10",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Gaute asks how many bars",
+      "route": "/route",
+      "expect": ["How many bars?", "2 of 3", "Back"],
+      "avoid": [],
+      "setup": "Open Route with no earlier answers and choose a start."
+    },
+    {
+      "id": "ROU-11",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Last time's answers",
+      "route": "/route",
+      "expect": ["Same as last time?", "Plan a route", "All options"],
+      "avoid": [],
+      "setup": "Answer Gaute's three questions, close Route and open it again."
+    },
+    {
+      "id": "ROU-12",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "All options: start and destination",
+      "route": "/route",
+      "expect": ["Ask Gaute", "Start and destination", "Beer stops"],
+      "avoid": [],
+      "setup": "Open Route, tap All options and select Start and destination."
     },
     {
       "id": "ROU-02",

@@ -41,6 +41,8 @@ export type GautePresenceState = {
   arrival?: GauteMapPose;
   reaction?: { id: number; mode: GauteReaction };
   paused: boolean;
+  /** Gaute is talking in the page itself, so the roaming companion stays out of sight. */
+  speaking: boolean;
   pageRevision: number;
 };
 
@@ -54,6 +56,7 @@ export class GautePresence {
     route: '/explore',
     mapAttached: false,
     paused: false,
+    speaking: false,
     pageRevision: 0,
   };
   private listeners = new Set<() => void>();
@@ -360,6 +363,9 @@ export class GautePresence {
       this.behavior.configure({ paused });
       this.update({ paused, reaction: undefined });
     }
+  }
+  setSpeaking(speaking: boolean) {
+    if (speaking !== this.state.speaking) this.update({ speaking });
   }
   pageChanged() {
     this.update({ pageRevision: this.state.pageRevision + 1 });

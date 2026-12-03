@@ -1,5 +1,5 @@
 import { CITIES, cityForVenue, withinCity, type CityId } from './cities';
-import { eligibleOffers, type Venue } from './domain';
+import { distanceKm, eligibleOffers, type Venue } from './domain';
 import { offerConditionText, offerSchedule } from './offer-schedule';
 import { venuePlace, walkingClient, type RoutePlan, type RouteStop } from './routes';
 
@@ -7,6 +7,8 @@ type Path = { rows: number[]; price: number; meters: number };
 const byPrice = (a: Path, b: Path) => a.price - b.price || a.meters - b.meters;
 const byDistance = (a: Path, b: Path) => a.meters - b.meters || a.price - b.price;
 const combination = (rows: number[]) => [...rows].sort((a, b) => a - b).join(',');
+/** How far the first bar may be from the point the night starts near. */
+const START_METERS = 600;
 
 export async function searchRouteSuggestions(
   options: {
@@ -17,11 +19,15 @@ export async function searchRouteSuggestions(
     stopCount: number;
     exactHalf: boolean;
     excludedVenueIds: string[];
+    /** Start at a bar near this point. It only ranks bars and is never part of the route. */
+    near?: { latitude: number; longitude: number };
   },
   signal: AbortSignal,
   client = walkingClient,
 ) {
-  const { city, budget, meters, stopCount, exactHalf, excludedVenueIds } = options;
+  const { city, budget, meters, stopCount, exactHalf, excludedVenueIds, near } = options;
+  const fromStart = ({ latitude, longitude }: Venue) =>
+    near ? distanceKm(near, { latitude: latitude!, longitude: longitude! }) * 1000 : 0;
   const currency = CITIES[city].currency;
   const excluded = new Set(excludedVenueIds);
   const date = new Date();
@@ -51,7 +57,13 @@ export async function searchRouteSuggestions(
       return offer && fitsBudget(offer.price) ? [{ venue, offer: { ...offer, currency } }] : [];
     })
     .sort((a, b) => a.offer.price - b.offer.price || a.venue.id.localeCompare(b.venue.id));
+  // Without a bar close by, the night starts at one of the three nearest.
+  const nearest = eligible.map(({ venue }) => fromStart(venue)).sort((a, b) => a - b);
+  const startWithin =
+    nearest[0] > START_METERS ? nearest[Math.min(2, nearest.length - 1)] : START_METERS;
   for (const stop of eligible) {
+    // No walk within the limit reaches a bar this far from the start.
+    if (fromStart(stop.venue) > startWithin + meters) continue;
     const { latitude, longitude } = stop.venue;
     const area = Math.floor(latitude! * 200) + '/' + Math.floor(longitude! * 100);
     const list = areas.get(area) ?? [];
@@ -60,7 +72,8 @@ export async function searchRouteSuggestions(
   }
   const candidates: RouteStop[] = [];
   const buckets = [...areas.values()];
-  for (let rank = 0; candidates.length < Math.min(60, eligible.length); rank++) {
+  const reachable = buckets.reduce((total, bucket) => total + bucket.length, 0);
+  for (let rank = 0; candidates.length < Math.min(60, reachable); rank++) {
     for (const bucket of buckets) {
       if (bucket[rank]) candidates.push(bucket[rank]);
       if (candidates.length === 60) break;
@@ -72,7 +85,9 @@ export async function searchRouteSuggestions(
   if (places.length >= 2) {
     const { distances } = await client.matrix(places, signal);
     signal.throwIfAborted();
-    let beam = prices.map((price, row) => ({ rows: [row], price, meters: 0 }));
+    let beam = prices
+      .map((price, row) => ({ rows: [row], price, meters: 0 }))
+      .filter(({ rows: [row] }) => fromStart(candidates[row].venue) <= startWithin);
     for (let depth = 2; depth <= stopCount && beam.length; depth++) {
       const next: Path[] = [];
       for (const path of beam) {
