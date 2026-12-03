@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppTab } from './navigation';
+import type { BarTab } from './navigation';
 
 /**
  * The app tour: offered once on a fresh install, replayable from Settings.
@@ -20,13 +20,13 @@ export type TourTargetId =
   | 'community-sections'
   | 'inbox'
   | 'ghost'
-  | `tab:${AppTab}`;
+  | `tab:${BarTab}`;
 
 type TourCopy = { title: string; body: string };
 
 export type TourStep = TourCopy & {
   /** The primary tab the step shows; steps without one stay on the previous step's tab. */
-  path?: '/explore' | '/prices' | '/tonight' | '/activity' | '/community';
+  path?: '/explore' | '/prices' | '/tonight' | '/community';
   /** Community section the step needs. */
   section?: 'friends';
   target: TourTargetId;
@@ -87,14 +87,8 @@ export const APP_TOUR_STEPS: readonly TourStep[] = [
   },
   {
     target: 'community-sections',
-    title: 'Routes and Events',
-    body: 'Saved routes, and plans for another day.',
-  },
-  {
-    path: '/activity',
-    target: 'tab:activity',
-    title: 'Activity',
-    body: 'Check-ins and updates from your friends.',
+    title: 'Activity and Events',
+    body: 'Check-ins from your friends, and plans for another day.',
   },
   {
     target: 'inbox',
@@ -108,9 +102,9 @@ export const APP_TOUR_STEPS: readonly TourStep[] = [
   },
 ];
 
-const PRIMARY_PATHS = ['/explore', '/prices', '/tonight', '/activity', '/community'];
+const PRIMARY_PATHS = ['/explore', '/prices', '/tonight', '/community'];
 
-/** The tour and its offer appear only on the five primary tabs, never over a detail screen or sheet. */
+/** The tour and its offer appear only on the primary tabs, never over a detail screen or sheet. */
 export function showsAppTour(path: string): boolean {
   return PRIMARY_PATHS.includes(path);
 }

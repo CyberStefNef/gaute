@@ -7,7 +7,8 @@ import { FriendsHub } from '@/components/friends-hub';
 import { SocialHub } from '@/components/social-hub';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Text } from '@/components/ui/text';
-import SavedRoutes from '@/components/saved-routes';
+import { ActivityFeed } from '@/components/activity-feed';
+import { SocialEntry } from '@/components/social-entry';
 import { useTranslation } from '@/lib/language';
 import { useTourTarget } from '@/components/use-tour-target';
 
@@ -17,7 +18,13 @@ export default function Community() {
   const { t } = useTranslation();
   const sections = useRef<ViewInstance>(null);
   useTourTarget('community-sections', sections);
-  const selected = section === 'events' || section === 'routes' ? section : 'friends';
+  // Saved routes moved into Activity; old `routes` links land there.
+  const selected =
+    section === 'events'
+      ? 'events'
+      : section === 'activity' || section === 'routes'
+        ? 'activity'
+        : 'friends';
   return (
     <Screen scope="community">
       <SocialTabHeader title="Community" />
@@ -33,14 +40,16 @@ export default function Community() {
               if (value) router.setParams({ section: value });
             }}
           >
-            {(['friends', 'routes', 'events'] as const).map((value) => (
+            {(['friends', 'activity', 'events'] as const).map((value) => (
               <ToggleGroupItem
                 key={value}
                 value={value}
                 className={`h-11 flex-1 rounded-none border-b-2 bg-transparent active:bg-secondary web:hover:bg-secondary ${selected === value ? 'border-primary' : 'border-transparent'}`}
               >
                 <Text className={selected === value ? 'text-primary' : 'text-muted-foreground'}>
-                  {t(value === 'friends' ? 'Friends' : value === 'routes' ? 'Routes' : 'Events')}
+                  {t(
+                    value === 'friends' ? 'Friends' : value === 'activity' ? 'Activity' : 'Events',
+                  )}
                 </Text>
               </ToggleGroupItem>
             ))}
@@ -48,8 +57,10 @@ export default function Community() {
         </View>
         {selected === 'events' ? (
           <SocialHub />
-        ) : selected === 'routes' ? (
-          <SavedRoutes />
+        ) : selected === 'activity' ? (
+          <SocialEntry requireName={false}>
+            <ActivityFeed />
+          </SocialEntry>
         ) : (
           <FriendsHub />
         )}

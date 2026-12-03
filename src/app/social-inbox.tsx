@@ -28,7 +28,7 @@ export default function SocialInbox() {
     <Screen>
       <ScreenHeader
         title={t('Inbox')}
-        fallback="/activity"
+        fallback="/community"
         action={
           <Button
             variant="ghost"

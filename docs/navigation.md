@@ -3,38 +3,39 @@
 Expo Router owns navigation, history and deep links on native and web. Route files
 live in `src/app/`; shared UI and state live outside that directory.
 
-| Destination                                   | URL                                                          | Presentation                                                  |
-| --------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| Explore, Prices, Tonight, Activity, Community | `/explore`, `/prices`, `/tonight`, `/activity`, `/community` | Persistent custom tabs                                        |
-| Filters                                       | `/filters`                                                   | Rising sheet with draft values; apply commits, close discards |
-| Route planner and saved route                 | `/route`, `/route?kind=…`, `/route?saved=…`                  | Rising sheet                                                  |
-| Invite                                        | `/invite`                                                    | Rising sheet                                                  |
-| Profile and settings                          | `/account`, `/settings`                                      | Stack screens                                                 |
-| Venue details                                 | `/venue/[id]`, optional `offer`                              | Stack screen                                                  |
-| Push links, stops map, scanner                | `/notifications`, `/queue-map`, `/scan`                      | Stack screens                                                 |
-| Join a shared group or route                  | `/join`                                                      | Stack screen                                                  |
-| Games, a game's page, local play              | `/games`, `/game?game=…`, `/play?game=…`                     | Stack screens                                                 |
+| Destination                      | URL                                         | Presentation                                                  |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------------------------- |
+| Explore, Tonight, Community      | `/explore`, `/tonight`, `/community`        | Persistent custom tabs                                        |
+| Price list                       | `/prices`                                   | Explore's list view; no tab button of its own                 |
+| Filters                          | `/filters`                                  | Rising sheet with draft values; apply commits, close discards |
+| Route planner and saved route    | `/route`, `/route?kind=…`, `/route?saved=…` | Rising sheet                                                  |
+| Invite                           | `/invite`                                   | Rising sheet                                                  |
+| Profile and settings             | `/account`, `/settings`                     | Stack screens                                                 |
+| Venue details                    | `/venue/[id]`, optional `offer`             | Stack screen                                                  |
+| Push links, stops map, scanner   | `/notifications`, `/queue-map`, `/scan`     | Stack screens                                                 |
+| Join a shared group or route     | `/join`                                     | Stack screen                                                  |
+| Games, a game's page, local play | `/games`, `/game?game=…`, `/play?game=…`    | Stack screens                                                 |
 
-The five primary destinations are Explore, Prices, Tonight, Activity and Community.
-Explore is the venue map, with search and filters directly above it. It has no
-secondary view selector. Prices remains a direct comparison destination.
+The three primary destinations are Explore, Tonight and Community.
+Explore is the venue map, with search and filters directly above it. The List
+button on the map opens the price list (`/prices`), and the Map button in the
+list's sort row returns. The price list keeps the Explore tab selected.
 
 Tonight owns the active private or group outing: stops, journey, counters,
-ratings and contextual games/route planning. Future plans and the general saved
-route list live in Community.
+ratings and contextual games/route planning. The group's saved routes are
+listed in the route planner under All options.
 
-Activity owns the chronological feed of authorized friend-shared visits and
-current-group route shares. Invitations, responses, reminders and acceptance
-receipts belong to the Inbox. A route post opens the same saved route used by
-Community; feed rendering does not publish it to a wider audience.
-
-Community owns Friends, Routes and Events, selected with the `section` parameter.
-Routes (`/community?section=routes`) lists the current group's authorized saved
-routes, with creation, opening and sharing through the existing route owner. Friends
-shows connections and their live availability/location, with its map and friend
-management actions. Events owns upcoming private plans, invitations, creation,
-calendar and optional calendar sync. `/friends` redirects to Community's Friends
-view. The previous popular-place map now lives at `/popular-places`.
+Community owns Friends, Activity and Events, selected with the `section`
+parameter. Friends shows connections and their live availability/location, with
+its map and friend management actions. Activity
+(`/community?section=activity`) is the chronological feed of authorized
+friend-shared visits and current-group route shares; a route post opens the
+saved route in the planner and does not publish it to a wider audience.
+Invitations, responses, reminders and acceptance receipts belong to the Inbox.
+Events owns upcoming private plans, invitations, creation, calendar and
+optional calendar sync. `/activity`, `/friends` and
+`/community?section=routes` land in Community. The previous popular-place
+map now lives at `/popular-places`.
 
 Venue details owns venue information, prices, directions, favourites and Add to
 Tonight. Personal stops expose Check in as their arrival action, using the existing visit
@@ -91,7 +92,7 @@ translation preference.
 
 The root `_layout.tsx` owns the stack. `(tabs)/_layout.tsx` uses `Tabs` from `expo-router/js-tabs` with `tabBar={() => null}`,
 so the router registers the five routes without drawing its own bar. One visible `AppPrimaryNavigation`
-lives below the root stack, so the same five primary destinations remain available
+lives below the root stack, so the same three primary destinations remain available
 on normal detail, account and settings pages. It is hidden for the focused
 Filters, Route and Invite sheets, and while a local or group game is open. Games
 use the full available width without companion padding; the companion is hidden

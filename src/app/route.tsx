@@ -51,6 +51,7 @@ import { ExpandableMap } from '@/components/expandable-map';
 import { useCurrency } from '@/lib/currency-context';
 import { displayPrice } from '@/lib/currency';
 import RouteShareButton from '@/components/route-share-button';
+import SavedRoutes from '@/components/saved-routes';
 import type { SavedGroupRoute } from '@/lib/shared-protocol';
 import { isRoutePlan, savedRouteInvite } from '@/lib/route-sharing';
 import { GPS_ROUTE_SHARING_ERROR, hasGpsRouteEndpoint } from '@/lib/route-privacy';
@@ -1303,9 +1304,9 @@ function RoutePlanner({
                               {saving
                                 ? t('Saving…')
                                 : savedId
-                                  ? t('Added to Tonight')
+                                  ? t('Saved')
                                   : shared
-                                    ? t('Add to Tonight')
+                                    ? t('Save route')
                                     : t('Save with friends')}
                             </Text>
                           </Button>
@@ -1332,6 +1333,7 @@ function RoutePlanner({
             )}
           </>
         )}
+        {!guided && !initialSaved && <SavedRoutes />}
       </ScreenScroll>
       {answered && (
         <View className="border-t border-border bg-card" style={{ paddingBottom: insets.bottom }}>

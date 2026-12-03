@@ -7,6 +7,7 @@ import { useRef } from 'react';
 import { Pressable, View, type ViewInstance } from 'react-native';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import MapPin from 'lucide-react-native/icons/map-pin';
+import type { LucideIcon } from 'lucide-react-native';
 import { useSocialQuery } from '@/lib/social-context';
 import { useTranslation } from '@/lib/language';
 import { useNow } from '@/lib/use-now';
@@ -95,7 +96,7 @@ function FriendActivity() {
           return (
             <View key={friend.id} className="flex-row gap-3 border-b border-border py-3">
               <PersonAvatar name={friend.displayName} />
-              <View className="min-w-0 flex-1 gap-2">
+              <View className="min-w-0 flex-1">
                 <View className="flex-row items-center gap-2">
                   <Text numberOfLines={1} className="min-w-0 flex-1 font-semibold">
                     {friend.displayName}
@@ -154,27 +155,31 @@ export function ActivityDetail({
         ? t('Up for a beer tonight')
         : t('Heading to %{v0}', { v0: item.venueName || t('Decide later') });
   return (
-    <View className="gap-1">
+    <View className="flex-row items-center gap-2">
       {/* The update itself opens the place; one quiet action remains for meeting up. */}
-      {item.venueId ? (
-        <DetailLink
-          label={sentence}
-          place
-          hint={t('Open place')}
-          onPress={() =>
-            navigation.open({ pathname: '/venue/[id]', params: { id: item.venueId! } })
-          }
-        />
-      ) : (
-        <Text className="text-sm">{sentence}</Text>
-      )}
-      {item.kind === 'intent' && item.eta && item.eta < now ? (
-        <Text className="text-sm text-muted-foreground">{t('Arrival estimate passed')}</Text>
-      ) : null}
+      <View className="min-w-0 flex-1">
+        {item.venueId ? (
+          <DetailLink
+            label={sentence}
+            icon={MapPin}
+            hint={t('Open place')}
+            onPress={() =>
+              navigation.open({ pathname: '/venue/[id]', params: { id: item.venueId! } })
+            }
+          />
+        ) : (
+          <View className="min-h-11 justify-center">
+            <Text className="text-sm">{sentence}</Text>
+          </View>
+        )}
+        {item.kind === 'intent' && item.eta && item.eta < now ? (
+          <Text className="text-sm text-muted-foreground">{t('Arrival estimate passed')}</Text>
+        ) : null}
+      </View>
       <Button
         variant="outline"
         size="sm"
-        className="mt-1 self-start"
+        className="shrink-0"
         onPress={() =>
           navigation.open({
             pathname: '/ask-friends',
@@ -182,22 +187,22 @@ export function ActivityDetail({
           })
         }
       >
-        <Text>{t('Invite to meet')}</Text>
+        <Text>{t('Meet up')}</Text>
       </Button>
     </View>
   );
 }
 
 /** A tappable update line: the sentence names where it leads. */
-function DetailLink({
+export function DetailLink({
   label,
   hint,
-  place = false,
+  icon: Icon,
   onPress,
 }: {
   label: string;
   hint: string;
-  place?: boolean;
+  icon?: LucideIcon;
   onPress: () => void;
 }) {
   const { colors } = useAppTheme();
@@ -209,7 +214,7 @@ function DetailLink({
       onPress={onPress}
       className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-70"
     >
-      {place ? <MapPin size={15} color={colors.primary} /> : null}
+      {Icon ? <Icon size={15} color={colors.primary} /> : null}
       <Text className="shrink text-sm font-medium text-primary">{label}</Text>
       <ChevronRight size={15} color={colors.primary} />
     </Pressable>

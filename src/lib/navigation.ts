@@ -2,15 +2,17 @@ export const TAB_PATHS = {
   map: '/explore',
   list: '/prices',
   tonight: '/tonight',
-  activity: '/activity',
   community: '/community',
 } as const;
-export const TAB_ORDER = ['map', 'list', 'tonight', 'activity', 'community'] as const;
+/** The buttons in the bar. Prices is Explore's list view and has no button of its own. */
+export const TAB_ORDER = ['map', 'tonight', 'community'] as const;
 export type AppTab = keyof typeof TAB_PATHS;
+export type BarTab = (typeof TAB_ORDER)[number];
 export const SHEET_ROUTES = ['filters', 'route', 'invite'] as const;
 export type SheetRoute = (typeof SHEET_ROUTES)[number];
 export const APP_PATHS = [
   ...Object.values(TAB_PATHS),
+  '/activity',
   '/filters',
   '/route',
   '/invite',
@@ -76,15 +78,22 @@ export function sheetForPath(path: string): SheetRoute | undefined {
 }
 
 /** A screen's home section, distinct from the router's canonical tab routes. */
-export function primaryTabForPath(path: string, mode?: string): AppTab | undefined {
+export function primaryTabForPath(path: string, mode?: string): BarTab | undefined {
   const canonical = tabForPath(path);
-  if (canonical) return canonical;
+  // The price list is Explore's other view.
+  if (canonical) return canonical === 'list' ? 'map' : canonical;
   if (path === '/social-map') return mode === 'mine' ? undefined : 'community';
-  if (['/social-inbox', '/social-notifications'].includes(path)) return 'activity';
   if (
-    ['/friend-places', '/friends', '/manage-friends', '/friend-invite', '/social-safety'].includes(
-      path,
-    )
+    [
+      '/activity',
+      '/social-inbox',
+      '/social-notifications',
+      '/friend-places',
+      '/friends',
+      '/manage-friends',
+      '/friend-invite',
+      '/social-safety',
+    ].includes(path)
   )
     return 'community';
   if (
@@ -172,8 +181,8 @@ export type PrimaryNavigationSelection = {
   key: string;
   path: string;
   mode?: string;
-  selected: AppTab | undefined;
-  details: Record<string, AppTab | null>;
+  selected: BarTab | undefined;
+  details: Record<string, BarTab | null>;
 };
 
 /** Pure transition: a shared detail belongs to its entry section, including Back. */

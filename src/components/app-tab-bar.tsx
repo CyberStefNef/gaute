@@ -3,10 +3,8 @@ import { useGlobalSearchParams, usePathname, useRootNavigationState } from 'expo
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Platform, Pressable, View, type PressableProps } from 'react-native';
 import MapPin from 'lucide-react-native/icons/map-pin';
-import List from 'lucide-react-native/icons/list';
 import CheckCheck from 'lucide-react-native/icons/check-check';
 import Users from 'lucide-react-native/icons/users';
-import Rss from 'lucide-react-native/icons/rss';
 import { Text } from './ui/text';
 import { useGaute } from '@/lib/gaute-context';
 import { useAppTheme } from '@/lib/appearance';
@@ -19,7 +17,7 @@ import {
   sheetForPath,
   TAB_ORDER,
   TAB_PATHS,
-  type AppTab,
+  type BarTab,
 } from '@/lib/navigation';
 import { useStore } from '@/lib/store';
 import { remainingBarCount } from '@/lib/tonight';
@@ -31,7 +29,7 @@ export function AppTabButton({
   onPress,
   onPressIn,
   ...props
-}: PressableProps & { tab: AppTab; isFocused?: boolean; href?: string }) {
+}: PressableProps & { tab: BarTab; isFocused?: boolean; href?: string }) {
   const gaute = useGaute(),
     { colors } = useAppTheme(),
     { t } = useTranslation(),
@@ -40,17 +38,13 @@ export function AppTabButton({
   useTourTarget(`tab:${tab}`, button);
   const Icon = {
     map: MapPin,
-    list: List,
     tonight: CheckCheck,
-    activity: Rss,
     community: Users,
   }[tab];
   const label = t(
     {
       map: 'Explore',
-      list: 'Prices',
       tonight: 'Tonight',
-      activity: 'Activity',
       community: 'Community',
     }[tab],
   );
@@ -67,14 +61,12 @@ export function AppTabButton({
         gaute.requestPrepare();
       }}
       onLayout={() =>
-        button.current?.measureInWindow((x, y, width, height) =>
-          gaute.setTabRect(tab, {
-            left: x,
-            right: x + width,
-            top: y,
-            bottom: y + height,
-          }),
-        )
+        button.current?.measureInWindow((x, y, width, height) => {
+          const rect = { left: x, right: x + width, top: y, bottom: y + height };
+          gaute.setTabRect(tab, rect);
+          // The price list is Explore's other view and shares its button.
+          if (tab === 'map') gaute.setTabRect('list', rect);
+        })
       }
       onPress={onPress}
       className={
