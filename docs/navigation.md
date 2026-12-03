@@ -7,7 +7,7 @@ live in `src/app/`; shared UI and state live outside that directory.
 | --------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
 | Explore, Prices, Tonight, Activity, Community | `/explore`, `/prices`, `/tonight`, `/activity`, `/community` | Persistent custom tabs                                        |
 | Filters                                       | `/filters`                                                   | Rising sheet with draft values; apply commits, close discards |
-| Route planner and saved route                 | `/route`, `/route?saved=…`                                   | Rising sheet                                                  |
+| Route planner and saved route                 | `/route`, `/route?kind=…`, `/route?saved=…`                  | Rising sheet                                                  |
 | Invite                                        | `/invite`                                                    | Rising sheet                                                  |
 | Profile and settings                          | `/account`, `/settings`                                      | Stack screens                                                 |
 | Venue details                                 | `/venue/[id]`, optional `offer`                              | Stack screen                                                  |

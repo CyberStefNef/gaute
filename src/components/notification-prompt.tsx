@@ -89,13 +89,11 @@ export function NotificationPrompt() {
         const save = () => writeState(storageKey, notificationPromptVersion(supportsPush));
         Alert.alert(
           t('Phone notifications'),
-          t(
-            'Get notifications for friend invitations, event updates and reminders, friend check-ins and group activity, even when Gaute is closed. You can change each type in notification settings.',
-          ),
+          t('Invitations, plan reminders, friend check-ins and group activity.'),
           [
             { text: t('Not now'), style: 'cancel', onPress: () => void save().catch(() => {}) },
             {
-              text: t('Enable all notifications'),
+              text: t('Turn on'),
               onPress: () =>
                 void (async () => {
                   try {

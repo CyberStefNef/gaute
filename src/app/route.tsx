@@ -806,6 +806,8 @@ function RoutePlanner({
             }
             onStep={(step) => {
               setError('');
+              // Once the suggestion is on Tonight, the night goes on from its last stop.
+              if (done) setChosenStart(undefined);
               setGuideStep(step);
             }}
             onAllOptions={() => {

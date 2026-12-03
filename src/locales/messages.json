@@ -1765,8 +1765,6 @@
   "Still connecting to Gaute · saved changes will retry": "Kobler fortsatt til Gaute · lagrede endringer prøves på nytt",
   "Could not connect to your Gaute account · saved changes remain on this device": "Kunne ikke koble til Gaute-kontoen din · lagrede endringer er fortsatt på denne enheten",
   "Invite unavailable. It may have expired or been revoked.": "Invitasjonen er utilgjengelig. Den kan ha utløpt eller blitt trukket tilbake.",
-  "Enable all notifications": "Aktiver alle varsler",
-  "Get notifications for friend invitations, event updates and reminders, friend check-ins and group activity, even when Gaute is closed. You can change each type in notification settings.": "Få varsler om venneinvitasjoner, arrangementsoppdateringer og påminnelser, venners innsjekkinger og gruppeaktivitet, også når Gaute er lukket. Du kan endre hver type i varselinnstillingene.",
   "Good evenings start with friends.": "Gode kvelder starter med venner.",
   "Ask your friend for a fresh invitation link.": "Be vennen din om en ny invitasjonslenke.",
   "Your next evening together starts here.": "Deres neste kveld sammen starter her.",
@@ -1956,5 +1954,7 @@
   "Cheapest beer in the centre": "Billigste øl i sentrum",
   "Cheapest beer nearby": "Billigste øl i nærheten",
   "Hides tonight’s shared activity.": "Skjuler kveldens delte aktivitet.",
-  "Usage counts stay on this device for 30 days.": "Brukstellinger lagres bare på enheten i 30 dager."
+  "Usage counts stay on this device for 30 days.": "Brukstellinger lagres bare på enheten i 30 dager.",
+  "Invitations, plan reminders, friend check-ins and group activity.": "Invitasjoner, påminnelser om planer, venners innsjekkinger og gruppeaktivitet.",
+  "Turn on": "Slå på"
 }
