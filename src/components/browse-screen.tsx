@@ -510,7 +510,9 @@ function PricesBrowseContent() {
   // The first load has its own status card; a second spinner would cover the sort chips.
   const pricesShown = useCatalogueData(catalogueFetched);
   const priceScrollRef = useAnimatedRef<typeof AnimatedPricesList>();
-  const priceScroll = useCompanionScroll('list', priceScrollRef);
+  const priceScroll = useCompanionScroll('list', priceScrollRef, {
+    inset: contentStyle.paddingBottom,
+  });
   const sortRow = React.useRef<ViewInstance>(null);
   useTourTarget('price-sort', sortRow);
   const noMatches = useResultsStatus();
@@ -530,10 +532,12 @@ function PricesBrowseContent() {
       offset={priceScroll.offset}
       activity={priceScroll.activity}
       readOffset={priceScroll.readOffset}
+      extent={priceScroll.extent}
     >
       <AnimatedPricesList
         ref={priceScrollRef}
         onScroll={priceScroll.onScroll}
+        onContentSizeChange={priceScroll.onContentSizeChange}
         onScrollBeginDrag={priceScroll.begin}
         onMomentumScrollBegin={priceScroll.begin}
         scrollEventThrottle={16}

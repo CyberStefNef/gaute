@@ -1,9 +1,16 @@
 import { useAppTheme } from '@/lib/appearance';
 import React from 'react';
-import { KeyboardAvoidingView, Platform, View, type ScrollViewProps } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  View,
+  type ScrollViewProps,
+} from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, useLocalSearchParams, type Href } from 'expo-router';
-import { screenParentPath } from '@/lib/navigation';
+import { screenParentPath, sheetForPath } from '@/lib/navigation';
 import { AppHeader } from './app-header';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
@@ -27,10 +34,17 @@ export const contentStyle = {
   maxWidth: 760,
   alignSelf: 'center' as const,
   padding: 16,
-  // Gaute stands on the tab bar (48 pt). Let the last item scroll clear of him
-  // so he never covers its buttons.
+  // Gaute stands on the tab bar (48 pt) and hides while content is under him.
+  // This empty end of every page is where he can be seen.
   paddingBottom: 72,
 };
+
+/** The empty space a scroll view's style reserves after its last item. */
+export function contentEndInset(style: ScrollViewProps['contentContainerStyle']) {
+  const flat = StyleSheet.flatten(style) ?? {};
+  const inset = flat.paddingBottom ?? flat.paddingVertical ?? flat.padding;
+  return typeof inset === 'number' ? inset : 0;
+}
 
 export function Screen({
   children,
@@ -106,13 +120,23 @@ export function ScreenScroll({
   onScrollBeginDrag,
   onMomentumScrollBegin,
   onMomentumScrollEnd,
+  onContentSizeChange,
   companionScope,
   ...props
 }: ScrollViewProps & { companionScope?: string }) {
   const gaute = useGaute();
   const path = usePathname();
+  const insets = useSafeAreaInsets();
+  // Sheets reach the bottom of the screen; keep their end clear of the gesture area.
+  const containerStyle = [
+    contentStyle,
+    sheetForPath(path) ? { paddingBottom: contentStyle.paddingBottom + insets.bottom } : null,
+    contentContainerStyle,
+  ];
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
-  const scroll = useCompanionScroll(companionScope ?? path, scrollRef);
+  const scroll = useCompanionScroll(companionScope ?? path, scrollRef, {
+    inset: contentEndInset(containerStyle),
+  });
   return (
     <Animated.ScrollView
       ref={scrollRef}
@@ -121,7 +145,11 @@ export function ScreenScroll({
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       automaticallyAdjustKeyboardInsets
-      contentContainerStyle={[contentStyle, contentContainerStyle]}
+      contentContainerStyle={containerStyle}
+      onContentSizeChange={(width, height) => {
+        scroll.onContentSizeChange(width, height);
+        onContentSizeChange?.(width, height);
+      }}
       onScroll={
         onScroll
           ? (event) => {
@@ -153,6 +181,7 @@ export function ScreenScroll({
         offset={scroll.offset}
         activity={scroll.activity}
         readOffset={scroll.readOffset}
+        extent={scroll.extent}
       >
         {children}
       </CompanionScrollProvider>

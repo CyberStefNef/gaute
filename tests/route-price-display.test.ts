@@ -34,6 +34,8 @@ const mocks: Record<string, unknown> = {
   './venue-access-note': { VenueAccessNote: 'Access' },
   '@/components/ui/button': { Button: 'Button' },
   '@/components/ui/card': { Card: 'Card' },
+  '@/components/ui/icon': { Icon: 'Icon' },
+  'lucide-react-native/icons/x': 'X',
   '@/components/ui/separator': { Separator: 'Separator' },
   '@/components/ui/text': { Text: 'Text' },
   'react-native': { Pressable: 'Pressable', View: 'View' },
@@ -139,4 +141,42 @@ test('a bar-to-bar itinerary keeps its layout while a dismissed first stop is hi
   );
   assert.ok(!itinerary.includes('/ 0.5 L'), itinerary);
   assert.ok(!itinerary.includes('Pay'), itinerary);
+});
+test('a long stop name wraps to two lines while its price and Dismiss stay aligned', () => {
+  const name = 'The Exceptionally Long Synthetic Harbour Brewery and Taproom at the Fjord';
+  const plan = {
+    start: { id: 'venue-a' },
+    end: { id: 'venue-a' },
+    walk: { distance: 100, duration: 60 },
+    direct: { duration: 60 },
+    maxExtraSeconds: 0,
+    requestedStops: 1,
+    stops: [
+      {
+        venue: { id: 'a', name },
+        offer: { id: 'offer-a', beer: 'Lager', ml: 500, price: 1250, currency: 'NOK' },
+      },
+    ],
+  };
+  const all = (node: any): any[] =>
+    node && typeof node === 'object'
+      ? Array.isArray(node)
+        ? node.flatMap(all)
+        : [node, ...all(node.children)]
+      : [];
+  const nodes = all(
+    module.exports.RouteItinerary({ plan, barToBar: true, onDismiss() {}, onStop() {} }),
+  );
+  const nameText = nodes.find((node) => node.type === 'Text' && text(node) === name);
+  assert.equal(nameText.props.numberOfLines, 2);
+  const priceText = nodes.find((node) => node.type === 'Text' && text(node) === '1250 NOK');
+  assert.equal(priceText.props.numberOfLines, 1);
+  // Price and Dismiss share the right-hand column, outside the stop's press target.
+  const column = nodes.find(
+    (node) =>
+      node.type === 'View' &&
+      node.props?.className?.includes('items-end gap-2') &&
+      node.children.some((child: any) => child?.type === 'Button'),
+  );
+  assert.ok(column && text(column).includes('1250 NOK') && text(column).includes('Dismiss'));
 });

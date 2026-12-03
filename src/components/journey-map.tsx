@@ -12,6 +12,7 @@ import { useAppTheme } from '@/lib/appearance';
 import { useOfflineMapStyle } from '@/lib/map-theme';
 import type { CityId } from '@/lib/cities';
 import type { LngLat } from '@/lib/routes';
+import { fitCamera } from '@/lib/map-fit';
 import { MapZoomControls } from './map-zoom-controls';
 import { MapLoadStatus } from './map-load-status';
 
@@ -61,23 +62,22 @@ export default function JourneyMap({
   const [ready, setReady] = useState(false);
   const [zoom, setZoom] = useState(13);
   const camera = useRef<CameraRef>(null);
-  const geometry = JSON.stringify(coordinates);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  // Fit the stops as well as the walk, so every marker stays in view.
+  const geometry = JSON.stringify([
+    ...coordinates,
+    ...markers.map((marker): LngLat => [marker.longitude, marker.latitude]),
+  ]);
+  const fitted = useRef(false);
   const fit = useCallback(() => {
-    const points = JSON.parse(geometry) as LngLat[];
-    if (!points.length) return;
-    if (points.every(([x, y]) => x === points[0][0] && y === points[0][1]))
-      camera.current?.jumpTo({ center: points[0], zoom: 16 });
-    else
-      camera.current?.fitBounds(
-        [
-          Math.min(...points.map(([x]) => x)),
-          Math.min(...points.map(([, y]) => y)),
-          Math.max(...points.map(([x]) => x)),
-          Math.max(...points.map(([, y]) => y)),
-        ],
-        { padding: { top: 60, bottom: 32, left: 20, right: 84 }, duration: 450 },
-      );
-  }, [geometry]);
+    const view = fitCamera(JSON.parse(geometry) as LngLat[], size);
+    if (!view || !camera.current) return;
+    // Jump on first show; later route changes ease to their new bounds.
+    if (fitted.current) camera.current.easeTo({ ...view, duration: 450 });
+    else camera.current.jumpTo(view);
+    fitted.current = true;
+    setZoom(view.zoom);
+  }, [geometry, size]);
   useEffect(() => {
     if (ready) fit();
   }, [ready, fit]);
@@ -87,7 +87,16 @@ export default function JourneyMap({
     camera.current?.zoomTo(next, { duration: 250 });
   };
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityLabel={label}>
+    <View
+      style={StyleSheet.absoluteFill}
+      accessibilityLabel={label}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setSize((current) =>
+          current.width === width && current.height === height ? current : { width, height },
+        );
+      }}
+    >
       {Object.keys(style.sources).length > 0 && (
         <Map
           onPress={(event) => {

@@ -1,6 +1,7 @@
 import { useCurrency } from '@/lib/currency-context';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { offerTermsLabel } from '@/lib/offer-terms';
@@ -10,6 +11,7 @@ import { PriceEstimateNote } from './price-estimate-note';
 import { VenueAccessNote } from './venue-access-note';
 import { useTranslation } from '@/lib/language';
 import { routeEndsAtStops, type RoutePlace, type RoutePlan } from '@/lib/routes';
+import X from 'lucide-react-native/icons/x';
 import { Pressable, View } from 'react-native';
 
 export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: string }) {
@@ -104,19 +106,21 @@ export function RouteItinerary({
       {plan.stops.map((stop, i) => (
         <View key={stop.venue.id}>
           {(!barToBar || i > 0) && <Separator />}
-          <View className="flex-row items-center gap-1">
+          <View className="flex-row items-start gap-3 py-3">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('Route stop ') + (i + 1) + ': ' + stop.venue.name}
-              className="min-h-14 min-w-0 flex-1 flex-row items-start gap-2 py-3"
+              className="min-h-11 min-w-0 flex-1 flex-row items-start gap-2"
               onPress={() => onStop(stop.venue.id, stop.offer.id)}
             >
-              <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
+              <View className="h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary">
                 <Text className="text-xs font-semibold text-primary-foreground">{i + 1}</Text>
               </View>
               <View className="min-w-0 flex-1 gap-1">
-                <Text className="text-sm font-semibold">{stop.venue.name}</Text>
-                <Text className="text-xs text-muted-foreground">
+                <Text numberOfLines={2} className="text-sm font-semibold">
+                  {stop.venue.name}
+                </Text>
+                <Text numberOfLines={1} className="text-xs text-muted-foreground">
                   {stop.offer.beer} · {number(stop.offer.ml / 1000)} L
                 </Text>
                 {!barToBar && stop.offer.ml !== 500 && (
@@ -145,8 +149,11 @@ export function RouteItinerary({
                   {stop.venue.address}
                 </Text>
               </View>
-              <View className="items-end gap-1">
-                <Text className="text-sm font-semibold">
+            </Pressable>
+            {/* Price and Dismiss share one right-aligned column beside the stop. */}
+            <View className="shrink-0 items-end gap-2">
+              <View className="items-end">
+                <Text numberOfLines={1} className="text-sm font-semibold">
                   {barToBar
                     ? amount(stop.offer.price, stop.offer.currency || currency)
                     : comparisonPriceLabel(
@@ -158,18 +165,19 @@ export function RouteItinerary({
                   <Text className="text-xs text-muted-foreground">/ {number(0.5)} L</Text>
                 )}
               </View>
-            </Pressable>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={dismissDisabled}
-              accessibilityLabel={t('Dismiss %{name} and replan route', {
-                name: stop.venue.name,
-              })}
-              onPress={() => onDismiss(stop.venue.id)}
-            >
-              <Text>{t('Dismiss')}</Text>
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={dismissDisabled}
+                accessibilityLabel={t('Dismiss %{name} and replan route', {
+                  name: stop.venue.name,
+                })}
+                onPress={() => onDismiss(stop.venue.id)}
+              >
+                <Icon as={X} size={14} className="text-muted-foreground" />
+                <Text>{t('Dismiss')}</Text>
+              </Button>
+            </View>
           </View>
         </View>
       ))}
