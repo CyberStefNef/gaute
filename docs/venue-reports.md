@@ -7,8 +7,8 @@ venue from the spot. It offers two choices:
 - **A price is wrong** (**Add the price** when none is listed), which continues
   to the [price proposal](price-proposals.md) step in the same dialog.
 
-Neither changes the catalogue. A closed report warns other people and queues the
-venue for an operator; a price proposal goes to operator review.
+Neither changes the catalogue. A closed report queues the venue for an operator,
+and three of them warn other people; a price proposal goes to operator review.
 
 ## Who can report a bar closed
 
@@ -51,9 +51,11 @@ npx convex run venueReports:resolve '{"venueId":"<id>","outcome":"confirmed"}'
 npx convex run venueReports:resolve '{"venueId":"<id>","outcome":"still-right"}'
 ```
 
-`pending` lists venues over the threshold, oldest first (at most 200), with the
-number of reporters and first and last report time. It reads the oldest
-2,000 reports in the window. `resolve` returns `resolved: false` with a reason for an ID that is
+`pending` lists every bar with a current report, most reporters first (at most
+200), with the number of reporters, whether the venue page warns yet (`warning`)
+and the first and last report time. A single report is worth a check while Gaute
+has few people; the warning on the venue page still needs three. It reads the
+oldest 2,000 reports in the window. `resolve` returns `resolved: false` with a reason for an ID that is
 neither in the venue index nor reported, so a typo cannot record an empty review. Check the bar
 independently. After confirming, update the catalogue through the normal
 [venue contribution workflow](venue-contributions.md), for example

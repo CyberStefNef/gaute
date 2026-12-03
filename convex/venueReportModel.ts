@@ -9,7 +9,7 @@ import { venueById } from './venueIdentity';
 const DAY = 86_400_000;
 /** Reports count for two weeks; older ones are deleted. */
 export const REPORT_WINDOW = 14 * DAY;
-/** Different people needed before the venue page warns and review starts. */
+/** Different people needed before the venue page warns. */
 export const REPORT_THRESHOLD = 3;
 export const DAILY_REPORT_LIMIT = 20;
 /** The operator queue reads at most this many of the window's oldest reports. */
@@ -111,7 +111,11 @@ export async function venueReportSummary(
   };
 }
 
-/** Operator queue: venues over the threshold, oldest first. */
+/**
+ * Operator queue: every bar with a current report, most reporters first. One
+ * person's report is already worth a check; `warning` says whether the venue
+ * page warns yet.
+ */
 export async function pendingVenueReports(ctx: Pick<QueryCtx, 'db'>, now = Date.now()) {
   const recent = await ctx.db
     .query('venueReports')
@@ -122,19 +126,19 @@ export async function pendingVenueReports(ctx: Pick<QueryCtx, 'db'>, now = Date.
     groups.set(row.venueId, [...(groups.get(row.venueId) ?? []), row.createdAt]);
   const pending = [];
   for (const [venueId, all] of groups) {
-    if (all.length < REPORT_THRESHOLD) continue;
     const from = await since(ctx, venueId, now);
     const times = all.filter((time) => time >= from);
-    if (times.length < REPORT_THRESHOLD) continue;
+    if (!times.length) continue;
     pending.push({
       venueId,
       venueName: (await venueById(ctx, venueId))?.name ?? venueId,
       reporters: times.length,
+      warning: times.length >= REPORT_THRESHOLD,
       firstAt: Math.min(...times),
       lastAt: Math.max(...times),
     });
   }
-  return pending.sort((a, b) => a.firstAt - b.firstAt).slice(0, 200);
+  return pending.sort((a, b) => b.reporters - a.reporters || a.firstAt - b.firstAt).slice(0, 200);
 }
 
 export async function resolveVenueReports(

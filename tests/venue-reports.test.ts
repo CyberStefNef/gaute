@@ -90,13 +90,26 @@ test('three different people within two weeks warn, without saying who', async (
   await report(b);
   assert.deepEqual(await summary(a), { closed: false, mine: true, canReport: true });
   assert.equal((await summary()).closed, false, 'two people are not enough');
+  assert.deepEqual(
+    (await t.run((ctx) => pendingVenueReports(ctx))).map((row) => [
+      row.venueId,
+      row.reporters,
+      row.warning,
+    ]),
+    [['oslo:tilt', 2, false]],
+    'operators hear about a bar from its first report',
+  );
   await report(c);
   const warned = await summary();
   assert.deepEqual(warned, { closed: true, mine: false, canReport: true });
   assert.ok(!JSON.stringify(warned).includes(a), 'no reporter identities');
   assert.deepEqual(
-    (await t.run((ctx) => pendingVenueReports(ctx))).map((row) => [row.venueId, row.reporters]),
-    [['oslo:tilt', 3]],
+    (await t.run((ctx) => pendingVenueReports(ctx))).map((row) => [
+      row.venueId,
+      row.reporters,
+      row.warning,
+    ]),
+    [['oslo:tilt', 3, true]],
   );
 
   // Withdrawing drops below the threshold.
