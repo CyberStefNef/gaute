@@ -14,7 +14,7 @@ import {
 } from '../src/lib/routes';
 import { withinCity } from '../src/lib/cities';
 import type { Venue } from '../src/lib/domain';
-import { searchRouteSuggestions } from '../src/lib/route-suggestions';
+import { cheapBarsNear, searchRouteSuggestions } from '../src/lib/route-suggestions';
 const venue = (id: string, price: number, latitude = 59.91, longitude = 10.75): Venue => ({
   id,
   name: 'Bar ' + id,
@@ -186,6 +186,38 @@ test('suggestions near a point start at a close bar and leave out bars beyond th
     )
   )(signal);
   assert.ok(outside);
+});
+test('one beer is the cheapest pour a short walk away, counting a deal that runs now', () => {
+  const near = { latitude: 59.91, longitude: 10.75 };
+  const deal = venue('deal', 90, 59.9102);
+  deal.offers.push({
+    ...deal.offers[0],
+    id: 'happy',
+    price: 45,
+    condition: 'Happy hour 16:00-19:00',
+  });
+  const venues = [venue('door', 60, 59.9101), deal, venue('far', 30, 59.925), venue('on-list', 20)];
+  const options = { city: 'oslo' as const, venues, excludedVenueIds: ['on-list'] };
+  const price = (bars: ReturnType<typeof cheapBarsNear>) =>
+    bars.map((bar) => bar.venue.id + ' ' + bar.offer.price);
+  // Monday 2 November 2026, 17:00 and 21:00 in Oslo.
+  const during = new Date('2026-11-02T16:00:00Z');
+  const after = new Date('2026-11-02T20:00:00Z');
+  assert.deepEqual(price(cheapBarsNear({ ...options, near, date: during })), [
+    'deal 45',
+    'door 60',
+  ]);
+  assert.deepEqual(price(cheapBarsNear({ ...options, near, date: after })), ['door 60', 'deal 90']);
+  assert.equal(Math.round(cheapBarsNear({ ...options, near, date: after })[0].meters!), 11);
+  // Anywhere in the city, the cheapest bar leads however far it is.
+  assert.equal(cheapBarsNear({ ...options, date: after })[0].venue.id, 'far');
+  // With nothing close by, the nearest bars are offered instead of none.
+  const away = cheapBarsNear({
+    ...options,
+    near: { latitude: 59.96, longitude: 10.75 },
+    date: after,
+  });
+  assert.deepEqual(away.map((bar) => bar.venue.id).sort(), ['deal', 'door', 'far']);
 });
 test('walking-time budget excludes a cheap but unreachable detour and selects the cheapest feasible pair', () => {
   const m = matrix([

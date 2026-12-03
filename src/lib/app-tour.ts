@@ -61,7 +61,7 @@ export const APP_TOUR_STEPS: readonly TourStep[] = [
   {
     target: 'route-planner',
     title: 'Plan a route',
-    body: 'Gaute asks three quick questions and finds a cheap bar route. Every other setting is under All options.',
+    body: 'Gaute asks what kind of night it is and suggests cheap bars near you. Every other setting is under All options.',
   },
   {
     path: '/community',

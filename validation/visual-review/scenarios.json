@@ -239,11 +239,11 @@
       "id": "ROU-01",
       "section": "Explore",
       "screen": "Route",
-      "state": "Gaute asks where to start",
+      "state": "Gaute asks what kind of night",
       "route": "/route",
-      "expect": ["Route planner", "Where should we start?", "All options"],
+      "expect": ["Route planner", "What kind of night?", "All options"],
       "avoid": [],
-      "setup": "Open Route with no earlier answers."
+      "setup": "Open Route with no stops on Tonight."
     },
     {
       "id": "ROU-05",
@@ -261,9 +261,9 @@
       "screen": "Route",
       "state": "Suggested bar-to-bar route",
       "route": "/route",
-      "expect": ["Here is the cheapest route I found.", "Suggest another route", "Beer total"],
+      "expect": ["Here is the cheapest route I found.", "Another route", "Beer total"],
       "avoid": [],
-      "setup": "Answer Gaute's three questions and wait for the route."
+      "setup": "Open Route and answer A few bars."
     },
     {
       "id": "ROU-07",
@@ -273,7 +273,7 @@
       "route": "/route",
       "expect": ["Route planner", "Route stop 1:", "Dismiss"],
       "avoid": [],
-      "setup": "Answer Gaute's three questions, then scroll to the route's stops."
+      "setup": "Answer A few bars, then scroll to the route's stops."
     },
     {
       "id": "ROU-08",
@@ -287,7 +287,7 @@
         "Include dismissed pubs"
       ],
       "avoid": [],
-      "setup": "Answer Gaute's three questions, dismiss the first stop and wait for the new route."
+      "setup": "Answer A few bars, dismiss the first stop and wait for the new route."
     },
     {
       "id": "ROU-09",
@@ -297,27 +297,27 @@
       "route": "/route",
       "expect": ["Route planner", "Save & share"],
       "avoid": [],
-      "setup": "Answer Gaute's three questions and scroll to the end of the planner."
+      "setup": "Answer A few bars and scroll to the end of the planner."
     },
     {
       "id": "ROU-10",
       "section": "Explore",
       "screen": "Route",
-      "state": "Gaute asks how many bars",
+      "state": "One beer suggestion",
       "route": "/route",
-      "expect": ["How many bars?", "2 of 3", "Back"],
+      "expect": ["How about", "Add to Tonight", "Another bar"],
       "avoid": [],
-      "setup": "Open Route with no earlier answers and choose a start."
+      "setup": "Open Route and answer One beer."
     },
     {
       "id": "ROU-11",
       "section": "Explore",
       "screen": "Route",
-      "state": "Last time's answers",
+      "state": "Where next from the last stop",
       "route": "/route",
-      "expect": ["Same as last time?", "Plan a route", "All options"],
+      "expect": ["Where next?", "One more bar", "A few more bars"],
       "avoid": [],
-      "setup": "Answer Gaute's three questions, close Route and open it again."
+      "setup": "Add a bar to Tonight, then open Route."
     },
     {
       "id": "ROU-12",

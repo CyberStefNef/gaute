@@ -284,7 +284,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                 onPress={() => appNavigation.open('/route')}
               >
                 <Footprints size={18} color={colors.mutedForeground} />
-                <Text>{t('Plan a route')}</Text>
+                <Text>{t(s.plan.length ? 'Where next?' : 'Plan a route')}</Text>
               </Button>
             </View>
           </View>

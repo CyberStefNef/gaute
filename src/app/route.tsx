@@ -28,15 +28,15 @@ import { RoutePlacePicker } from '@/components/route-place-picker';
 import { RoutePreferences } from '@/components/route-preferences';
 import { RouteGuide } from '@/components/route-guide';
 import {
-  ROUTE_GUIDE_DONE,
-  ROUTE_GUIDE_KEY,
+  ROUTE_GUIDE_NIGHTS,
   ROUTE_GUIDE_START_LABELS,
   ROUTE_GUIDE_STARTS,
-  routeGuideAnswers,
-  type RouteGuideAnswers,
+  shorterWalkKm,
+  type RouteGuideKind,
   type RouteGuideStart,
+  type RouteGuideStep,
 } from '@/lib/route-guide';
-import { readState, writeState } from '@/lib/storage';
+import { VenueCard } from '@/components/venue-card';
 import { RouteSummary, RouteItinerary } from '@/components/route-itinerary';
 import {
   Accordion,
@@ -54,7 +54,7 @@ import type { SavedGroupRoute } from '@/lib/shared-protocol';
 import { isRoutePlan, savedRouteInvite } from '@/lib/route-sharing';
 import { GPS_ROUTE_SHARING_ERROR, hasGpsRouteEndpoint } from '@/lib/route-privacy';
 import { useStore } from '@/lib/store';
-import { getPosition } from '@/lib/location';
+import { getPosition, getPositionIfGranted } from '@/lib/location';
 import { walkingRoutePosition } from '@/lib/location-accuracy';
 import { mapsPlatform } from '@/lib/map-platform';
 import { CITIES, cityAtPosition, cityForVenue, type CityId } from '@/lib/cities';
@@ -70,7 +70,7 @@ import {
   type RoutePlan,
 } from '@/lib/routes';
 import { useCitiesRevision } from '@/lib/use-cities-revision';
-import { searchRouteSuggestions } from '@/lib/route-suggestions';
+import { cheapBarsNear, searchRouteSuggestions } from '@/lib/route-suggestions';
 import type { Venue } from '@/lib/domain';
 
 function positiveDecimal(value: string) {
@@ -199,6 +199,7 @@ function RoutePlanner({
   const usage = useLocalUsage();
   const {
     showRestrictedVenues,
+    tonight,
     setCity,
     add,
     shared,
@@ -210,6 +211,7 @@ function RoutePlanner({
   } = useStore(
     useShallow((state) => ({
       showRestrictedVenues: state.showRestrictedVenues,
+      tonight: state.plan,
       setCity: state.setCity,
       add: state.add,
       shared: state.shared,
@@ -224,14 +226,26 @@ function RoutePlanner({
   const visibleVenues = useVisibleVenues();
   const { refreshing, cataloguePaused } = useCatalogueStatus();
   const initialPlan = initialSaved?.plan;
-  // A new route starts with Gaute's questions; a saved one opens in the full planner.
+  // A new route starts with Gaute's question; a saved one opens in the full planner.
   const [guided, setGuided] = useState(!initialSaved);
-  const [guideStep, setGuideStep] = useState<number>();
-  const [guideAnswered, setGuideAnswered] = useState(false);
-  const [guidePlanned, setGuidePlanned] = useState(false);
-  const [near, setNear] = useState<RouteGuideStart>('any');
-  const anchor = useRef<{ latitude: number; longitude: number; city: CityId }>(undefined);
-  const [suggestCity, setSuggestCity] = useState(initialCity);
+  const [guideStep, setGuideStep] = useState<RouteGuideStep>('kind');
+  const [kind, setKind] = useState<RouteGuideKind>();
+  const [bars, setBars] = useState<{ list: ReturnType<typeof cheapBarsNear>; index: number }>();
+  const [anchor, setAnchor] = useState<{ latitude: number; longitude: number; city: CityId }>();
+  // A night that already has stops continues from the last one.
+  const lastStop = useMemo(() => {
+    const byId = new Map(visibleVenues.map((venue) => [venue.id, venue]));
+    return tonight
+      .map((item) => byId.get(item.venueId))
+      .findLast((venue) => venue && venue.latitude !== null && venue.longitude !== null);
+  }, [tonight, visibleVenues]);
+  // Until someone picks a start, the night begins where they most likely are.
+  const [chosenStart, setChosenStart] = useState<RouteGuideStart | undefined>(
+    initialSaved ? 'any' : undefined,
+  );
+  const likelyStart =
+    chosenStart ?? (lastStop ? 'last' : anchor?.city === initialCity ? 'me' : 'centre');
+  const near: RouteGuideStart = likelyStart === 'last' && !lastStop ? 'centre' : likelyStart;
   const [suggest, setSuggest] = useState(() =>
     initialPlan ? routeEndsAtStops(initialPlan) : true,
   );
@@ -276,7 +290,17 @@ function RoutePlanner({
       () => initialPlan?.start || cityPlaces(initialCity)[0],
     ),
     [end, setEnd] = useState<RoutePlace>(() => initialPlan?.end || cityPlaces(initialCity)[1]);
-  const city = suggest ? suggestCity : cityForRoutePlace(start)?.id || initialCity;
+  /** The city and point a suggested night starts near. The point never joins the route. */
+  const startFor = (from: RouteGuideStart, located = anchor) => {
+    if (from === 'last' && lastStop)
+      return {
+        city: cityForVenue(lastStop).id,
+        point: { latitude: lastStop.latitude!, longitude: lastStop.longitude! },
+      };
+    if (from === 'me' && located) return { city: located.city, point: located };
+    return { city: initialCity, point: from === 'any' ? undefined : CITIES[initialCity].center };
+  };
+  const city = suggest ? startFor(near).city : cityForRoutePlace(start)?.id || initialCity;
   const cityConfig = CITIES[city];
   // The budget is entered in the currency prices are shown in, then compared in the city's.
   const budgetCurrency = displayedPrice(0, cityConfig.currency).currency;
@@ -404,7 +428,7 @@ function RoutePlanner({
       setGpsBusy(false);
     }
   }
-  /** Finds the city and point a suggested night starts near. The point never joins the route. */
+  /** Asks where the person is, for a night that starts near them. */
   async function locateAnchor() {
     Keyboard.dismiss();
     setGpsBusy(true);
@@ -413,56 +437,56 @@ function RoutePlanner({
       const position = await getPosition();
       const found = cityAtPosition(position);
       if (!found) throw new Error('Gaute does not cover where you are yet. Choose another start.');
-      anchor.current = {
+      const located = {
         latitude: position.latitude,
         longitude: position.longitude,
         city: found.id,
       };
-      if (found.id !== suggestCity) {
-        setSuggestCity(found.id);
-        setCity(found.id);
-      }
-      return anchor.current;
+      setAnchor(located);
+      if (found.id !== initialCity) setCity(found.id);
+      return located;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not find your location.');
     } finally {
       setGpsBusy(false);
     }
   }
-  async function answerGuide(answer: Partial<RouteGuideAnswers>) {
-    // Ask for location at the question that needs it, so a refusal can pick another start.
-    if (answer.start === 'me' && !(await locateAnchor())) return;
-    invalidate();
-    if (answer.start) setNear(answer.start);
-    if (answer.stops) setStops(answer.stops);
-    if (answer.km) setMaxWalk(String(answer.km));
-    const step =
-      guideAnswered || guideStep === ROUTE_GUIDE_DONE - 1 ? ROUTE_GUIDE_DONE : (guideStep ?? 0) + 1;
-    setGuideStep(step);
-    if (step !== ROUTE_GUIDE_DONE) return;
-    setGuideAnswered(true);
-    const answers = { start: near, stops, km: positiveDecimal(maxWalk), ...answer };
-    void writeState(ROUTE_GUIDE_KEY, answers).catch(() => {});
-    void findRoute(excludedVenueIdsRef.current, answers);
-  }
-  /** Plans from the form, or from answers Gaute just received and this render has not seen. */
-  async function findRoute(exclusions = excludedVenueIdsRef.current, answers?: RouteGuideAnswers) {
+  /**
+   * Plans from the form, or from answers this render has not seen yet. A search
+   * that `replaces` a walking limit keeps the route on screen if nothing shorter fits.
+   */
+  async function findRoute(
+    exclusions = excludedVenueIdsRef.current,
+    answers?: {
+      start: RouteGuideStart;
+      stops: number;
+      km: number;
+      located?: typeof anchor;
+      replaces?: string;
+      widened?: boolean;
+    },
+  ) {
     if (suggest && !answers && !validLimits) return;
     const startNear = answers?.start ?? near;
-    if (suggest && startNear === 'me' && !anchor.current && !(await locateAnchor())) {
-      if (guided) setGuideStep(0);
-      return;
+    let located = answers?.located ?? anchor;
+    if (suggest && startNear === 'me' && !located) {
+      located = await locateAnchor();
+      if (!located) {
+        if (guided) setGuideStep('start');
+        return;
+      }
     }
     // Bars and prices follow the city the night starts in.
-    const searchCity = suggest && startNear === 'me' ? anchor.current!.city : city;
+    const origin = startFor(startNear, located);
+    const searchCity = suggest ? origin.city : city;
     const searchVenues =
       searchCity === city
         ? venues
         : visibleVenues.filter((venue) => cityForVenue(venue).id === searchCity);
     if (suggest && !searchVenues.length && refreshing && !cataloguePaused) return;
     const stopCount = answers?.stops ?? stops;
-    const shown = answers ? undefined : plan;
-    setGuidePlanned(true);
+    const shown = answers && answers.replaces === undefined ? undefined : plan;
+    const previousSearch = suggestionSearch.current;
     // A dismissal is a user decision, independent of whether routing succeeds.
     // The ref also retains every dismissal across taps before React rerenders.
     excludedVenueIdsRef.current = exclusions;
@@ -488,7 +512,8 @@ function RoutePlanner({
     try {
       let result: RoutePlan | undefined;
       if (suggest) {
-        const cached = suggestionSearch.current;
+        // Answers bring their own limits, so an earlier search cannot continue.
+        const cached = answers ? undefined : suggestionSearch.current;
         // A refreshed catalogue or new dismissal starts a fresh search on this tap;
         // the route already on screen stays until a new one is found.
         const search =
@@ -509,13 +534,12 @@ function RoutePlanner({
                     meters: answers ? answers.km * 1000 : walkingMeters,
                     stopCount: Math.max(2, stopCount),
                     exactHalf: exact,
-                    excludedVenueIds: exclusions,
-                    near:
-                      startNear === 'me'
-                        ? anchor.current
-                        : startNear === 'centre'
-                          ? CITIES[searchCity].center
-                          : undefined,
+                    // Bars already on Tonight are not where the night goes next.
+                    excludedVenueIds:
+                      startNear === 'last'
+                        ? [...exclusions, ...tonight.map((item) => item.venueId)]
+                        : exclusions,
+                    near: origin.point,
                   },
                   controller.signal,
                 ),
@@ -548,13 +572,28 @@ function RoutePlanner({
           signal: controller.signal,
         });
       if (!controller.signal.aborted) {
+        // The route records the person's dismissals, not the Tonight stops it also avoided.
+        if (result) result = { ...result, excludedVenueIds: exclusions };
+        if (!result && answers?.replaces !== undefined) {
+          setMaxWalk(answers.replaces);
+          suggestionSearch.current = previousSearch;
+          setSuggestionMessage('This is the shortest walk I found.');
+          return;
+        }
+        if (!result && answers && !answers.widened) {
+          // A kind of night is a guess at the walk; look twice as far before giving up.
+          setMaxWalk(String(answers.km * 2));
+          return await findRoute(exclusions, { ...answers, km: answers.km * 2, widened: true });
+        }
         if (!result) {
           setSuggestionMessage(
             shown
               ? 'No more route ideas found.'
-              : noBudget
-                ? 'No route found. Try a longer walk.'
-                : 'No route found. Try a higher budget or a longer walk.',
+              : guided
+                ? 'I found no route here. Try another start.'
+                : noBudget
+                  ? 'No route found. Try a longer walk.'
+                  : 'No route found. Try a higher budget or a longer walk.',
           );
           return;
         }
@@ -572,6 +611,42 @@ function RoutePlanner({
     } finally {
       if (request.current === controller) setBusy(false);
     }
+  }
+  /** Suggests for a kind of night from a start, both possibly newer than this render. */
+  function suggestNight(night: RouteGuideKind, from: RouteGuideStart, located = anchor) {
+    invalidate();
+    setKind(night);
+    setChosenStart(from);
+    setGuideStep('done');
+    if (night === 'one') {
+      const origin = startFor(from, located);
+      const list = cheapBarsNear({
+        city: origin.city,
+        venues: visibleVenues,
+        near: origin.point,
+        excludedVenueIds: tonight.map((item) => item.venueId),
+      });
+      setBars({ list, index: 0 });
+      if (!list.length) setSuggestionMessage('I found no bar here. Try another start.');
+      return;
+    }
+    setBars(undefined);
+    const limits = ROUTE_GUIDE_NIGHTS[night];
+    setStops(limits.stops);
+    setMaxWalk(String(limits.km));
+    void findRoute(excludedVenueIdsRef.current, { start: from, located, ...limits });
+  }
+  /** Asks for location at the answer that needs it, so a refusal can pick another start. */
+  async function startAnswer(from: RouteGuideStart) {
+    if (from !== 'me') return { located: anchor };
+    const located = await locateAnchor();
+    return located && { located };
+  }
+  function shorterWalk() {
+    if (!plan) return;
+    const km = shorterWalkKm(plan.walk.distance);
+    setMaxWalk(String(km));
+    void findRoute(excludedVenueIdsRef.current, { start: near, stops, km, replaces: maxWalk });
   }
   async function save() {
     if (!plan || !planIsCurrent || readonly || busy) return;
@@ -601,25 +676,29 @@ function RoutePlanner({
   useEffect(() => {
     if (initialSaved) return;
     let alive = true;
-    void readState<unknown>(ROUTE_GUIDE_KEY)
+    // Never asks: without permission already given, the night starts at the centre.
+    void getPositionIfGranted()
       .catch(() => null)
-      .then((saved) => {
-        if (!alive) return;
-        const answers = routeGuideAnswers(saved);
-        if (answers) {
-          setNear(answers.start);
-          setStops(answers.stops);
-          setMaxWalk(String(answers.km));
-          setGuideAnswered(true);
-        }
-        setGuideStep(answers ? ROUTE_GUIDE_DONE : 0);
+      .then((position) => {
+        const found = position && cityAtPosition(position);
+        // Someone browsing another city starts at its centre, not where they stand.
+        if (alive && position && found?.id === initialCity)
+          setAnchor(
+            (current) =>
+              current ?? {
+                latitude: position.latitude,
+                longitude: position.longitude,
+                city: found.id,
+              },
+          );
       });
     return () => {
       alive = false;
     };
-  }, [initialSaved]);
-  // A question takes the whole page; the route returns with the answers.
-  const asking = guided && guideStep !== ROUTE_GUIDE_DONE;
+  }, [initialSaved, initialCity]);
+  // A question takes the whole page; the suggestion returns with the answers.
+  const asking = guided && guideStep !== 'done';
+  const bar = guided && kind === 'one' ? bars?.list[bars.index] : undefined;
   let invite = savedInvite;
   try {
     if (!invite && savedId && shareUrl) invite = savedRouteInvite(shareUrl, savedId);
@@ -634,34 +713,45 @@ function RoutePlanner({
       />
       <ScreenScroll contentContainerStyle={{ paddingTop: 12 }}>
         {guided ? (
-          guideStep !== undefined && (
-            <RouteGuide
-              answers={{ start: near, stops: Math.max(2, stops), km: positiveDecimal(maxWalk) }}
-              step={guideStep}
-              answered={guideAnswered}
-              status={
-                gpsBusy
-                  ? 'locating'
-                  : busy
-                    ? 'searching'
-                    : plan && planIsCurrent
-                      ? 'found'
-                      : guideAnswered && !guidePlanned
-                        ? 'returning'
-                        : 'ready'
-              }
-              message={error ? t(error) : suggestionMessage ? t(suggestionMessage) : undefined}
-              onAnswer={(answer) => void answerGuide(answer)}
-              onStep={(step) => {
-                setError('');
-                setGuideStep(step);
-              }}
-              onAllOptions={() => {
-                setError('');
-                setGuided(false);
-              }}
-            />
-          )
+          <RouteGuide
+            step={guideStep}
+            kind={kind}
+            start={near}
+            lastStop={lastStop?.name}
+            status={
+              gpsBusy
+                ? 'locating'
+                : busy
+                  ? 'searching'
+                  : bar || (kind !== 'one' && plan && planIsCurrent)
+                    ? 'found'
+                    : 'ready'
+            }
+            found={
+              bar
+                ? t('How about %{bar}?', { bar: bar.venue.name })
+                : t('Here is the cheapest route I found.')
+            }
+            message={error ? t(error) : suggestionMessage ? t(suggestionMessage) : undefined}
+            onKind={(night) => suggestNight(night, near)}
+            onStart={(from) =>
+              void startAnswer(from).then((answer) => {
+                if (!answer) return;
+                if (kind) return suggestNight(kind, from, answer.located);
+                invalidate();
+                setChosenStart(from);
+                setGuideStep('kind');
+              })
+            }
+            onStep={(step) => {
+              setError('');
+              setGuideStep(step);
+            }}
+            onAllOptions={() => {
+              setError('');
+              setGuided(false);
+            }}
+          />
         ) : (
           <>
             {!initialSaved && (
@@ -684,7 +774,7 @@ function RoutePlanner({
                     if (!validWalk) setMaxWalk('2');
                   }
                   setError('');
-                  setGuideStep(guideAnswered ? ROUTE_GUIDE_DONE : 0);
+                  setGuideStep('kind');
                   setGuided(true);
                 }}
               >
@@ -727,30 +817,39 @@ function RoutePlanner({
             {suggest ? (
               <Card className="gap-2 p-3">
                 <Text className="text-sm font-medium">{cityConfig.name}</Text>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  value={near}
+                <View
+                  accessibilityRole="radiogroup"
                   accessibilityLabel={t('Start')}
-                  className="w-full"
-                  onValueChange={(value) => {
-                    if (!value || value === near) return;
-                    invalidate();
-                    setNear(value as RouteGuideStart);
-                  }}
+                  className="flex-row flex-wrap gap-2"
                 >
-                  {ROUTE_GUIDE_STARTS.map((value, i) => (
-                    <ToggleGroupItem
-                      key={value}
-                      value={value}
-                      isFirst={i === 0}
-                      isLast={i === ROUTE_GUIDE_STARTS.length - 1}
-                      className="min-h-11 flex-1 px-1"
-                    >
-                      <Text>{t(ROUTE_GUIDE_START_LABELS[value])}</Text>
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
+                  {ROUTE_GUIDE_STARTS.filter((value) => value !== 'last' || lastStop).map(
+                    (value) => (
+                      <Button
+                        key={value}
+                        variant={value === near ? 'default' : 'outline'}
+                        size="sm"
+                        className="min-h-11 max-w-full"
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: value === near }}
+                        disabled={gpsBusy || busy}
+                        onPress={() => {
+                          if (value !== near)
+                            void startAnswer(value).then((answer) => {
+                              if (!answer) return;
+                              invalidate();
+                              setChosenStart(value);
+                            });
+                        }}
+                      >
+                        <Text numberOfLines={1}>
+                          {value === 'last'
+                            ? t('From %{bar}', { bar: lastStop?.name ?? '' })
+                            : t(ROUTE_GUIDE_START_LABELS[value])}
+                        </Text>
+                      </Button>
+                    ),
+                  )}
+                </View>
                 <Text className="text-sm">
                   {t('Night budget')} ({budgetCurrency})
                 </Text>
@@ -876,7 +975,33 @@ function RoutePlanner({
             </View>
           </>
         )}
-        {!asking && (
+        {!asking && guided && kind === 'one' && bar && (
+          <View className="mt-3 gap-3">
+            <VenueCard
+              venue={bar.venue}
+              offer={bar.offer}
+              distance={
+                bar.meters === undefined || near === 'centre' ? undefined : bar.meters / 1000
+              }
+            />
+            {bars!.list.length > 1 && (
+              <Button
+                variant="outline"
+                className="min-h-11 py-2"
+                onPress={() =>
+                  setBars(
+                    (current) =>
+                      current && { ...current, index: (current.index + 1) % current.list.length },
+                  )
+                }
+              >
+                <RotateCcw size={16} color={colors.primary} />
+                <Text>{t('Another bar')}</Text>
+              </Button>
+            )}
+          </View>
+        )}
+        {!asking && !(guided && kind === 'one') && (
           <>
             {!!sharedError && (
               <Text accessibilityRole="alert" className="mt-2 text-sm text-destructive">
@@ -891,22 +1016,43 @@ function RoutePlanner({
                 {t(error)}
               </Text>
             ) : null}
-            <Button
-              className="mt-3 min-h-11 py-2"
-              disabled={!canPlan}
-              onPress={() => void findRoute()}
-            >
-              {busy ? (
-                <ActivityIndicator color={colors.primaryForeground} />
-              ) : (
-                <Footprints size={19} color={colors.primaryForeground} />
+            <View className="mt-3 flex-row gap-2">
+              <Button
+                className="min-h-11 min-w-0 flex-1 py-2"
+                disabled={!canPlan}
+                onPress={() => void findRoute()}
+              >
+                {busy ? (
+                  <ActivityIndicator color={colors.primaryForeground} />
+                ) : (
+                  <Footprints size={19} color={colors.primaryForeground} />
+                )}
+                <Text numberOfLines={1}>
+                  {busy
+                    ? t('Finding your walking route…')
+                    : t(
+                        plan
+                          ? suggest
+                            ? guided
+                              ? 'Another route'
+                              : 'Suggest another route'
+                            : 'Replan route'
+                          : 'Plan a route',
+                      )}
+                </Text>
+              </Button>
+              {/* Nobody knows a distance up front, but anyone can tell a route is too far. */}
+              {guided && !busy && plan && planIsCurrent && plan.walk.distance > 400 && (
+                <Button
+                  variant="outline"
+                  className="min-h-11 py-2"
+                  disabled={!canPlan}
+                  onPress={shorterWalk}
+                >
+                  <Text>{t('Shorter walk')}</Text>
+                </Button>
               )}
-              <Text>
-                {busy
-                  ? t('Finding your walking route…')
-                  : t(plan ? (suggest ? 'Suggest another route' : 'Replan route') : 'Plan a route')}
-              </Text>
-            </Button>
+            </View>
             {busy && (
               <Button
                 variant="outline"

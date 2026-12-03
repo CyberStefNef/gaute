@@ -9,6 +9,56 @@ const byDistance = (a: Path, b: Path) => a.meters - b.meters || a.price - b.pric
 const combination = (rows: number[]) => [...rows].sort((a, b) => a - b).join(',');
 /** How far the first bar may be from the point the night starts near. */
 const START_METERS = 600;
+type Point = { latitude: number; longitude: number };
+const metersFrom = (near: Point | undefined, { latitude, longitude }: Venue) =>
+  near ? distanceKm(near, { latitude: latitude!, longitude: longitude! }) * 1000 : 0;
+/** Without a bar close by, the night starts at one of the three nearest. */
+function startRadius(distances: number[]) {
+  const nearest = [...distances].sort((a, b) => a - b);
+  return nearest[0] > START_METERS ? nearest[Math.min(2, nearest.length - 1)] : START_METERS;
+}
+
+/**
+ * Bars for one beer now, cheapest first: within a short walk of a point, or
+ * anywhere in the city without one. Unlike a route, a deal running now counts.
+ */
+export function cheapBarsNear(options: {
+  city: CityId;
+  venues: Venue[];
+  excludedVenueIds: string[];
+  near?: Point;
+  date?: Date;
+}): (RouteStop & { meters?: number })[] {
+  const { city, near, date = new Date() } = options;
+  const currency = CITIES[city].currency;
+  const excluded = new Set(options.excludedVenueIds);
+  const bars = options.venues.flatMap((venue) => {
+    const { latitude, longitude } = venue;
+    if (
+      latitude === null ||
+      longitude === null ||
+      excluded.has(venue.id) ||
+      cityForVenue(venue).id !== city ||
+      !withinCity({ latitude, longitude }, city)
+    )
+      return [];
+    const offer = eligibleOffers(venue, date)
+      .filter((offer) => !offer.priceEstimate && (offer.currency ?? currency) === currency)
+      .sort((a, b) => a.price - b.price)[0];
+    return offer
+      ? [{ venue, offer: { ...offer, currency }, meters: near && metersFrom(near, venue) }]
+      : [];
+  });
+  const within = startRadius(bars.map((bar) => bar.meters ?? 0));
+  return bars
+    .filter((bar) => (bar.meters ?? 0) <= within)
+    .sort(
+      (a, b) =>
+        a.offer.price - b.offer.price ||
+        (a.meters ?? 0) - (b.meters ?? 0) ||
+        a.venue.id.localeCompare(b.venue.id),
+    );
+}
 
 export async function searchRouteSuggestions(
   options: {
@@ -20,14 +70,13 @@ export async function searchRouteSuggestions(
     exactHalf: boolean;
     excludedVenueIds: string[];
     /** Start at a bar near this point. It only ranks bars and is never part of the route. */
-    near?: { latitude: number; longitude: number };
+    near?: Point;
   },
   signal: AbortSignal,
   client = walkingClient,
 ) {
   const { city, budget, meters, stopCount, exactHalf, excludedVenueIds, near } = options;
-  const fromStart = ({ latitude, longitude }: Venue) =>
-    near ? distanceKm(near, { latitude: latitude!, longitude: longitude! }) * 1000 : 0;
+  const fromStart = (venue: Venue) => metersFrom(near, venue);
   const currency = CITIES[city].currency;
   const excluded = new Set(excludedVenueIds);
   const date = new Date();
@@ -57,10 +106,7 @@ export async function searchRouteSuggestions(
       return offer && fitsBudget(offer.price) ? [{ venue, offer: { ...offer, currency } }] : [];
     })
     .sort((a, b) => a.offer.price - b.offer.price || a.venue.id.localeCompare(b.venue.id));
-  // Without a bar close by, the night starts at one of the three nearest.
-  const nearest = eligible.map(({ venue }) => fromStart(venue)).sort((a, b) => a - b);
-  const startWithin =
-    nearest[0] > START_METERS ? nearest[Math.min(2, nearest.length - 1)] : START_METERS;
+  const startWithin = startRadius(eligible.map(({ venue }) => fromStart(venue)));
   for (const stop of eligible) {
     // No walk within the limit reaches a bar this far from the start.
     if (fromStart(stop.venue) > startWithin + meters) continue;
