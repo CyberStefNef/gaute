@@ -178,7 +178,6 @@ function MyPlaces() {
       {(cachedOnly || places.data) && !page.length && !favoritePlaces.length ? (
         <EmptyState
           title={t('No saved places yet')}
-          description={t('Favourite a bar or check in, and it appears here.')}
           icon={<Icon as={MapPin} size={24} className="text-primary" />}
         >
           <Button onPress={() => navigation.open('/explore')}>

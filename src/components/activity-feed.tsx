@@ -56,10 +56,7 @@ export function ActivityFeed() {
       {loading ? (
         <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
       ) : !feed.length && !errors.length ? (
-        <EmptyState
-          title={t('No shared activity yet')}
-          description={t('Shared visits and routes will appear here.')}
-        >
+        <EmptyState title={t('No shared activity yet')}>
           <Button variant="secondary" size="sm" onPress={() => navigation.open('/community')}>
             <Text>{t('Find friends')}</Text>
           </Button>

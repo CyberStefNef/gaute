@@ -88,6 +88,15 @@ function harness(file: string, overrides = {}) {
     './screen': { contentStyle: {}, EmptyNote: 'EmptyNote', EmptyState: 'EmptyState' },
     './group-journey': { GroupJourney: 'GroupJourney' },
     './group-button': { GroupButton: 'GroupButton' },
+    './route-guide': {
+      GuideAnswers: 'GuideAnswers',
+      nightAnswers: (_continuing: boolean, _t: unknown, onKind: (kind: string) => void) =>
+        [
+          ['one', 'One beer'],
+          ['few', 'A few bars'],
+          ['big', 'Big night'],
+        ].map(([kind, label]) => ({ key: kind, label, answer: () => onKind(kind) })),
+    },
     './invite-button': { InviteButton: 'InviteButton' },
     './saved-routes': { default: 'SavedRoutes' },
     './tonight-bar-list': { TonightBarList: 'TonightBarList' },
@@ -168,11 +177,16 @@ test('empty personal Tonight shows plans and group access without unused stop co
   assert.ok(!tree.some((n) => n.type === 'SocialHub'));
   assert.ok(!tree.some((n) => n.type === 'Button' && text(n) === 'Group'));
   assert.deepEqual(h.routes, []);
-  // The empty state's only action leads to finding a bar.
-  const empty = tree.find((n) => n.type === 'EmptyState')!;
-  assert.equal(empty.props.title, 'No stops yet');
-  tree.find((n) => n.type === 'Button' && text(n) === 'Find a bar')!.props.onPress();
-  assert.equal(h.explored(), 1);
+  // An empty night asks what kind of night it is; an answer opens the planner with it.
+  assert.ok(tree.some((n) => n.type === 'Text' && text(n) === 'What kind of night?'));
+  assert.ok(!tree.some((n) => n.type === 'Button' && text(n) === 'Where next?'));
+  const answers = tree.find((n) => n.type === 'GuideAnswers')!.props.answers;
+  assert.deepEqual(
+    answers.map((answer: { label: string }) => answer.label),
+    ['One beer', 'A few bars', 'Big night'],
+  );
+  answers[1].answer();
+  assert.deepEqual(h.routes, [{ pathname: '/route', params: { kind: 'few' } }]);
 });
 
 test('adding from Explore reveals personal stops and removing the last bar hides them again', () => {

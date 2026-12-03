@@ -190,7 +190,7 @@ export function SocialPrivacySettings() {
             onPress={() => void control.change(control.active ? 'off' : 'tonight')}
           />
           <Text className="text-sm text-muted-foreground">
-            {t('Hides this night’s shared activity. Information already seen cannot be recalled.')}
+            {t('Hides tonight’s shared activity.')}
           </Text>
           {control.active ? (
             <>

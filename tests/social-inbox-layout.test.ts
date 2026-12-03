@@ -96,10 +96,10 @@ test('incoming group activity prevents an empty-inbox message', () => {
   assert.ok(!tree.some((node) => node.type === 'EmptyState'));
 });
 
-test('an entirely empty inbox explains where invitations will appear', () => {
+test('an entirely empty inbox says so in one line', () => {
   const empty = nodes(inbox(false).Inbox()).find((node) => node.type === 'EmptyState');
   assert.equal(empty?.props.title, 'No updates yet');
-  assert.equal(empty?.props.description, 'Invitations and updates from friends will appear here.');
+  assert.equal(empty?.props.description, undefined);
 });
 
 test('an inbox request failure is not presented as an empty inbox', () => {

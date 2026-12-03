@@ -58,12 +58,7 @@ export default function SavedRoutes() {
           <Text>{t('New route')}</Text>
         </Button>
       </View>
-      {!sharedRoutes.length && (
-        <EmptyState
-          title={t('No saved routes yet')}
-          description={t('Create a route or open one shared with your group.')}
-        />
-      )}
+      {!sharedRoutes.length && <EmptyState title={t('No saved routes yet')} />}
       {sharedRoutes.map((route) => {
         const valid =
           isRoutePlan(route.plan, { requireCoverage: false }) && !hasGpsRouteEndpoint(route.plan);

@@ -15,7 +15,7 @@ export function LocalUsageSettings() {
     <Card className="mt-5 gap-3 p-5">
       <Text className="text-lg font-bold">{t('Device statistics')}</Text>
       <Text className="text-sm text-muted-foreground">
-        {t('Usage counts stay on this device for 30 days. Select and copy the report to share it.')}
+        {t('Usage counts stay on this device for 30 days.')}
       </Text>
       {!state.enabled && (
         <Button variant="outline" disabled={disabled} onPress={() => void usage.setEnabled(true)}>

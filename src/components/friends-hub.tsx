@@ -87,10 +87,7 @@ function FriendActivity() {
       {loading ? (
         <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
       ) : friends.data?.length === 0 && !errors.length ? (
-        <EmptyState
-          title={t('No friends yet')}
-          description={t('Add friends to see who is available and where they are.')}
-        />
+        <EmptyState title={t('No friends yet')} />
       ) : null}
       {!loading &&
         friends.data?.map((friend) => {

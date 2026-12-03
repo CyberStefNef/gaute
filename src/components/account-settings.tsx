@@ -218,7 +218,6 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
       <SettingsSection title={t('Support and policy')}>
         <MenuListItem
           title={t('Take the tour')}
-          description={t('A quick look at what Gaute can do.')}
           onPress={() => useAppTour.getState().begin('/explore')}
         />
         <MenuListItem

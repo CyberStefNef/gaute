@@ -142,9 +142,6 @@ export default function QueueMapScreen() {
                   </Pressable>
                 );
               })}
-              <Text className="mt-5 text-xs text-muted-foreground">
-                {t('Walking time excludes stops')}
-              </Text>
             </>
           )}
         </ScreenScroll>

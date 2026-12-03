@@ -191,80 +191,57 @@ export function VenueCard({
         </Card>
       </Pressable>
     );
+  const away = distance !== undefined && (
+    <Text className="text-xs text-muted-foreground">
+      {distanceApproximate && t('About ')}
+      {distance < 1 ? Math.round(distance * 1000) + t(' m away') : money(distance) + t(' km away')}
+    </Text>
+  );
   return (
     <Pressable accessible={false} onPress={showDetails} className="rounded-xl active:opacity-70">
       <Card ref={spot} collapsable={false} testID={'venue-card-' + venue.id} className="gap-0 py-0">
         <CardContent className="p-3">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Details for ') + venue.name}
-            onPress={(event) => {
-              event.stopPropagation();
-              showDetails();
-            }}
-            className="flex-row items-start gap-4 rounded-lg active:opacity-70"
-          >
-            <View className="min-w-0 flex-1">
-              <View className="flex-row items-center gap-1">
-                <Text className="min-w-0 flex-1 text-base font-semibold leading-5">
-                  {venue.name}
-                </Text>
+          <View className="flex-row items-center gap-3">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('Details for ') + venue.name}
+              onPress={(event) => {
+                event.stopPropagation();
+                showDetails();
+              }}
+              className="min-w-0 flex-1 flex-row items-start gap-3 rounded-lg active:opacity-70"
+            >
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text className="text-base font-semibold leading-5">{venue.name}</Text>
+                <VenueAccessNote venue={venue} />
+                <Text className="text-sm text-muted-foreground">{offer.beer}</Text>
+                {away}
               </View>
-              <VenueAccessNote venue={venue} />
-              <Text className="mt-1 text-sm text-muted-foreground">{offer.beer}</Text>
-              {!!venue.address && (
-                <Text className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {venue.address} · {t(city.name)}
-                </Text>
-              )}
-            </View>
-            <View ref={priceSpot} collapsable={false} className="shrink-0 items-end">
-              <Text className="text-2xl font-bold tracking-tight text-primary">{priceText}</Text>
-              <Text className="text-xs text-muted-foreground">{priceUnit}</Text>
-              <PriceEstimateNote offer={offer} currency={city.currency} />
-              {!comparisonEligible && (
-                <Text className="text-xs text-muted-foreground">
-                  {t('Check access and availability')}
-                </Text>
-              )}
-            </View>
-          </Pressable>
-          {!!condition && (
-            <Text className="mt-2 text-sm font-medium text-foreground">{condition}</Text>
-          )}
-          <View className="mt-2 flex-row items-center gap-2">
-            <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-2">
-              <View ref={pillSpot} collapsable={false}>
-                {/* A 0.5 L serving is already the price above; only another size adds news. */}
-                {offer.ml !== 500 && (
+              <View ref={priceSpot} collapsable={false} className="shrink-0 items-end">
+                <Text className="text-2xl font-bold tracking-tight text-primary">{priceText}</Text>
+                <Text className="text-xs text-muted-foreground">{priceUnit}</Text>
+                <PriceEstimateNote offer={offer} currency={city.currency} />
+                {!comparisonEligible && (
                   <Text className="text-xs text-muted-foreground">
-                    {`${servingPrice} · ${servingUnit}`}
+                    {t('Check access and availability')}
                   </Text>
                 )}
               </View>
-              {distance !== undefined && (
-                <Text className="text-xs text-muted-foreground">
-                  {distanceApproximate && t('About ')}
-                  {distance < 1
-                    ? Math.round(distance * 1000) + t(' m away')
-                    : money(distance) + t(' km away')}
-                </Text>
-              )}
-            </View>
+            </Pressable>
+            {/* One tap adds the bar; the label is in the accessible name, not on every card. */}
             {!readonly && (
               <View ref={addSpot} collapsable={false}>
                 {count ? (
                   <View
-                    className="min-h-11 flex-row items-center gap-1.5 px-2"
+                    className="h-11 w-11 items-center justify-center"
                     accessibilityLabel={t('%{bar} is in Tonight', { bar: venue.name })}
                   >
-                    <Check size={16} color={colors.mutedForeground} />
-                    <Text className="text-sm text-muted-foreground">{t('In Tonight')}</Text>
+                    <Check size={20} color={colors.mutedForeground} />
                   </View>
                 ) : (
                   <Button
                     variant="secondary"
-                    size="sm"
+                    size="icon"
                     accessibilityLabel={t('Add %{bar} to Tonight', { bar: venue.name })}
                     disabled={!ready}
                     onPress={(event) => {
@@ -272,13 +249,23 @@ export function VenueCard({
                       add(venue, offer);
                     }}
                   >
-                    <Plus size={16} color={colors.primary} />
-                    <Text>{t('Add to Tonight')}</Text>
+                    <Plus size={20} color={colors.primary} />
                   </Button>
                 )}
               </View>
             )}
           </View>
+          {!!condition && (
+            <Text className="mt-2 text-sm font-medium text-foreground">{condition}</Text>
+          )}
+          {/* A 0.5 L serving is already the price above; only another size adds news. */}
+          {offer.ml !== 500 && (
+            <View ref={pillSpot} collapsable={false} className="mt-1 self-start">
+              <Text className="text-xs text-muted-foreground">
+                {`${servingPrice} · ${servingUnit}`}
+              </Text>
+            </View>
+          )}
           <PriceSourceNote offer={offer} />
         </CardContent>
       </Card>

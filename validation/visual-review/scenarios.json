@@ -120,7 +120,7 @@
       "screen": "Prices",
       "state": "Scrolled price list",
       "route": "/prices",
-      "expect": ["Prices", "Add to Tonight"],
+      "expect": ["Prices", "to Tonight"],
       "avoid": [],
       "setup": "Open Prices and scroll into the list."
     },
@@ -261,7 +261,7 @@
       "screen": "Route",
       "state": "Suggested bar-to-bar route",
       "route": "/route",
-      "expect": ["Here is the cheapest route I found.", "Another route", "Beer total"],
+      "expect": ["3 bars", "min walk", "Another route", "Add to Tonight"],
       "avoid": [],
       "setup": "Open Route and answer A few bars."
     },
@@ -271,7 +271,7 @@
       "screen": "Route",
       "state": "Suggested route stops",
       "route": "/route",
-      "expect": ["Route planner", "Route stop 1:", "Dismiss"],
+      "expect": ["Route planner", "Route stop 1:", "and replan route"],
       "avoid": [],
       "setup": "Answer A few bars, then scroll to the route's stops."
     },
@@ -281,11 +281,7 @@
       "screen": "Route",
       "state": "Dismissed pubs excluded",
       "route": "/route",
-      "expect": [
-        "Route planner",
-        "Dismissed pubs are excluded from this route.",
-        "Include dismissed pubs"
-      ],
+      "expect": ["Route planner", "Include dismissed pubs"],
       "avoid": [],
       "setup": "Answer A few bars, dismiss the first stop and wait for the new route."
     },
@@ -303,9 +299,9 @@
       "id": "ROU-10",
       "section": "Explore",
       "screen": "Route",
-      "state": "One beer suggestion",
+      "state": "Cheapest beer for one stop",
       "route": "/route",
-      "expect": ["How about", "Add to Tonight", "Another bar"],
+      "expect": ["Cheapest beer", "to Tonight"],
       "avoid": [],
       "setup": "Open Route and answer One beer."
     },
@@ -379,7 +375,7 @@
       "screen": "Tonight",
       "state": "Empty personal plan",
       "route": "/tonight",
-      "expect": ["No stops yet", "Find a bar", "Plan with friends", "Inbox"],
+      "expect": ["What kind of night?", "One beer", "Plan with friends", "Inbox"],
       "avoid": ["Manage group", "Add a bar", "[text] \"Group\""],
       "setup": "Open Tonight and prepare: empty personal plan.",
       "reference": {
@@ -2016,7 +2012,7 @@
       "route": "/tonight",
       "expect": ["Plan a route", "5 of 12", "Next"],
       "avoid": [],
-      "setup": "Continue the tour to step 5 on Tonight with the Plan a route button spotlit. Keep the app in English."
+      "setup": "Continue the tour to step 5 on an empty Tonight with the What kind of night? question spotlit. Keep the app in English."
     },
     {
       "id": "TUR-05",
