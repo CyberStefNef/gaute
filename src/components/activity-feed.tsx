@@ -15,7 +15,8 @@ import { ActivityDetail, DetailLink } from './friends-hub';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
 
-export function ActivityFeed() {
+/** Friends' shared visits and the group's shared routes, newest first. `quiet` drops the empty state. */
+export function ActivityFeed({ quiet = false }: { quiet?: boolean }) {
   const { t, locale } = useTranslation();
   const navigation = useAppNavigation();
   const now = useNow();
@@ -53,7 +54,7 @@ export function ActivityFeed() {
       ))}
       {loading ? (
         <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
-      ) : !feed.length && !errors.length ? (
+      ) : !feed.length && !errors.length && !quiet ? (
         <EmptyState title={t('No shared activity yet')}>
           <Button variant="secondary" size="sm" onPress={() => navigation.open('/manage-friends')}>
             <Text>{t('Find friends')}</Text>

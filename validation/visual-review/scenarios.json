@@ -456,12 +456,12 @@
     {
       "id": "TON-08",
       "section": "Community",
-      "screen": "Events",
+      "screen": "Activity",
       "state": "Plans options",
-      "route": "/community?section=events",
+      "route": "/community?section=activity",
       "expect": ["New plan", "Calendar"],
       "avoid": [],
-      "setup": "Open Community, select Events, and use the plan and calendar actions.",
+      "setup": "Open Community, select Activity, and use the plan and calendar actions.",
       "reference": {
         "path": "output/tonight-quiet-plan-options-android.png",
         "platform": "android",
@@ -2020,9 +2020,9 @@
       "screen": "App tour",
       "state": "Community sections",
       "route": "/community",
-      "expect": ["Activity and Events", "9 of 11", "Next"],
+      "expect": ["Plans and activity", "9 of 11", "Next"],
       "avoid": [],
-      "setup": "Continue the tour to step 9 with Friends, Activity and Events spotlit. Keep the app in English."
+      "setup": "Continue the tour to step 9 with Friends and Activity spotlit. Keep the app in English."
     },
     {
       "id": "TUR-06",
@@ -2040,9 +2040,9 @@
       "screen": "Activity",
       "state": "Empty feed",
       "route": "/community?section=activity",
-      "expect": ["Activity", "No shared activity yet"],
+      "expect": ["Activity", "New plan", "No shared activity yet"],
       "avoid": [],
-      "setup": "Open Community and select Activity on a synthetic account without shared visits or group routes."
+      "setup": "Open Community and select Activity on a synthetic account without plans, shared visits or group routes."
     },
     {
       "id": "ACT-02",

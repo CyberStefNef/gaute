@@ -161,8 +161,8 @@ test('three tabs separate discovery, the active outing and the community', () =>
     assert.equal(primaryTabForPath(path), 'community');
   assert.equal(primaryTabForPath('/popular-places'), 'map');
   assert.equal(primaryTabForPath('/social-notifications'), 'community');
-  assert.equal(screenParentPath('/calendar'), '/community?section=events');
-  assert.equal(screenParentPath('/event/example'), '/community?section=events');
+  assert.equal(screenParentPath('/calendar'), '/community?section=activity');
+  assert.equal(screenParentPath('/event/example'), '/community?section=activity');
   const nav = createPrimaryNavigationTracker();
   nav.visit('tonight', '/tonight');
   assert.equal(nav.visit('tonight-venue', '/venue/example'), 'tonight');

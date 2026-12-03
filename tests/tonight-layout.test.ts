@@ -101,6 +101,7 @@ function harness(file: string, overrides = {}) {
     './saved-routes': { default: 'SavedRoutes' },
     './tonight-bar-list': { TonightBarList: 'TonightBarList' },
     './social-hub': { SocialHub: 'SocialHub' },
+    './activity-feed': { ActivityFeed: 'ActivityFeed' },
     './group-friend-invites': { PendingInvitationsNotice: 'PendingInvitationsNotice' },
     '@/components/ui/menu-list': { MenuListItem: 'MenuListItem' },
     './social-entry': { SocialEntry: 'SocialEntry' },
@@ -160,7 +161,7 @@ function harness(file: string, overrides = {}) {
   };
   const planning = () => {
     const node = render().find(
-      (node) => typeof node.type === 'function' && node.type.name === 'PlanningHub',
+      (node) => typeof node.type === 'function' && node.type.name === 'Timeline',
     );
     assert.ok(node);
     index = 100;
@@ -332,6 +333,8 @@ test('Plans replaces raw timezone/status fields with readable dates and preserve
   tree = h.planning();
   assert.match(tree.map(text).join(' '), /Plan cancelled/);
   assert.match(tree.map(text).join(' '), /Reconfirm your reply/);
+  // Plans sit above the feed; with plans listed the feed adds no empty message.
+  assert.equal(tree.find((n) => n.type === 'ActivityFeed')!.props.quiet, true);
 });
 
 test('planning destinations stay available without a name gate and loading never pretends to be empty', () => {
@@ -341,12 +344,16 @@ test('planning destinations stay available without a name gate and loading never
   root.find((n) => n.type === 'Button' && text(n) === 'New plan')!.props.onPress();
   // The Inbox has one header entry on every tab; Plans only offers its own destinations.
   assert.ok(!root.find((n) => n.props.accessibilityLabel === 'Invitations and updates'));
-  root.find((n) => n.props.accessibilityLabel === 'Calendar')!.props.onPress();
+  root.find((n) => n.type === 'Button' && text(n) === 'Calendar')!.props.onPress();
   assert.deepEqual(h.routes, ['/ask-friends', '/calendar']);
   h.result.data = undefined;
   assert.match(h.planning().map(text).join(' '), /Loading/);
+  assert.ok(!h.planning().some((n) => n.type === 'ActivityFeed'));
+  // Without plans the feed follows directly and owns the empty state.
   h.result.data = [];
-  assert.match(h.planning().map(text).join(' '), /No upcoming plans/);
+  const empty = h.planning();
+  assert.ok(!empty.some((n) => n.type === 'Button'));
+  assert.equal(empty.find((n) => n.type === 'ActivityFeed')!.props.quiet, false);
 });
 
 test('Tonight offers group access for a personal plan without duplicating active group context', () => {

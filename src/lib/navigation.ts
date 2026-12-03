@@ -123,7 +123,7 @@ export function primaryTabForPath(path: string, mode?: string): BarTab | undefin
 export function screenParentPath(path: string, mode?: string): string {
   if (path === '/calendar-settings') return '/calendar';
   if (path.startsWith('/event/') || ['/calendar', '/ask-friends', '/event-invite'].includes(path))
-    return '/community?section=events';
+    return '/community?section=activity';
   if (path === '/offline-maps') return '/settings';
   if (path === '/groups') return '/group';
   if (path === '/game' || path === '/play') return '/games';

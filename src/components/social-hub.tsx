@@ -1,5 +1,5 @@
 import { PendingInvitationsNotice } from './group-friend-invites';
-import { EmptyNote } from './screen';
+import { ActivityFeed } from './activity-feed';
 import { useShallow } from 'zustand/react/shallow';
 import { planWhenLabel } from '@/lib/event-display';
 import Plus from 'lucide-react-native/icons/plus';
@@ -19,80 +19,88 @@ import { Card } from './ui/card';
 import { Text } from './ui/text';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 
+/** Community's Activity section: plans ahead first, then what friends shared. */
 export function SocialHub() {
   const navigation = useAppNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   return (
-    <View className="gap-1">
-      <View className="flex-row flex-wrap items-center gap-2">
-        <Text accessibilityRole="header" className="min-w-0 flex-1 text-base font-semibold">
-          {t('My plans')}
-        </Text>
-        <Button variant="ghost" size="sm" onPress={() => navigation.open('/ask-friends')}>
-          <Plus size={16} color={colors.primary} />
+    <View>
+      {/* Named tools, in the same quiet row Friends uses for its tools. */}
+      <View className="flex-row items-center gap-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="min-w-0 flex-1 gap-2 px-0"
+          onPress={() => navigation.open('/ask-friends')}
+        >
+          <Plus size={18} color={colors.mutedForeground} />
           <Text>{t('New plan')}</Text>
         </Button>
         <Button
           variant="ghost"
-          size="icon"
-          accessibilityLabel={t('Calendar')}
+          size="sm"
+          className="min-w-0 flex-1 gap-2 px-0"
           onPress={() => navigation.open('/calendar')}
         >
-          <CalendarDays size={22} color={colors.primary} />
+          <CalendarDays size={18} color={colors.mutedForeground} />
+          <Text>{t('Calendar')}</Text>
         </Button>
       </View>
       <SocialEntry requireName={false}>
         <PendingInvitationsNotice />
-        <PlanningHub />
         <GroupEventInvitations />
+        <Timeline />
       </SocialEntry>
     </View>
   );
 }
-function PlanningHub() {
+function Timeline() {
   const navigation = useAppNavigation();
   const { t, locale } = useTranslation();
   const { colors } = useAppTheme();
   const upcoming = useSocialQuery(api.events.upcoming, {});
   const now = useNow();
   const [deviceZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
-  const events = upcoming.data?.filter((event) => event.endsAt > now.getTime());
+  const events = upcoming.data?.filter((event) => event.endsAt > now.getTime()) ?? [];
+  // Loading must not look like an empty section.
+  if (!upcoming.data && !upcoming.error)
+    return <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>;
   return (
-    <View className="min-h-8">
-      {upcoming.error ? (
-        <Text accessibilityRole="alert">{t(upcoming.error)}</Text>
-      ) : !events ? (
-        <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
-      ) : events.length === 0 ? (
-        <EmptyNote>{t('No upcoming plans.')}</EmptyNote>
-      ) : (
-        events.map((event) => (
-          <Button
-            key={event.id}
-            variant="ghost"
-            className="justify-between rounded-none border-b border-border bg-transparent px-0 py-2"
-            onPress={() =>
-              navigation.open({
-                pathname: '/event/[id]',
-                params: { id: event.id },
-              })
-            }
-          >
-            <View className="min-w-0 flex-1 gap-1">
-              <Text className="text-left font-semibold">{event.title}</Text>
-              <Text className="text-left text-xs text-muted-foreground">
-                {planWhenLabel(event.when, locale, now.getTime(), deviceZone, t)}
-                {event.state === 'cancelled' ? ` · ${t('Plan cancelled')}` : ''}
-              </Text>
-              {event.needsReconfirmation ? (
-                <Text className="text-left text-xs text-primary">{t('Reconfirm your reply')}</Text>
-              ) : null}
-            </View>
-            <ChevronRight size={18} color={colors.primary} />
-          </Button>
-        ))
-      )}
+    <View>
+      {upcoming.error ? <Text accessibilityRole="alert">{t(upcoming.error)}</Text> : null}
+      {events.map((event) => (
+        <Button
+          key={event.id}
+          variant="ghost"
+          className="justify-start gap-3 rounded-none border-b border-border bg-transparent px-0 py-3"
+          onPress={() =>
+            navigation.open({
+              pathname: '/event/[id]',
+              params: { id: event.id },
+            })
+          }
+        >
+          <View className="h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary">
+            <CalendarDays size={18} color={colors.primary} />
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text numberOfLines={1} className="text-left font-semibold">
+              {event.title}
+            </Text>
+            <Text className="text-left text-xs text-muted-foreground">
+              {planWhenLabel(event.when, locale, now.getTime(), deviceZone, t)}
+              {event.state === 'cancelled' ? ` · ${t('Plan cancelled')}` : ''}
+            </Text>
+            {event.needsReconfirmation ? (
+              <Text className="text-left text-xs text-primary">{t('Reconfirm your reply')}</Text>
+            ) : null}
+          </View>
+          <ChevronRight size={18} color={colors.primary} />
+        </Button>
+      ))}
+      {/* With plans listed, an empty feed needs no message of its own. */}
+      <ActivityFeed quiet={events.length > 0} />
     </View>
   );
 }

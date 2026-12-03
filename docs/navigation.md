@@ -25,17 +25,16 @@ Tonight owns the active private or group outing: stops, journey, counters,
 ratings and contextual games/route planning. The group's saved routes are
 listed in the route planner under All options.
 
-Community owns Friends, Activity and Events, selected with the `section`
-parameter. Friends shows connections and their live availability/location, with
-its map and friend management actions. Activity
-(`/community?section=activity`) is the chronological feed of authorized
-friend-shared visits and current-group route shares; a route post opens the
-saved route in the planner and does not publish it to a wider audience.
-Invitations, responses, reminders and acceptance receipts belong to the Inbox.
-Events owns upcoming private plans, invitations, creation, calendar and
-optional calendar sync. `/activity`, `/friends` and
-`/community?section=routes` land in Community. The previous popular-place
-map now lives at `/popular-places`.
+Community owns Friends and Activity, selected with the `section` parameter.
+Friends shows connections and their live availability/location, with its map
+and friend management actions. Activity (`/community?section=activity`) starts
+with New plan and Calendar, lists upcoming private plans and invitations, and
+continues with the chronological feed of authorized friend-shared visits and
+current-group route shares. A route post opens the saved route in the planner
+and does not publish it to a wider audience. Invitations, responses, reminders
+and acceptance receipts belong to the Inbox. `/activity`, `/friends` and the
+old `section=events` and `section=routes` links land in Community. The previous
+popular-place map now lives at `/popular-places`.
 
 Venue details owns venue information, prices, directions, favourites and Add to
 Tonight. Personal stops expose Check in as their arrival action, using the existing visit
@@ -77,7 +76,7 @@ Community's Friends view opens the live friends map; `/friend-places` keeps
 redirecting to that map. My places and private visit history stay under Account.
 Tonight group lifecycle actions live in Group options, including the existing
 Leave confirmation and admin handover. Popular places remains separate public
-discovery. Events exposes Calendar directly; provider integration remains at
+discovery. Activity exposes Calendar directly; provider integration remains at
 `/calendar-settings`.
 
 Ordinary overflow actions use the shared RN Primitives dropdown. Rich editors,
@@ -86,7 +85,7 @@ and device actions use the same flat menu rows. Invite selection is a searchable
 bounded multi-select rather than an unbounded list of recipient chips. Existing
 plans and the Invite sheet let members select friends and send invitations in app.
 Tonight group invitations are answered in the Inbox with explicit Join
-and Decline actions; Community Events shows one row that opens it. Joining uses the existing group state owner and preserves
+and Decline actions; Community Activity shows one row that opens it. Joining uses the existing group state owner and preserves
 pending-edit checks. Displayed dates and numbers follow the phone locale and region independently of the app's
 translation preference.
 

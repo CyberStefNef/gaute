@@ -7,8 +7,6 @@ import { FriendsHub } from '@/components/friends-hub';
 import { SocialHub } from '@/components/social-hub';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Text } from '@/components/ui/text';
-import { ActivityFeed } from '@/components/activity-feed';
-import { SocialEntry } from '@/components/social-entry';
 import { useTranslation } from '@/lib/language';
 import { useTourTarget } from '@/components/use-tour-target';
 
@@ -18,13 +16,9 @@ export default function Community() {
   const { t } = useTranslation();
   const sections = useRef<ViewInstance>(null);
   useTourTarget('community-sections', sections);
-  // Saved routes moved into Activity; old `routes` links land there.
+  // Plans and saved routes live in Activity; old `events` and `routes` links land there.
   const selected =
-    section === 'events'
-      ? 'events'
-      : section === 'activity' || section === 'routes'
-        ? 'activity'
-        : 'friends';
+    section && ['activity', 'events', 'routes'].includes(section) ? 'activity' : 'friends';
   return (
     <Screen scope="community">
       <SocialTabHeader title="Community" />
@@ -40,7 +34,7 @@ export default function Community() {
               if (value) router.setParams({ section: value });
             }}
           >
-            {(['friends', 'activity', 'events'] as const).map((value) => (
+            {(['friends', 'activity'] as const).map((value) => (
               <ToggleGroupItem
                 key={value}
                 value={value}
@@ -55,15 +49,7 @@ export default function Community() {
             ))}
           </ToggleGroup>
         </View>
-        {selected === 'events' ? (
-          <SocialHub />
-        ) : selected === 'activity' ? (
-          <SocialEntry requireName={false}>
-            <ActivityFeed />
-          </SocialEntry>
-        ) : (
-          <FriendsHub />
-        )}
+        {selected === 'activity' ? <SocialHub /> : <FriendsHub />}
       </ScreenScroll>
     </Screen>
   );

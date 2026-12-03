@@ -45,7 +45,7 @@ test('the tour explains the tabs, then going out together, friends and their pri
       'Add friends',
       'Up for a beer?',
       'Friends map',
-      'Activity and Events',
+      'Plans and activity',
       'Inbox',
       'Ghost',
     ],

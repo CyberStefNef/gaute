@@ -87,8 +87,8 @@ export const APP_TOUR_STEPS: readonly TourStep[] = [
   },
   {
     target: 'community-sections',
-    title: 'Activity and Events',
-    body: 'Check-ins from your friends, and plans for another day.',
+    title: 'Plans and activity',
+    body: 'Plans for another day, and check-ins from your friends.',
   },
   {
     target: 'inbox',

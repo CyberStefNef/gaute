@@ -35,7 +35,7 @@ export default function PlanCalendar() {
     <Screen>
       <ScreenHeader
         title={t('Calendar')}
-        fallback="/community?section=events"
+        fallback="/community?section=activity"
         action={
           <>
             <Button

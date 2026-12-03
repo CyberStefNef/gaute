@@ -343,6 +343,7 @@ function RoutePlanner({
     [endValid, setEndValid] = useState(true);
   const [routeName, setRouteName] = useState(initialSaved?.name || ''),
     [saving, setSaving] = useState(false),
+    [saveError, setSaveError] = useState(''),
     [savedId, setSavedId] = useState(initialSaved?.id || ''),
     [savedInvite, setSavedInvite] = useState('');
   const [excludedVenueIds, setExcludedVenueIds] = useState<string[]>(
@@ -683,12 +684,12 @@ function RoutePlanner({
   async function save() {
     if (!plan || !planIsCurrent || readonly || busy) return;
     if (hasGpsRouteEndpoint(plan)) {
-      setError(t(GPS_ROUTE_SHARING_ERROR));
+      setSaveError(t(GPS_ROUTE_SHARING_ERROR));
       return;
     }
     const savingVersion = version.current;
     setSaving(true);
-    setError('');
+    setSaveError('');
     try {
       const result = await saveRoute(
         routeName.trim() || plan.start.name + ' → ' + plan.end.name,
@@ -700,7 +701,7 @@ function RoutePlanner({
       }
     } catch (e) {
       if (savingVersion === version.current)
-        setError(e instanceof Error ? e.message : 'Could not save the route.');
+        setSaveError(e instanceof Error ? e.message : 'Could not save the route.');
     } finally {
       setSaving(false);
     }
@@ -1310,6 +1311,12 @@ function RoutePlanner({
                                     : t('Save with friends')}
                             </Text>
                           </Button>
+                          {/* Beside the button: the page's own error line is far above. */}
+                          {!!saveError && (
+                            <Text accessibilityRole="alert" className="text-sm text-destructive">
+                              {t(saveError)}
+                            </Text>
+                          )}
                           {!busy && planIsCurrent && !!savedId && (
                             <RouteShareButton
                               invite={invite}
