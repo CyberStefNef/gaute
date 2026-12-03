@@ -81,7 +81,7 @@ export function MapFilters({
                 variant="outline"
                 accessibilityLabel={t('Choose beer')}
                 accessibilityState={{ expanded: beerSelectOpen }}
-                className="justify-between"
+                className="h-12 justify-between rounded-md border border-input bg-background px-3"
                 onPress={() => setBeerSelectOpen(true)}
               >
                 <Text className="min-w-0 flex-1 text-left" numberOfLines={2}>

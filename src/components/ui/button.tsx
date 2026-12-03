@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 const buttonVariants = cva(
   cn(
-    'group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none',
+    'group shrink-0 flex-row items-center justify-center gap-2 rounded-full shadow-none',
     Platform.select({
       web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive outline-hidden transition-colors focus-visible:ring-[3px] disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
     }),
@@ -24,12 +24,8 @@ const buttonVariants = cva(
             web: 'hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40',
           }),
         ),
-        outline: cn(
-          'border-border bg-card active:bg-secondary dark:bg-input/30 dark:border-input dark:active:bg-input/50 border',
-          Platform.select({
-            web: 'hover:bg-secondary dark:hover:bg-input/50',
-          }),
-        ),
+        // The neutral button: a quiet filled shape, so only containers and fields carry outlines.
+        outline: cn('bg-muted active:bg-input', Platform.select({ web: 'hover:bg-input' })),
         secondary: cn(
           'bg-secondary active:bg-secondary/80',
           Platform.select({ web: 'hover:bg-secondary/80' }),
@@ -41,12 +37,9 @@ const buttonVariants = cva(
         link: '',
       },
       size: {
-        default: cn('min-h-11 px-4 py-2.5', Platform.select({ web: 'has-[>svg]:px-3' })),
-        sm: cn(
-          'min-h-11 gap-1.5 rounded-md px-3 py-2',
-          Platform.select({ web: 'has-[>svg]:px-2.5' }),
-        ),
-        lg: cn('min-h-14 rounded-md px-6 py-3', Platform.select({ web: 'has-[>svg]:px-4' })),
+        default: cn('min-h-11 px-5 py-2.5', Platform.select({ web: 'has-[>svg]:px-4' })),
+        sm: cn('min-h-11 gap-1.5 px-3.5 py-2', Platform.select({ web: 'has-[>svg]:px-3' })),
+        lg: cn('min-h-14 px-6 py-3', Platform.select({ web: 'has-[>svg]:px-5' })),
         icon: 'h-11 w-11',
       },
     },

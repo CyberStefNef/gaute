@@ -149,7 +149,7 @@ export function VenueCard({
               )}
             </View>
             <View className="items-end">
-              <Text className="text-xl font-bold text-primary">{priceText}</Text>
+              <Text className="text-xl font-bold">{priceText}</Text>
               <Text className="text-xs text-muted-foreground">{priceUnit}</Text>
               <PriceEstimateNote offer={offer} currency={city.currency} />
               {!comparisonEligible && (
@@ -218,7 +218,7 @@ export function VenueCard({
                 {away}
               </View>
               <View ref={priceSpot} collapsable={false} className="shrink-0 items-end">
-                <Text className="text-2xl font-bold tracking-tight text-primary">{priceText}</Text>
+                <Text className="text-xl font-bold tracking-tight">{priceText}</Text>
                 <Text className="text-xs text-muted-foreground">{priceUnit}</Text>
                 <PriceEstimateNote offer={offer} currency={city.currency} />
                 {!comparisonEligible && (

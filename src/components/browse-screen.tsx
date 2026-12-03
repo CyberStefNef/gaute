@@ -335,11 +335,11 @@ function MapBrowseContent() {
             </Button>
           </View>
         )}
-      <View className="absolute right-4 top-3 z-20 rounded-md border border-border bg-card shadow-lg shadow-black/25">
+      <View className="absolute right-4 top-3 z-20 overflow-hidden rounded-full border border-border bg-card shadow-md shadow-black/10">
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-b-none"
+          className="rounded-none"
           accessibilityLabel={t('Locate me on map')}
           disabled={locating}
           onPress={() => void locate()}
@@ -357,7 +357,7 @@ function MapBrowseContent() {
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-t-none"
+          className="rounded-none"
           accessibilityLabel={t('Plan a route')}
           onPress={openRoute}
         >
@@ -368,7 +368,7 @@ function MapBrowseContent() {
         <Button
           variant="outline"
           size="sm"
-          className="absolute left-4 top-3 z-20 bg-card shadow-lg shadow-black/25"
+          className="absolute left-4 top-3 z-20 border border-border bg-card shadow-md shadow-black/10"
           onPress={() => selectTab('list')}
         >
           <List size={16} color={colors.foreground} />

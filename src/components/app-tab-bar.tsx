@@ -70,8 +70,7 @@ export function AppTabButton({
       }
       onPress={onPress}
       className={
-        'min-h-14 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl py-1 ' +
-        (isFocused ? 'bg-secondary' : '')
+        'min-h-14 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl py-1 active:bg-muted'
       }
       style={{ maxWidth: 187 }}
     >

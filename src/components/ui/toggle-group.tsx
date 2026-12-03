@@ -50,7 +50,7 @@ function ToggleGroup({
       className={cn(
         'flex flex-row items-center rounded-md shadow-none',
         Platform.select({ web: 'w-fit' }),
-        variant === 'outline' && 'gap-1 rounded-xl bg-muted/60 p-1',
+        variant === 'outline' && 'gap-1 rounded-full bg-muted p-1',
         className,
       )}
       {...props}
@@ -125,7 +125,7 @@ function ToggleGroupItem({
           'min-w-0 shrink-0 rounded-none shadow-none',
           isFirst && 'rounded-l-md',
           isLast && 'rounded-r-md',
-          outlined && 'rounded-lg border-0',
+          outlined && 'rounded-full border-0',
           Platform.select({
             web: 'flex-1 focus:z-10 focus-visible:z-10',
           }),

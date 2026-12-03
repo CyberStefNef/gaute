@@ -111,7 +111,7 @@ export function GroupRatings({
                     key={venue.id}
                     variant="ghost"
                     disabled={busy || voting.some((r) => r.venueId === venue.id)}
-                    className="h-auto min-h-11 justify-start"
+                    className="h-auto min-h-11 justify-start rounded-xl"
                     accessibilityLabel={t('Start rating ') + venue.name}
                     onPress={() => void run(() => s.startRatingRound(venue.id, venue.name))}
                   >
