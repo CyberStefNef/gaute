@@ -130,9 +130,15 @@ function tests(env, fd) {
 }
 // --keep-backend leaves the disposable backend up and records it here, so the
 // next run skips container start-up, secrets and (when unchanged) the deploy.
-// A detached timer removes it after --keep-minutes (default 60) regardless.
-// Stop it early with `npm run test:integration -- --stop-backend`.
+// A detached timer removes it --keep-minutes (default 60) after the last run
+// ends. Stop it early with `npm run test:integration -- --stop-backend`.
 const keptFile = path.join(root, 'output/integration-backend.json');
+// The run holding this lock owns the kept backend; a concurrent run in the same
+// worktree starts its own, so neither imports over or removes the other's data.
+const keptLock = path.join(root, 'output/integration-backend.lock');
+// While a run is in progress its backend removes itself after this long, so a
+// killed run cannot leave the container behind. Each step times out at ten minutes.
+const runGuardMinutes = 120;
 const webStamp = path.join(root, 'output/integration-web.json');
 // Everything the web export reads: the app, the modules it imports from
 // convex/ and server/, and the build and config scripts.
@@ -210,39 +216,89 @@ function scheduleRemoval(name, minutes) {
   timer.unref();
   return timer.pid;
 }
+function commandLine(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return '';
+  const result = spawnSync('ps', ['-o', 'args=', '-p', String(pid)], {
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  return result.status === 0 ? result.stdout : '';
+}
 function cancelRemoval(kept) {
+  // Only signal the timer this script started for this container.
+  if (!kept.timerPid || !commandLine(kept.timerPid).includes(kept.name)) return;
   try {
-    // Only signal the timer this script started for this container.
-    if (!readFileSync(`/proc/${kept.timerPid}/cmdline`, 'utf8').includes(kept.name)) return;
     process.kill(-kept.timerPid, 'SIGTERM');
   } catch {}
 }
-async function liveKeptBackend() {
-  const kept = readJson(keptFile);
-  if (!kept) return null;
-  const running = spawnSync('docker', ['inspect', '--format', '{{.State.Running}}', kept.name], {
+function recordKept(backend, timerPid, minutes) {
+  writeFileSync(
+    keptFile,
+    JSON.stringify({ ...backend, timerPid, expiresAt: Date.now() + minutes * 60_000 }),
+    { mode: 0o600 },
+  );
+}
+// Returns the pid of another live run holding the kept backend, or 0 once this
+// run holds it. A lock left by a killed run is taken over.
+function claimKept() {
+  mkdirSync(path.dirname(keptLock), { recursive: true });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      writeFileSync(keptLock, String(process.pid), { flag: 'wx', mode: 0o600 });
+      return 0;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+    let owner = 0;
+    try {
+      owner = Number(readFileSync(keptLock, 'utf8'));
+    } catch {}
+    if (commandLine(owner).includes('local-integration')) return owner;
+    rmSync(keptLock, { force: true });
+  }
+  throw Error('Could not lock ' + keptLock + '.');
+}
+function releaseKept() {
+  try {
+    if (readFileSync(keptLock, 'utf8') === String(process.pid)) rmSync(keptLock);
+  } catch {}
+}
+async function healthy(backend) {
+  const running = spawnSync('docker', ['inspect', '--format', '{{.State.Running}}', backend.name], {
     encoding: 'utf8',
     timeout: 15000,
   });
+  if (running.stdout?.trim() !== 'true') return false;
+  // A loaded machine can answer slowly; only a missing answer means unhealthy.
   try {
-    if (
-      running.stdout?.trim() === 'true' &&
-      (await fetch(kept.cloud + '/version', { signal: AbortSignal.timeout(2000) })).ok
-    )
-      return kept;
-  } catch {}
+    return (await fetch(backend.cloud + '/version', { signal: AbortSignal.timeout(10_000) })).ok;
+  } catch {
+    return false;
+  }
+}
+// Call only while holding the lock.
+async function liveKeptBackend() {
+  const kept = readJson(keptFile);
+  if (!kept) return null;
+  if (await healthy(kept)) return kept;
   cancelRemoval(kept);
   removeContainer(kept.name);
   rmSync(keptFile, { force: true });
   return null;
 }
 function stopKeptBackend() {
-  const kept = readJson(keptFile);
-  if (!kept) return console.log('No kept integration backend.');
-  cancelRemoval(kept);
-  removeContainer(kept.name);
-  rmSync(keptFile, { force: true });
-  console.log('Removed the kept integration backend ' + kept.name + '.');
+  const owner = claimKept();
+  if (owner) throw Error(`Integration run ${owner} is using the kept backend; stop it first.`);
+  try {
+    const kept = readJson(keptFile);
+    if (!kept) return console.log('No kept integration backend.');
+    cancelRemoval(kept);
+    removeContainer(kept.name);
+    rmSync(keptFile, { force: true });
+    console.log('Removed the kept integration backend ' + kept.name + '.');
+  } finally {
+    releaseKept();
+  }
 }
 async function main() {
   const explicit = integrationTarget(process.env);
@@ -270,16 +326,23 @@ async function main() {
   chmodSync(directory, 0o700);
   const log = path.join(directory, 'integration.log'),
     fd = openSync(log, 'wx', 0o600);
-  const kept = await liveKeptBackend();
+  const owner = claimKept();
+  if (owner)
+    console.log(
+      `Integration run ${owner} is using the kept backend; this run starts and removes its own.`,
+    );
+  const kept = owner ? null : await liveKeptBackend();
   const name = kept?.name ?? 'gaute-integration-' + randomUUID();
   // Every backend gets a removal timer as soon as it is ours, so an interrupted
-  // or killed run cannot leave the container behind.
+  // or killed run cannot leave the container behind. The kept record names the
+  // current timer, so the next run cancels the right one.
   let created = false,
     backend = kept,
     timerPid;
   if (kept) {
     cancelRemoval(kept);
-    timerPid = scheduleRemoval(name, keepMinutes);
+    timerPid = scheduleRemoval(name, runGuardMinutes);
+    recordKept(kept, timerPid, runGuardMinutes);
     created = true;
   }
   const env = Object.fromEntries(
@@ -359,7 +422,7 @@ async function main() {
         fd,
       );
       created = true;
-      timerPid = scheduleRemoval(name, keepMinutes);
+      timerPid = scheduleRemoval(name, runGuardMinutes);
       for (let n = 0; ; n++) {
         try {
           if ((await fetch(cloud + '/version', { signal: AbortSignal.timeout(1000) })).ok) break;
@@ -386,6 +449,8 @@ async function main() {
       const started = Date.now();
       setupBackend(env);
       backend.deployedAt = started;
+      // Recorded once configured, so a killed run's backend can be reused.
+      if (keep && !owner) recordKept(backend, timerPid, runGuardMinutes);
     } else if (newestChange(root, deploySources) >= kept.deployedAt) {
       console.log('Redeploying changed functions to the kept backend ' + name + '.');
       const started = Date.now();
@@ -394,28 +459,26 @@ async function main() {
     } else console.log('Reusing the kept backend ' + name + ' with unchanged functions.');
     console.log('Testing the compiled server, GitHub contributions and real Convex index.');
     tests(env, fd);
-    console.log(
-      keep
-        ? `Isolated integration passed. Backend ${name} kept for ${keepMinutes} min (stop: npm run test:integration -- --stop-backend); log: ${log}`
-        : 'Isolated integration passed. Backend removed; log: ' + log,
-    );
   } catch (error) {
     throw Error(error.message + ' Log: ' + log);
   } finally {
-    if (created && keep && backend?.adminKey) {
-      // A failed run keeps its backend too, so the next attempt can reuse it.
-      writeFileSync(
-        keptFile,
-        JSON.stringify({ ...backend, timerPid, expiresAt: Date.now() + keepMinutes * 60_000 }),
-        { mode: 0o600 },
+    // A failed run keeps its backend only while it is deployed and answering;
+    // the tests clean up after themselves, so the next attempt can reuse it.
+    if (created) cancelRemoval({ name, timerPid });
+    if (created && keep && !owner && backend?.deployedAt && (await healthy(backend))) {
+      recordKept(backend, scheduleRemoval(name, keepMinutes), keepMinutes);
+      console.log(
+        `Backend ${name} kept for ${keepMinutes} min (stop: npm run test:integration -- --stop-backend).`,
       );
     } else if (created) {
-      cancelRemoval({ name, timerPid });
       removeContainer(name);
-      rmSync(keptFile, { force: true });
+      if (!owner) rmSync(keptFile, { force: true });
+      console.log('Backend ' + name + ' removed.');
     }
+    if (!owner) releaseKept();
     closeSync(fd);
   }
+  console.log('Isolated integration passed; log: ' + log);
 }
 if (
   process.argv[1] &&

@@ -43,9 +43,12 @@ npm run test:integration -- --stop-backend    # remove it when finished
 
 A kept backend is recorded in `output/integration-backend.json` and redeployed
 only when `convex/`, `src/`, `server/` or the lockfile changed. It removes itself
-after 60 minutes (`--keep-minutes <n>`, at most 480); a run without
-`--keep-backend` removes it at the end. Data persists between kept runs; if a
-failure looks state-related, stop the backend and rerun.
+60 minutes after the last run ends (`--keep-minutes <n>`, at most 480); a run
+without `--keep-backend` removes it at the end. A failed run keeps it only while
+it is deployed and answering. One run at a time uses it: a concurrent run in the
+same worktree starts and removes its own backend. A killed run's backend removes
+itself within two hours. Data persists between kept runs and the tests clean up
+what would collide; if a failure looks state-related, stop the backend and rerun.
 
 When CI explicitly provides `CONVEX_SELF_HOSTED_URL` and its local admin key,
 integration uses that prebuilt isolated backend instead. Both backend and auth
