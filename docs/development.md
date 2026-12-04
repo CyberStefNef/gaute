@@ -5,7 +5,7 @@ Use the exact Node version in `.node-version` (Node 24) and the npm version in
 No server SSH key, production environment file or signing key is needed.
 
 ```sh
-npm ci
+npm ci --prefer-offline --no-audit --no-fund
 npm run preview
 ```
 
