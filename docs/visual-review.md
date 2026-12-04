@@ -102,8 +102,10 @@ npm run review:capture -- TON-03 --stay \
   --fixture 'Synthetic review crew'
 ```
 
-Without `--stay`, capture navigates to the scenario's normal route. Resource
-routes and modal states must already be prepared. The collector requests full accessibility trees (including repeated unchanged states).
+Without `--stay`, capture navigates to the scenario's normal route. Pass several
+IDs before the options (`npm run review:capture -- EXP-01 PRI-01 VEN-03 --agent …`)
+to capture them in one process; failures are listed and the rest continue. Resource
+routes and modal states must already be prepared, one ID at a time with `--stay`. The collector requests full accessibility trees (including repeated unchanged states).
 The capture command polls the
 state's required/forbidden accessibility markers, checks again after the image,
 and rejects changes to the source during capture. Markers should distinguish
