@@ -134,8 +134,12 @@ function tests(env, fd) {
 // Stop it early with `npm run test:integration -- --stop-backend`.
 const keptFile = path.join(root, 'output/integration-backend.json');
 const webStamp = path.join(root, 'output/integration-web.json');
+// Everything the web export reads: the app, the modules it imports from
+// convex/ and server/, and the build and config scripts.
 const webSources = [
   'src',
+  'convex',
+  'server',
   'assets',
   'modules',
   'packages',
@@ -146,6 +150,8 @@ const webSources = [
   'metro.config.js',
   'global.css',
   'tsconfig.json',
+  'THIRD_PARTY_NOTICES.json',
+  'scripts/apple-app-links.cjs',
   'scripts/build-web.mjs',
   'scripts/prepare-web.ts',
   'scripts/web-public.ts',
@@ -175,13 +181,17 @@ function readJson(file) {
     return null;
   }
 }
-// The previous integration export is reused only while it is newer than every
-// web input and was produced by this script's credential-free environment.
+// The previous integration export is reused only while no web input changed
+// since that build started and it came from this script's credential-free
+// environment. The start time also covers files saved during the build.
 function webIsFresh() {
   const index = path.join(root, 'web-build/index.html');
   if (process.argv.includes('--rebuild') || !existsSync(index)) return false;
-  const built = statSync(index).mtimeMs;
-  return readJson(webStamp)?.indexMtimeMs === built && built > newestChange(root, webSources);
+  const stamp = readJson(webStamp);
+  return (
+    stamp?.indexMtimeMs === statSync(index).mtimeMs &&
+    stamp.startedAt > newestChange(root, webSources)
+  );
 }
 function removeContainer(name) {
   spawnSync('docker', ['rm', '--force', '--volumes', name], { stdio: 'ignore', timeout: 15000 });
@@ -292,10 +302,15 @@ async function main() {
       command('npm', ['run', 'build', '--', '--skip-web'], env, fd);
     } else {
       console.log('Building a local release. Private log: ' + log);
+      rmSync(webStamp, { force: true });
+      const startedAt = Date.now();
       command('npm', ['run', 'build'], env, fd);
       writeFileSync(
         webStamp,
-        JSON.stringify({ indexMtimeMs: statSync(path.join(root, 'web-build/index.html')).mtimeMs }),
+        JSON.stringify({
+          startedAt,
+          indexMtimeMs: statSync(path.join(root, 'web-build/index.html')).mtimeMs,
+        }),
       );
     }
     if (!backend) {
