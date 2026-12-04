@@ -37,6 +37,15 @@ Run `npm run check` before declaring code changes done.
 
 `npm run build` produces the Node/web release. `npm run test:integration` tests the compiled server with an isolated database.
 
+### Iterate cheaply
+
+- Iterate with single test files: `node --import tsx --test tests/<name>.test.ts`.
+- Run `test:integration` only when `server/hosted/`, `convex/` or deploy scripts changed. Repeat it with `-- --keep-backend` and finish with `-- --stop-backend`.
+- Capture screenshots and galleries only when the user asks for a visual review.
+- Build the emulator dev client with `npm run android:emulator` (x86_64 only).
+- Run anything longer than a minute in the background and wait for its completion notification rather than sleeping or polling.
+- Before ending a session, release what you started: close devices with T3 `device_close` (shutdown), stop recordings, and stop review servers, Metro and backends by PID.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/`. Every file there is a screen, and `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
