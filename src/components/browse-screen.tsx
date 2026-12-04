@@ -335,7 +335,7 @@ function MapBrowseContent() {
             </Button>
           </View>
         )}
-      <View className="absolute right-4 top-3 z-20 overflow-hidden rounded-full border border-border bg-card shadow-md shadow-black/10">
+      <View className="absolute right-4 top-3 z-20 overflow-hidden rounded-md border border-border bg-card shadow-md shadow-black/10">
         <Button
           variant="ghost"
           size="icon"

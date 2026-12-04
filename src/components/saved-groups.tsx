@@ -36,7 +36,7 @@ export default function SavedGroups({ onOpened }: { onOpened: () => void }) {
         <Button
           key={group.invite}
           variant="outline"
-          className="h-auto min-h-14 justify-start rounded-xl py-3"
+          className="h-auto min-h-14 justify-start py-3"
           accessibilityLabel={t('Open saved group ') + group.label}
           disabled={!!busy || !!pendingChanges}
           onPress={() => (shared && group.current ? onOpened() : void open(group.invite))}

@@ -23,7 +23,7 @@ export function MapZoomControls({
 
   return (
     <View
-      className="absolute right-2 overflow-hidden rounded-full border border-border bg-card shadow-xs shadow-black/10"
+      className="absolute right-2 overflow-hidden rounded-md border border-border bg-card shadow-xs shadow-black/10"
       style={{ bottom: bottomInset }}
     >
       <Button

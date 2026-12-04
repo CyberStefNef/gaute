@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 const buttonVariants = cva(
   cn(
-    'group shrink-0 flex-row items-center justify-center gap-2 rounded-full shadow-none',
+    'group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none',
     Platform.select({
       web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive outline-hidden transition-colors focus-visible:ring-[3px] disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
     }),
@@ -37,9 +37,9 @@ const buttonVariants = cva(
         link: '',
       },
       size: {
-        default: cn('min-h-11 px-5 py-2.5', Platform.select({ web: 'has-[>svg]:px-4' })),
-        sm: cn('min-h-11 gap-1.5 px-3.5 py-2', Platform.select({ web: 'has-[>svg]:px-3' })),
-        lg: cn('min-h-14 px-6 py-3', Platform.select({ web: 'has-[>svg]:px-5' })),
+        default: cn('min-h-11 px-4 py-2.5', Platform.select({ web: 'has-[>svg]:px-3' })),
+        sm: cn('min-h-11 gap-1.5 px-3 py-2', Platform.select({ web: 'has-[>svg]:px-2.5' })),
+        lg: cn('min-h-14 px-6 py-3', Platform.select({ web: 'has-[>svg]:px-4' })),
         icon: 'h-11 w-11',
       },
     },
