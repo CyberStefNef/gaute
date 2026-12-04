@@ -14,7 +14,7 @@
     "web": "expo start --web",
     "preview": "node --import tsx scripts/preview.ts",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc --noEmit --singleThreaded",
+    "typecheck": "tsc --noEmit --singleThreaded --incremental --tsBuildInfoFile output/.tsbuildinfo",
     "test": "node --import tsx --test --test-timeout=60000 --test-concurrency=4 tests/*.test.ts",
     "data:assemble": "node --import tsx scripts/assemble-catalogue.ts",
     "update:publish": "node --import tsx scripts/publish-update.ts",
