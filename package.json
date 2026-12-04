@@ -10,6 +10,7 @@
     "start": "APP_VARIANT=development expo start --dev-client --scheme gaute-dev",
     "dev:build": "npx eas-cli@latest build --platform android --profile development",
     "android": "APP_VARIANT=development expo run:android",
+    "android:emulator": "APP_VARIANT=development GAUTE_ANDROID_ARCHITECTURES=x86_64 ORG_GRADLE_PROJECT_reactNativeArchitectures=x86_64 expo run:android --no-bundler",
     "ios": "APP_VARIANT=development expo run:ios",
     "web": "expo start --web",
     "preview": "node --import tsx scripts/preview.ts",
