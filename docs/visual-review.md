@@ -73,9 +73,10 @@ its ports to the emulator, starts Metro against it and builds the Android bundle
 before printing the launch command (about 90 seconds from cold). It skips the
 social/auth proof suite and the web export; pass `--prove` to rerun the proofs
 first (about ten minutes) or `--web` to also export the web app. A backend it
-starts removes itself after 30 minutes (`--hold-minutes <n>`, at most 120); stop
-the session with Ctrl-C or SIGTERM, which also stops Metro, the preview and that
-backend. Edits reach the
+starts removes itself after 120 minutes (`--hold-minutes <n>`, 1–120); stop the
+session with Ctrl-C or SIGTERM, which also stops Metro, the preview and that
+backend (a second Ctrl-C skips the wait). If the command itself is killed, a
+watchdog stops them and removes the container. Edits reach the
 running app through Fast Refresh, so relaunch only after native or `convex/`
 changes. Install
 `output/gaute-dev-android-phone.apk` once if `dev.stef.gaute.dev` is missing, then
