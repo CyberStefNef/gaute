@@ -25,12 +25,27 @@ npm run test:integration
 ```
 
 `check` runs formatting, lint, TypeScript, unused-code checks and unit
-tests. Integration builds a fresh release, starts the pinned Convex image on
+tests. Integration builds a release, starts the pinned Convex image on
 random loopback ports, creates disposable authentication keys, deploys the actual
 functions and tests the compiled HTTP server, contribution publisher and database
 backup/restore. It then
 removes only the container it created. It does not connect to another developer's
 backend on port 3210. Private diagnostic logs stay under ignored `output/`.
+
+The web export is reused while `web-build/` is newer than every web input and came
+from a previous integration run; pass `--rebuild` to force one. To iterate, keep
+the backend between runs:
+
+```sh
+npm run test:integration -- --keep-backend    # repeat; reuses the backend
+npm run test:integration -- --stop-backend    # remove it when finished
+```
+
+A kept backend is recorded in `output/integration-backend.json` and redeployed
+only when `convex/`, `src/`, `server/` or the lockfile changed. It removes itself
+after 60 minutes (`--keep-minutes <n>`, at most 480); a run without
+`--keep-backend` removes it at the end. Data persists between kept runs; if a
+failure looks state-related, stop the backend and rerun.
 
 When CI explicitly provides `CONVEX_SELF_HOSTED_URL` and its local admin key,
 integration uses that prebuilt isolated backend instead. Both backend and auth
