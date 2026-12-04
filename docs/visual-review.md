@@ -14,6 +14,8 @@ npm run review:serve
 ```
 
 The review server prints a private review URL and binds to `127.0.0.1:8788`.
+It stops after 20 minutes without requests (`--idle-minutes <n>`; `0` keeps it
+running until Ctrl-C).
 An HTTPS tunnel can make that URL accessible from a phone. The review page saves
 comments and decisions directly to `var/visual-review/feedback.json`, outside the
 app backend. The access path is retained in `var/visual-review/access.json`.

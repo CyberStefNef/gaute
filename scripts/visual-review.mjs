@@ -151,12 +151,36 @@ try {
       const port = Number(option('port', '8788'));
       if (!Number.isInteger(port) || port < 1024 || port > 65535)
         throw Error('Choose a port between 1024 and 65535.');
+      // Review servers used to outlive their sessions; stop after a quiet period.
+      const idleMinutes = Number(option('idle-minutes', '20'));
+      if (!Number.isFinite(idleMinutes) || idleMinutes < 0)
+        throw Error('idle-minutes must be 0 (never stop) or more.');
       const { token, base } = reviewAccess(root);
       const { server } = createReviewServer({ root, token });
+      let lastRequest = Date.now();
+      server.on('request', () => (lastRequest = Date.now()));
+      const stop = () => {
+        server.close();
+        server.closeAllConnections();
+      };
+      if (idleMinutes > 0)
+        setInterval(
+          () => {
+            if (Date.now() - lastRequest < idleMinutes * 60_000) return;
+            console.log(`No requests for ${idleMinutes} min; stopping the review server.`);
+            stop();
+          },
+          Math.min(30_000, idleMinutes * 60_000),
+        ).unref();
       server.listen(port, '127.0.0.1', () =>
-        console.log('Visual review page: http://localhost:' + port + base),
+        console.log(
+          'Visual review page: http://localhost:' +
+            port +
+            base +
+            (idleMinutes > 0 ? ` (stops after ${idleMinutes} idle min)` : ''),
+        ),
       );
-      for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close());
+      for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, stop);
     }
   } else throw Error('Use build, list, capture, feedback or serve.');
 } catch (error) {
