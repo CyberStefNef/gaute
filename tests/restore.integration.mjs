@@ -85,11 +85,11 @@ async function inspect(body) {
   return jsonToConvex(result.value);
 }
 
-function importRow(table, row, replace = false) {
+function importRows(table, rows, replace = false) {
   const temporary = mkdtempSync(path.join(os.tmpdir(), 'gaute-restore-delivery-'));
   try {
-    const file = path.join(temporary, 'row.json');
-    writeFileSync(file, JSON.stringify([row]), { mode: 0o600 });
+    const file = path.join(temporary, 'rows.json');
+    writeFileSync(file, JSON.stringify(rows), { mode: 0o600 });
     const environment = {
       ...process.env,
       CONVEX_SELF_HOSTED_URL: address,
@@ -124,7 +124,26 @@ async function onlyDelivery(marker) {
   return jobs[0];
 }
 
+const restorePushToken = 'ExpoPushToken[restore-schedule-test-only]';
+// A kept local backend runs this probe again. Expire only this probe's own
+// deliveries and let recovery delete them; any other job still fails the seed.
+async function removeRestoreDeliveries() {
+  const jobs = await inspect('return await ctx.db.query("pushDeliveries").take(101);');
+  if (!jobs.length) return;
+  assert.ok(
+    jobs.length <= 100 && jobs.every((job) => job.token === restorePushToken),
+    'Restore recovery probe requires an isolated push queue without unrelated jobs',
+  );
+  importRows(
+    'pushDeliveries',
+    jobs.map(({ scheduledJob: _schedule, ...job }) => ({ ...job, expiresAt: 0 })),
+    true,
+  );
+  await admin.mutation(makeFunctionReference('push:recover'), {});
+}
+
 async function seed() {
+  await removeRestoreDeliveries();
   assert.equal(
     (await inspect('return await ctx.db.query("pushDeliveries").take(1);')).length,
     0,
@@ -172,7 +191,6 @@ async function seed() {
     action: 'arrive',
     venueId: item.venueId,
   });
-  const restorePushToken = 'ExpoPushToken[restore-schedule-test-only]';
   await friendGuest.call(
     'notifications',
     { token: host.token, memberToken: friend.memberToken },
@@ -229,7 +247,7 @@ async function seed() {
     ticketId: marker + '-ticket',
     nextAttemptAt: Date.now() + 6 * 3600000,
   };
-  importRow('pushDeliveries', delivery);
+  importRows('pushDeliveries', [delivery]);
   const stored = await onlyDelivery(event.id);
   const receipt = {
     version: 1,
@@ -337,7 +355,7 @@ async function verify() {
   // Same-backend import may retain scheduled functions, and cron may run between
   // seed and export. Explicitly inject a missing reference after proving the
   // durable roundtrip, rather than treating command success as recovery proof.
-  importRow('pushDeliveries', durable, true);
+  importRows('pushDeliveries', [durable], true);
   await admin.mutation(makeFunctionReference('push:recover'), {});
   const recovered = await onlyDelivery(receipt.deliveryMarker);
   assert.ok(recovered.scheduledJob, 'Durable delivery did not recreate its missing schedule');
@@ -365,6 +383,12 @@ async function verify() {
     (await onlyDelivery(receipt.deliveryMarker)).scheduledJob,
     scheduledJob,
     'Repeated recovery must reuse the pending schedule',
+  );
+  await removeRestoreDeliveries();
+  assert.equal(
+    (await inspect('return await ctx.db.query("pushDeliveries").take(1);')).length,
+    0,
+    'The restore fixture must leave an empty push queue for the next run',
   );
   console.log(
     'Restore verified: authenticated data, creation/join recovery, queue/action receipts and durable schedule recovery.',

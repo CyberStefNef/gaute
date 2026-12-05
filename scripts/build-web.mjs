@@ -4,12 +4,16 @@ import { splitNativeExport } from './split-native-export.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const includeNative = process.argv.includes('--native');
+// Metro's transform cache lives in the system temp directory and is shared by
+// every worktree and running Metro server. Babel varies it by inlined
+// EXPO_PUBLIC_ values, so local builds keep it; CI and releases pass --clear.
+const clear = process.argv.includes('--clear') || process.env.GAUTE_CLEAR_METRO_CACHE === '1';
 const result = spawnSync(
   'npx',
   [
     'expo',
     'export',
-    '--clear',
+    ...(clear ? ['--clear'] : []),
     '--platform',
     'web',
     ...(includeNative ? ['--platform', 'android', '--platform', 'ios'] : []),

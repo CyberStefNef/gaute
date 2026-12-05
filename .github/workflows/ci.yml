@@ -131,7 +131,7 @@ jobs:
       # bundles before deploying, so a native bundling error still blocks release.
       - name: Build web/API
         if: github.ref != 'refs/heads/main'
-        run: npm run build
+        run: npm run build -- --clear
         env:
           EXPO_PUBLIC_POSTHOG_ENABLED: 'false'
       - name: Prepare production configuration
@@ -260,7 +260,7 @@ jobs:
           umask 077
           printf '%s' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update-key.pem"
           export GAUTE_UPDATE_KEY="$RUNNER_TEMP/update-key.pem"
-          npm run build:web -- --native
+          npm run build:web -- --native --clear
           npm run update:publish -- --skip-export
           npm run build -- --skip-web
       - name: Verify compiled integration and authenticated restore recovery
