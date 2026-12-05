@@ -104,7 +104,7 @@ export function ScreenHeader({
           accessibilityLabel={t(backLabel)}
           onPress={() => navigation.back(fallback ?? (screenParentPath(path, params.mode) as Href))}
         >
-          <ArrowLeft size={22} color={colors.primary} />
+          <ArrowLeft size={22} color={colors.foreground} />
         </Button>
       }
       action={action}

@@ -1213,7 +1213,7 @@ function RoutePlanner({
                       )
                     }
                   >
-                    <Footprints size={17} color={colors.primary} />
+                    <Footprints size={17} color={colors.foreground} />
                     <Text numberOfLines={1}>{t('Open walking directions')}</Text>
                   </Button>
                   {/* Nobody knows a distance up front, but anyone can tell a route is too far. */}
@@ -1234,7 +1234,7 @@ function RoutePlanner({
                       disabled={!canPlan}
                       onPress={() => void findRoute([])}
                     >
-                      <RotateCcw size={15} color={colors.primary} />
+                      <RotateCcw size={15} color={colors.foreground} />
                       <Text>{t('Include dismissed pubs')}</Text>
                     </Button>
                   )}

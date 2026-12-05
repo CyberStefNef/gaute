@@ -83,7 +83,7 @@ export function GroupRatings({
             }
             accessibilityState={{ expanded: choosing }}
           >
-            <Star size={18} color={colors.primary} />
+            <Star size={18} color={colors.foreground} />
             <Text>
               {venueId
                 ? t('Rate this stop')
@@ -346,7 +346,7 @@ function RatingRound({
                 disabled={busy || submitted === 0}
                 onPress={onReveal}
               >
-                <Eye size={16} color={colors.primary} />
+                <Eye size={16} color={colors.foreground} />
                 <Text>{t('revealRatingCount', { count: submitted })}</Text>
               </Button>
               <Button variant="ghost" size="sm" onPress={() => setOptions(false)}>

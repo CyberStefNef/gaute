@@ -33,7 +33,7 @@ export function CopyLink({ url }: { url: string }) {
         {copied === url ? (
           <Check size={18} color={colors.primary} />
         ) : (
-          <Copy size={18} color={colors.primary} />
+          <Copy size={18} color={colors.foreground} />
         )}
         <Text>{copied === url ? t('Copied') : t('Copy link')}</Text>
       </Button>

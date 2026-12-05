@@ -87,7 +87,7 @@ export function SharedQueueControls({
               className="min-h-11 items-center gap-2 py-2"
               accessibilityLabel={s.shared ? t('Group settings') : t('Plan with friends')}
             >
-              <Users size={18} color={colors.primary} />
+              <Users size={18} color={colors.foreground} />
               <Text className="flex-1 text-left text-sm font-medium">
                 {s.shared ? t('Group settings') : t('Plan with friends')}
               </Text>
@@ -159,7 +159,7 @@ export function SharedQueueControls({
                       disabled={busy || !s.ready || !!s.pendingChanges}
                       onPress={() => appNavigation.open('/scan')}
                     >
-                      <ScanLine size={18} color={colors.primary} />
+                      <ScanLine size={18} color={colors.foreground} />
                       <Text>{t('Join')}</Text>
                     </Button>
                   )}
@@ -217,7 +217,7 @@ export function SharedQueueControls({
                       disabled={busy}
                       onPress={() => void run(() => openQueueInApp(s.shareUrl))}
                     >
-                      <Smartphone size={15} color={colors.primary} />
+                      <Smartphone size={15} color={colors.foreground} />
                       <Text>{t('Open in app')}</Text>
                     </Button>
                   )}

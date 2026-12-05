@@ -96,7 +96,7 @@ function Timeline() {
               <Text className="text-left text-xs text-primary">{t('Reconfirm your reply')}</Text>
             ) : null}
           </View>
-          <ChevronRight size={18} color={colors.primary} />
+          <ChevronRight size={18} color={colors.mutedForeground} />
         </Button>
       ))}
       {/* With plans listed, an empty feed needs no message of its own. */}

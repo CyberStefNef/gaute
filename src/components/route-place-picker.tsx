@@ -198,7 +198,7 @@ export function RoutePlacePicker({
               accessibilityLabel={t('Use my position as route start')}
               onPress={onLocate}
             >
-              <LocateFixed size={16} color={colors.primary} />
+              <LocateFixed size={16} color={colors.foreground} />
               <Text>{t('My location')}</Text>
             </Button>
           )}

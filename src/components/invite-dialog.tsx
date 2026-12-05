@@ -81,7 +81,7 @@ export function InviteDialog({
               {t('Invite')}
             </Text>
             <Button variant="ghost" size="icon" accessibilityLabel={t('Close')} onPress={onClose}>
-              <X size={22} color={colors.primary} />
+              <X size={22} color={colors.foreground} />
             </Button>
           </View>
           {!readonly && invite && !invite.view && !busy ? (
@@ -114,9 +114,9 @@ export function InviteDialog({
                     }}
                   >
                     {invite.view ? (
-                      <Users size={16} color={colors.primary} />
+                      <Users size={16} color={colors.foreground} />
                     ) : (
-                      <Eye size={16} color={colors.primary} />
+                      <Eye size={16} color={colors.foreground} />
                     )}
                     <Text>{invite.view ? t('Join group') : t('View only')}</Text>
                   </Button>

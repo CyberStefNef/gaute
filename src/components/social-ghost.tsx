@@ -150,7 +150,7 @@ export function SocialGhost() {
         else void control.change(control.active ? 'off' : 'tonight');
       }}
     >
-      <Ghost size={22} color={colors.primary} />
+      <Ghost size={22} color={control.active ? colors.primary : colors.mutedForeground} />
       {problem || control.pending ? (
         <View className="absolute right-1 top-1 rounded-full bg-card">
           {problem ? (

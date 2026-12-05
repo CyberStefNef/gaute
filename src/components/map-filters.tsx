@@ -89,7 +89,7 @@ export function MapFilters({
                     ? beers.find((beer) => beer.id === draft.beerId)?.name || t('Selected beer')
                     : t('Any beer')}
                 </Text>
-                <ChevronDown size={19} color={colors.primary} />
+                <ChevronDown size={19} color={colors.mutedForeground} />
               </Button>
             </View>
             <Separator />

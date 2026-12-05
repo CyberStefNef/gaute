@@ -117,7 +117,7 @@ export default function Group() {
               accessibilityLabel={t('Your groups')}
               onPress={() => navigation.open('/groups')}
             >
-              <Users size={22} color={colors.primary} />
+              <Users size={22} color={colors.foreground} />
             </Button>
             {s.shared && !s.groupClosed && !s.readonly && <InviteButton compact />}
             {s.shared && s.isGroupAdmin && !s.readonly && (
@@ -127,7 +127,7 @@ export default function Group() {
                 accessibilityLabel={t(s.groupSaved ? 'Rename group' : 'Save group')}
                 onPress={() => setRenaming(!renaming)}
               >
-                <Pencil size={20} color={colors.primary} />
+                <Pencil size={20} color={colors.foreground} />
               </Button>
             )}
             {s.shared && !s.readonly && (

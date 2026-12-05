@@ -177,7 +177,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                       accessibilityLabel={t('View stops map')}
                       onPress={() => appNavigation.open('/queue-map')}
                     >
-                      <MapPin size={20} color={colors.primary} />
+                      <MapPin size={20} color={colors.foreground} />
                     </Button>
                   )}
                   {s.shared ? (
@@ -190,7 +190,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                         onPress={onExplore}
                         accessibilityLabel={s.readonly ? t('Explore') : t('Add a bar')}
                       >
-                        <Plus size={22} color={colors.primary} />
+                        <Plus size={22} color={colors.foreground} />
                       </Button>
                     </View>
                   ) : null}

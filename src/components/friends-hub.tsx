@@ -214,9 +214,9 @@ export function DetailLink({
       onPress={onPress}
       className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-70"
     >
-      {Icon ? <Icon size={15} color={colors.primary} /> : null}
-      <Text className="shrink text-sm font-medium text-primary">{label}</Text>
-      <ChevronRight size={15} color={colors.primary} />
+      {Icon ? <Icon size={15} color={colors.mutedForeground} /> : null}
+      <Text className="shrink text-sm">{label}</Text>
+      <ChevronRight size={15} color={colors.mutedForeground} />
     </Pressable>
   );
 }

@@ -124,7 +124,7 @@ export const TonightBar = React.memo(function TonightBar({
       accessibilityLabel={t('Ratings') + ' · ' + bar.venue}
       onPress={() => setRatingsOpen(true)}
     >
-      <Star size={18} color={colors.primary} />
+      <Star size={18} color={colors.foreground} />
       <Text>{t('Ratings')}</Text>
     </Button>
   ) : null;

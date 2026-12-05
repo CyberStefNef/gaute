@@ -589,7 +589,7 @@ function PricesBrowseContent() {
               accessibilityState={{ selected: sort === 'nearby' }}
               onPress={() => (position ? setSort('nearby') : void locate())}
             >
-              <LocateFixed size={16} color={colors.primary} />
+              <LocateFixed size={16} color={colors.foreground} />
               <Text>{locating ? t('Locating…') : t('Near me')}</Text>
             </Button>
             <Button
