@@ -41,6 +41,8 @@ export type GautePresenceState = {
   arrival?: GauteMapPose;
   reaction?: { id: number; mode: GauteReaction };
   paused: boolean;
+  /** Gaute is talking in the page itself, so the roaming companion stays out of sight. */
+  speaking: boolean;
   pageRevision: number;
 };
 
@@ -54,6 +56,7 @@ export class GautePresence {
     route: '/explore',
     mapAttached: false,
     paused: false,
+    speaking: false,
     pageRevision: 0,
   };
   private listeners = new Set<() => void>();
@@ -361,6 +364,9 @@ export class GautePresence {
       this.update({ paused, reaction: undefined });
     }
   }
+  setSpeaking(speaking: boolean) {
+    if (speaking !== this.state.speaking) this.update({ speaking });
+  }
   pageChanged() {
     this.update({ pageRevision: this.state.pageRevision + 1 });
   }
@@ -375,7 +381,8 @@ export function gauteTabPoint(
 ): CompanionPixel {
   if (rect) return { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 + 4 };
   const barWidth = Math.min(width - 16, 748),
-    index = TAB_ORDER.indexOf(tab);
+    // The price list is Explore's other view and shares its button.
+    index = TAB_ORDER.indexOf(tab === 'list' ? 'map' : tab);
   return {
     x: (width - barWidth) / 2 + (barWidth * (index + 0.5)) / TAB_ORDER.length,
     y: height - bottom - 32,

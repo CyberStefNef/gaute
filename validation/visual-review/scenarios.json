@@ -8,7 +8,7 @@
       "screen": "Explore",
       "state": "Map ready",
       "route": "/explore",
-      "expect": ["Search bars", "Locate me on map"],
+      "expect": ["Search bars", "Locate me on map", "List"],
       "avoid": [],
       "setup": "Open Explore and prepare: map ready.",
       "reference": {
@@ -83,9 +83,9 @@
       "screen": "Prices",
       "state": "Price list",
       "route": "/prices",
-      "expect": ["Prices", "Search bars"],
+      "expect": ["Search bars", "Cheapest", "Map"],
       "avoid": [],
-      "setup": "Open Prices and prepare: price list.",
+      "setup": "Open Explore, choose List and prepare: price list.",
       "reference": {
         "path": "output/shared-banner-removed-prices-android.png",
         "platform": "android",
@@ -100,7 +100,7 @@
       "screen": "Prices",
       "state": "Filtered results",
       "route": "/prices",
-      "expect": ["Prices"],
+      "expect": ["Search bars", "Cheapest"],
       "avoid": [],
       "setup": "Apply a price and city filter."
     },
@@ -110,29 +110,29 @@
       "screen": "Prices",
       "state": "No matching prices",
       "route": "/prices",
-      "expect": ["Prices"],
+      "expect": ["Search bars"],
       "avoid": [],
       "setup": "Apply filters with no matches."
     },
     {
       "id": "PRI-04",
-      "section": "Prices",
+      "section": "Explore",
       "screen": "Prices",
       "state": "Scrolled price list",
       "route": "/prices",
-      "expect": ["Prices", "Add to Tonight"],
+      "expect": ["Search bars", "to Tonight"],
       "avoid": [],
-      "setup": "Open Prices and scroll into the list."
+      "setup": "Open the price list and scroll into it."
     },
     {
       "id": "PRI-05",
-      "section": "Prices",
+      "section": "Explore",
       "screen": "Prices",
       "state": "End of the price list",
       "route": "/prices",
-      "expect": ["Prices"],
+      "expect": ["Search bars"],
       "avoid": [],
-      "setup": "Open Prices and scroll to the end of the list."
+      "setup": "Open the price list and scroll to its end."
     },
     {
       "id": "VEN-01",
@@ -239,11 +239,11 @@
       "id": "ROU-01",
       "section": "Explore",
       "screen": "Route",
-      "state": "Route creation",
+      "state": "Gaute asks what kind of night",
       "route": "/route",
-      "expect": ["Route planner", "Close", "Suggest a route"],
+      "expect": ["Route planner", "What kind of night?", "All options"],
       "avoid": [],
-      "setup": "Open Route and prepare: route creation."
+      "setup": "Open Route with no stops on Tonight."
     },
     {
       "id": "ROU-05",
@@ -253,7 +253,7 @@
       "route": "/route",
       "expect": ["Route planner", "Night budget", "Maximum walk"],
       "avoid": [],
-      "setup": "Open Route and select Suggest a route."
+      "setup": "Open Route and tap All options."
     },
     {
       "id": "ROU-06",
@@ -261,9 +261,9 @@
       "screen": "Route",
       "state": "Suggested bar-to-bar route",
       "route": "/route",
-      "expect": ["Route planner", "Suggest another route", "Beer total"],
+      "expect": ["3 bars", "min walk", "Another route", "Add to Tonight"],
       "avoid": [],
-      "setup": "Select Suggest a route, enter a night budget and maximum walk, then tap Plan a route."
+      "setup": "Open Route and answer A few bars."
     },
     {
       "id": "ROU-07",
@@ -271,9 +271,9 @@
       "screen": "Route",
       "state": "Suggested route stops",
       "route": "/route",
-      "expect": ["Route planner", "Route stop 1:", "Dismiss"],
+      "expect": ["Route planner", "Route stop 1:", "and replan route"],
       "avoid": [],
-      "setup": "Plan a suggested route, then scroll to its stops."
+      "setup": "Answer A few bars, then scroll to the route's stops."
     },
     {
       "id": "ROU-08",
@@ -281,13 +281,9 @@
       "screen": "Route",
       "state": "Dismissed pubs excluded",
       "route": "/route",
-      "expect": [
-        "Route planner",
-        "Dismissed pubs are excluded from this route.",
-        "Include dismissed pubs"
-      ],
+      "expect": ["Route planner", "Include dismissed pubs"],
       "avoid": [],
-      "setup": "Plan a suggested route, dismiss its first stop and wait for the new route."
+      "setup": "Answer A few bars, dismiss the first stop and wait for the new route."
     },
     {
       "id": "ROU-09",
@@ -297,7 +293,37 @@
       "route": "/route",
       "expect": ["Route planner", "Save & share"],
       "avoid": [],
-      "setup": "Plan a suggested route and scroll to the end of the planner."
+      "setup": "Answer A few bars and scroll to the end of the planner."
+    },
+    {
+      "id": "ROU-10",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Cheapest beer for one stop",
+      "route": "/route",
+      "expect": ["Cheapest beer", "to Tonight"],
+      "avoid": [],
+      "setup": "Open Route and answer One beer."
+    },
+    {
+      "id": "ROU-11",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "Where next from the last stop",
+      "route": "/route",
+      "expect": ["Where next?", "One more bar", "A few more bars"],
+      "avoid": [],
+      "setup": "Add a bar to Tonight, then open Route."
+    },
+    {
+      "id": "ROU-12",
+      "section": "Explore",
+      "screen": "Route",
+      "state": "All options: start and destination",
+      "route": "/route",
+      "expect": ["Ask Gaute", "Start and destination", "Beer stops"],
+      "avoid": [],
+      "setup": "Open Route, tap All options and select Start and destination."
     },
     {
       "id": "ROU-02",
@@ -349,7 +375,7 @@
       "screen": "Tonight",
       "state": "Empty personal plan",
       "route": "/tonight",
-      "expect": ["No stops yet", "Find a bar", "Plan with friends", "Inbox"],
+      "expect": ["What kind of night?", "One beer", "Plan with friends", "Inbox"],
       "avoid": ["Manage group", "Add a bar", "[text] \"Group\""],
       "setup": "Open Tonight and prepare: empty personal plan.",
       "reference": {
@@ -430,12 +456,12 @@
     {
       "id": "TON-08",
       "section": "Community",
-      "screen": "Events",
+      "screen": "Activity",
       "state": "Plans options",
-      "route": "/community?section=events",
+      "route": "/community?section=activity",
       "expect": ["New plan", "Calendar"],
       "avoid": [],
-      "setup": "Open Community, select Events, and use the plan and calendar actions.",
+      "setup": "Open Community, select Activity, and use the plan and calendar actions.",
       "reference": {
         "path": "output/tonight-quiet-plan-options-android.png",
         "platform": "android",
@@ -1733,7 +1759,7 @@
       "screen": "Community",
       "state": "Friends with updates",
       "route": "/community",
-      "expect": ["Community", "Friends", "Invite to meet"],
+      "expect": ["Community", "Friends", "Meet up"],
       "avoid": [],
       "setup": "Seed friends and activity with review:seed, then open Community."
     },
@@ -1954,7 +1980,7 @@
       "screen": "App tour",
       "state": "Explore search",
       "route": "/explore",
-      "expect": ["Find a bar", "1 of 12", "Next"],
+      "expect": ["Find a bar", "1 of 11", "Next"],
       "avoid": [],
       "setup": "Use a fresh synthetic install, choose Take the tour and capture step 1 with the search field spotlit. Keep the app in English."
     },
@@ -1964,9 +1990,9 @@
       "screen": "App tour",
       "state": "Prices sort",
       "route": "/prices",
-      "expect": ["Compare prices", "2 of 12", "Back", "Next"],
+      "expect": ["Compare prices", "2 of 11", "Back", "Next"],
       "avoid": [],
-      "setup": "Continue the tour to step 2 on Prices with the Cheapest and Near me row spotlit. Keep the app in English."
+      "setup": "Continue the tour to step 2 on the price list with the Cheapest and Near me row spotlit. Keep the app in English."
     },
     {
       "id": "TUR-04",
@@ -1974,7 +2000,7 @@
       "screen": "App tour",
       "state": "Tonight tab",
       "route": "/tonight",
-      "expect": ["Plan tonight", "3 of 12", "Next"],
+      "expect": ["Plan tonight", "3 of 11", "Next"],
       "avoid": [],
       "setup": "Continue the tour to step 3 with the Tonight tab spotlit and the card above the tab bar. Keep the app in English."
     },
@@ -1984,9 +2010,9 @@
       "screen": "App tour",
       "state": "Route planner",
       "route": "/tonight",
-      "expect": ["Plan a route", "5 of 12", "Next"],
+      "expect": ["Plan a route", "5 of 11", "Next"],
       "avoid": [],
-      "setup": "Continue the tour to step 5 on Tonight with the Plan a route button spotlit. Keep the app in English."
+      "setup": "Continue the tour to step 5 on an empty Tonight with the What kind of night? question spotlit. Keep the app in English."
     },
     {
       "id": "TUR-05",
@@ -1994,69 +2020,59 @@
       "screen": "App tour",
       "state": "Community sections",
       "route": "/community",
-      "expect": ["Routes and Events", "9 of 12", "Next"],
+      "expect": ["Plans and activity", "9 of 11", "Next"],
       "avoid": [],
-      "setup": "Continue the tour to step 9 with Friends, Routes and Events spotlit. Keep the app in English."
+      "setup": "Continue the tour to step 9 with Friends and Activity spotlit. Keep the app in English."
     },
     {
       "id": "TUR-06",
       "section": "Safety & updates",
       "screen": "App tour",
       "state": "Ghost",
-      "route": "/activity",
-      "expect": ["Ghost", "12 of 12", "Done"],
+      "route": "/community",
+      "expect": ["Ghost", "11 of 11", "Done"],
       "avoid": [],
       "setup": "Continue the tour to the last step with the Ghost header action spotlit. Keep the app in English."
     },
     {
       "id": "ACT-01",
-      "section": "Activity",
+      "section": "Community",
       "screen": "Activity",
       "state": "Empty feed",
-      "route": "/activity",
-      "expect": ["Activity", "No shared activity yet"],
+      "route": "/community?section=activity",
+      "expect": ["Activity", "New plan", "No shared activity yet"],
       "avoid": [],
-      "setup": "Open Activity on a synthetic account without shared visits or group routes."
+      "setup": "Open Community and select Activity on a synthetic account without plans, shared visits or group routes."
     },
     {
       "id": "ACT-02",
-      "section": "Activity",
+      "section": "Community",
       "screen": "Activity",
       "state": "Shared visits",
-      "route": "/activity",
+      "route": "/community?section=activity",
       "expect": ["Activity", "Open place"],
       "avoid": [],
-      "setup": "Prepare authorized friend-shared visits, then open Activity. Addressed invitations stay in Inbox."
+      "setup": "Prepare authorized friend-shared visits, then open Community and select Activity. Addressed invitations stay in Inbox."
     },
     {
       "id": "ACT-03",
-      "section": "Activity",
+      "section": "Community",
       "screen": "Activity",
       "state": "Shared route",
-      "route": "/activity",
+      "route": "/community?section=activity",
       "expect": ["Activity", "Shared a route with your group"],
       "avoid": [],
-      "setup": "Create a synthetic group route, then open Activity."
-    },
-    {
-      "id": "EXP-07",
-      "section": "Community",
-      "screen": "Routes",
-      "state": "No saved routes",
-      "route": "/community?section=routes",
-      "expect": ["Community", "Routes", "No saved routes yet", "New route"],
-      "avoid": [],
-      "setup": "Open Community, select Routes, and use a group without saved routes."
+      "setup": "Create a synthetic group route, then open Community and select Activity."
     },
     {
       "id": "EXP-08",
-      "section": "Community",
-      "screen": "Routes",
+      "section": "Route planner",
+      "screen": "Route planner",
       "state": "Saved group routes",
-      "route": "/community?section=routes",
+      "route": "/route",
       "expect": ["Saved routes", "Open", "Share"],
       "avoid": [],
-      "setup": "Save a synthetic route in the current group and open Community, Routes."
+      "setup": "Save a synthetic route in the current group, open the route planner, choose All options and scroll to Saved routes."
     },
     {
       "id": "FRI-07",
@@ -2237,7 +2253,7 @@
       "screen": "App tour",
       "state": "Group night",
       "route": "/tonight",
-      "expect": ["Go out together", "4 of 12", "Next"],
+      "expect": ["Go out together", "4 of 11", "Next"],
       "avoid": [],
       "setup": "Continue the tour to step 4. Capture the Plan with friends control before creating a group. Keep the app in English."
     },
@@ -2247,7 +2263,7 @@
       "screen": "App tour",
       "state": "Add friends",
       "route": "/community?section=friends",
-      "expect": ["Add friends", "6 of 12", "Next"],
+      "expect": ["Add friends", "6 of 11", "Next"],
       "avoid": [],
       "setup": "Continue the tour to step 6. Use a named synthetic profile and capture Manage friends spotlit. Keep the app in English."
     },
@@ -2257,7 +2273,7 @@
       "screen": "App tour",
       "state": "Friends availability",
       "route": "/community?section=friends",
-      "expect": ["Up for a beer?", "7 of 12", "Next"],
+      "expect": ["Up for a beer?", "7 of 11", "Next"],
       "avoid": [],
       "setup": "Continue the tour to step 7. Use a named synthetic profile and capture the availability control spotlit. Keep the app in English."
     },
@@ -2267,29 +2283,19 @@
       "screen": "App tour",
       "state": "Friends map",
       "route": "/community?section=friends",
-      "expect": ["Friends map", "8 of 12", "Next"],
+      "expect": ["Friends map", "8 of 11", "Next"],
       "avoid": [],
       "setup": "Continue the tour to step 8. Use a named synthetic profile and capture Friends map spotlit. Keep the app in English."
-    },
-    {
-      "id": "TUR-11",
-      "section": "Safety & updates",
-      "screen": "App tour",
-      "state": "Activity feed",
-      "route": "/activity",
-      "expect": ["Activity", "10 of 12", "Next"],
-      "avoid": [],
-      "setup": "Continue the tour to step 10. Capture the Activity tab spotlit. Keep the app in English."
     },
     {
       "id": "TUR-12",
       "section": "Safety & updates",
       "screen": "App tour",
       "state": "Invitations and replies",
-      "route": "/activity",
-      "expect": ["Inbox", "11 of 12", "Next"],
+      "route": "/community",
+      "expect": ["Inbox", "10 of 11", "Next"],
       "avoid": [],
-      "setup": "Continue the tour to step 11. Capture the Inbox header action spotlit. Keep the app in English."
+      "setup": "Continue the tour to step 10. Capture the Inbox header action spotlit. Keep the app in English."
     },
     {
       "id": "TUR-13",
@@ -2297,7 +2303,7 @@
       "screen": "App tour",
       "state": "Name needed for friends",
       "route": "/community?section=friends",
-      "expect": ["Choose your name", "6 of 12", "Next"],
+      "expect": ["Choose your name", "6 of 11", "Next"],
       "avoid": [],
       "setup": "Continue the tour to step 6. Use a fresh synthetic profile without a name and capture the name setup alternative. Keep the app in English."
     },

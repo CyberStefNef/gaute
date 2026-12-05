@@ -7,18 +7,17 @@ import { useStore } from '@/lib/store';
 import { useNow } from '@/lib/use-now';
 import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
-import { useAppTheme } from '@/lib/appearance';
 import { activityTime } from '@/lib/activity-time';
 import { api } from '../../convex/_generated/api';
 import { PersonAvatar } from './person-avatar';
 import { EmptyState } from './screen';
-import { ActivityDetail } from './friends-hub';
+import { ActivityDetail, DetailLink } from './friends-hub';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
 
-export function ActivityFeed() {
+/** Friends' shared visits and the group's shared routes, newest first. `quiet` drops the empty state. */
+export function ActivityFeed({ quiet = false }: { quiet?: boolean }) {
   const { t, locale } = useTranslation();
-  const { colors } = useAppTheme();
   const navigation = useAppNavigation();
   const now = useNow();
   const presence = useSocialQuery(api.social.presence, {});
@@ -55,12 +54,9 @@ export function ActivityFeed() {
       ))}
       {loading ? (
         <Text className="text-sm text-muted-foreground">{t('Loading…')}</Text>
-      ) : !feed.length && !errors.length ? (
-        <EmptyState
-          title={t('No shared activity yet')}
-          description={t('Shared visits and routes will appear here.')}
-        >
-          <Button variant="secondary" size="sm" onPress={() => navigation.open('/community')}>
+      ) : !feed.length && !errors.length && !quiet ? (
+        <EmptyState title={t('No shared activity yet')}>
+          <Button variant="secondary" size="sm" onPress={() => navigation.open('/manage-friends')}>
             <Text>{t('Find friends')}</Text>
           </Button>
         </EmptyState>
@@ -75,7 +71,7 @@ export function ActivityFeed() {
           return (
             <View key={item.key} className="flex-row gap-3 border-b border-border py-3">
               <PersonAvatar name={name} />
-              <View className="min-w-0 flex-1 gap-2">
+              <View className="min-w-0 flex-1">
                 <View className="flex-row items-center gap-2">
                   <Text numberOfLines={1} className="min-w-0 flex-1 font-semibold">
                     {name}
@@ -95,16 +91,14 @@ export function ActivityFeed() {
                     <Text className="text-sm text-muted-foreground">
                       {t('Shared a route with your group')}
                     </Text>
-                    <Button
-                      variant="outline"
-                      className="h-auto justify-start py-3"
+                    <DetailLink
+                      label={item.route.name}
+                      icon={Footprints}
+                      hint={t('Open')}
                       onPress={() =>
                         navigation.open({ pathname: '/route', params: { saved: item.route.id } })
                       }
-                    >
-                      <Footprints size={18} color={colors.primary} />
-                      <Text className="min-w-0 flex-1 text-left">{item.route.name}</Text>
-                    </Button>
+                    />
                   </>
                 )}
               </View>

@@ -81,7 +81,7 @@ export function MapFilters({
                 variant="outline"
                 accessibilityLabel={t('Choose beer')}
                 accessibilityState={{ expanded: beerSelectOpen }}
-                className="justify-between"
+                className="h-12 justify-between rounded-md border border-input bg-background px-3"
                 onPress={() => setBeerSelectOpen(true)}
               >
                 <Text className="min-w-0 flex-1 text-left" numberOfLines={2}>
@@ -89,7 +89,7 @@ export function MapFilters({
                     ? beers.find((beer) => beer.id === draft.beerId)?.name || t('Selected beer')
                     : t('Any beer')}
                 </Text>
-                <ChevronDown size={19} color={colors.primary} />
+                <ChevronDown size={19} color={colors.mutedForeground} />
               </Button>
             </View>
             <Separator />

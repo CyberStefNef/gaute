@@ -12,6 +12,7 @@ import {
   primaryNavigationEntry,
   screenParentPath,
   primaryNavigationSelection,
+  TAB_ORDER,
 } from '../src/lib/navigation';
 import { GautePresence } from '../src/lib/gaute-presence';
 
@@ -114,13 +115,15 @@ test('resource screens and local pickers are not classified as tabs or rising sh
 });
 
 test('ordinary pages retain clear primary ownership and cold back destinations', () => {
-  assert.equal(primaryTabForPath('/social-inbox'), 'activity');
+  assert.equal(primaryTabForPath('/social-inbox'), 'community');
+  assert.equal(primaryTabForPath('/activity'), 'community');
+  assert.equal(primaryTabForPath('/prices'), 'map');
   assert.equal(primaryTabForPath('/friend-places'), 'community');
   assert.equal(primaryTabForPath('/social-map', 'mine'), undefined);
   assert.equal(primaryTabForPath('/social-map'), 'community');
   assert.equal(primaryTabForPath('/settings'), undefined);
   assert.equal(primaryTabForPath('/community'), 'community');
-  assert.equal(screenParentPath('/social-inbox'), '/activity');
+  assert.equal(screenParentPath('/social-inbox'), '/community');
   assert.equal(screenParentPath('/social-map', 'mine'), '/account');
   assert.equal(screenParentPath('/social-notifications'), '/social-inbox');
   assert.equal(screenParentPath('/my-data'), '/account');
@@ -128,10 +131,10 @@ test('ordinary pages retain clear primary ownership and cold back destinations',
 
 test('shared resource details preserve their entry section across Back and distinct visits', () => {
   const nav = createPrimaryNavigationTracker();
-  assert.equal(nav.visit('prices', '/prices'), 'list');
-  assert.equal(nav.visit('venue-from-prices', '/venue/example'), 'list');
+  assert.equal(nav.visit('prices', '/prices'), 'map');
+  assert.equal(nav.visit('venue-from-prices', '/venue/example'), 'map');
   assert.equal(nav.visit('account', '/account'), undefined);
-  assert.equal(nav.visit('venue-from-prices', '/venue/example'), 'list');
+  assert.equal(nav.visit('venue-from-prices', '/venue/example'), 'map');
   assert.equal(nav.visit('community', '/friends'), 'community');
   assert.equal(nav.visit('places', '/friend-places'), 'community');
   assert.equal(nav.visit('venue-from-friends', '/venue/example'), 'community');
@@ -150,26 +153,22 @@ test('cold resources use canonical sections and focused sheets preserve the sour
   assert.equal(nav.visit('venue-from-route', '/venue/example'), 'tonight');
 });
 
-test('five tabs separate discovery, the active outing, published activity and community planning', () => {
-  assert.deepEqual(Object.values(TAB_PATHS), [
-    '/explore',
-    '/prices',
-    '/tonight',
-    '/activity',
-    '/community',
-  ]);
+test('three tabs separate discovery, the active outing and the community', () => {
+  assert.deepEqual(Object.values(TAB_PATHS), ['/explore', '/prices', '/tonight', '/community']);
+  // The price list is Explore's other view and has no button of its own.
+  assert.deepEqual([...TAB_ORDER], ['map', 'tonight', 'community']);
   for (const path of ['/calendar', '/ask-friends', '/event-invite', '/manage-friends', '/friends'])
     assert.equal(primaryTabForPath(path), 'community');
   assert.equal(primaryTabForPath('/popular-places'), 'map');
-  assert.equal(primaryTabForPath('/social-notifications'), 'activity');
-  assert.equal(screenParentPath('/calendar'), '/community?section=events');
-  assert.equal(screenParentPath('/event/example'), '/community?section=events');
+  assert.equal(primaryTabForPath('/social-notifications'), 'community');
+  assert.equal(screenParentPath('/calendar'), '/community?section=activity');
+  assert.equal(screenParentPath('/event/example'), '/community?section=activity');
   const nav = createPrimaryNavigationTracker();
-  nav.visit('activity', '/activity');
-  assert.equal(nav.visit('activity-venue', '/venue/example'), 'activity');
+  nav.visit('tonight', '/tonight');
+  assert.equal(nav.visit('tonight-venue', '/venue/example'), 'tonight');
   nav.visit('community', '/community');
   assert.equal(nav.visit('community-event', '/event/example'), 'community');
-  assert.equal(nav.visit('activity-venue', '/venue/example'), 'activity');
+  assert.equal(nav.visit('tonight-venue', '/venue/example'), 'tonight');
 });
 
 test('resource provenance ignores mismatched pathname and stack-state transition frames', () => {
@@ -179,7 +178,7 @@ test('resource provenance ignores mismatched pathname and stack-state transition
   nav.visit('tabs', '/prices');
   assert.equal(primaryNavigationEntry('/venue/example', prices), undefined);
   const first = primaryNavigationEntry('/venue/example', oldVenue)!;
-  assert.equal(nav.visit(first.key, first.path), 'list');
+  assert.equal(nav.visit(first.key, first.path), 'map');
   nav.visit('tabs', '/tonight');
   assert.equal(primaryNavigationEntry('/venue/example', prices), undefined);
   const second = primaryNavigationEntry('/venue/example', {

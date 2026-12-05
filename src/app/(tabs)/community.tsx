@@ -7,7 +7,6 @@ import { FriendsHub } from '@/components/friends-hub';
 import { SocialHub } from '@/components/social-hub';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Text } from '@/components/ui/text';
-import SavedRoutes from '@/components/saved-routes';
 import { useTranslation } from '@/lib/language';
 import { useTourTarget } from '@/components/use-tour-target';
 
@@ -17,7 +16,9 @@ export default function Community() {
   const { t } = useTranslation();
   const sections = useRef<ViewInstance>(null);
   useTourTarget('community-sections', sections);
-  const selected = section === 'events' || section === 'routes' ? section : 'friends';
+  // Plans and saved routes live in Activity; old `events` and `routes` links land there.
+  const selected =
+    section && ['activity', 'events', 'routes'].includes(section) ? 'activity' : 'friends';
   return (
     <Screen scope="community">
       <SocialTabHeader title="Community" />
@@ -33,26 +34,22 @@ export default function Community() {
               if (value) router.setParams({ section: value });
             }}
           >
-            {(['friends', 'routes', 'events'] as const).map((value) => (
+            {(['friends', 'activity'] as const).map((value) => (
               <ToggleGroupItem
                 key={value}
                 value={value}
                 className={`h-11 flex-1 rounded-none border-b-2 bg-transparent active:bg-secondary web:hover:bg-secondary ${selected === value ? 'border-primary' : 'border-transparent'}`}
               >
                 <Text className={selected === value ? 'text-primary' : 'text-muted-foreground'}>
-                  {t(value === 'friends' ? 'Friends' : value === 'routes' ? 'Routes' : 'Events')}
+                  {t(
+                    value === 'friends' ? 'Friends' : value === 'activity' ? 'Activity' : 'Events',
+                  )}
                 </Text>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
         </View>
-        {selected === 'events' ? (
-          <SocialHub />
-        ) : selected === 'routes' ? (
-          <SavedRoutes />
-        ) : (
-          <FriendsHub />
-        )}
+        {selected === 'activity' ? <SocialHub /> : <FriendsHub />}
       </ScreenScroll>
     </Screen>
   );

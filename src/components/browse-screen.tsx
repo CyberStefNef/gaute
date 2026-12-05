@@ -21,7 +21,9 @@ import { SafeAreaView } from './ui/safe-area';
 import { CITY_AGGREGATE_ZOOM } from '@/lib/map-startup';
 import { Card } from './ui/card';
 import { contentStyle } from './screen';
+import List from 'lucide-react-native/icons/list';
 import LocateFixed from 'lucide-react-native/icons/locate-fixed';
+import MapIcon from 'lucide-react-native/icons/map';
 import Route from 'lucide-react-native/icons/route';
 import X from 'lucide-react-native/icons/x';
 import { Text } from './ui/text';
@@ -333,11 +335,11 @@ function MapBrowseContent() {
             </Button>
           </View>
         )}
-      <View className="absolute right-4 top-3 z-20 rounded-md border border-border bg-card shadow-lg shadow-black/25">
+      <View className="absolute right-4 top-3 z-20 overflow-hidden rounded-md border border-border bg-card shadow-md shadow-black/10">
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-b-none"
+          className="rounded-none"
           accessibilityLabel={t('Locate me on map')}
           disabled={locating}
           onPress={() => void locate()}
@@ -355,13 +357,24 @@ function MapBrowseContent() {
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-t-none"
+          className="rounded-none"
           accessibilityLabel={t('Plan a route')}
           onPress={openRoute}
         >
           <Route size={21} color={colors.foreground} />
         </Button>
       </View>
+      {!query.trim() && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="absolute left-4 top-3 z-20 border border-border bg-card shadow-md shadow-black/10"
+          onPress={() => selectTab('list')}
+        >
+          <List size={16} color={colors.foreground} />
+          <Text>{t('List')}</Text>
+        </Button>
+      )}
       <MapLoadStatus city={city} />
       {clusterVenues.length > 0 && (
         <View
@@ -516,8 +529,9 @@ function PricesBrowseContent() {
   const sortRow = React.useRef<ViewInstance>(null);
   useTourTarget('price-sort', sortRow);
   const noMatches = useResultsStatus();
-  const { date, locating, position, sort, setSort, locate, results } = useBrowse(
+  const { date, locating, position, sort, setSort, locate, results, selectTab } = useBrowse(
     useShallow((state) => ({
+      selectTab: state.selectTab,
       date: state.date,
       locating: state.locating,
       position: state.position,
@@ -559,7 +573,7 @@ function PricesBrowseContent() {
           />
         }
         ListHeaderComponent={
-          <View ref={sortRow} collapsable={false} className="flex-row gap-2 self-start">
+          <View ref={sortRow} collapsable={false} className="flex-row gap-2">
             <Button
               variant={sort === 'price' ? 'secondary' : 'outline'}
               size="sm"
@@ -575,8 +589,17 @@ function PricesBrowseContent() {
               accessibilityState={{ selected: sort === 'nearby' }}
               onPress={() => (position ? setSort('nearby') : void locate())}
             >
-              <LocateFixed size={16} color={colors.primary} />
+              <LocateFixed size={16} color={colors.foreground} />
               <Text>{locating ? t('Locating…') : t('Near me')}</Text>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              onPress={() => selectTab('map')}
+            >
+              <MapIcon size={16} color={colors.foreground} />
+              <Text>{t('Map')}</Text>
             </Button>
           </View>
         }

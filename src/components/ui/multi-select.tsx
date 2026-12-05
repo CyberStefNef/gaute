@@ -55,7 +55,7 @@ export function MultiSelect({
     <>
       <Button
         variant="outline"
-        className="justify-between"
+        className="h-12 justify-between rounded-md border border-input bg-background px-3"
         disabled={disabled}
         accessibilityRole="combobox"
         accessibilityLabel={label}

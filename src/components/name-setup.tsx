@@ -39,7 +39,6 @@ export function NameSetup() {
     <View ref={container} collapsable={false}>
       <EmptyState
         title={t('Choose your name')}
-        description={t('Friends see this name on invitations and when you share where you are.')}
         icon={<UsersRound size={24} color={colors.primary} />}
       >
         {/* Field and action share one row, as on Account, so the field gets the width. */}

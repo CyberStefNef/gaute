@@ -92,7 +92,7 @@ export function RisingSheetHeader({
           {title}
         </Text>
         <Button variant="ghost" size="icon" accessibilityLabel={closeLabel} onPress={onClose}>
-          <X size={22} color={colors.primary} />
+          <X size={22} color={colors.foreground} />
         </Button>
       </View>
     </View>

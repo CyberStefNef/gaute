@@ -12,7 +12,7 @@ import { Button } from './ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Text } from './ui/text';
 import { useStore } from '@/lib/store';
-import { EmptyNote, EmptyState, contentStyle } from './screen';
+import { EmptyNote, contentStyle } from './screen';
 import { GroupJourney } from './group-journey';
 import { plannedBars } from '@/lib/tonight';
 import { connectionProblem } from '@/lib/group-connection-toast';
@@ -24,6 +24,7 @@ import { CompanionScrollProvider, useCompanionScroll } from '@gaute/companion-en
 import { Card } from './ui/card';
 import { CreateGroupButton } from './create-group-button';
 import { GroupButton } from './group-button';
+import { GuideAnswers, nightAnswers } from './route-guide';
 import { InviteButton } from './invite-button';
 import { useTourTarget } from './use-tour-target';
 
@@ -176,7 +177,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                       accessibilityLabel={t('View stops map')}
                       onPress={() => appNavigation.open('/queue-map')}
                     >
-                      <MapPin size={20} color={colors.primary} />
+                      <MapPin size={20} color={colors.foreground} />
                     </Button>
                   )}
                   {s.shared ? (
@@ -189,7 +190,7 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                         onPress={onExplore}
                         accessibilityLabel={s.readonly ? t('Explore') : t('Add a bar')}
                       >
-                        <Plus size={22} color={colors.primary} />
+                        <Plus size={22} color={colors.foreground} />
                       </Button>
                     </View>
                   ) : null}
@@ -255,15 +256,17 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                 )}
               </View>
             ) : (
-              <EmptyState
-                title={t('No stops yet')}
-                description={t('Choose bars in Explore or Prices.')}
-                icon={<MapPin size={24} color={colors.primary} />}
-              >
-                <Button size="sm" onPress={onExplore}>
-                  <Text>{t('Find a bar')}</Text>
-                </Button>
-              </EmptyState>
+              // An empty night starts with the one question that plans it.
+              <View ref={routeButton} collapsable={false} className="gap-3">
+                <Text accessibilityRole="header" className="text-xl font-semibold">
+                  {t('What kind of night?')}
+                </Text>
+                <GuideAnswers
+                  answers={nightAnswers(false, t, (kind) =>
+                    appNavigation.open({ pathname: '/route', params: { kind } }),
+                  )}
+                />
+              </View>
             )}
             <GroupButton />
             <View className="flex-row items-center gap-4">
@@ -276,16 +279,18 @@ export default function Tonight({ onExplore }: { onExplore: () => void }) {
                 <Dices size={18} color={colors.mutedForeground} />
                 <Text>{t('Play a game')}</Text>
               </Button>
-              <Button
-                ref={routeButton}
-                variant="ghost"
-                size="sm"
-                className="min-w-0 flex-1 gap-2 px-0"
-                onPress={() => appNavigation.open('/route')}
-              >
-                <Footprints size={18} color={colors.mutedForeground} />
-                <Text>{t('Plan a route')}</Text>
-              </Button>
+              {s.plan.length > 0 && (
+                <Button
+                  ref={routeButton}
+                  variant="ghost"
+                  size="sm"
+                  className="min-w-0 flex-1 gap-2 px-0"
+                  onPress={() => appNavigation.open('/route')}
+                >
+                  <Footprints size={18} color={colors.mutedForeground} />
+                  <Text>{t('Where next?')}</Text>
+                </Button>
+              )}
             </View>
           </View>
         </CompanionScrollProvider>

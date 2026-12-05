@@ -19,7 +19,7 @@ export function VenueActions({ venueId }: { venueId: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" accessibilityLabel={t('More venue actions')}>
-          <Ellipsis size={22} color={colors.primary} />
+          <Ellipsis size={22} color={colors.foreground} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>

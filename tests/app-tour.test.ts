@@ -17,8 +17,8 @@ import {
   type TourRect,
 } from '../src/lib/app-tour';
 
-test('the tour is offered on the five primary tabs only', () => {
-  for (const path of ['/explore', '/prices', '/tonight', '/activity', '/community'])
+test('the tour is offered on the three tabs and the price list only', () => {
+  for (const path of ['/explore', '/prices', '/tonight', '/community'])
     assert.ok(showsAppTour(path), path);
   for (const path of ['/account', '/settings', '/filters', '/venue/abc', '/social-inbox', '/join'])
     assert.ok(!showsAppTour(path), path);
@@ -45,8 +45,7 @@ test('the tour explains the tabs, then going out together, friends and their pri
       'Add friends',
       'Up for a beer?',
       'Friends map',
-      'Routes and Events',
-      'Activity',
+      'Plans and activity',
       'Inbox',
       'Ghost',
     ],
@@ -63,9 +62,8 @@ test('the tour explains the tabs, then going out together, friends and their pri
       '/community',
       '/community',
       '/community',
-      '/activity',
-      '/activity',
-      '/activity',
+      '/community',
+      '/community',
     ],
   );
   // Friends controls live in the Friends section, whichever section was open last.

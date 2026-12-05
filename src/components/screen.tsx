@@ -104,7 +104,7 @@ export function ScreenHeader({
           accessibilityLabel={t(backLabel)}
           onPress={() => navigation.back(fallback ?? (screenParentPath(path, params.mode) as Href))}
         >
-          <ArrowLeft size={22} color={colors.primary} />
+          <ArrowLeft size={22} color={colors.foreground} />
         </Button>
       }
       action={action}
@@ -202,7 +202,7 @@ export function EmptyState({
   className,
 }: {
   title: string;
-  description: string;
+  description?: string;
   icon?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
@@ -214,7 +214,9 @@ export function EmptyState({
         <Text accessibilityRole="header" className="text-left text-base font-semibold">
           {title}
         </Text>
-        <Text className="text-left text-sm leading-5 text-muted-foreground">{description}</Text>
+        {!!description && (
+          <Text className="text-left text-sm leading-5 text-muted-foreground">{description}</Text>
+        )}
         {children && <View className="mt-2 flex-row flex-wrap gap-2">{children}</View>}
       </View>
     </View>

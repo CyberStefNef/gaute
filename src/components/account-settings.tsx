@@ -165,7 +165,7 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
             className="mt-1"
             onPress={() => void Linking.openURL(PLAY_TESTING_URL)}
           >
-            <Download size={16} color={colors.primary} />
+            <Download size={16} color={colors.foreground} />
             <Text>Google Play</Text>
           </Button>
         </SettingsSection>
@@ -177,7 +177,7 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
             disabled={updating || isChecking || isDownloading}
             onPress={() => void check()}
           >
-            <Download size={16} color={colors.primary} />
+            <Download size={16} color={colors.foreground} />
             <Text>
               {isDownloading
                 ? t('Downloading update…')
@@ -218,7 +218,6 @@ export function AccountSettings({ children }: { children?: React.ReactNode } = {
       <SettingsSection title={t('Support and policy')}>
         <MenuListItem
           title={t('Take the tour')}
-          description={t('A quick look at what Gaute can do.')}
           onPress={() => useAppTour.getState().begin('/explore')}
         />
         <MenuListItem

@@ -50,7 +50,7 @@ function ToggleGroup({
       className={cn(
         'flex flex-row items-center rounded-md shadow-none',
         Platform.select({ web: 'w-fit' }),
-        variant === 'outline' && 'gap-1 rounded-xl bg-muted/60 p-1',
+        variant === 'outline' && 'gap-1 rounded-xl bg-muted p-1',
         className,
       )}
       {...props}

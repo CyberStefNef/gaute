@@ -28,7 +28,7 @@ export default function SocialInbox() {
     <Screen>
       <ScreenHeader
         title={t('Inbox')}
-        fallback="/activity"
+        fallback="/community"
         action={
           <Button
             variant="ghost"
@@ -95,7 +95,6 @@ function Inbox() {
       {inbox.data?.length === 0 && !inbox.error && !hasGroupActivity ? (
         <EmptyState
           title={t('No updates yet')}
-          description={t('Invitations and updates from friends will appear here.')}
           icon={<Icon as={InboxIcon} size={22} className="text-primary" />}
         />
       ) : null}

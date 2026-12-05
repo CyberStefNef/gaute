@@ -151,7 +151,7 @@ export default function VenueDetail() {
           >
             <Heart
               size={22}
-              color={colors.primary}
+              color={favoritePlaces.includes(venue.id) ? colors.primary : colors.foreground}
               fill={favoritePlaces.includes(venue.id) ? colors.primary : 'transparent'}
             />
           </Button>
@@ -180,7 +180,7 @@ export default function VenueDetail() {
                 })
               }
             >
-              <MapPin size={16} color={colors.primary} />
+              <MapPin size={16} color={colors.foreground} />
               <Text>{t('Show on map')}</Text>
             </Button>
           )}

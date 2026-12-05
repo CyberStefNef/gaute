@@ -7,7 +7,7 @@ A beer map and evening planner for iOS, Android and the web at [gaute.beer](http
 Use Node 24 (see `.node-version`) and npm:
 
 ```bash
-npm ci
+npm ci --prefer-offline --no-audit --no-fund
 npm run preview
 ```
 
