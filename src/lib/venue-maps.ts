@@ -38,7 +38,7 @@ function validCoordinates(venue: Venue) {
   );
 }
 
-function identity(venue: Venue): string {
+export function venueIdentity(venue: Venue): string {
   const name = text(venue.name),
     address = text(venue.address);
   const city = cityForVenue(venue);
@@ -101,7 +101,7 @@ function listingUrl(value?: string): string | undefined {
 // Official Maps URLs are cross-platform and do not require an API key:
 // https://developers.google.com/maps/documentation/urls/get-started
 export function venueGoogleMapsUrl(venue: Venue): string {
-  const query = identity(venue);
+  const query = venueIdentity(venue);
   const id = placeId(venue);
   const url = new URL('https://www.google.com/maps/search/');
   url.searchParams.set('api', '1');
@@ -119,7 +119,7 @@ export function venueGoogleMapsUrl(venue: Venue): string {
 // than an anonymous pin. This URL also works on iOS before unified Map URLs.
 export function venueAppleMapsUrl(venue: Venue): string {
   const url = new URL('https://maps.apple.com/');
-  url.searchParams.set('q', identity(venue));
+  url.searchParams.set('q', venueIdentity(venue));
   // sll steers the search near the venue; ll would drop an unnamed pin instead.
   if (validCoordinates(venue)) url.searchParams.set('sll', `${venue.latitude},${venue.longitude}`);
   return url.toString();
@@ -127,6 +127,6 @@ export function venueAppleMapsUrl(venue: Venue): string {
 
 export function venueMapsUrl(venue: Venue, platform: 'apple' | 'android' | 'web'): string {
   if (platform === 'apple') return venueAppleMapsUrl(venue);
-  if (platform === 'android') return 'geo:0,0?q=' + encodeURIComponent(identity(venue));
+  if (platform === 'android') return 'geo:0,0?q=' + encodeURIComponent(venueIdentity(venue));
   return venueGoogleMapsUrl(venue);
 }

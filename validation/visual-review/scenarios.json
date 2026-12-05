@@ -1645,6 +1645,16 @@
       "gate": "Native notification permission"
     },
     {
+      "id": "PRF-04",
+      "section": "Safety & updates",
+      "screen": "Notification settings",
+      "state": "Cheers alerts (notifications-cheers)",
+      "route": "/social-notifications",
+      "expect": ["Notification settings", "Cheers on your evenings"],
+      "avoid": [],
+      "setup": "Open Notification settings while signed in; the Cheers switch is on by default."
+    },
+    {
       "id": "SAF-01",
       "section": "Safety & updates",
       "screen": "Group safety",
@@ -2277,6 +2287,316 @@
       "expect": ["Pause menu", "Resume", "Back to games"],
       "avoid": ["Main navigation"],
       "setup": "Start a synthetic shared-phone game and open its SDK pause menu. Verify Resume, Back and End, Android Back closes the open menu, and leaving play restores Gaute and primary navigation. Native safe areas must protect controls."
+    },
+    {
+      "id": "ACT-04",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Friend's evening summary (activity-evening-closed)",
+      "route": "/activity",
+      "expect": ["Activity", "Maja Test", "bars"],
+      "avoid": ["drinks"],
+      "setup": "Run the friends seed, then `node scripts/review-seed.mjs evenings`. Open Activity as a friend of Maja. Capture once the evening has ended for a closed summary."
+    },
+    {
+      "id": "ACT-05",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Live evening and friend's open evening (activity-evening-live-open)",
+      "route": "/activity",
+      "expect": ["Activity", "Out now", "Join"],
+      "avoid": [],
+      "setup": "Run the evenings seed and open Activity as a friend of Maja while tonight is still under way."
+    },
+    {
+      "id": "ACT-06",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Own evening with record (activity-evening-record)",
+      "route": "/activity",
+      "expect": ["Activity", "You", "New record: 3 different bars in one evening"],
+      "avoid": [],
+      "setup": "Sign in as Maja after the evenings seed."
+    },
+    {
+      "id": "ACT-07",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Share evening menu (activity-share-menu)",
+      "route": "/activity",
+      "expect": ["Share evening", "Share as text", "Share as image"],
+      "avoid": ["Out now"],
+      "setup": "Run the friends seed, then `node scripts/review-seed.mjs evenings`. Sign in as Maja after the evening ends and open Share evening on her own summary."
+    },
+    {
+      "id": "ACT-08",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Share as image preview (activity-share-image)",
+      "route": "/activity",
+      "expect": ["Share as image", "Only your own stops are in the image.", "Share image"],
+      "avoid": ["Out now", "drinks"],
+      "setup": "After ACT-07, choose Share as image. The card shows only your own stops, the night record and the stats."
+    },
+    {
+      "id": "ACT-09",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Long evening across two cities (activity-evening-extreme)",
+      "route": "/activity",
+      "expect": ["more", "km between bars", "area"],
+      "avoid": [],
+      "setup": "A friend's evening of twelve stops with long bar names ending in a second city. Check that the stop strip and stats wrap without overflow."
+    },
+    {
+      "id": "ACT-10",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Cheers on a friend's evening (activity-cheers)",
+      "route": "/activity",
+      "expect": ["Cheers"],
+      "avoid": [],
+      "setup": "Run the friends seed, then `node scripts/review-seed.mjs evenings`. Open Activity as a friend of Maja; tap Cheers once to capture Cheered too."
+    },
+    {
+      "id": "ACT-11",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Own evening cheered by friends (activity-cheered-by)",
+      "route": "/activity",
+      "expect": ["Cheered by"],
+      "avoid": [],
+      "setup": "After ACT-10, sign in as Maja."
+    },
+    {
+      "id": "ACT-12",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "One year ago tonight (activity-memory)",
+      "route": "/activity",
+      "expect": ["One year ago tonight", "Only you can see this.", "Share as image"],
+      "avoid": ["drinks"],
+      "setup": "Seed a private two-bar evening for the signed-in person on today's date one year earlier, then open Activity.",
+      "gate": "Only on the anniversary of an evening"
+    },
+    {
+      "id": "ACT-13",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Memory as an image (activity-memory-image)",
+      "route": "/activity",
+      "expect": ["Share image", "Only your own stops are in the image."],
+      "avoid": ["drinks"],
+      "setup": "After ACT-12, choose Share as image.",
+      "gate": "Only on the anniversary of an evening"
+    },
+    {
+      "id": "ACT-15",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Toast picker on a shared evening (activity-toast-picker)",
+      "route": "/activity",
+      "expect": ["Add a toast", "No toast", "Surprise me", "Skål skadle, fudle vert me adle!"],
+      "avoid": [],
+      "setup": "On your own finished evening, open Add a toast."
+    },
+    {
+      "id": "ACT-16",
+      "section": "Activity",
+      "screen": "Activity",
+      "state": "Shared image with a toast (activity-toast-image)",
+      "route": "/activity",
+      "expect": ["Share image", "¡Arriba, abajo, al centro y pa’ dentro!"],
+      "avoid": [],
+      "setup": "After ACT-15, pick the Spanish chant, then choose Share evening, Share as image."
+    },
+    {
+      "id": "COM-03",
+      "section": "Friends",
+      "screen": "Community routes",
+      "state": "Popular routes not yet available (community-popular-routes-insufficient)",
+      "route": "/community?section=routes",
+      "expect": [
+        "Popular routes",
+        "Popular routes appear once enough people share their evenings."
+      ],
+      "avoid": [],
+      "setup": "Use a backend without a published community build."
+    },
+    {
+      "id": "COM-04",
+      "section": "Friends",
+      "screen": "Community routes",
+      "state": "Popular routes (community-popular-routes)",
+      "route": "/community?section=routes",
+      "expect": ["Popular routes", "Start evening with these stops"],
+      "avoid": [],
+      "setup": "Publish a synthetic community build in which five consenting synthetic profiles shared the same two-stop evening.",
+      "gate": "Public anonymity / operational approval"
+    },
+    {
+      "id": "COM-05",
+      "section": "Friends",
+      "screen": "Community events",
+      "state": "Open tonight empty (community-open-tonight-empty)",
+      "route": "/community?section=events",
+      "expect": ["Open tonight", "No open evenings nearby right now", "Start one"],
+      "avoid": [],
+      "setup": "Use a backend with no public open evenings in Oslo."
+    },
+    {
+      "id": "COM-06",
+      "section": "Friends",
+      "screen": "Community events",
+      "state": "Open tonight (community-open-tonight)",
+      "route": "/community?section=events",
+      "expect": ["Open tonight", "Evening in Oslo", "Ask to join"],
+      "avoid": ["Maja Test"],
+      "setup": "A synthetic host account older than seven days opens tonight's evening to Anyone nearby; view it as a non-friend.",
+      "gate": "Public open evenings / safety approval"
+    },
+    {
+      "id": "TON-18",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Who can join (tonight-who-can-join)",
+      "route": "/tonight",
+      "expect": ["Who can join", "Friends"],
+      "avoid": [],
+      "setup": "Run the evenings seed and open Tonight as Maja, the group admin."
+    },
+    {
+      "id": "TON-19",
+      "section": "Tonight",
+      "screen": "Tonight",
+      "state": "Anyone nearby explainer (tonight-public-explainer)",
+      "route": "/tonight",
+      "expect": ["Let anyone nearby ask to join?", "Let anyone nearby ask"],
+      "avoid": [],
+      "setup": "As an admin whose account meets the hosting requirement, choose Anyone nearby in Who can join and capture the explainer before confirming."
+    },
+    {
+      "id": "TON-20",
+      "section": "Tonight",
+      "screen": "Community events",
+      "state": "Join requested (tonight-join-requested)",
+      "route": "/community?section=events",
+      "expect": ["Requested ✓"],
+      "avoid": ["Ask to join"],
+      "setup": "After COM-06, press Ask to join and capture the unchanged-width Requested button."
+    },
+    {
+      "id": "INB-03",
+      "section": "Friends",
+      "screen": "Inbox",
+      "state": "Join request (inbox-join-request)",
+      "route": "/social-inbox",
+      "expect": ["asked to join your evening", "Approve", "Decline"],
+      "avoid": [],
+      "setup": "After TON-20, open the host's Inbox.",
+      "gate": "Public open evenings / safety approval"
+    },
+    {
+      "id": "INB-04",
+      "section": "Friends",
+      "screen": "Inbox",
+      "state": "Cheer entry (inbox-cheer)",
+      "route": "/social-inbox",
+      "expect": ["cheered your evening"],
+      "avoid": [],
+      "setup": "After ACT-10, open Maja's Inbox."
+    },
+    {
+      "id": "MPL-04",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Records and share sheet (record-share-sheet)",
+      "route": "/social-map?mode=mine",
+      "expect": ["Records", "Share link", "Anyone with the link can see this."],
+      "avoid": [],
+      "setup": "Sign in as Maja after the evenings seed."
+    },
+    {
+      "id": "MPL-05",
+      "section": "Account",
+      "screen": "My places",
+      "state": "First evening in a city (record-first-city)",
+      "route": "/social-map?mode=mine",
+      "expect": ["New city", "First evening in"],
+      "avoid": [],
+      "setup": "An account whose visits include a first evening in a second city."
+    },
+    {
+      "id": "MPL-06",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Your year (record-your-year)",
+      "route": "/social-map?mode=mine",
+      "expect": ["in Gaute", "places", "evenings", "Share as image"],
+      "avoid": ["drinks", "NOK"],
+      "setup": "From 1 November, an account with visits this year.",
+      "gate": "Shown from 1 November"
+    },
+    {
+      "id": "MPL-07",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Your year as an image (record-your-year-image)",
+      "route": "/social-map?mode=mine",
+      "expect": ["Share as image", "The image shows only these totals and highlights."],
+      "avoid": ["drinks"],
+      "setup": "After MPL-06, choose Share as image.",
+      "gate": "Shown from 1 November"
+    },
+    {
+      "id": "MPL-08",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Explored cities (places-explored)",
+      "route": "/social-map?mode=mine",
+      "expect": ["Explored", "bars", "Show bars you haven’t tried"],
+      "avoid": ["drinks", "streak"],
+      "setup": "Sign in as a person with visits in at least one catalogue city."
+    },
+    {
+      "id": "MPL-09",
+      "section": "Account",
+      "screen": "My places",
+      "state": "Untried bars on the map (places-explored-map)",
+      "route": "/social-map?mode=mine",
+      "expect": ["Purple: your places · grey: not tried yet"],
+      "avoid": [],
+      "setup": "After MPL-08, turn on Show bars you haven’t tried."
+    },
+    {
+      "id": "GRP-16",
+      "section": "Group",
+      "screen": "Group",
+      "state": "Member options",
+      "route": "/group",
+      "expect": ["People"],
+      "avoid": [],
+      "setup": "As the admin of a synthetic group with another member, open that member's options to show Remove from evening and Block."
+    },
+    {
+      "id": "REC-01",
+      "section": "Sharing",
+      "screen": "Public record page",
+      "state": "Shared record (public-record-page)",
+      "route": "/r/[token]",
+      "expect": ["New record", "Open in Gaute"],
+      "avoid": ["Maja Test"],
+      "setup": "Share Maja's record from MPL-04 and open the link. Never publish a capture with a working token; capture against the isolated backend only."
+    },
+    {
+      "id": "REC-02",
+      "section": "Sharing",
+      "screen": "Public record page",
+      "state": "Revoked record (public-record-page-revoked)",
+      "route": "/r/[token]",
+      "expect": ["This record is no longer shared."],
+      "avoid": [],
+      "setup": "Stop sharing the record from MPL-04, then reload its link."
     }
   ]
 }

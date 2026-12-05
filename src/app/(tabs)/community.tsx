@@ -8,6 +8,7 @@ import { SocialHub } from '@/components/social-hub';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Text } from '@/components/ui/text';
 import SavedRoutes from '@/components/saved-routes';
+import { PopularRoutes } from '@/components/popular-routes';
 import { useTranslation } from '@/lib/language';
 import { useTourTarget } from '@/components/use-tour-target';
 
@@ -49,7 +50,10 @@ export default function Community() {
         {selected === 'events' ? (
           <SocialHub />
         ) : selected === 'routes' ? (
-          <SavedRoutes />
+          <View className="gap-6">
+            <PopularRoutes />
+            <SavedRoutes />
+          </View>
         ) : (
           <FriendsHub />
         )}

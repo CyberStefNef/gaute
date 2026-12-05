@@ -134,6 +134,101 @@ export async function exportPersonPage(
       })),
     };
   }
+  if (section === 'achievements') {
+    const result = await ctx.db
+      .query('achievements')
+      .withIndex('owner', (q) => q.eq('ownerId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        kind: row.kind,
+        value: row.value,
+        nightDate: row.nightDate ?? null,
+        city: row.city ?? null,
+        occurredAt: row.occurredAt,
+        createdAt: row.createdAt,
+      })),
+    };
+  }
+  if (section === 'achievement-links') {
+    const result = await ctx.db
+      .query('achievementShares')
+      .withIndex('owner', (q) => q.eq('ownerId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        achievementId: row.achievementId,
+        showVenues: row.showVenues,
+        createdAt: row.createdAt,
+        revokedAt: row.revokedAt ?? null,
+      })),
+    };
+  }
+  if (section === 'open-evenings') {
+    const result = await ctx.db
+      .query('openEvenings')
+      .withIndex('host', (q) => q.eq('hostId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        visibility: row.visibility,
+        city: row.city,
+        createdAt: row.createdAt,
+        expiresAt: row.expiresAt,
+      })),
+    };
+  }
+  if (section === 'join-requests') {
+    const result = await ctx.db
+      .query('joinRequests')
+      .withIndex('requester', (q) => q.eq('requesterId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        state: row.state,
+        createdAt: row.createdAt,
+        decidedAt: row.decidedAt ?? null,
+      })),
+    };
+  }
+  if (section === 'cheers-given' || section === 'cheers-received') {
+    const result =
+      section === 'cheers-given'
+        ? await ctx.db
+            .query('eveningCheers')
+            .withIndex('cheerer', (q) => q.eq('cheererId', owner))
+            .paginate(opts)
+        : await ctx.db
+            .query('eveningCheers')
+            .withIndex('ownerNight', (q) => q.eq('ownerId', owner))
+            .paginate(opts);
+    // Who cheered, or whose evening it was, is the other person's data.
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        nightStartsAt: row.nightStartsAt,
+        createdAt: row.createdAt,
+      })),
+    };
+  }
+  if (section === 'evening-shares') {
+    const result = await ctx.db
+      .query('eveningShares')
+      .withIndex('owner', (q) => q.eq('ownerId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        nightStartsAt: row.nightStartsAt,
+        nightExpiresAt: row.nightExpiresAt,
+        createdAt: row.createdAt,
+      })),
+    };
+  }
   if (section === 'places') {
     const result = await ctx.db
       .query('personalPlaces')
@@ -147,6 +242,7 @@ export async function exportPersonPage(
         firstVisitAt: row.firstVisitAt,
         lastVisitAt: row.lastVisitAt,
         visits: row.visits,
+        city: row.city ?? null,
       })),
     };
   }

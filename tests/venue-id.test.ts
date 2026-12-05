@@ -21,3 +21,20 @@ test('only explicit reviewed IDs redirect; names and removed venues never invent
   assert.equal((await f.t.run((ctx) => venueById(ctx, 'retired')))!.key, 'current');
   assert.equal(await f.t.run((ctx) => venueById(ctx, 'removed')), null);
 });
+test('the venue index carries each venue’s city, and redirects inherit their target’s', () => {
+  const rows = venueIndexWithRedirects(
+    [
+      { id: 'bergen-kvarteret', name: 'Kvarteret', city: 'bergen' },
+      { id: 'legacy-oslo-bar', name: 'Old Oslo' },
+    ],
+    { 'bergen-old': 'bergen-kvarteret' },
+  );
+  assert.deepEqual(
+    rows.map((row) => [row.key, row.city]),
+    [
+      ['bergen-kvarteret', 'bergen'],
+      ['legacy-oslo-bar', 'oslo'],
+      ['bergen-old', 'bergen'],
+    ],
+  );
+});

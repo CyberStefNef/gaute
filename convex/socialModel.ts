@@ -11,6 +11,8 @@ import { blocked, friendship, hiddenAt, maySeeVisit, socialPair } from './social
 import { resolveSocialNight } from '../src/lib/social-night';
 import { SharedQueue } from './model';
 import { advanceLiveStatus } from './personLiveStatus';
+import { refreshAchievements } from './achievementModel';
+import { removeCheersBetween } from './eveningModel';
 
 type Ctx = QueryCtx | MutationCtx;
 export type CheckInInput = {
@@ -575,6 +577,7 @@ export class SocialModel {
     const relation = await friendship(this.ctx, this.person._id, otherId);
     if (relation)
       await this.writer.db.patch(relation._id, { state: 'removed', updatedAt: Date.now() });
+    await removeCheersBetween(this.writer, this.person._id, otherId);
   }
   async setBlock(otherId: Id<'people'>, value: boolean, label?: string) {
     if (label !== undefined && (label.length > 40 || /[\u0000-\u001f\u007f]/.test(label)))
@@ -791,6 +794,7 @@ export class SocialModel {
         firstVisitAt: occurredAt,
         lastVisitAt: occurredAt,
       });
+    await refreshAchievements(this.writer, this.person._id, [night.startsAt]);
     if (audience === 'friends' && currentLive && now - occurredAt <= 5 * 60_000) {
       for (const friend of await this.friends()) {
         if (friend.muted) continue;
@@ -1027,6 +1031,7 @@ export class SocialModel {
       if (place) await this.writer.db.patch(place._id, data);
       else await this.writer.db.insert('personalPlaces', data);
     }
+    await refreshAchievements(this.writer, this.person._id, [visit.night.startsAt]);
     await this.writer.db.insert('socialOperations', {
       ownerId: this.person._id,
       operationId,
@@ -1098,6 +1103,7 @@ export class SocialModel {
           lastVisitAt: last.occurredAt,
         });
       }
+      await refreshAchievements(this.writer, this.person._id, [visit.night.startsAt]);
     } else {
       await this.writer.db.patch(visitId, { audience: 'private', withdrawnAt: Date.now() });
       const operation = await this.ctx.db
@@ -1143,24 +1149,29 @@ export class SocialModel {
     const result = [];
     for (const row of rows) {
       if (!(await canReadSocialInbox(this.ctx, this.person._id, row))) continue;
+      // A declined requester learns only that the request was not accepted.
+      const anonymous = row.kind === 'join-declined';
       const actor = (await this.ctx.db.get(row.actorId))!;
       const visit = row.visitId ? await this.ctx.db.get(row.visitId) : null;
       result.push({
-        actorId: row.actorId,
+        actorId: anonymous ? this.person._id : row.actorId,
         activityAt: visit?.occurredAt ?? row.createdAt,
         activityGroupKey: visit
           ? `night:${row.actorId}:${visit.night.startsAt}:${visit.night.expiresAt}`
           : row.eventId
             ? `event:${row.eventId}`
-            : `friend:${row.actorId}`,
+            : row.joinRequestId
+              ? `join:${row._id}`
+              : `friend:${row.actorId}`,
         venueName: visit?.venueName ?? null,
         id: row._id,
         kind: row.kind,
-        displayName: actor.displayName,
+        displayName: anonymous ? '' : actor.displayName,
         createdAt: row.createdAt,
         read: row.readAt !== undefined,
         eventId: row.eventId ?? null,
         groupInvitation: row.kind === 'group-invite',
+        joinRequestId: row.joinRequestId ?? null,
         venueId: row.visitId ? ((await this.ctx.db.get(row.visitId))?.venueId ?? null) : null,
       });
     }

@@ -78,6 +78,35 @@ export async function canReadSocialInbox(
     );
   }
   if (row.kind === 'group-invite') return false;
+  if (row.kind === 'join-request' || row.kind === 'join-approved' || row.kind === 'join-declined') {
+    // Strangers reach each other only through a current request on an evening
+    // the host still keeps open tonight.
+    const request = row.joinRequestId ? await ctx.db.get(row.joinRequestId) : null;
+    if (!request || request.expiresAt <= Date.now() || !(await ctx.db.get(request.openEveningId)))
+      return false;
+    if (row.kind === 'join-request')
+      return (
+        request.hostId === recipient &&
+        request.requesterId === row.actorId &&
+        request.state === 'pending'
+      );
+    return (
+      request.requesterId === recipient &&
+      request.hostId === row.actorId &&
+      request.state === (row.kind === 'join-approved' ? 'approved' : 'declined')
+    );
+  }
+  if (row.kind === 'cheer') {
+    // Shown while the cheer exists and the two are still friends.
+    const night = Number(row.sourceKey.slice('cheer:'.length));
+    const cheer = await ctx.db
+      .query('eveningCheers')
+      .withIndex('ownerNight', (q) =>
+        q.eq('ownerId', recipient).eq('nightStartsAt', night).eq('cheererId', row.actorId),
+      )
+      .unique();
+    return Boolean(cheer) && (await friendship(ctx, recipient, row.actorId))?.state === 'accepted';
+  }
   if (row.visitId) {
     const visit = await ctx.db.get(row.visitId);
     return Boolean(visit && (await maySeeVisit(ctx, recipient, visit)));

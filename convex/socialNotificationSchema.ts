@@ -4,6 +4,8 @@ export const notificationAlerts = v.object({
   invitations: v.boolean(),
   reminders: v.boolean(),
   checkIns: v.boolean(),
+  // Missing means on: preferences saved before cheers existed.
+  cheers: v.optional(v.boolean()),
 });
 export const notificationQuiet = v.object({
   enabled: v.boolean(),

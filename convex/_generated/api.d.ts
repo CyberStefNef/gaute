@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as achievementModel from "../achievementModel.js";
 import type * as auth from "../auth.js";
 import type * as calendarAuth from "../calendarAuth.js";
 import type * as calendarConnections from "../calendarConnections.js";
@@ -21,6 +22,7 @@ import type * as communityModel from "../communityModel.js";
 import type * as communitySchema from "../communitySchema.js";
 import type * as crons from "../crons.js";
 import type * as error from "../error.js";
+import type * as eveningModel from "../eveningModel.js";
 import type * as eventCalendarProjection from "../eventCalendarProjection.js";
 import type * as eventModel from "../eventModel.js";
 import type * as eventPolicy from "../eventPolicy.js";
@@ -42,8 +44,11 @@ import type * as identity from "../identity.js";
 import type * as identityMerge from "../identityMerge.js";
 import type * as identityModel from "../identityModel.js";
 import type * as identitySchema from "../identitySchema.js";
+import type * as memoryModel from "../memoryModel.js";
 import type * as model from "../model.js";
 import type * as moderation from "../moderation.js";
+import type * as openEveningModel from "../openEveningModel.js";
+import type * as openEvenings from "../openEvenings.js";
 import type * as ownerMutation from "../ownerMutation.js";
 import type * as people from "../people.js";
 import type * as personIdentity from "../personIdentity.js";
@@ -61,6 +66,7 @@ import type * as pushDelivery from "../pushDelivery.js";
 import type * as pushText from "../pushText.js";
 import type * as queueProjection from "../queueProjection.js";
 import type * as queueState from "../queueState.js";
+import type * as records from "../records.js";
 import type * as retention from "../retention.js";
 import type * as retentionSchema from "../retentionSchema.js";
 import type * as sharingPolicy from "../sharingPolicy.js";
@@ -79,6 +85,7 @@ import type * as socialSchema from "../socialSchema.js";
 import type * as validation from "../validation.js";
 import type * as vendor_quickjs_module from "../vendor/quickjs_module.js";
 import type * as venueIdentity from "../venueIdentity.js";
+import type * as yearModel from "../yearModel.js";
 
 import type {
   ApiFromModules,
@@ -87,6 +94,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  achievementModel: typeof achievementModel;
   auth: typeof auth;
   calendarAuth: typeof calendarAuth;
   calendarConnections: typeof calendarConnections;
@@ -100,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   communitySchema: typeof communitySchema;
   crons: typeof crons;
   error: typeof error;
+  eveningModel: typeof eveningModel;
   eventCalendarProjection: typeof eventCalendarProjection;
   eventModel: typeof eventModel;
   eventPolicy: typeof eventPolicy;
@@ -121,8 +130,11 @@ declare const fullApi: ApiFromModules<{
   identityMerge: typeof identityMerge;
   identityModel: typeof identityModel;
   identitySchema: typeof identitySchema;
+  memoryModel: typeof memoryModel;
   model: typeof model;
   moderation: typeof moderation;
+  openEveningModel: typeof openEveningModel;
+  openEvenings: typeof openEvenings;
   ownerMutation: typeof ownerMutation;
   people: typeof people;
   personIdentity: typeof personIdentity;
@@ -140,6 +152,7 @@ declare const fullApi: ApiFromModules<{
   pushText: typeof pushText;
   queueProjection: typeof queueProjection;
   queueState: typeof queueState;
+  records: typeof records;
   retention: typeof retention;
   retentionSchema: typeof retentionSchema;
   sharingPolicy: typeof sharingPolicy;
@@ -158,6 +171,7 @@ declare const fullApi: ApiFromModules<{
   validation: typeof validation;
   "vendor/quickjs_module": typeof vendor_quickjs_module;
   venueIdentity: typeof venueIdentity;
+  yearModel: typeof yearModel;
 }>;
 
 /**

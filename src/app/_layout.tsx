@@ -33,6 +33,7 @@ import { PrivateSyncBridge } from '@/components/private-sync-bridge';
 import { SocialProvider } from '@/lib/social-context';
 import { GroupConnectionNotice } from '@/components/group-connection-notice';
 import { Toaster } from '@/components/ui/sonner';
+import { RecordToasts } from '@/components/records';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
@@ -119,6 +120,7 @@ function AppLayout() {
                           <OfflineSetup />
                           <PortalHost />
                           <Toaster />
+                          <RecordToasts />
                           <GroupConnectionNotice />
                           <AppChrome>
                             <GauteCompanion />

@@ -89,6 +89,7 @@ export default defineSchema({
     key: v.string(),
     name: v.string(),
     canonicalKey: v.optional(v.string()),
+    city: v.optional(v.string()),
   }).index('key', ['key']),
   pushSubscriptions: defineTable({
     groupId: v.id('groups'),

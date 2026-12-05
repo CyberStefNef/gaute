@@ -5,7 +5,6 @@ import { Modal, View, ScrollView } from 'react-native';
 import { SafeAreaView, ModalSafeAreaProvider } from '@/components/ui/safe-area';
 import Users from 'lucide-react-native/icons/users';
 import Pencil from 'lucide-react-native/icons/pencil';
-import Trash from 'lucide-react-native/icons/trash';
 import { EmptyNote, Screen, ScreenHeader, ScreenScroll } from '@/components/screen';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -17,6 +16,8 @@ import { CreateGroupButton } from '@/components/create-group-button';
 import { InviteButton } from '@/components/invite-button';
 import { RoundPayments } from '@/components/round-payments';
 import { useStore } from '@/lib/store';
+import { useSocial } from '@/lib/social-context';
+import { api } from '../../convex/_generated/api';
 import { useTranslation } from '@/lib/language';
 import { useAppNavigation } from '@/lib/use-app-navigation';
 import { useAppTheme } from '@/lib/appearance';
@@ -30,13 +31,15 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { beerCount } from '@/lib/tonight';
 
-type Action = 'end' | 'start' | 'leave' | 'discard' | 'remove';
+type Action = 'end' | 'start' | 'leave' | 'discard' | 'remove' | 'block';
 function groupActionId() {
   return uniqueId('evening-');
 }
 export default function Group() {
+  const { backend } = useSocial();
   const s = useStore(
       useShallow((state) => ({
+        currentGroupProof: state.currentGroupProof,
         currentMemberId: state.currentMemberId,
         discardEndedEveningEdits: state.discardEndedEveningEdits,
         groupAdminMemberId: state.groupAdminMemberId,
@@ -276,15 +279,26 @@ export default function Group() {
                       </Text>
                     )}
                     {s.isGroupAdmin && !s.readonly && member.id !== s.currentMemberId && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={busy}
-                        accessibilityLabel={t('Remove %{name}', { name: member.name })}
-                        onPress={() => confirm('remove', member.id)}
-                      >
-                        <Trash size={18} color={colors.mutedForeground} />
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={busy}
+                            accessibilityLabel={t('Options for %{v0}', { v0: member.name })}
+                          >
+                            <Icon as={MoreHorizontal} size={22} />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                          <DropdownMenuItem onPress={() => confirm('remove', member.id)}>
+                            <Text>{t('Remove from evening')}</Text>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem destructive onPress={() => confirm('block', member.id)}>
+                            <Text>{t('Block')}</Text>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     )}
                   </View>
                 ))}
@@ -353,22 +367,30 @@ export default function Group() {
                           leave: 'Leave tonight?',
                           discard: 'Discard pending edits?',
                           remove: 'Remove this membership from the group?',
+                          block: 'Block this person and remove them from the group?',
                         }[confirmation.action],
                   )}
                 </Text>
-                {confirmation.action !== 'remove' && confirmation.action !== 'leave' && (
+                {confirmation.action === 'block' && (
                   <Text className="text-sm leading-5">
-                    {t(
-                      {
-                        end: 'Everyone’s live group activity stops. The group and stops stay saved. Unrevealed ratings stay private.',
-                        start:
-                          'Keep the stops and group, reset beer counts and the round tally. Other people choose whether to join the new evening.',
-                        discard:
-                          'These local edits will be removed without being sent. Export your data first if you want to keep a copy.',
-                      }[confirmation.action],
-                    )}
+                    {t('They leave the group and you no longer see each other in Gaute.')}
                   </Text>
                 )}
+                {confirmation.action !== 'remove' &&
+                  confirmation.action !== 'leave' &&
+                  confirmation.action !== 'block' && (
+                    <Text className="text-sm leading-5">
+                      {t(
+                        {
+                          end: 'Everyone’s live group activity stops. The group and stops stay saved. Unrevealed ratings stay private.',
+                          start:
+                            'Keep the stops and group, reset beer counts and the round tally. Other people choose whether to join the new evening.',
+                          discard:
+                            'These local edits will be removed without being sent. Export your data first if you want to keep a copy.',
+                        }[confirmation.action],
+                      )}
+                    </Text>
+                  )}
                 {needsSuccessor && (
                   <View className="gap-2">
                     <ScrollView style={{ maxHeight: 224 }} contentContainerStyle={{ gap: 8 }}>
@@ -397,7 +419,11 @@ export default function Group() {
                     <Text>{t('Cancel')}</Text>
                   </Button>
                   <Button
-                    variant={confirmation.action === 'remove' ? 'destructive' : 'default'}
+                    variant={
+                      confirmation.action === 'remove' || confirmation.action === 'block'
+                        ? 'destructive'
+                        : 'default'
+                    }
                     disabled={
                       busy || (needsSuccessor && !candidates.some((m) => m.id === nextAdmin))
                     }
@@ -406,7 +432,16 @@ export default function Group() {
                         if (confirmation.action === 'discard') await s.discardEndedEveningEdits();
                         else if (confirmation.action === 'remove')
                           await s.memberSafety('remove-member', confirmation.memberId!);
-                        else {
+                        else if (confirmation.action === 'block') {
+                          await s.memberSafety('block', confirmation.memberId!);
+                          // Blocking in Gaute keeps them from rejoining through the link.
+                          if (backend)
+                            await backend.mutation(api.openEvenings.blockGuestPerson, {
+                              ...s.currentGroupProof(),
+                              memberId: confirmation.memberId!,
+                            });
+                          await s.memberSafety('remove-member', confirmation.memberId!);
+                        } else {
                           await s.groupLifecycle(
                             confirmation.action,
                             undefined,
@@ -433,6 +468,7 @@ export default function Group() {
                               leave: 'Leave tonight',
                               discard: 'Discard pending edits',
                               remove: 'Confirm removal',
+                              block: 'Block and remove',
                             }[confirmation.action],
                       )}
                     </Text>

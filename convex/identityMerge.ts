@@ -1,6 +1,7 @@
 import { appendPrivacyLedger } from './privacyLedger';
 import { mergeNotificationPreferences } from './socialNotificationModel';
 import { invalidateCommunity, setCommunityConsent } from './communityModel';
+import { syncCheerInbox } from './eveningModel';
 import { ConvexError, v } from 'convex/values';
 import { makeFunctionReference } from 'convex/server';
 import { query, internalMutation, internalAction } from './_generated/server';
@@ -14,6 +15,7 @@ import { findPerson, grantPersonAccess, maySelectPerson, personForSession } from
 import { blocked, socialPair } from './socialPolicy';
 import { readPrivateSync, writePrivateSync } from './privateSync';
 import { EventModel } from './eventModel';
+import { refreshAchievements } from './achievementModel';
 import { validatePrivateSync } from '../src/lib/private-sync-state';
 import type { PrivateSyncState } from '../src/lib/private-sync-state';
 
@@ -363,6 +365,30 @@ const phases = [
   ['calendarConsents', 'owner', 'ownerId', 'move'],
   ['identityPairings', 'source', 'sourcePersonId', 'pairing'],
   ['identityPairings', 'target', 'targetPersonId', 'pairing'],
+  // Merged visits become private, so neither identity keeps a friends share.
+  ['eveningShares', 'owner', 'ownerId', 'delete'],
+  ['eveningShares', 'owner', 'ownerId', 'delete-target'],
+  // Public links end with the merge; the records themselves are rebuilt from
+  // the merged visits in the last phase.
+  ['achievementShares', 'owner', 'ownerId', 'delete'],
+  ['achievementShares', 'owner', 'ownerId', 'delete-target'],
+  ['achievements', 'owner', 'ownerId', 'delete'],
+  ['achievements', 'owner', 'ownerId', 'delete-target'],
+  ['communityRouteContributors', 'owner', 'ownerId', 'delete'],
+  // Open evenings belong to tonight; neither identity keeps them through a merge.
+  ['joinRequests', 'requester', 'requesterId', 'delete'],
+  ['joinRequests', 'host', 'hostId', 'delete'],
+  ['openEvenings', 'host', 'hostId', 'delete'],
+  ['openEvenings', 'host', 'hostId', 'delete-target'],
+  // Cheers belong to an evening's visibility, which a merge makes private.
+  // Each removal also updates or removes the evening owner's Inbox entry.
+  ['eveningCheers', 'ownerNight', 'ownerId', 'cheers'],
+  ['eveningCheers', 'ownerNight', 'ownerId', 'cheers-target'],
+  ['eveningCheers', 'cheerer', 'cheererId', 'cheers'],
+  ['eveningCheers', 'cheerer', 'cheererId', 'cheers-target'],
+  ['eveningCheerAlerts', 'ownerNight', 'ownerId', 'delete'],
+  ['eveningCheerAlerts', 'ownerNight', 'ownerId', 'delete-target'],
+  ['visits', 'ownerTime', 'ownerId', 'rebuild-achievements'],
 ] as const;
 export async function advanceMerge(
   ctx: MutationCtx,
@@ -392,6 +418,7 @@ export async function advanceMerge(
       cursorMode = [
         'privatize-target',
         'rebuild-places',
+        'rebuild-achievements',
         'restrict-friends',
         'device-target',
       ].includes(mode);
@@ -404,9 +431,22 @@ export async function advanceMerge(
       await next();
       return;
     }
+    if (mode === 'rebuild-achievements') {
+      // Oldest visits first, so the night records form the same progression.
+      const nights = (page.page as Doc<'visits'>[]).map((visit) => visit.night.startsAt);
+      await refreshAchievements(ctx, target, nights);
+      if (page.isDone) await next();
+      else await ctx.db.patch(job._id, { cursor: page.continueCursor });
+      return;
+    }
     for (const row of page.page as any[]) {
       if (mode === 'delete' || mode === 'delete-target') {
         await ctx.db.delete(row._id);
+        continue;
+      }
+      if (mode === 'cheers' || mode === 'cheers-target') {
+        await ctx.db.delete(row._id);
+        await syncCheerInbox(ctx, row.ownerId, row.nightStartsAt);
         continue;
       }
       if (mode === 'device' || mode === 'device-target') {
@@ -590,7 +630,8 @@ export async function advanceMerge(
       if (mode === 'invite') patch.revokedAt = row.revokedAt ?? job.createdAt;
       if (mode === 'inbox') {
         // Invitations are bound to the original people and must be sent again after a merge.
-        if (row.groupInvite) {
+        // A merge drops the source's cheers, so their entries go with them.
+        if (row.groupInvite || row.kind === 'cheer') {
           await ctx.db.delete(row._id);
           continue;
         }

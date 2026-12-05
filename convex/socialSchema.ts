@@ -178,9 +178,106 @@ export const socialTables = {
     firstVisitAt: v.number(),
     lastVisitAt: v.number(),
     visits: v.number(),
+    // Filled from the venue index when achievements are refreshed.
+    city: v.optional(v.string()),
   })
     .index('ownerVenue', ['ownerId', 'venueId'])
     .index('ownerLast', ['ownerId', 'lastVisitAt']),
+  // A member's explicit choice to show friends their own stops from a finished
+  // group evening. Group check-ins otherwise stay visible only to that group.
+  eveningShares: defineTable({
+    ownerId: v.id('people'),
+    nightStartsAt: v.number(),
+    nightExpiresAt: v.number(),
+    shareRevision: v.number(),
+    createdAt: v.number(),
+  }).index('owner', ['ownerId', 'nightStartsAt']),
+  // A friend's "Cheers" on an evening they may see. One per friend and evening;
+  // removed by undoing it, unfriending, blocking or deletion, and after a week.
+  eveningCheers: defineTable({
+    ownerId: v.id('people'),
+    nightStartsAt: v.number(),
+    cheererId: v.id('people'),
+    createdAt: v.number(),
+  })
+    .index('ownerNight', ['ownerId', 'nightStartsAt', 'cheererId'])
+    .index('cheerer', ['cheererId', 'ownerId'])
+    .index('night', ['nightStartsAt']),
+  // That an evening's first cheer was announced, so undoing and cheering again
+  // never pushes twice. Names only the owner; expires with the evening's cheers.
+  eveningCheerAlerts: defineTable({
+    ownerId: v.id('people'),
+    nightStartsAt: v.number(),
+  })
+    .index('ownerNight', ['ownerId', 'nightStartsAt'])
+    .index('night', ['nightStartsAt']),
+  // Exploration achievements only: never drinks, money, streaks or rankings.
+  achievements: defineTable({
+    ownerId: v.id('people'),
+    kind: v.union(
+      v.literal('night-record'),
+      v.literal('milestone'),
+      v.literal('first-city'),
+      v.literal('route-completed'),
+    ),
+    key: v.string(),
+    value: v.number(),
+    nightStartsAt: v.optional(v.number()),
+    nightExpiresAt: v.optional(v.number()),
+    nightDate: v.optional(v.string()),
+    city: v.optional(v.string()),
+    occurredAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index('ownerKey', ['ownerId', 'key'])
+    .index('ownerKind', ['ownerId', 'kind', 'value'])
+    .index('owner', ['ownerId', 'createdAt']),
+  // A revocable public link to one achievement. Only the token's hash is kept.
+  achievementShares: defineTable({
+    ownerId: v.id('people'),
+    achievementId: v.id('achievements'),
+    tokenHash: v.string(),
+    showVenues: v.boolean(),
+    createdAt: v.number(),
+    revokedAt: v.optional(v.number()),
+  })
+    .index('token', ['tokenHash'])
+    .index('owner', ['ownerId', 'createdAt'])
+    .index('achievement', ['achievementId', 'revokedAt']),
+  // A host's choice to let friends, or anyone in the city, join tonight's
+  // evening. The group capability is sealed and released only to someone the
+  // host's choice admits: a friend, or a stranger the host approved.
+  openEvenings: defineTable({
+    groupId: v.id('groups'),
+    hostId: v.id('people'),
+    visibility: v.union(v.literal('friends'), v.literal('public')),
+    city: v.string(),
+    eveningRevision: v.number(),
+    sealed: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index('group', ['groupId'])
+    .index('host', ['hostId'])
+    .index('city', ['visibility', 'city', 'expiresAt'])
+    .index('expiry', ['expiresAt']),
+  joinRequests: defineTable({
+    openEveningId: v.id('openEvenings'),
+    groupId: v.id('groups'),
+    hostId: v.id('people'),
+    requesterId: v.id('people'),
+    state: v.union(v.literal('pending'), v.literal('approved'), v.literal('declined')),
+    createdAt: v.number(),
+    decidedAt: v.optional(v.number()),
+    /** An approval admits once: a removed guest cannot rejoin with it. */
+    claimedAt: v.optional(v.number()),
+    expiresAt: v.number(),
+  })
+    .index('evening', ['openEveningId', 'state'])
+    .index('pair', ['openEveningId', 'requesterId'])
+    .index('requester', ['requesterId', 'state'])
+    .index('host', ['hostId'])
+    .index('expiry', ['expiresAt']),
   socialPresence: defineTable({
     ownerId: v.id('people'),
     visitId: v.id('visits'),
@@ -200,12 +297,17 @@ export const socialTables = {
       v.literal('event-invite'),
       v.literal('group-invite'),
       v.literal('event-update'),
+      v.literal('join-request'),
+      v.literal('join-approved'),
+      v.literal('join-declined'),
+      v.literal('cheer'),
     ),
     sourceKey: v.string(),
     visitId: v.optional(v.id('visits')),
     eventRevision: v.optional(v.number()),
     scheduleRevision: v.optional(v.number()),
     eventId: v.optional(v.id('privateEvents')),
+    joinRequestId: v.optional(v.id('joinRequests')),
     groupInvite: v.optional(
       v.object({
         groupId: v.id('groups'),

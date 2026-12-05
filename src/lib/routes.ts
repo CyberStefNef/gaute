@@ -997,16 +997,27 @@ export function walkingDirectionsUrl(plan: RoutePlan, provider: 'google' | 'appl
     for (const stop of stops) params.append('waypoint', coords(venuePlace(stop.venue)));
     return 'https://maps.apple.com/directions?' + params;
   }
+  return googleWalkingDirections([
+    coords(plan.start),
+    ...stops.map((s) => coords(venuePlace(s.venue))),
+    coords(plan.end),
+  ]);
+}
+
+/**
+ * A Google Maps walking route through places given as coordinates or names,
+ * from the first to the last (at least two).
+ * https://developers.google.com/maps/documentation/urls/get-started#directions-action
+ */
+export function googleWalkingDirections(places: readonly string[]) {
   return (
     'https://www.google.com/maps/dir/?' +
     new URLSearchParams({
       api: '1',
-      origin: coords(plan.start),
-      destination: coords(plan.end),
+      origin: places[0],
+      destination: places[places.length - 1],
       travelmode: 'walking',
-      ...(stops.length
-        ? { waypoints: stops.map((s) => coords(venuePlace(s.venue))).join('|') }
-        : {}),
+      ...(places.length > 2 ? { waypoints: places.slice(1, -1).join('|') } : {}),
     })
   );
 }

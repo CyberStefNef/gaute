@@ -75,6 +75,28 @@ export function socialPushText(
         ? `${actor} inviterte deg til kveldens gruppe.`
         : `${actor} invited you to tonight's group.`,
     };
+  if (input.kind === 'join-request')
+    return {
+      title: nb ? 'Noen vil bli med' : 'Request to join',
+      body: nb
+        ? `${actor} spør om å bli med på kvelden din.`
+        : `${actor} asked to join your evening.`,
+    };
+  if (input.kind === 'join-approved')
+    return {
+      title: nb ? 'Du kan bli med' : 'You can join',
+      body: nb ? `${actor} godtok forespørselen din.` : `${actor} accepted your request.`,
+    };
+  if (input.kind === 'join-declined')
+    return {
+      title: nb ? 'Forespørsel ikke godtatt' : 'Request not accepted',
+      body: nb ? 'Forespørselen din ble ikke godtatt.' : 'Your request was not accepted.',
+    };
+  if (input.kind === 'cheer')
+    return {
+      title: nb ? 'Skål!' : 'Cheers!',
+      body: nb ? `${actor} skålte for kvelden din.` : `${actor} cheered your evening.`,
+    };
   if (input.kind === 'check-in')
     return {
       title: nb ? 'En venn sjekket inn' : 'Friend check-in',

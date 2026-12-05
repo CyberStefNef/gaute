@@ -508,6 +508,67 @@ export class SharedQueue {
     const member = requireMember(state, await digest(memberToken));
     return { groupId: state.group._id, memberId: member.id };
   }
+  /** The caller's membership and whether it administers tonight's evening. */
+  async eveningAdmin(token: string, memberToken: string) {
+    assertEditable(token);
+    const state = await this.load(await this.resolveId(token), ['members']);
+    const member = requireMember(state, await digest(memberToken));
+    return {
+      groupId: state.group._id,
+      memberId: member.id,
+      admin: member.id === state.metadata.adminMemberId,
+      eveningRevision: state.metadata.eveningRevision ?? 1,
+    };
+  }
+  /**
+   * Open-evening discovery reads a bounded projection: whether tonight is
+   * still open, how many take part and the planned stops. Never member names.
+   */
+  async eveningOverview(groupId: Id<'groups'>, now = Date.now()) {
+    const group = await this.ctx.db.get(groupId);
+    if (!group || group.metadata.deletion) return null;
+    const state = await this.load(group.key, ['members', 'items']);
+    const stops: { venueId: string; venueName: string; done: boolean }[] = [];
+    for (const item of [...state.items]
+      .filter((item) => !item.deleted)
+      .sort((a, b) => a.rank - b.rank)) {
+      const last = stops.at(-1);
+      if (last?.venueId === item.venueId) last.done = last.done && item.done;
+      else stops.push({ venueId: item.venueId, venueName: item.venue, done: item.done });
+    }
+    const admin = state.metadata.members.find(
+      (member) => member.id === state.metadata.adminMemberId,
+    );
+    return {
+      live: !state.metadata.eveningClosedAt && (group.eveningExpiresAt ?? 0) > now,
+      eveningRevision: state.metadata.eveningRevision ?? 1,
+      expiresAt: group.eveningExpiresAt ?? 0,
+      members: state.metadata.members.filter((member) => !member.leftTonight && !member.suspended)
+        .length,
+      // The admin who is still out tonight; an open evening belongs to them.
+      adminMemberId: admin && !admin.leftTonight && !admin.suspended ? admin.id : null,
+      stops,
+    };
+  }
+  /** What a new membership needs to know before it is created: never names. */
+  async joinAdmission(token: string) {
+    assertEditable(token);
+    const state = await this.load(await this.resolveId(token), ['members']);
+    const admin = state.metadata.adminMemberId
+      ? await this.ctx.db
+          .query('personGroupLinks')
+          .withIndex('groupMember', (q) =>
+            q.eq('groupId', state.group._id).eq('memberId', state.metadata.adminMemberId),
+          )
+          .unique()
+      : null;
+    return {
+      groupId: state.group._id,
+      adminPersonId: admin?.personId ?? null,
+      members: state.metadata.members.filter((member) => !member.leftTonight && !member.suspended)
+        .length,
+    };
+  }
   /** The person linked to a membership; null when it is absent or unlinked. */
   async linkedPerson(token: string, memberToken: string) {
     let state: InternalState;

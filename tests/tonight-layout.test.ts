@@ -108,6 +108,7 @@ function harness(file: string, overrides = {}) {
       ),
     ),
     './plan-options': { PlanOptions: 'PlanOptions' },
+    './open-evenings': { WhoCanJoin: 'WhoCanJoin', OpenTonight: 'OpenTonight' },
     './ui/accordion': Object.fromEntries(
       ['Accordion', 'AccordionContent', 'AccordionItem', 'AccordionTrigger'].map((key) => [
         key,

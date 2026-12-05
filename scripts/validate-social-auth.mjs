@@ -849,7 +849,7 @@ try {
         ...(applicationPreview
           ? JSON.parse(
               readFileSync(path.join(root, 'output/synthetic-catalogue.json'), 'utf8'),
-            ).venues.map((venue) => ({ key: venue.id, name: venue.name }))
+            ).venues.map((venue) => ({ key: venue.id, name: venue.name, city: venue.city }))
           : []),
       ]),
     );

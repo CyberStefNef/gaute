@@ -24,6 +24,10 @@ async function main() {
     ...process.env,
     GAUTE_HOST: '0.0.0.0',
     GAUTE_PORT: process.env.GAUTE_PREVIEW_PORT || '4791',
+    // Shared record pages (/r/<token>) read the same backend as the app.
+    ...(process.env.EXPO_PUBLIC_CONVEX_URL
+      ? { GAUTE_CONVEX_URL: process.env.EXPO_PUBLIC_CONVEX_URL }
+      : {}),
     GAUTE_DATA_DIR: path.join(root, 'data'),
     GAUTE_WEB_DIR: web,
     GAUTE_CATALOGUE_FILE: path.join(root, 'catalogue.json'),
