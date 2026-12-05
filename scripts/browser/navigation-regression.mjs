@@ -2,8 +2,9 @@
 //
 // Usage: node scripts/browser/navigation-regression.mjs [baseUrl] [--social] [--allow-unverified]
 // Defaults to GAUTE_BROWSER_URL or http://localhost:4791 (`npm run preview`).
-// It opens Prices with the full local catalogue, switches tabs and pushes
-// stack screens on top, then asserts that the hidden Prices list stays bounded
+// It opens the price list (Explore's List view) with the full local catalogue,
+// switches tabs and pushes stack screens on top, then asserts that the hidden
+// price list stays bounded
 // and that the page keeps answering. It also returns to Explore from a pushed
 // screen without map work, and recovers a failed map download with Retry.
 //
@@ -138,8 +139,18 @@ async function main() {
       assert.ok(value.probeMs < 2000, `${label}: page answered after ${value.probeMs}ms`);
     };
 
-    // Friends first: Manage friends only exists with an account session.
-    await visit('Friends', '/friends');
+    // The price list is Explore's List view: the Explore tab opens the map.
+    const openPrices = async () => {
+      await visit('Explore', '/explore');
+      await visit('List', '/prices');
+    };
+    // A fresh browser gets the welcome dialog over the app first.
+    if (await browser.waitFor(visibleCenter('Not now'), { timeout: 15000 }).catch(() => null))
+      await click('Not now');
+    // Before anything opens Explore, so the map's code is not loaded yet.
+    await mapChecks(browser, click, record, steps);
+    // Community first: Manage friends only exists with an account session.
+    await visit('Community', '/community');
     if (social) await chooseName(browser, click);
     const manage = social
       ? await browser.waitFor(visibleCenter('Manage friends'), { timeout: 60000 }).catch(() => null)
@@ -149,12 +160,12 @@ async function main() {
     assert.ok(await shown('Account'), 'Account is shown');
     const sequence = [
       ['Account', '/account'],
-      ['Prices', '/prices'],
-      ['Friends', '/friends'],
+      ['Prices'],
+      ['Community', '/community'],
       ['Manage friends', '/manage-friends'],
-      ['Prices', '/prices'],
+      ['Prices'],
       ['Account', '/account'],
-      ['Prices', '/prices'],
+      ['Prices'],
     ];
     for (const [label, expected] of sequence) {
       if (label === 'Manage friends' && !manage) {
@@ -162,13 +173,13 @@ async function main() {
         steps.push({ step: 'UNVERIFIED Manage friends (no account session)' });
         continue;
       }
-      await visit(label, expected);
+      if (label === 'Prices') await openPrices();
+      else await visit(label, expected);
     }
 
-    await mapChecks(browser, click, record, steps);
     // Rapid switches without waiting for the list to settle.
     for (let round = 0; round < 4; round++)
-      for (const label of ['Friends', 'Prices', 'Tonight', 'Prices']) {
+      for (const label of ['Community', 'Explore', 'Tonight', 'Explore']) {
         const point = await browser.evaluate(visibleCenter(label), 20000);
         assert.ok(point, `${label} tab is shown for rapid switching`);
         for (const type of ['mousePressed', 'mouseReleased'])
@@ -181,6 +192,7 @@ async function main() {
           });
       }
     await settle(browser);
+    await click('List');
     const final = await record('after rapid switches');
     assert.ok(final.rows > 0, 'Prices list is shown again after returning');
     assert.ok(final.rows <= MAX_MOUNTED_ROWS, `rapid: ${final.rows} mounted price rows`);
@@ -226,7 +238,7 @@ async function mapChecks(browser, click, record, steps) {
     timeout: 30000,
   });
   steps.push({ step: 'map download failed: Retry shown in place' });
-  await click('Prices');
+  await click('List');
   const prices = await record('Prices after a failed map download');
   assert.equal(prices.path, '/prices', 'navigation keeps working after a failed map download');
   await click('Explore');
