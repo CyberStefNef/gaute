@@ -738,10 +738,12 @@ function RoutePlanner({
   const route = guided && kind !== 'one' && planIsCurrent ? plan : undefined;
   const total = useRouteTotal(plan, cityConfig.currency);
   // Tonight has the suggestion; the page is finished.
+  // A route planned under All options uses the same bottom bar as a suggestion.
+  const manualPlan = !guided && !readonly && planIsCurrent && !!plan && plan.stops.length > 0;
   const done = nearby
     ? nearby.some((bar) => tonight.some((item) => item.venueId === bar.venue.id))
-    : !!route && added;
-  const answered = guided && !asking && (busy || !!route || done);
+    : (!!route || manualPlan) && added;
+  const answered = (guided && !asking && (busy || !!route || done)) || manualPlan;
   let invite = savedInvite;
   try {
     if (!invite && savedId && shareUrl) invite = savedRouteInvite(shareUrl, savedId);
@@ -1239,20 +1241,6 @@ function RoutePlanner({
                     </Button>
                   )}
                 </View>
-                {!guided && !readonly && plan.stops.length > 0 && (
-                  <Button
-                    className="mt-3"
-                    disabled={added || busy || !planIsCurrent}
-                    onPress={addSuggestion}
-                  >
-                    {added ? (
-                      <Check size={17} color={colors.primaryForeground} />
-                    ) : (
-                      <Plus size={17} color={colors.primaryForeground} />
-                    )}
-                    <Text>{added ? t('Added to Tonight') : t('Add to Tonight')}</Text>
-                  </Button>
-                )}
                 {!readonly && (
                   <Accordion
                     type="single"
@@ -1284,33 +1272,32 @@ function RoutePlanner({
                             onChangeText={setRouteName}
                             placeholder={plan.start.name + ' → ' + plan.end.name}
                           />
-                          <Button
-                            disabled={
-                              busy ||
-                              !planIsCurrent ||
-                              saving ||
-                              !!savedId ||
-                              hasGpsRouteEndpoint(plan)
-                            }
-                            onPress={() => void save()}
-                          >
-                            {saving ? (
-                              <ActivityIndicator color={colors.primaryForeground} />
-                            ) : savedId ? (
-                              <Check size={16} color={colors.primaryForeground} />
-                            ) : (
-                              <Plus size={16} color={colors.primaryForeground} />
-                            )}
-                            <Text>
-                              {saving
-                                ? t('Saving…')
-                                : savedId
-                                  ? t('Saved')
+                          {savedId ? (
+                            <View className="min-h-11 flex-row items-center justify-center gap-2">
+                              <Check size={16} color={colors.primary} />
+                              <Text className="text-sm font-medium">{t('Saved')}</Text>
+                            </View>
+                          ) : (
+                            <Button
+                              disabled={
+                                busy || !planIsCurrent || saving || hasGpsRouteEndpoint(plan)
+                              }
+                              onPress={() => void save()}
+                            >
+                              {saving ? (
+                                <ActivityIndicator color={colors.primaryForeground} />
+                              ) : (
+                                <Plus size={16} color={colors.primaryForeground} />
+                              )}
+                              <Text>
+                                {saving
+                                  ? t('Saving…')
                                   : shared
                                     ? t('Save route')
                                     : t('Save with friends')}
-                            </Text>
-                          </Button>
+                              </Text>
+                            </Button>
+                          )}
                           {/* Beside the button: the page's own error line is far above. */}
                           {!!saveError && (
                             <Text accessibilityRole="alert" className="text-sm text-destructive">
@@ -1358,7 +1345,7 @@ function RoutePlanner({
               </Button>
             ) : (
               <>
-                {!nearby && (
+                {guided && !nearby && (
                   <Button
                     variant="outline"
                     className="flex-1"
