@@ -1,6 +1,6 @@
 # Contributing
 
-Use the Node version in `.node-version`, run `npm ci`, then `npm run preview` for an isolated local app. See [local development](docs/development.md) for isolated backend setup, [README](README.md) for the architecture and [AGENTS.md](AGENTS.md) for Expo API and native-generation requirements.
+Use the Node version in `.node-version`, run `npm ci --prefer-offline --no-audit --no-fund`, then `npm run preview` for an isolated local app. See [local development](docs/development.md) for isolated backend setup, [README](README.md) for the architecture and [AGENTS.md](AGENTS.md) for Expo API and native-generation requirements.
 
 Before changing application code, read the [implementation conventions](docs/implementation-conventions.md).
 If your coding agent does not load `AGENTS.md` automatically, give it that file;

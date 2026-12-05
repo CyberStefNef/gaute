@@ -7,6 +7,16 @@ npm run dev:build
 npm start -- --lan
 ```
 
+For the T3 emulator, build the development client locally for x86_64 only:
+
+```bash
+npm run android:emulator
+```
+
+It installs on the running emulator without starting Metro (`npm run review:device`
+serves the bundle). Release and EAS builds keep their own architectures. Gradle's
+build cache is on machine-wide, so unchanged modules are reused across worktrees.
+
 The development app is **Gaute Dev** (`dev.stef.gaute.dev`, scheme `gaute-dev`). It runs JavaScript from Metro and has production OTA updates disabled. The release is **Gaute** (`dev.stef.gaute`, scheme `gaute`), with the stable release signing identity. Both apps can be installed together. Rebuild the development client when native dependencies or configuration change.
 
 ## Release validation

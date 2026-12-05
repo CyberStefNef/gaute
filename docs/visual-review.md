@@ -14,6 +14,8 @@ npm run review:serve
 ```
 
 The review server prints a private review URL and binds to `127.0.0.1:8788`.
+It stops after 20 minutes without requests (`--idle-minutes <n>`; `0` keeps it
+running until Ctrl-C).
 An HTTPS tunnel can make that URL accessible from a phone. The review page saves
 comments and decisions directly to `var/visual-review/feedback.json`, outside the
 app backend. The access path is retained in `var/visual-review/access.json`.
@@ -70,7 +72,11 @@ Open an owned T3 device using `device_list` then `device_open`, then run
 its ports to the emulator, starts Metro against it and builds the Android bundle
 before printing the launch command (about 90 seconds from cold). It skips the
 social/auth proof suite and the web export; pass `--prove` to rerun the proofs
-first (about ten minutes) or `--web` to also export the web app. Edits reach the
+first (about ten minutes) or `--web` to also export the web app. A backend it
+starts removes itself after 120 minutes (`--hold-minutes <n>`, 1–120); stop the
+session with Ctrl-C or SIGTERM, which also stops Metro, the preview and that
+backend (a second Ctrl-C skips the wait). If the command itself is killed, a
+watchdog stops them and removes the container. Edits reach the
 running app through Fast Refresh, so relaunch only after native or `convex/`
 changes. Install
 `output/gaute-dev-android-phone.apk` once if `dev.stef.gaute.dev` is missing, then
@@ -97,8 +103,10 @@ npm run review:capture -- TON-03 --stay \
   --fixture 'Synthetic review crew'
 ```
 
-Without `--stay`, capture navigates to the scenario's normal route. Resource
-routes and modal states must already be prepared. The collector requests full accessibility trees (including repeated unchanged states).
+Without `--stay`, capture navigates to the scenario's normal route. Pass several
+IDs before the options (`npm run review:capture -- EXP-01 PRI-01 VEN-03 --agent …`)
+to capture them in one process; failures are listed and the rest continue. Resource
+routes and modal states must already be prepared, one ID at a time with `--stay`. The collector requests full accessibility trees (including repeated unchanged states).
 The capture command polls the
 state's required/forbidden accessibility markers, checks again after the image,
 and rejects changes to the source during capture. Markers should distinguish
