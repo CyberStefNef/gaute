@@ -150,7 +150,10 @@ test('activation imports the venue index before atomically switching the catalog
           f.root,
           'Previous catalogue remains active during import',
         );
-        assert.deepEqual(venues, [{ key: 'helsingborg-new-pub', name: 'New pub' }]);
+        // Coordinates travel with the index so venue reports can check proximity.
+        assert.deepEqual(venues, [
+          { key: 'helsingborg-new-pub', name: 'New pub', latitude: 56.0465, longitude: 12.6945 },
+        ]);
         assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), venues);
       },
     });

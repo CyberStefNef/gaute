@@ -4,8 +4,18 @@ import type { Position } from './location-accuracy';
 export const CHECK_IN_TTL = 10 * 60_000;
 export const CHECK_IN_RADIUS_METRES = 150;
 
-export function validatePriceCheckIn(venue: Venue, position: Position, now = Date.now()) {
-  if (venue.latitude === null || venue.longitude === null)
+/**
+ * A fresh, precise position within 150 m of a placed venue, counting the fix's
+ * accuracy. Shared by price proposals and venue reports. GPS is client-reported
+ * and can be spoofed: this is a contribution gate, never proof.
+ */
+export function checkNearVenue(
+  venue: { latitude?: number | null; longitude?: number | null },
+  position: Position,
+  now = Date.now(),
+  tooFar = 'Move closer to the bar to propose a price.',
+) {
+  if (venue.latitude == null || venue.longitude == null)
     throw Error('This bar has no verified map location yet.');
   if (
     !position ||
@@ -26,8 +36,11 @@ export function validatePriceCheckIn(venue: Venue, position: Position, now = Dat
     throw Error('Use a fresh, precise location to check in. Try again outdoors.');
   const metres =
     distanceKm(position, { latitude: venue.latitude, longitude: venue.longitude }) * 1000;
-  if (metres + position.accuracy > CHECK_IN_RADIUS_METRES)
-    throw Error('Move closer to the bar to propose a price.');
+  if (metres + position.accuracy > CHECK_IN_RADIUS_METRES) throw Error(tooFar);
+}
+
+export function validatePriceCheckIn(venue: Venue, position: Position, now = Date.now()) {
+  checkNearVenue(venue, position, now);
 }
 
 export const PRICE_PROPOSAL_CONDITIONS = [

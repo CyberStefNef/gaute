@@ -326,6 +326,19 @@ export async function exportPersonPage(
     }
     return { ...result, page };
   }
+  if (section === 'venue-reports') {
+    const result = await ctx.db
+      .query('venueReports')
+      .withIndex('reporterTime', (q) => q.eq('reporterId', owner))
+      .paginate(opts);
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        venueId: row.venueId,
+        createdAt: row.createdAt,
+      })),
+    };
+  }
   if (section === 'reports') {
     const result = await ctx.db
       .query('personReports')

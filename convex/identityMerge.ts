@@ -363,6 +363,8 @@ const phases = [
   ['calendarConsents', 'owner', 'ownerId', 'move'],
   ['identityPairings', 'source', 'sourcePersonId', 'pairing'],
   ['identityPairings', 'target', 'targetPersonId', 'pairing'],
+  // Venue reports are short-lived votes: the merged account's are dropped.
+  ['venueReports', 'reporterTime', 'reporterId', 'delete'],
 ] as const;
 export async function advanceMerge(
   ctx: MutationCtx,

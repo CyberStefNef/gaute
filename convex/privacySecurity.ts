@@ -79,6 +79,8 @@ export const securityTables = [
   'gameBundleCode',
   'gameCatalogue',
   'gameFailures',
+  'venueReports',
+  'venueReportResolutions',
 ] as const;
 export const authSecurityModels = [
   'user',

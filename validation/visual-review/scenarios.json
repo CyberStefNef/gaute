@@ -2155,6 +2155,89 @@
       "setup": "Tap On my way directly on a personal Tonight stop."
     },
     {
+      "id": "VEN-10",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Report dialog (venue-report-menu)",
+      "route": "/venue/[id]",
+      "expect": [
+        "Something wrong here?",
+        "The bar is closed",
+        "A price is wrong",
+        "Send the price you see for review."
+      ],
+      "avoid": ["Price is wrong?"],
+      "setup": "Open a venue whose Convex venue index row has coordinates and tap Something wrong here?."
+    },
+    {
+      "id": "VEN-11",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Reported, with undo (venue-reported)",
+      "route": "/venue/[id]",
+      "expect": ["You reported that the bar is closed.", "Undo"],
+      "avoid": [],
+      "setup": "After the report menu, report The bar is closed from within 150 m (geolocation emulation in previews)."
+    },
+    {
+      "id": "VEN-12",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Closed warning (venue-report-closed)",
+      "route": "/venue/[id]",
+      "expect": [
+        "This bar may be closed",
+        "Several people reported it closed in the last two weeks. Check before you go."
+      ],
+      "avoid": [],
+      "setup": "Three synthetic people report the venue closed within 14 days."
+    },
+    {
+      "id": "VEN-15",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Price step of the report dialog (venue-report-price)",
+      "route": "/venue/[id]",
+      "expect": [
+        "What does it cost?",
+        "Send for review",
+        "Which price is this?",
+        "Back to Something wrong here?"
+      ],
+      "avoid": ["Price is wrong?"],
+      "setup": "Open Something wrong here? within 150 m of a synthetic venue, tap A price is wrong and type a price."
+    },
+    {
+      "id": "VEN-17",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Price sent for review (venue-report-price-sent)",
+      "route": "/venue/[id]",
+      "expect": ["Sent for review", "Prices are checked before the listing changes.", "Done"],
+      "avoid": ["Send for review"],
+      "setup": "Send a price from the What does it cost? dialog."
+    },
+    {
+      "id": "VEN-18",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Closed report refused away from the bar (venue-report-too-far)",
+      "route": "/venue/[id]",
+      "expect": ["Move closer to the bar to report it.", "The bar is closed"],
+      "avoid": ["You reported that the bar is closed."],
+      "setup": "More than 150 m from a synthetic venue, open Something wrong here? and tap The bar is closed."
+    },
+    {
+      "id": "VEN-16",
+      "section": "Explore",
+      "screen": "Venue",
+      "state": "Report dialog before the venue index has coordinates (venue-report-unplaced)",
+      "route": "/venue/[id]",
+      "expect": ["Something wrong here?", "A price is wrong"],
+      "avoid": ["The bar is closed"],
+      "setup": "Open a synthetic venue whose Convex venue index row has no coordinates and tap Something wrong here?."
+    },
+    {
       "id": "TON-16",
       "section": "Tonight",
       "screen": "Tonight",

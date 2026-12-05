@@ -117,6 +117,7 @@ const handleRequest = async (request, response) => {
       applicationPreview &&
       !site &&
       (url.pathname === '/api/catalogue' ||
+        url.pathname.startsWith('/api/price-proposals/') ||
         (!url.pathname.startsWith('/api/') &&
           !['/version', '/instance_name'].includes(url.pathname)));
     if (site) url.pathname = url.pathname.slice('/convex-http'.length);

@@ -1,8 +1,12 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
 import { Text } from './ui/text';
 import { Button } from './ui/button';
+import { Icon } from './ui/icon';
 import { BeerSelect } from './beer-select';
+import { offerBeerId } from '@/lib/beers';
 import { proposalBeerOptions } from '@/lib/proposal-beers';
 import { Input } from './ui/input';
 import type { Catalogue, Offer, Venue } from '@/lib/domain';
@@ -16,22 +20,54 @@ import {
   validatePriceProposal,
   type PriceProposalCondition,
 } from '@/lib/price-proposals';
-import { unsizedPricesForDisplay } from '@/lib/serving-evidence';
 import { useNow } from '@/lib/use-now';
+import { useAppTheme } from '@/lib/appearance';
 
 const selectBeerTypes = (catalogue: Catalogue) => catalogue.beerTypes ?? [];
+/** Common servings first; anything else is typed in millilitres. */
+const SIZES = [330, 400, 500];
+const CONDITIONS = PRICE_PROPOSAL_CONDITIONS.filter((preset) => preset.value);
 
 type CheckIn = { token: string; expiresAt: number };
-export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer }) {
-  const { t } = useTranslation();
+
+/**
+ * The "What does it cost?" step of the "Something wrong here?" dialog: checks
+ * the person in at the bar and sends one price for review. The price is the
+ * one prominent field; the listed beer and serving are prefilled.
+ */
+export function PriceProposal({
+  venue,
+  offer,
+  autoStart = false,
+  onSent,
+  onDone,
+}: {
+  venue: Venue;
+  offer?: Offer;
+  /** Check in as soon as the step opens: the person just chose to send a price. */
+  autoStart?: boolean;
+  onSent?: () => void;
+  onDone?: () => void;
+}) {
+  const { t, number, locale } = useTranslation();
+  const { colors } = useAppTheme();
   const base = useCatalogueApiBase();
   const now = useNow();
   const [checkIn, setCheckIn] = useState<CheckIn>();
   const types = useCatalogueData(selectBeerTypes);
   const beers = useMemo(() => proposalBeerOptions(types, venue), [types, venue]);
-  const [beerTypeId, setBeerTypeId] = useState<string | null>(null);
+  const listedBeer = offer ? offerBeerId(offer) : null;
+  // undefined until the person picks: the listed beer is the usual correction.
+  const [pickedBeer, setPickedBeer] = useState<string | null>();
+  const beerTypeId =
+    pickedBeer !== undefined
+      ? pickedBeer
+      : listedBeer && beers.some((beer) => beer.id === listedBeer)
+        ? listedBeer
+        : null;
   const [beerSelectOpen, setBeerSelectOpen] = useState(false);
-  const [ml, setMl] = useState(offer ? String(offer.ml) : '500');
+  const [ml, setMl] = useState(String(offer?.ml ?? 500));
+  const [customSize, setCustomSize] = useState(!!offer && !SIZES.includes(offer.ml));
   const [price, setPrice] = useState('');
   const [condition, setCondition] = useState<PriceProposalCondition>('');
   const [busy, setBusy] = useState(false);
@@ -40,7 +76,15 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
   const [sent, setSent] = useState(false);
   const validCheckIn = checkIn && checkIn.expiresAt > now.getTime();
   const currency = cityForVenue(venue).currency;
-  const hasPrice = !!offer || unsizedPricesForDisplay(venue).length > 0;
+  // Rounded down: `now` ticks once a minute, so it can lag behind the clock.
+  const minutesLeft = checkIn
+    ? Math.max(1, Math.floor((checkIn.expiresAt - now.getTime()) / 60_000))
+    : 0;
+  const format = number ?? String;
+  const litres = (value: number) =>
+    t('%{litres} L', {
+      litres: (value / 1000).toLocaleString(locale, { maximumFractionDigits: 2 }),
+    });
 
   async function post(action: string, body: unknown) {
     let response: Response;
@@ -91,6 +135,7 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
         await post('submit', { token: checkIn.token, proposal });
         setSent(true);
         setCheckIn(undefined);
+        onSent?.();
       }
     } catch (e) {
       setError(
@@ -101,114 +146,207 @@ export function PriceProposal({ venue, offer }: { venue: Venue; offer?: Offer })
       setBusy(false);
     }
   }
-  if (sent)
-    return (
-      <Text accessibilityLiveRegion="polite" className="mt-2 text-sm text-muted-foreground">
-        {t('Thanks for the price!')}
-      </Text>
-    );
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoStart || started.current) return;
+    started.current = true;
+    void act(false);
+    // Runs once when the step opens; a check-in needs only the venue.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
+
+  // Choice chips look like the app's other choices (New plan's day): tinted when selected.
+  const chip = (selected: boolean) => (selected ? 'secondary' : 'outline');
+  const beerName = beerTypeId
+    ? (beers.find((option) => option.id === beerTypeId)?.name ?? t('Selected beer'))
+    : t('Beer not specified');
+
   return (
-    <View className={validCheckIn ? 'mt-4 gap-3 border-t border-border pt-4' : 'gap-1'}>
-      {!validCheckIn ? (
-        <Button
-          variant="link"
-          size="sm"
-          className="self-start px-0"
-          disabled={busy}
-          onPress={() => void act(false)}
-        >
-          <Text>
-            {t(busy ? 'Checking location…' : hasPrice ? 'Price is wrong?' : 'Know the price?')}
+    <>
+      {sent ? (
+        <View className="items-center gap-3 px-2 pb-2 pt-4">
+          <Icon as={CircleCheck} size={40} className="text-primary" />
+          <Text accessibilityLiveRegion="polite" className="text-center text-base">
+            {t('Prices are checked before the listing changes.')}
           </Text>
-        </Button>
+          <Button className="mt-2 self-stretch" onPress={onDone}>
+            <Text>{t('Done')}</Text>
+          </Button>
+        </View>
       ) : (
-        <>
-          <Text accessibilityLiveRegion="polite" className="text-sm">
-            {t('Checked in · submit within 10 minutes')}
-          </Text>
-          <View className="flex-row gap-3">
-            <View className="flex-1 gap-2">
-              <Text>{t('Serving size (ml)')}</Text>
+        <View className="gap-5 px-2 pb-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('Beer')}: ${beerName}`}
+            accessibilityHint={t('Choose beer')}
+            disabled={busy}
+            onPress={() => setBeerSelectOpen(true)}
+            className="min-h-14 flex-row items-center gap-3 border-b border-border pb-3"
+          >
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text className="text-lg font-semibold" numberOfLines={2}>
+                {beerName}
+              </Text>
+              {offer && beerTypeId && beerTypeId === listedBeer ? (
+                <Text className="text-sm text-muted-foreground">
+                  {t('Listed at %{price} for %{size}', {
+                    price: `${format(offer.price)} ${offer.currency || currency}`,
+                    size: litres(offer.ml),
+                  })}
+                </Text>
+              ) : null}
+            </View>
+            <Icon as={ChevronRight} size={20} className="text-muted-foreground" />
+          </Pressable>
+
+          {/* The input is the whole field, so its focus ring wraps the currency too. */}
+          <View className="justify-center">
+            <Input
+              accessibilityLabel={`${t('Price')} (${currency})`}
+              placeholder="0"
+              placeholderTextColor={`${colors.mutedForeground}66`}
+              cursorColor={colors.primary}
+              selectionColor={colors.primary}
+              value={price}
+              onChangeText={setPrice}
+              keyboardType="decimal-pad"
+              maxLength={8}
+              editable={!busy}
+              className="h-20 rounded-2xl border-2 border-primary/40 bg-card pr-20 pl-4 text-5xl leading-tight font-semibold shadow-none dark:bg-card"
+            />
+            <Text
+              pointerEvents="none"
+              className="absolute right-4 text-2xl font-medium text-muted-foreground"
+            >
+              {currency}
+            </Text>
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-sm font-medium">{t('Size')}</Text>
+            <View
+              role="radiogroup"
+              accessibilityLabel={t('Size')}
+              className="flex-row flex-wrap gap-2"
+            >
+              {SIZES.map((size) => {
+                const selected = !customSize && Number(ml) === size;
+                return (
+                  <Button
+                    key={size}
+                    role="radio"
+                    variant={chip(selected)}
+                    size="sm"
+                    accessibilityState={{ checked: selected }}
+                    className="min-w-16"
+                    disabled={busy}
+                    onPress={() => {
+                      setCustomSize(false);
+                      setMl(String(size));
+                    }}
+                  >
+                    <Text>{litres(size)}</Text>
+                  </Button>
+                );
+              })}
+              <Button
+                role="radio"
+                variant={chip(customSize)}
+                size="sm"
+                accessibilityState={{ checked: customSize }}
+                className="min-w-16"
+                disabled={busy}
+                onPress={() => setCustomSize(true)}
+              >
+                <Text>{t('Other')}</Text>
+              </Button>
+            </View>
+            {customSize && (
               <Input
                 accessibilityLabel={t('Serving size (ml)')}
+                placeholder={t('Serving size (ml)')}
                 value={ml}
                 onChangeText={setMl}
                 keyboardType="number-pad"
                 maxLength={4}
                 editable={!busy}
               />
+            )}
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-sm font-medium">{t('Which price is this?')}</Text>
+            <View
+              role="radiogroup"
+              accessibilityLabel={t('Which price is this?')}
+              className="flex-row flex-wrap gap-2"
+            >
+              {CONDITIONS.map((preset) => {
+                const selected = condition === preset.value;
+                return (
+                  <Button
+                    key={preset.value}
+                    role="radio"
+                    variant={chip(selected)}
+                    size="sm"
+                    accessibilityState={{ checked: selected }}
+                    className="min-w-16"
+                    disabled={busy}
+                    onPress={() => setCondition(selected ? '' : preset.value)}
+                  >
+                    <Text>{t(preset.label)}</Text>
+                  </Button>
+                );
+              })}
             </View>
-            <View className="flex-1 gap-2">
-              <Text>
-                {t('Price')} ({currency})
+          </View>
+
+          <View className="gap-2">
+            {!!error && (
+              <Text accessibilityRole="alert" className="text-sm text-destructive">
+                {t(error)}
               </Text>
-              <Input
-                accessibilityLabel={`${t('Price')} (${currency})`}
-                value={price}
-                onChangeText={setPrice}
-                keyboardType="decimal-pad"
-                maxLength={8}
-                editable={!busy}
-              />
-            </View>
-          </View>
-          <Text>{t('Beer name (optional)')}</Text>
-          <Button
-            variant="outline"
-            disabled={busy}
-            accessibilityLabel={t('Choose beer')}
-            accessibilityState={{ expanded: beerSelectOpen }}
-            onPress={() => setBeerSelectOpen(true)}
-          >
-            <Text className="min-w-0 flex-1 text-left" numberOfLines={2}>
-              {beerTypeId
-                ? (beers.find((option) => option.id === beerTypeId)?.name ?? t('Selected beer'))
-                : t('Choose beer')}
-            </Text>
-          </Button>
-          {beerSelectOpen && (
-            <BeerSelect
-              options={beers}
-              value={beerTypeId}
-              emptyLabel="Skip beer name"
-              backLabel="Back to price proposal"
-              onSelect={(id) => {
-                setBeerTypeId(id);
-                setBeerSelectOpen(false);
-              }}
-              onClose={() => setBeerSelectOpen(false)}
-            />
-          )}
-          <Text>{t('Conditions (optional)')}</Text>
-          <View
-            role="radiogroup"
-            accessibilityLabel={t('Conditions (optional)')}
-            className="flex-row flex-wrap gap-2"
-          >
-            {PRICE_PROPOSAL_CONDITIONS.map((preset) => (
-              <Button
-                key={preset.value}
-                role="radio"
-                accessibilityState={{ checked: condition === preset.value }}
-                variant={condition === preset.value ? 'secondary' : 'outline'}
-                className="min-h-12 min-w-32 grow"
-                disabled={busy}
-                onPress={() => setCondition(preset.value)}
-              >
-                <Text>{t(preset.label)}</Text>
+            )}
+            {validCheckIn ? (
+              <Button size="lg" disabled={busy || !ml || !price} onPress={() => void act(true)}>
+                <Text>{t(busy ? 'Sending…' : 'Send for review')}</Text>
               </Button>
-            ))}
+            ) : (
+              <Button
+                size="lg"
+                variant={busy ? 'outline' : 'default'}
+                disabled={busy}
+                onPress={() => void act(false)}
+              >
+                <Text>{t(busy ? 'Checking your location…' : 'Check in at the bar')}</Text>
+              </Button>
+            )}
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-center text-xs text-muted-foreground"
+            >
+              {validCheckIn
+                ? t('Checked in at the bar. Send within %{minutes} min.', {
+                    minutes: minutesLeft,
+                  })
+                : t('You need to be at the bar. Your location is not stored.')}
+            </Text>
           </View>
-          <Button disabled={busy || !ml || !price} onPress={() => void act(true)}>
-            <Text>{t(busy ? 'Sending…' : 'Submit price proposal')}</Text>
-          </Button>
-        </>
+        </View>
       )}
-      {!!error && (
-        <Text accessibilityRole="alert" className="text-sm text-destructive">
-          {t(error)}
-        </Text>
+      {beerSelectOpen && (
+        <BeerSelect
+          options={beers}
+          value={beerTypeId}
+          emptyLabel="Beer not specified"
+          backLabel="Back to the price"
+          onSelect={(id) => {
+            setPickedBeer(id);
+            setBeerSelectOpen(false);
+          }}
+          onClose={() => setBeerSelectOpen(false)}
+        />
       )}
-    </View>
+    </>
   );
 }

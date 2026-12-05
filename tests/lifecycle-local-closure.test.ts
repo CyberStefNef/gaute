@@ -598,6 +598,9 @@ for (const fault of ['before request', 'mutation response', 'profile save'] as c
         './ui/card': { Card: 'Card' },
         './ui/menu-list': { MenuListItem: 'MenuListItem' },
         './plan-options': { PlanOptions: 'PlanOptions' },
+        '@/lib/appearance': {
+          useAppTheme: () => ({ colors: { mutedForeground: '#75647D', primary: '#6A0DAD' } }),
+        },
       },
       {
         onDeleted: () => {
@@ -760,7 +763,16 @@ function priceComponent(
       './ui/text': { Text: 'Text' },
       './ui/button': { Button: 'Button' },
       './ui/input': { Input: 'Input' },
+      './ui/icon': { Icon: 'Icon' },
+      './plan-options': { PlanOptions: 'PlanOptions' },
+      '@/lib/appearance': {
+        useAppTheme: () => ({ colors: { mutedForeground: '#75647D', primary: '#6A0DAD' } }),
+      },
       './beer-select': { BeerSelect: 'BeerSelect' },
+      'react-native': { View: 'View', Pressable: 'Pressable' },
+      'lucide-react-native/icons/chevron-right': 'ChevronRight',
+      'lucide-react-native/icons/circle-check': 'CircleCheck',
+      '@/lib/beers': requireActual('../src/lib/beers.ts'),
       '@/lib/proposal-beers': requireActual('../src/lib/proposal-beers.ts'),
       '@/lib/cities': requireActual('../src/lib/cities.ts'),
       '@/lib/price-proposals': requireActual('../src/lib/price-proposals.ts'),
@@ -842,7 +854,7 @@ for (const action of ['check-in', 'submit'] as const) {
       });
       try {
         if (action === 'submit') {
-          press(view, 'Know the price?');
+          press(view, 'Check in at the bar');
           await settle();
           setPrice(view, '89');
           await settle();
@@ -852,10 +864,13 @@ for (const action of ['check-in', 'submit'] as const) {
           db.exec('BEGIN IMMEDIATE');
           locked = true;
         }
-        press(view, action === 'submit' ? 'Submit price proposal' : 'Know the price?');
+        press(view, action === 'submit' ? 'Send for review' : 'Check in at the bar');
         await settle();
         assert.equal(failed, true);
-        assert.equal(JSON.stringify(view.value).includes('Thanks for the price!'), false);
+        assert.equal(
+          JSON.stringify(view.value).includes('Prices are checked before the listing changes.'),
+          false,
+        );
         assert.ok(nodes(view.value).some((node) => node.props.accessibilityRole === 'alert'));
         if (locked) {
           db.exec('ROLLBACK');
@@ -880,16 +895,16 @@ for (const action of ['check-in', 'submit'] as const) {
             fault === 'lost response' ? 1 : 0,
           );
         }
-        press(view, action === 'submit' ? 'Submit price proposal' : 'Know the price?');
+        press(view, action === 'submit' ? 'Send for review' : 'Check in at the bar');
         await settle();
         if (action === 'submit') {
-          assert.equal(JSON.stringify(view.value).includes('Thanks for the price!'), true);
-          assert.equal(Number(db.prepare('SELECT count(*) AS n FROM price_proposals').get().n), 1);
-        } else {
           assert.equal(
-            JSON.stringify(view.value).includes('Checked in · submit within 10 minutes'),
+            JSON.stringify(view.value).includes('Prices are checked before the listing changes.'),
             true,
           );
+          assert.equal(Number(db.prepare('SELECT count(*) AS n FROM price_proposals').get().n), 1);
+        } else {
+          assert.equal(JSON.stringify(view.value).includes('Checked in at the bar'), true);
           assert.equal(
             Number(db.prepare('SELECT count(*) AS n FROM price_check_ins').get().n),
             fault === 'lost response' ? 2 : 1,
@@ -919,7 +934,7 @@ test('local lifecycle price.checkIn: discarded responses and a new venue mount c
       });
     },
   });
-  press(old, 'Know the price?');
+  press(old, 'Check in at the bar');
   await settle();
   assert.equal(calls, 1);
   old.close();
@@ -941,15 +956,13 @@ test('local lifecycle price.checkIn: discarded responses and a new venue mount c
   try {
     resolve(Response.json({ token: 'old-unreachable-token', expiresAt: Date.now() + 600000 }));
     await settle();
-    assert.equal(
-      JSON.stringify(next.value).includes('Checked in · submit within 10 minutes'),
-      false,
-    );
+    assert.equal(JSON.stringify(next.value).includes('Checked in at the bar'), false);
     assert.equal(JSON.stringify(next.value).includes('old-unreachable-token'), false);
     assert.ok(
       nodes(next.value).some(
         (node) =>
-          node.type === 'Button' && JSON.stringify(node.props.children).includes('Know the price?'),
+          node.type === 'Button' &&
+          JSON.stringify(node.props.children).includes('Check in at the bar'),
       ),
     );
   } finally {
@@ -965,7 +978,7 @@ test('local lifecycle price.propose: leaving an unsent draft issues no mutation 
     return Response.json({ token: 'discarded-draft-authority', expiresAt: Date.now() + 600000 });
   };
   const old = priceComponent({ $fetch: fetcher });
-  press(old, 'Know the price?');
+  press(old, 'Check in at the bar');
   await settle();
   setPrice(old, '89');
   await settle();
@@ -975,15 +988,19 @@ test('local lifecycle price.propose: leaving an unsent draft issues no mutation 
   try {
     await settle();
     assert.equal(requests, 1);
+    // The dialog shows its fields before check-in, but never the old draft.
     assert.equal(
-      nodes(restarted.value).some((node) => node.type === 'Input'),
+      nodes(restarted.value).find(
+        (node) =>
+          node.type === 'Input' && String(node.props.accessibilityLabel).startsWith('Price ('),
+      )?.props.value,
+      '',
+    );
+    assert.equal(JSON.stringify(restarted.value).includes('Checked in at the bar'), false);
+    assert.equal(
+      JSON.stringify(restarted.value).includes('Prices are checked before the listing changes.'),
       false,
     );
-    assert.equal(
-      JSON.stringify(restarted.value).includes('Checked in · submit within 10 minutes'),
-      false,
-    );
-    assert.equal(JSON.stringify(restarted.value).includes('Thanks for the price!'), false);
   } finally {
     restarted.close();
   }
@@ -1032,6 +1049,9 @@ for (const stage of ['plan', 'profile'] as const) {
         './ui/card': { Card: 'Card' },
         './ui/menu-list': { MenuListItem: 'MenuListItem' },
         './plan-options': { PlanOptions: 'PlanOptions' },
+        '@/lib/appearance': {
+          useAppTheme: () => ({ colors: { mutedForeground: '#75647D', primary: '#6A0DAD' } }),
+        },
       },
       {
         onDeleted: () => {

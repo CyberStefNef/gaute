@@ -10,6 +10,7 @@ import { socialNotificationTables } from './socialNotificationSchema';
 import { communityTables } from './communitySchema';
 import { identityTables } from './identitySchema';
 import { gameTables } from './gameSchema';
+import { venueReportTables } from './venueReportSchema';
 
 // Payloads are validated by the shared Valibot domain schemas before insertion.
 // Separate records bound document sizes and keep private fields server-side.
@@ -28,6 +29,7 @@ export default defineSchema({
   ...socialNotificationTables,
   ...privacyLedgerTables,
   ...retentionTables,
+  ...venueReportTables,
   ...gameTables,
   groupCreations: defineTable({
     key: v.string(),
@@ -89,6 +91,8 @@ export default defineSchema({
     key: v.string(),
     name: v.string(),
     canonicalKey: v.optional(v.string()),
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
   }).index('key', ['key']),
   pushSubscriptions: defineTable({
     groupId: v.id('groups'),
