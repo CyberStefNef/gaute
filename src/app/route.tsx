@@ -1070,16 +1070,23 @@ function RoutePlanner({
                 {t(error)}
               </Text>
             ) : null}
+            {/* Once a route is shown, Add to Tonight in the bottom bar is the main action. */}
             {!guided && (
               <Button
+                variant={manualPlan ? 'outline' : 'default'}
                 className="mt-3 min-h-11 py-2"
                 disabled={!canPlan}
                 onPress={() => void findRoute()}
               >
                 {busy ? (
-                  <ActivityIndicator color={colors.primaryForeground} />
+                  <ActivityIndicator
+                    color={manualPlan ? colors.foreground : colors.primaryForeground}
+                  />
                 ) : (
-                  <Footprints size={19} color={colors.primaryForeground} />
+                  <Footprints
+                    size={19}
+                    color={manualPlan ? colors.foreground : colors.primaryForeground}
+                  />
                 )}
                 <Text numberOfLines={1}>
                   {busy

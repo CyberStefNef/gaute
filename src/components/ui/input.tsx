@@ -6,10 +6,12 @@ function Input({
   className,
   ...props
 }: React.ComponentProps<typeof TextInput> & React.RefAttributes<TextInput>) {
-  const { isDark } = useAppTheme();
+  const { isDark, colors } = useAppTheme();
   return (
     <TextInput
       keyboardAppearance={isDark ? 'dark' : 'light'}
+      // The placeholder: class has no effect on native, which then falls back to a dark grey.
+      placeholderTextColor={Platform.OS === 'web' ? undefined : colors.mutedForeground}
       className={cn(
         'dark:bg-input/30 border-input bg-background text-foreground flex h-12 w-full min-w-0 flex-row items-center rounded-md border px-3 py-3 text-base leading-5 shadow-xs shadow-black/5',
         props.editable === false &&
@@ -25,7 +27,6 @@ function Input({
             'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
             'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
           ),
-          native: 'placeholder:text-muted-foreground/50',
         }),
         className,
       )}
