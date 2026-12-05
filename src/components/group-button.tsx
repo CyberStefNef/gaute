@@ -32,7 +32,7 @@ export function GroupButton() {
       className="flex-row gap-2 px-3"
       onPress={() => navigation.open('/group')}
     >
-      <Users size={18} color={colors.primary} />
+      <Users size={18} color={colors.foreground} />
       <Text>{t('Plan with friends')}</Text>
     </Button>
   );

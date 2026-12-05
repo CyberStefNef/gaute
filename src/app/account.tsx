@@ -132,9 +132,9 @@ export default function Account() {
                 }}
               >
                 {editing ? (
-                  <X size={20} color={colors.primary} />
+                  <X size={20} color={colors.foreground} />
                 ) : (
-                  <Pencil size={20} color={colors.primary} />
+                  <Pencil size={20} color={colors.foreground} />
                 )}
               </Button>
             ) : (
@@ -194,7 +194,7 @@ export default function Account() {
         <MenuList className="mt-4">
           <MenuListItem
             title={t('My places')}
-            icon={<MapPin size={20} color={colors.primary} />}
+            icon={<MapPin size={20} color={colors.foreground} />}
             onPress={() =>
               appNavigation.open({ pathname: '/social-map', params: { mode: 'mine' } })
             }
@@ -202,7 +202,7 @@ export default function Account() {
           <Separator />
           <MenuListItem
             title={t('Settings')}
-            icon={<Settings size={20} color={colors.primary} />}
+            icon={<Settings size={20} color={colors.foreground} />}
             onPress={() => appNavigation.open('/settings')}
           />
         </MenuList>

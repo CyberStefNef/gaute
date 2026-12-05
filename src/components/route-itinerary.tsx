@@ -14,22 +14,35 @@ import { routeEndsAtStops, type RoutePlace, type RoutePlan } from '@/lib/routes'
 import X from 'lucide-react-native/icons/x';
 import { Pressable, View } from 'react-native';
 
-export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: string }) {
+/** What one beer at every stop costs, per currency when the stops differ. */
+export function useRouteTotal(plan: RoutePlan | undefined, currency?: string) {
   const { t, number } = useTranslation();
   const { format } = useCurrency();
-  const barToBar = routeEndsAtStops(plan);
   const totals = new Map<string | undefined, number>();
-  for (const stop of plan.stops) {
+  for (const stop of plan?.stops ?? []) {
     const source = stop.offer.currency || currency;
     totals.set(source, (totals.get(source) || 0) + stop.offer.price);
   }
   if (!totals.size) totals.set(currency, 0);
-  const estimatedTotal = plan.stops.some((stop) => isEstimatedPrice(stop.offer));
+  const estimated = !!plan?.stops.some((stop) => isEstimatedPrice(stop.offer));
+  return {
+    estimated,
+    label:
+      (estimated ? '≈ ' : '') +
+      [...totals]
+        .map(([source, amount]) =>
+          source ? format(amount, source) : number(amount) + ' ' + t('Currency unavailable'),
+        )
+        .join(' + '),
+  };
+}
+
+export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: string }) {
+  const { t, number } = useTranslation();
+  const total = useRouteTotal(plan, currency);
+  const barToBar = routeEndsAtStops(plan);
   return (
     <View className="gap-2">
-      <Text accessibilityRole="header" className="text-base font-semibold">
-        {t('Your route')}
-      </Text>
       <Card className="flex-row justify-between gap-2 p-3">
         <View className="flex-1 gap-1">
           <Text className="text-base font-semibold">
@@ -38,35 +51,25 @@ export function RouteSummary({ plan, currency }: { plan: RoutePlan; currency?: s
           <Text className="text-xs text-muted-foreground">
             {number(plan.walk.distance / 1000)} km {t('walking')}
           </Text>
+          {!barToBar && (
+            <Text className="text-xs text-muted-foreground">
+              +{Math.ceil(Math.max(0, plan.walk.duration - plan.direct.duration) / 60)}{' '}
+              {t('min extra walking')}
+            </Text>
+          )}
         </View>
         <View className="flex-1 gap-1">
           <Text className="text-base font-semibold">{plan.stops.length}</Text>
           <Text className="text-xs text-muted-foreground">{t('Beer stops')}</Text>
         </View>
         <View className="flex-1 gap-1">
-          <Text className="text-base font-semibold">
-            {estimatedTotal ? '≈ ' : ''}
-            {[...totals]
-              .map(([source, amount]) =>
-                source ? format(amount, source) : number(amount) + ' ' + t('Currency unavailable'),
-              )
-              .join(' + ')}
-          </Text>
+          <Text className="text-base font-semibold">{total.label}</Text>
           <Text className="text-xs text-muted-foreground">{t('Beer total')}</Text>
-          {estimatedTotal && (
+          {total.estimated && (
             <Text className="text-xs text-muted-foreground">{t('Estimated price')}</Text>
           )}
         </View>
       </Card>
-      <Text className="text-xs text-muted-foreground">
-        {!barToBar && (
-          <>
-            +{Math.ceil(Math.max(0, plan.walk.duration - plan.direct.duration) / 60)}{' '}
-            {t('min extra walking')} ·{' '}
-          </>
-        )}
-        {t('Walking time excludes stops')}
-      </Text>
       {plan.stops.length < plan.requestedStops && (
         <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">
           {barToBar
@@ -91,7 +94,8 @@ export function RouteItinerary({
   plan: RoutePlan;
   currency?: string;
   onStop: (venueId: string, offerId: string) => void;
-  onDismiss: (venueId: string) => void;
+  /** Without it the stops cannot be dismissed, as in a saved snapshot. */
+  onDismiss?: (venueId: string) => void;
   dismissDisabled?: boolean;
   /** Pass the full plan's shape when `plan` hides dismissed stops. */
   barToBar?: boolean;
@@ -113,7 +117,7 @@ export function RouteItinerary({
               className="min-h-11 min-w-0 flex-1 flex-row items-start gap-2"
               onPress={() => onStop(stop.venue.id, stop.offer.id)}
             >
-              <View className="h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary">
+              <View className="mt-0.5 h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary">
                 <Text className="text-xs font-semibold text-primary-foreground">{i + 1}</Text>
               </View>
               <View className="min-w-0 flex-1 gap-1">
@@ -145,14 +149,11 @@ export function RouteItinerary({
                     {offerTermsLabel(stop.offer.condition, t, locale)}
                   </Text>
                 )}
-                <Text numberOfLines={1} className="text-xs text-muted-foreground">
-                  {stop.venue.address}
-                </Text>
               </View>
             </Pressable>
-            {/* Price and Dismiss share one right-aligned column beside the stop. */}
-            <View className="shrink-0 items-end gap-2">
-              <View className="items-end">
+            {/* Price and the dismiss cross sit beside the stop, outside its press target. */}
+            <View className="shrink-0 flex-row items-start gap-1">
+              <View className="min-h-11 items-end justify-center">
                 <Text numberOfLines={1} className="text-sm font-semibold">
                   {barToBar
                     ? amount(stop.offer.price, stop.offer.currency || currency)
@@ -165,24 +166,30 @@ export function RouteItinerary({
                   <Text className="text-xs text-muted-foreground">/ {number(0.5)} L</Text>
                 )}
               </View>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={dismissDisabled}
-                accessibilityLabel={t('Dismiss %{name} and replan route', {
-                  name: stop.venue.name,
-                })}
-                onPress={() => onDismiss(stop.venue.id)}
-              >
-                <Icon as={X} size={14} className="text-muted-foreground" />
-                <Text>{t('Dismiss')}</Text>
-              </Button>
+              {onDismiss && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="-mr-2"
+                  disabled={dismissDisabled}
+                  accessibilityLabel={t('Dismiss %{name} and replan route', {
+                    name: stop.venue.name,
+                  })}
+                  onPress={() => onDismiss(stop.venue.id)}
+                >
+                  <Icon as={X} size={16} className="text-muted-foreground" />
+                </Button>
+              )}
             </View>
           </View>
         </View>
       ))}
-      <Separator />
-      {!barToBar && <Endpoint label="B" place={plan.end} />}
+      {!barToBar && (
+        <>
+          <Separator />
+          <Endpoint label="B" place={plan.end} />
+        </>
+      )}
     </Card>
   );
 }

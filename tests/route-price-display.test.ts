@@ -142,7 +142,7 @@ test('a bar-to-bar itinerary keeps its layout while a dismissed first stop is hi
   assert.ok(!itinerary.includes('/ 0.5 L'), itinerary);
   assert.ok(!itinerary.includes('Pay'), itinerary);
 });
-test('a long stop name wraps to two lines while its price and Dismiss stay aligned', () => {
+test('a long stop name wraps to two lines while its price and dismiss cross stay beside it', () => {
   const name = 'The Exceptionally Long Synthetic Harbour Brewery and Taproom at the Fjord';
   const plan = {
     start: { id: 'venue-a' },
@@ -171,12 +171,16 @@ test('a long stop name wraps to two lines while its price and Dismiss stay align
   assert.equal(nameText.props.numberOfLines, 2);
   const priceText = nodes.find((node) => node.type === 'Text' && text(node) === '1250 NOK');
   assert.equal(priceText.props.numberOfLines, 1);
-  // Price and Dismiss share the right-hand column, outside the stop's press target.
-  const column = nodes.find(
+  // Price and the dismiss cross share the right-hand side, outside the stop's press target.
+  const side = nodes.find(
     (node) =>
       node.type === 'View' &&
-      node.props?.className?.includes('items-end gap-2') &&
+      node.props?.className?.includes('shrink-0 flex-row') &&
       node.children.some((child: any) => child?.type === 'Button'),
   );
-  assert.ok(column && text(column).includes('1250 NOK') && text(column).includes('Dismiss'));
+  assert.ok(side && text(side).includes('1250 NOK'));
+  const dismiss = side.children.find((child: any) => child?.type === 'Button');
+  assert.equal(dismiss.props.accessibilityLabel, 'Dismiss %{name} and replan route');
+  // The stop row says the bar, the beer and the price; the address is on the bar's page.
+  assert.ok(!nodes.some((node) => node.type === 'Text' && text(node) === 'Dismiss'));
 });

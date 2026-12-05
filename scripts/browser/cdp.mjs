@@ -40,6 +40,10 @@ export async function launchBrowser({ width = 390, height = 844 } = {}) {
       '--disable-extensions',
       '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding',
+      // Software WebGL: without a GPU, headless Chrome refuses MapLibre's context.
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
       `--window-size=${width},${height}`,
       'about:blank',
     ],

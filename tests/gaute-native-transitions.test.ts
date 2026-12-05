@@ -39,7 +39,7 @@ function companion(
       },
     };
   }
-  const snapshot = { tab: 'tonight', paused: false, pageRevision: 0, ...state };
+  const snapshot = { tab: 'tonight', paused: false, speaking: false, pageRevision: 0, ...state };
   const presence = {
     getSnapshot: () => snapshot,
     behavior: { getSnapshot: () => ({ phase: 'navigating', token: 1 }), configure: () => {} },

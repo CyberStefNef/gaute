@@ -70,7 +70,7 @@ export function BeerSelect({
                   accessibilityLabel={t(backLabel)}
                   onPress={onClose}
                 >
-                  <ArrowLeft size={22} color={colors.primary} />
+                  <ArrowLeft size={22} color={colors.foreground} />
                 </Button>
                 <Text accessibilityRole="header" className="text-xl font-semibold">
                   {t('Choose beer')}

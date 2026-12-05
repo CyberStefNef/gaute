@@ -29,7 +29,7 @@ export function InviteButton({ compact = false }: { compact?: boolean }) {
     >
       <UserPlus
         size={compact ? 22 : 18}
-        color={compact ? colors.primary : colors.secondaryForeground}
+        color={compact ? colors.foreground : colors.secondaryForeground}
       />
       {!compact && (
         <Text numberOfLines={1} className="font-semibold">

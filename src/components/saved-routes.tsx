@@ -5,16 +5,15 @@ import { useAppTheme } from '@/lib/appearance';
 import { Card } from '@/components/ui/card';
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import Footprints from 'lucide-react-native/icons/footprints';
 import Trash2 from 'lucide-react-native/icons/trash';
 import { useStore } from '@/lib/store';
 import { isRoutePlan, savedRouteInvite } from '@/lib/route-sharing';
 import { hasGpsRouteEndpoint } from '@/lib/route-privacy';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
-import { EmptyState } from './screen';
 import RouteShareButton from './route-share-button';
 
+/** The group's saved routes, shown under the planner's options. Renders nothing without any. */
 export default function SavedRoutes() {
   const appNavigation = useAppNavigation();
   const { t } = useTranslation();
@@ -42,28 +41,12 @@ export default function SavedRoutes() {
       setBusy('');
     }
   }
+  if (!sharedRoutes.length) return null;
   return (
-    <View className="gap-2">
-      <View className="flex-row items-center gap-3">
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text accessibilityRole="header" className="text-base font-semibold">
-            {t('Saved routes')}
-          </Text>
-          {!!sharedRoutes.length && (
-            <Text className="text-xs text-muted-foreground">{t('Shared with your group')}</Text>
-          )}
-        </View>
-        <Button size="sm" onPress={() => appNavigation.open('/route')}>
-          <Footprints size={18} color={colors.primaryForeground} />
-          <Text>{t('New route')}</Text>
-        </Button>
-      </View>
-      {!sharedRoutes.length && (
-        <EmptyState
-          title={t('No saved routes yet')}
-          description={t('Create a route or open one shared with your group.')}
-        />
-      )}
+    <View className="mt-6 gap-2">
+      <Text accessibilityRole="header" className="text-base font-semibold">
+        {t('Saved routes')}
+      </Text>
       {sharedRoutes.map((route) => {
         const valid =
           isRoutePlan(route.plan, { requireCoverage: false }) && !hasGpsRouteEndpoint(route.plan);

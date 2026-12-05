@@ -452,7 +452,7 @@ test('flight dives into the source tab, crosses at tab height, then pops out at 
 
 test('tab anchors use measured controls and keep fallback positions within phones and desktops', () => {
   for (const width of [320, 390, 768, 1440])
-    for (const tab of ['map', 'list', 'tonight', 'activity', 'community'] as const) {
+    for (const tab of ['map', 'list', 'tonight', 'community'] as const) {
       const point = gauteTabPoint(tab, width, 844, 34);
       assert.ok(point.x >= 24 && point.x <= width - 24);
       assert.ok(point.y < 844 - 34);

@@ -49,7 +49,7 @@ export default function RouteShareButton({
         accessibilityLabel={label === 'Share route' ? t(label) : t('Share ') + name}
         onPress={() => void share()}
       >
-        <Share2 size={15} color={colors.primary} />
+        <Share2 size={15} color={colors.foreground} />
         <Text>{t(label)}</Text>
       </Button>
       {showLink && <CopyLink key={invite} url={invite} />}

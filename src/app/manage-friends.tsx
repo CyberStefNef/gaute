@@ -179,7 +179,6 @@ function FriendList() {
           {friends.data?.length === 0 ? (
             <EmptyState
               title={t('No friends yet')}
-              description={t('Send a link or show a QR code to connect with a friend.')}
               icon={<Icon as={UserPlus} size={24} className="text-primary" />}
             >
               <Button disabled={!backend || busy || !me.data?.displayName} onPress={openInvite}>

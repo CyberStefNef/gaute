@@ -35,7 +35,7 @@ export function VenueDirections({ venue }: { venue: Venue }) {
         accessibilityLabel={t('Directions to %{v0}', { v0: venue.name })}
         onPress={() => void openMaps()}
       >
-        <Navigation size={16} color={colors.primary} />
+        <Navigation size={16} color={colors.foreground} />
         <Text>{t('Directions')}</Text>
       </Button>
       {error && (

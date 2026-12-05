@@ -86,7 +86,6 @@ function History() {
       {journal.ready && rows.length === 0 ? (
         <EmptyState
           title={t('No visits yet')}
-          description={t('Check in at a bar to keep a private record of where you have been.')}
           icon={<Icon as={HistoryIcon} size={24} className="text-primary" />}
         >
           <Button onPress={() => navigation.open('/explore')}>

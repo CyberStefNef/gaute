@@ -150,7 +150,7 @@ export function SocialGhost() {
         else void control.change(control.active ? 'off' : 'tonight');
       }}
     >
-      <Ghost size={22} color={colors.primary} />
+      <Ghost size={22} color={control.active ? colors.primary : colors.mutedForeground} />
       {problem || control.pending ? (
         <View className="absolute right-1 top-1 rounded-full bg-card">
           {problem ? (
@@ -190,7 +190,7 @@ export function SocialPrivacySettings() {
             onPress={() => void control.change(control.active ? 'off' : 'tonight')}
           />
           <Text className="text-sm text-muted-foreground">
-            {t('Hides this night’s shared activity. Information already seen cannot be recalled.')}
+            {t('Hides tonight’s shared activity.')}
           </Text>
           {control.active ? (
             <>

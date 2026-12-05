@@ -14,7 +14,6 @@ export default function TabLayout() {
       <Tabs.Screen name="explore" />
       <Tabs.Screen name="prices" />
       <Tabs.Screen name="tonight" />
-      <Tabs.Screen name="activity" />
       <Tabs.Screen name="community" />
     </Tabs>
   );

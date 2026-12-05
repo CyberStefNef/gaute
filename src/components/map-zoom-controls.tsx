@@ -23,13 +23,13 @@ export function MapZoomControls({
 
   return (
     <View
-      className="absolute right-2 rounded-md border border-border bg-card shadow-xs shadow-black/10"
+      className="absolute right-2 overflow-hidden rounded-md border border-border bg-card shadow-xs shadow-black/10"
       style={{ bottom: bottomInset }}
     >
       <Button
         variant="ghost"
         size="icon"
-        className="rounded-b-none"
+        className="rounded-none"
         accessibilityLabel={t('Zoom in')}
         disabled={!canZoomIn}
         onPress={onZoomIn}
@@ -40,7 +40,7 @@ export function MapZoomControls({
       <Button
         variant="ghost"
         size="icon"
-        className="rounded-t-none"
+        className="rounded-none"
         accessibilityLabel={t('Zoom out')}
         disabled={!canZoomOut}
         onPress={onZoomOut}
