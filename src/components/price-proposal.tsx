@@ -155,10 +155,8 @@ export function PriceProposal({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart]);
 
-  // Selected chips use the primary outline and text, which read in both themes.
-  const chip = (selected: boolean) =>
-    `min-h-11 min-w-16 rounded-full px-4 ${selected ? 'border-2 border-primary bg-primary/10' : ''}`;
-  const chipText = (selected: boolean) => (selected ? 'font-semibold text-primary' : '');
+  // Choice chips look like the app's other choices (New plan's day): tinted when selected.
+  const chip = (selected: boolean) => (selected ? 'secondary' : 'outline');
   const beerName = beerTypeId
     ? (beers.find((option) => option.id === beerTypeId)?.name ?? t('Selected beer'))
     : t('Beer not specified');
@@ -237,30 +235,30 @@ export function PriceProposal({
                   <Button
                     key={size}
                     role="radio"
-                    variant="outline"
+                    variant={chip(selected)}
                     size="sm"
                     accessibilityState={{ checked: selected }}
-                    className={chip(selected)}
+                    className="min-w-16"
                     disabled={busy}
                     onPress={() => {
                       setCustomSize(false);
                       setMl(String(size));
                     }}
                   >
-                    <Text className={chipText(selected)}>{litres(size)}</Text>
+                    <Text>{litres(size)}</Text>
                   </Button>
                 );
               })}
               <Button
                 role="radio"
-                variant="outline"
+                variant={chip(customSize)}
                 size="sm"
                 accessibilityState={{ checked: customSize }}
-                className={chip(customSize)}
+                className="min-w-16"
                 disabled={busy}
                 onPress={() => setCustomSize(true)}
               >
-                <Text className={chipText(customSize)}>{t('Other')}</Text>
+                <Text>{t('Other')}</Text>
               </Button>
             </View>
             {customSize && (
@@ -289,14 +287,14 @@ export function PriceProposal({
                   <Button
                     key={preset.value}
                     role="radio"
-                    variant="outline"
+                    variant={chip(selected)}
                     size="sm"
                     accessibilityState={{ checked: selected }}
-                    className={chip(selected)}
+                    className="min-w-16"
                     disabled={busy}
                     onPress={() => setCondition(selected ? '' : preset.value)}
                   >
-                    <Text className={chipText(selected)}>{t(preset.label)}</Text>
+                    <Text>{t(preset.label)}</Text>
                   </Button>
                 );
               })}

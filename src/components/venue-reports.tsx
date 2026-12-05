@@ -160,7 +160,7 @@ export function VenueReportAction({ venue, offer }: { venue: Venue; offer?: Offe
         accessibilityState={{ expanded: step !== 'closed' }}
         onPress={() => setStep('menu')}
       >
-        <Icon as={Flag} size={16} className="text-primary" />
+        <Icon as={Flag} size={16} />
         <Text>{t('Something wrong here?')}</Text>
       </Button>
       {step !== 'closed' && (
