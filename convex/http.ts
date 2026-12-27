@@ -1,6 +1,6 @@
 import { httpAction, type ActionCtx } from './_generated/server';
 import { httpRouter, makeFunctionReference } from 'convex/server';
-import { createAuth } from './auth';
+import { createAuth, publicSite } from './auth';
 
 const http = httpRouter();
 const authHandler = httpAction(async (ctx: ActionCtx, request: Request) => {
@@ -12,9 +12,22 @@ const authHandler = httpAction(async (ctx: ActionCtx, request: Request) => {
   const publicUrl = new URL(request.url);
   // A hosting proxy may strip the site path (/convex-http in production);
   // Better Auth matches the public path it was configured with.
-  const sitePath = new URL(process.env.CONVEX_SITE_URL!).pathname.replace(/\/$/, '');
+  const sitePath = new URL(publicSite()!).pathname.replace(/\/$/, '');
   publicUrl.pathname = `${sitePath}${publicUrl.pathname}`;
-  const response = await createAuth(ctx).handler(new Request(publicUrl, request));
+  const headers = new Headers(request.headers);
+  const secret = process.env.GAUTE_PROXY_SECRET;
+  if (secret) {
+    // The visitor address behind sign-in limits comes from Gaute's own proxy. A
+    // direct caller could invent one, so only the public keys are open to it.
+    if (headers.get('x-gaute-proxy') === secret)
+      headers.set('x-forwarded-for', headers.get('x-gaute-client-ip') ?? '');
+    else if (!publicUrl.pathname.endsWith('/api/auth/convex/jwks'))
+      return new Response('Use https://gaute.beer.', { status: 403 });
+    headers.delete('x-gaute-proxy');
+  }
+  const response = await createAuth(ctx).handler(
+    new Request(new Request(publicUrl, request), { headers }),
+  );
   // Public signing keys: let the backend cache them instead of fetching them
   // through this action for every authenticated request.
   if (request.method === 'GET' && publicUrl.pathname.endsWith('/api/auth/convex/jwks'))

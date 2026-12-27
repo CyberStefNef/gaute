@@ -18,7 +18,8 @@ export async function githubWriter(
     let response: Response;
     try {
       response = await fetcher('https://api.github.com' + route, {
-        redirect: 'error',
+        // Workers do not support 'error'; a redirect is refused below instead.
+        redirect: 'manual',
         signal: AbortSignal.timeout(10_000),
         headers: {
           Accept: 'application/vnd.github+json',
@@ -37,6 +38,8 @@ export async function githubWriter(
         401,
       );
     if (
+      response.type === 'opaqueredirect' ||
+      (response.status >= 300 && response.status < 400) ||
       response.status === 429 ||
       response.status >= 500 ||
       response.headers.get('x-ratelimit-remaining') === '0'

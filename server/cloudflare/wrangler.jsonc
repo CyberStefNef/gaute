@@ -1,0 +1,29 @@
+{
+  // Deployed by .github/workflows/ci.yml; see docs/deployment.md.
+  "name": "gaute",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../artifacts/gaute-release/web",
+    "binding": "ASSETS",
+    // Files are served exactly as named. The Worker resolves app routes.
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": [
+      "/api/*",
+      "/convex-http/*",
+      "/maps/*",
+      "/venue/*",
+      "/sitemap.xml",
+      "/.app-template.html",
+    ],
+  },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gaute-files" }],
+  "durable_objects": {
+    "bindings": [{ "name": "CATALOGUE", "class_name": "CatalogueService" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CatalogueService"] }],
+}
