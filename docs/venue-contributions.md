@@ -136,7 +136,7 @@ Hono service owns `GAUTE_DATA_DIR/catalogue-contributions.sqlite`, containing
 GitHub numeric identity bindings, immutable requests, short-lived internal
 publication grants, status receipts and audit events. GitHub usernames may change;
 the numeric identity keeps ownership stable. GitHub bearer tokens are not saved.
-The daily private SQLite backup runs alongside price-proposal backups.
+The private SQLite backup every third day runs alongside price-proposal backups.
 
 The root `gaute-catalogue-publisher.service` is restricted to a mode-0660 Unix
 socket in the `deployer` group. Configure Hono with

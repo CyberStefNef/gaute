@@ -13,9 +13,14 @@ export function assertNotRestoring() {
   if (process.env.GAUTE_RESTORE_MODE === '1')
     throw Error('Private data restoration is in progress.');
 }
+/**
+ * The public address of the HTTP actions. Hosted deployments cannot change
+ * CONVEX_SITE_URL, while installed apps keep using the address on gaute.beer.
+ */
+export const publicSite = () => process.env.GAUTE_PUBLIC_SITE_URL || process.env.CONVEX_SITE_URL;
 export function createAuth(ctx: GenericCtx<DataModel>) {
   assertNotRestoring();
-  const site = process.env.CONVEX_SITE_URL;
+  const site = publicSite();
   const origin = process.env.GAUTE_SOCIAL_WEB_ORIGIN;
   if (!site || !origin || !process.env.BETTER_AUTH_SECRET)
     throw Error('Social authentication is not configured.');
