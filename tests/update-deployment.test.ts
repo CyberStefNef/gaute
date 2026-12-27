@@ -220,10 +220,15 @@ test('deployment preserves existing identity keys with names-only CLI output and
   assert.ok(start > 0 && end > start);
   const provision = workflow.slice(start, end);
   const calls = path.join(root, 'calls');
-  const names = ['BETTER_AUTH_SECRET', 'GAUTE_PRIVATE_DATA_KEYS', 'GAUTE_SOCIAL_WEB_ORIGIN'];
+  const names = [
+    'BETTER_AUTH_SECRET',
+    'GAUTE_PRIVATE_DATA_KEYS',
+    'GAUTE_SOCIAL_WEB_ORIGIN',
+    'GAUTE_PUBLIC_SITE_URL',
+  ];
   for (const [existing, fail, expected] of [
     [names, false, []],
-    [[names[0], names[2]], false, [names[1]]],
+    [[names[0], names[2], names[3]], false, [names[1]]],
     [[], true, []],
   ] as const) {
     rmSync(calls, { force: true });

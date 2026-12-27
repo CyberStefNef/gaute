@@ -304,8 +304,7 @@ jobs:
       - name: Deploy shared backend with the Convex CLI
         env:
           GH_TOKEN: ${{ github.token }}
-          CONVEX_SELF_HOSTED_URL: https://gaute.beer
-          CONVEX_SELF_HOSTED_ADMIN_KEY: ${{ secrets.CONVEX_SELF_HOSTED_ADMIN_KEY }}
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
           BETTER_AUTH_SECRET: ${{ secrets.GAUTE_BETTER_AUTH_SECRET }}
           GAUTE_PRIVATE_DATA_KEYS: ${{ secrets.GAUTE_PRIVATE_DATA_KEYS }}
         run: |
@@ -323,6 +322,7 @@ jobs:
           provision BETTER_AUTH_SECRET "$BETTER_AUTH_SECRET"
           provision GAUTE_PRIVATE_DATA_KEYS "$GAUTE_PRIVATE_DATA_KEYS"
           provision GAUTE_SOCIAL_WEB_ORIGIN https://gaute.beer
+          provision GAUTE_PUBLIC_SITE_URL https://gaute.beer/convex-http
           # Validate what the backend will actually use, never printing values.
           BETTER_AUTH_SECRET="$(npx convex env get BETTER_AUTH_SECRET)" \
             GAUTE_PRIVATE_DATA_KEYS="$(npx convex env get GAUTE_PRIVATE_DATA_KEYS)" \
