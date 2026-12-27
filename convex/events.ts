@@ -1,5 +1,6 @@
 import { ownerMutation as mutation } from './ownerMutation';
 import { insertSocialInbox } from './socialNotificationModel';
+import { makeFunctionReference } from 'convex/server';
 import { v } from 'convex/values';
 import { query, internalMutation } from './_generated/server';
 import { sharingEnabled } from './sharingPolicy';
@@ -206,16 +207,19 @@ export const setReminder = mutation({
   handler: async (ctx, { id, minutes }) =>
     new EventModel(ctx, await currentPerson(ctx)).setReminder(id, minutes),
 });
+const remindRef = makeFunctionReference<'mutation'>('events:remind');
 export const remind = internalMutation({
   args: {},
   handler: async (ctx) => {
     if (process.env.GAUTE_RESTORE_MODE === '1') return;
     if (!sharingEnabled()) return;
     const now = Date.now();
-    for (const job of await ctx.db
+    const due = await ctx.db
       .query('eventReminders')
       .withIndex('due', (q) => q.eq('state', 'pending').lte('dueAt', now))
-      .take(100)) {
+      .take(100);
+    if (due.length === 100) await ctx.scheduler.runAfter(0, remindRef, {});
+    for (const job of due) {
       const event = await ctx.db.get(job.eventId),
         member = await eventMembership(ctx, job.eventId, job.personId);
       if (

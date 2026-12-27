@@ -9,7 +9,14 @@ import {
   findPerson,
 } from '../convex/personIdentity';
 import { IdentityModel, restorePersonGroups } from '../convex/identityModel';
-import { mergePreview, startMerge, advanceMerge, mergedOperation } from '../convex/identityMerge';
+import {
+  mergePreview,
+  startMerge,
+  advanceMerge,
+  failed as mergeFailed,
+  mergedOperation,
+} from '../convex/identityMerge';
+import { failed as deletionFailed } from '../convex/personalDeletion';
 import { SocialModel } from '../convex/socialModel';
 import { socialPair } from '../convex/socialPolicy';
 import { writePrivateSync, readPrivateSync } from '../convex/privateSync';
@@ -260,4 +267,38 @@ test('durable merge resumes batches, deduplicates visits, preserves both group r
   );
   assert.deepEqual(f.revoked, ['source-session']);
   assert.equal((await f.t.run((ctx) => findPerson(ctx, 'source')))?._id, f.target);
+});
+
+test('an interrupted merge or deletion schedules its own retry', async () => {
+  const f = await fixture();
+  const merge = await f.start((await f.preview()).hash);
+  const handler = (fn: unknown) =>
+    (fn as { _handler: (ctx: unknown, args: unknown) => Promise<void> })._handler;
+  const retries = async (name: string, at: number) =>
+    (await f.t.run((ctx) => ctx.db.system.query('_scheduled_functions').collect())).filter(
+      (job) => job.name.startsWith(name) && job.scheduledTime === at,
+    ).length;
+  await f.t.run((ctx) => handler(mergeFailed)(ctx, { id: merge }));
+  const paused = (await f.t.run((ctx) => ctx.db.get(merge)))!;
+  assert.equal(paused.state, 'pending');
+  assert.equal(await retries('identityMerge', paused.nextAt), 1);
+
+  const deletion = await f.t.run((ctx) =>
+    ctx.db.insert('personDeletions', {
+      personId: f.other,
+      operationId: 'delete-test-operation',
+      receipt: 'delete-test-receipt',
+      state: 'pending' as const,
+      phase: 'events',
+      cursor: null,
+      collection: 0,
+      attempts: 0,
+      nextAt: Date.now(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }),
+  );
+  await f.t.run((ctx) => handler(deletionFailed)(ctx, { id: deletion }));
+  const waiting = (await f.t.run((ctx) => ctx.db.get(deletion)))!;
+  assert.equal(await retries('personalDeletion', waiting.nextAt), 1);
 });

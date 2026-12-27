@@ -212,6 +212,35 @@ test('night-limited Ghost expires at its frozen 06:00 boundary and never backfil
   assert.deepEqual(await as(b, (model) => model.presence()), []);
 });
 
+test('presence, status and night-limited Ghost end at 06:00 without waiting for the recovery timer', async (context) => {
+  const { t, as, a, b, checkIn } = await database(context);
+  await checkIn();
+  await as(a, (model) =>
+    model.setIntent({
+      operationId: crypto.randomUUID(),
+      kind: 'available',
+      occurredAt: Date.now(),
+      timeZone: 'Europe/Oslo',
+      privacyRevision: 0,
+      ghostExceptionConfirmed: false,
+    }),
+  );
+  await as(b, (model) => model.setGhost('tonight', 'Europe/Oslo', 0));
+  const live = () =>
+    t.run(async (ctx) => ({
+      presence: (await ctx.db.query('socialPresence').collect()).length,
+      intents: (await ctx.db.query('socialIntents').collect()).length,
+      ghosts: (await ctx.db.query('socialPolicies').collect()).filter((row) => row.ghost !== 'off')
+        .length,
+    }));
+  context.mock.timers.tick(Date.UTC(2026, 9, 24, 4) - Date.now() - 1);
+  await t.finishInProgressScheduledFunctions();
+  assert.deepEqual(await live(), { presence: 1, intents: 1, ghosts: 1 });
+  context.mock.timers.tick(1);
+  await t.finishInProgressScheduledFunctions();
+  assert.deepEqual(await live(), { presence: 0, intents: 0, ghosts: 0 });
+});
+
 test('indefinite Ghost survives nightly expiry and stale privacy writes are rejected', async (context) => {
   const { t, as, a, checkIn } = await database(context);
   await as(a, (model) => model.setGhost('indefinite', 'Europe/Oslo', 0));

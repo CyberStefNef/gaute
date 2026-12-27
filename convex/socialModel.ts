@@ -7,7 +7,14 @@ import { sharingEnabled, assertPersonMayShare } from './sharingPolicy';
 import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
-import { blocked, friendship, hiddenAt, maySeeVisit, socialPair } from './socialPolicy';
+import {
+  blocked,
+  friendship,
+  hiddenAt,
+  maySeeVisit,
+  scheduleSocialExpiry,
+  socialPair,
+} from './socialPolicy';
 import { resolveSocialNight } from '../src/lib/social-night';
 import { SharedQueue } from './model';
 import { advanceLiveStatus } from './personLiveStatus';
@@ -224,6 +231,7 @@ export class SocialModel {
       } as const;
       if (previous) await this.writer.db.replace(previous._id, value);
       else await this.writer.db.insert('socialPolicies', value);
+      if (value.ghostUntil !== undefined) await scheduleSocialExpiry(this.writer, value.ghostUntil);
     }
     if (!active && !mergedActive) {
       if (previous)
@@ -368,6 +376,7 @@ export class SocialModel {
       ...(venue ? { venueId: venue.key, venueName: venue.name } : {}),
       ...(input.eta !== undefined ? { eta: input.eta } : {}),
     });
+    await scheduleSocialExpiry(this.writer, night.expiresAt);
     if (policy) await this.writer.db.patch(policy._id, { night });
     else
       await this.writer.db.insert('socialPolicies', {
@@ -822,13 +831,15 @@ export class SocialModel {
           await this.writer.db.patch(presence.visitId, { endedAt: occurredAt });
           await this.writer.db.delete(presence._id);
         }
-        if (audience !== 'private')
+        if (audience !== 'private') {
           await this.writer.db.insert('socialPresence', {
             ownerId: this.person._id,
             visitId,
             occurredAt,
             expiresAt: night.expiresAt,
           });
+          await scheduleSocialExpiry(this.writer, night.expiresAt);
+        }
       }
     }
     // Only live sharing establishes the current night. Historical replay and a

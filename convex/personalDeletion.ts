@@ -525,6 +525,7 @@ export const failed = internalMutation({
     const job = await ctx.db.get(id);
     if (!job || job.state !== 'pending') return;
     const attempts = job.attempts + 1;
+    const nextAt = Date.now() + Math.min(3_600_000, 1000 * 2 ** attempts);
     await ctx.db.patch(id, {
       attempts,
       state: attempts >= 8 ? 'blocked' : 'pending',
@@ -532,9 +533,10 @@ export const failed = internalMutation({
         attempts >= 8
           ? 'Cleanup needs operator help. Your identity is already disabled.'
           : undefined,
-      nextAt: Date.now() + Math.min(3_600_000, 1000 * 2 ** attempts),
+      nextAt,
       updatedAt: Date.now(),
     });
+    if (attempts < 8) await ctx.scheduler.runAt(nextAt, tickRef, { id });
   },
 });
 export const tick = internalAction({

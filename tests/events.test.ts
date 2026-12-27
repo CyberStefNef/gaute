@@ -474,6 +474,36 @@ test('reminders are bounded per member, deduplicated, and cannot survive cancell
   );
 });
 
+test('a reminder is delivered at its own time without waiting for the recovery timer', async (context) => {
+  const { t, a, b, as, create, edit } = await database(context);
+  const start = Date.now() + 2 * 3_600_000;
+  const when = {
+    kind: 'time' as const,
+    start,
+    end: start + 3_600_000,
+    timeZone: 'Europe/Oslo',
+  };
+  const id = await create([b]);
+  await edit(id, { when });
+  const reminded = () =>
+    t.run((ctx) =>
+      ctx.db
+        .query('socialInbox')
+        .filter((q) => q.eq(q.field('kind'), 'event-reminder'))
+        .collect(),
+    );
+  context.mock.timers.tick(90 * 60_000 - 1);
+  await t.finishInProgressScheduledFunctions();
+  assert.equal((await reminded()).length, 0);
+  context.mock.timers.tick(1);
+  await t.finishInProgressScheduledFunctions();
+  assert.deepEqual(
+    (await reminded()).map((row) => row.recipientId),
+    [a],
+  );
+  assert.equal((await as(a, (model) => model.read(id))).state, 'confirmed');
+});
+
 test('an event removed from a guest’s audience disappears from their inbox projections too', async (context) => {
   const { as, social, a, b, create } = await database(context);
   const id = await create();
