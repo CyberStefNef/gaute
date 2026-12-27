@@ -1,6 +1,6 @@
 // Host bootstrap/recovery only. Contributors use the remote API/CLI instead.
 import { writeFileSync } from 'node:fs';
-import { CatalogueContributions } from '../server/hosted/catalogue-contributions';
+import { openCatalogueContributions } from '../server/hosted/sqlite-files';
 const [command, name, role, output] = process.argv.slice(2);
 if (
   command !== 'issue' ||
@@ -13,7 +13,7 @@ if (
     'Usage: GAUTE_DATA_DIR=/persistent/path catalogue-contributors issue NAME contributor|reviewer /private/new-token-file',
   );
 writeFileSync(output, '', { mode: 0o600, flag: 'wx' });
-const store = new CatalogueContributions(process.env.GAUTE_DATA_DIR);
+const store = openCatalogueContributions(process.env.GAUTE_DATA_DIR);
 try {
   const credential = store.issue('host-operator', name, role as 'contributor' | 'reviewer');
   // Refuse to overwrite another credential. Never print the bearer token in logs.

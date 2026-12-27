@@ -809,9 +809,9 @@ for (const action of ['check-in', 'submit'] as const) {
       const { mkdtempSync, rmSync } = requireActual('node:fs');
       const { tmpdir } = requireActual('node:os');
       const { DatabaseSync } = requireActual('node:sqlite');
-      const { PriceProposals } = requireActual('../server/hosted/price-proposals.ts');
+      const { openPriceProposals } = requireActual('../server/hosted/sqlite-files.ts');
       const root = mkdtempSync(path.join(tmpdir(), 'gaute-price-lifecycle-'));
-      const server = new PriceProposals(root);
+      const server = openPriceProposals(root);
       const db = new DatabaseSync(path.join(root, 'price-proposals.sqlite'));
       const venue = {
         id: 'oslo-price',

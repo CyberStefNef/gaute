@@ -1,7 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync, chmodSync, chownSync, existsSync, statSync } from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { SqlDatabase } from './sql';
 import type { Catalogue, Venue } from '../../src/lib/domain';
 import { hostedCatalogue } from './catalogue';
 import { catalogueVenue } from '../../src/lib/catalogue-fields';
@@ -270,13 +268,8 @@ export type StoredSubmission = {
   created_at: number;
 };
 export class CatalogueContributions {
-  readonly db: DatabaseSync;
-  constructor(dataDir: string) {
-    mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-    const databaseFile = path.join(dataDir, 'catalogue-contributions.sqlite');
-    const owner = statSync(existsSync(databaseFile) ? databaseFile : dataDir);
-    this.db = new DatabaseSync(databaseFile);
-    this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+  constructor(readonly db: SqlDatabase) {
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY,name TEXT NOT NULL,role TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,revoked_at INTEGER);
       CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,request_key TEXT NOT NULL,digest TEXT NOT NULL,payload TEXT NOT NULL,status TEXT NOT NULL,created_at INTEGER NOT NULL,reviewer_id TEXT,review_note TEXT,published_at INTEGER,last_error TEXT,UNIQUE(owner_id,request_key));
       CREATE INDEX IF NOT EXISTS contribution_status ON contributions(status,created_at);
@@ -284,15 +277,6 @@ export class CatalogueContributions {
       CREATE TABLE IF NOT EXISTS contribution_audit(id INTEGER PRIMARY KEY,actor_id TEXT NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL,created_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS github_contributors(github_id INTEGER PRIMARY KEY,contributor_id TEXT NOT NULL UNIQUE,login TEXT NOT NULL);
     `);
-    for (const suffix of ['', '-wal', '-shm']) {
-      const file = path.join(dataDir, 'catalogue-contributions.sqlite' + suffix);
-      if (existsSync(file)) {
-        // The root publisher may create WAL files while the API is stopped.
-        // Preserve the service account's ownership when it starts again.
-        if (process.getuid?.() === 0) chownSync(file, owner.uid, owner.gid);
-        chmodSync(file, 0o600);
-      }
-    }
   }
   close() {
     this.db.close();
@@ -365,15 +349,7 @@ export class CatalogueContributions {
     });
   }
   transaction<T>(action: () => T): T {
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = action();
-      this.db.exec('COMMIT');
-      return result;
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    return this.db.transaction(action);
   }
   audit(actor: string, action: string, target: string) {
     this.db
