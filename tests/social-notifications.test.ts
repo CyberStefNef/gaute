@@ -1,3 +1,4 @@
+import './unref-long-timers';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { convexTest } from 'convex-test';

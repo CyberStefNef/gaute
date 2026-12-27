@@ -2,7 +2,7 @@ import { ownerMutation as mutation } from './ownerMutation';
 import { sharedFriendHistory } from './socialPolicy';
 import { ConvexError, v } from 'convex/values';
 import { query, internalMutation } from './_generated/server';
-import { paginationOptsValidator } from 'convex/server';
+import { makeFunctionReference, paginationOptsValidator } from 'convex/server';
 import { currentPerson } from './people';
 import { SocialModel } from './socialModel';
 import { SharedQueue } from './model';
@@ -263,20 +263,22 @@ export const expire = internalMutation({
     if (process.env.GAUTE_RESTORE_MODE === '1') return;
     const now = Date.now();
     await expireVenueReports(ctx, now);
-    for (const intent of await ctx.db
+    const intents = await ctx.db
       .query('socialIntents')
       .withIndex('expiry', (q) => q.lte('expiresAt', now))
-      .take(200))
-      await ctx.db.delete(intent._id);
-    for (const presence of await ctx.db
+      .take(200);
+    const presences = await ctx.db
       .query('socialPresence')
       .withIndex('expiry', (q) => q.lte('expiresAt', now))
-      .take(200))
-      await ctx.db.delete(presence._id);
-    for (const policy of await ctx.db
+      .take(200);
+    const policies = await ctx.db
       .query('socialPolicies')
       .withIndex('expiry', (q) => q.gte('ghostUntil', 0).lte('ghostUntil', now))
-      .take(200)) {
+      .take(200);
+    if ([intents, presences, policies].some((rows) => rows.length === 200))
+      await ctx.scheduler.runAfter(0, makeFunctionReference<'mutation'>('social:expire'), {});
+    for (const row of [...intents, ...presences]) await ctx.db.delete(row._id);
+    for (const policy of policies) {
       await ctx.db.patch(policy._id, {
         ghost: 'off',
         ghostUntil: undefined,

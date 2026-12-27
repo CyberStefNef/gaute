@@ -11,7 +11,7 @@ import { currentPerson } from './people';
 import { components } from './_generated/api';
 import { identityActor, identityDigest, moveGroupVault, rotatePersonGroups } from './identityModel';
 import { findPerson, grantPersonAccess, maySelectPerson, personForSession } from './personIdentity';
-import { blocked, socialPair } from './socialPolicy';
+import { blocked, scheduleSocialExpiry, socialPair } from './socialPolicy';
 import { readPrivateSync, writePrivateSync } from './privateSync';
 import { EventModel } from './eventModel';
 import { validatePrivateSync } from '../src/lib/private-sync-state';
@@ -640,6 +640,7 @@ export async function advanceMerge(
     };
     if (old) await ctx.db.replace(old._id, value);
     else await ctx.db.insert('socialPolicies', value);
+    if (value.ghostUntil !== undefined) await scheduleSocialExpiry(ctx, value.ghostUntil);
     await next();
     return;
   }
@@ -809,12 +810,14 @@ export const failed = internalMutation({
     const job = await ctx.db.get(id);
     if (!job || job.state !== 'pending') return;
     const attempts = job.attempts + 1;
+    const nextAt = Date.now() + Math.min(3_600_000, 1000 * 2 ** attempts);
     await ctx.db.patch(id, {
       attempts,
       state: attempts >= 8 ? 'blocked' : 'pending',
-      nextAt: Date.now() + Math.min(3_600_000, 1000 * 2 ** attempts),
+      nextAt,
       updatedAt: Date.now(),
     });
+    if (attempts < 8) await ctx.scheduler.runAt(nextAt, tickRef, { id });
   },
 });
 export const tick = internalAction({

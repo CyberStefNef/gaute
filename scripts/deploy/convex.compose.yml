@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ghcr.io/convex/convex-backend@sha256:6644f704e3a22444d5e166c3071a97be429915db962b38d1df1776876b102320
+    image: ghcr.io/convex/convex-backend@sha256:3556a7d15dfd037b0c82c2dba3f4d7103eb800a1d11de4112a5460f336f8a06b
     networks: [web]
     restart: unless-stopped
     stop_signal: SIGINT

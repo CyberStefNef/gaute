@@ -1,15 +1,19 @@
 import { cronJobs, makeFunctionReference } from 'convex/server';
 import { internal } from './_generated/api';
 const crons = cronJobs();
+// Work with a known time schedules itself when its row is written. The recovery
+// jobs below only pick up what a lost schedule left behind, such as after an
+// import, so they run rarely: every run counts against the hosting quota even
+// when there is nothing to do.
 crons.interval(
   'Recover interrupted personal data deletion',
-  { minutes: 1 },
+  { minutes: 15 },
   makeFunctionReference<'mutation'>('personalDeletion:recover'),
   {},
 );
 crons.interval(
   'Recover linked group night expiry',
-  { minutes: 1 },
+  { minutes: 15 },
   makeFunctionReference<'mutation'>('groupPrivacy:expire'),
   {},
 );
@@ -21,19 +25,19 @@ crons.interval(
 );
 crons.interval(
   'Recover interrupted calendar grant revocation',
-  { minutes: 1 },
+  { minutes: 15 },
   makeFunctionReference<'mutation'>('calendarConsent:recoverRevocations'),
   {},
 );
 crons.interval(
   'Deliver current authorized event reminders',
-  { minutes: 1 },
+  { minutes: 5 },
   makeFunctionReference<'mutation'>('events:remind'),
   {},
 );
 crons.interval(
   'Expire social presence and night-limited Ghost mode',
-  { minutes: 1 },
+  { minutes: 5 },
   makeFunctionReference<'mutation'>('social:expire'),
   {},
 );
@@ -41,7 +45,7 @@ crons.interval('Recover interrupted push deliveries', { minutes: 5 }, internal.p
 crons.interval('Expire resolved content reports', { hours: 24 }, internal.moderation.expire, {});
 crons.interval(
   'Recover and reconcile managed calendar entries',
-  { minutes: 1 },
+  { minutes: 15 },
   makeFunctionReference<'mutation'>('calendarSync:recover'),
   {},
 );
@@ -53,19 +57,19 @@ crons.interval(
 );
 crons.interval(
   'Recover interrupted identity merges',
-  { minutes: 1 },
+  { minutes: 15 },
   makeFunctionReference<'mutation'>('identityMerge:recover'),
   {},
 );
 crons.interval(
   'Rebuild delayed all-time community discovery and retire private staging',
-  { minutes: 1 },
+  { minutes: 5 },
   makeFunctionReference<'mutation'>('community:build'),
   {},
 );
 crons.interval(
   'Recover current authorized social notifications',
-  { minutes: 1 },
+  { minutes: 15 },
   makeFunctionReference<'mutation'>('socialNotifications:recover'),
   {},
 );
@@ -95,7 +99,7 @@ crons.interval(
 );
 crons.interval(
   'Resume interrupted group deletions',
-  { minutes: 5 },
+  { minutes: 15 },
   internal.groups.recoverDeletions,
   {},
 );
@@ -108,7 +112,7 @@ crons.interval(
 );
 crons.interval(
   'Close group evenings at their morning boundary',
-  { minutes: 1 },
+  { minutes: 15 },
   internal.groups.recoverEvenings,
   {},
 );

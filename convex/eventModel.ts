@@ -4,6 +4,7 @@ import { appendPrivacyLedger } from './privacyLedger';
 import { insertSocialInbox } from './socialNotificationModel';
 import { sharingEnabled, assertPersonMayShare } from './sharingPolicy';
 import { safeSharedText, visibleSharedText, SHARED_CONTENT_ERROR } from '../src/lib/content-safety';
+import { makeFunctionReference } from 'convex/server';
 import { ConvexError } from 'convex/values';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Doc, Id } from './_generated/dataModel';
@@ -24,6 +25,7 @@ export type EventInput = {
   place?: string;
 };
 type Ctx = QueryCtx | MutationCtx;
+const remindRef = makeFunctionReference<'mutation'>('events:remind');
 function fail(message = 'Event unavailable.'): never {
   throw new ConvexError(message);
 }
@@ -102,6 +104,7 @@ function normalize(input: EventInput) {
 }
 
 export class EventModel {
+  private remindersScheduled = new Set<number>();
   constructor(
     private ctx: Ctx,
     private person: Doc<'people'>,
@@ -234,6 +237,10 @@ export class EventModel {
     };
     if (previous) await this.writer.db.replace(previous._id, value);
     else await this.writer.db.insert('eventReminders', value);
+    // One delivery run covers every member due at the same time.
+    if (this.remindersScheduled.has(dueAt)) return;
+    this.remindersScheduled.add(dueAt);
+    await this.writer.scheduler.runAt(dueAt, remindRef, {});
   }
   async create(
     operationId: string,

@@ -11,6 +11,21 @@ const timeZone = 'Europe/Oslo';
 /** Concurrency retries across all guests, reported with the load measurement. */
 export let conflicts = 0;
 
+// Like the app's offline queue, repeat a write that lost a concurrency race or met
+// the backend's limit on bytes written per second, as right after an import.
+// Domain failures are ConvexErrors with data. Anything else is transient (possibly
+// redacted to "Server Error").
+async function retried(write) {
+  for (let attempt = 0; ; attempt++)
+    try {
+      return await write();
+    } catch (error) {
+      if (attempt >= 5 || (error && typeof error === 'object' && 'data' in error)) throw error;
+      conflicts++;
+      await new Promise((resolve) => setTimeout(resolve, 50 * 2 ** attempt * (1 + Math.random())));
+    }
+}
+
 export async function guest(saved) {
   const cookies = new Map(saved ?? []);
   const origin = new URL(siteUrl).origin;
@@ -44,7 +59,7 @@ export async function guest(saved) {
   }
   const client = new ConvexHttpClient(cloudUrl, { logger: false });
   client.setAuth(await token());
-  const personId = await client.mutation(ref('people:ensure'), {});
+  const personId = await retried(() => client.mutation(ref('people:ensure'), {}));
   const snapshot = (credentials) => client.query(ref('groupPrivacy:snapshot'), credentials);
   async function send(method, credentials = {}, input) {
     if (method === 'prepareCreate') return client.mutation(ref('groupPrivacy:prepareCreate'), {});
@@ -52,23 +67,15 @@ export async function guest(saved) {
     if (method === 'prepareJoin')
       return client.mutation(ref('groupPrivacy:prepareJoin'), credentials);
     const { privacyRevision } = await client.query(ref('social:ghost'), {});
-    // Like the app's offline queue, retry a write that lost a concurrency race.
-    for (let attempt = 0; ; attempt++)
-      try {
-        return await client.mutation(ref('groupPrivacy:perform'), {
-          ...credentials,
-          method,
-          ...(input === undefined ? {} : { input }),
-          privacyRevision,
-          timeZone,
-        });
-      } catch (error) {
-        // Domain failures are ConvexErrors with data. Anything else is transient
-        // (a lost concurrency race, possibly redacted to "Server Error").
-        if (attempt >= 4 || (error && typeof error === 'object' && 'data' in error)) throw error;
-        conflicts++;
-        await new Promise((resolve) => setTimeout(resolve, 50 * 2 ** attempt * Math.random()));
-      }
+    return retried(() =>
+      client.mutation(ref('groupPrivacy:perform'), {
+        ...credentials,
+        method,
+        ...(input === undefined ? {} : { input }),
+        privacyRevision,
+        timeZone,
+      }),
+    );
   }
   // Name the failing group method: a deployment may redact unexpected errors.
   async function call(method, credentials, input) {

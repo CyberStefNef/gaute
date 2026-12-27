@@ -1,7 +1,12 @@
 import { sharingEnabled } from './sharingPolicy';
-import type { QueryCtx } from './_generated/server';
+import { makeFunctionReference } from 'convex/server';
+import type { MutationCtx, QueryCtx } from './_generated/server';
 import type { Id, Doc } from './_generated/dataModel';
 
+// Queries do not run again because time passes: an open app keeps showing an
+// expired status until its row is deleted, so the deletion is scheduled exactly.
+export const scheduleSocialExpiry = (ctx: MutationCtx, at: number) =>
+  ctx.scheduler.runAt(at, makeFunctionReference<'mutation'>('social:expire'), {});
 export const socialPair = (a: string, b: string) => [a, b].sort().join(':');
 export async function blocked(ctx: Pick<QueryCtx, 'db'>, a: Id<'people'>, b: Id<'people'>) {
   const directions = await Promise.all(
