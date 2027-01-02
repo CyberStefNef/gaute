@@ -198,6 +198,10 @@ test('the Worker serves the app, hides private files and answers catalogue pages
   assert.equal(redirect.status, 301);
   assert.equal(redirect.headers.get('Location'), 'https://gaute.beer/venue/a?from=share');
 
+  const secure = await (await worker).fetch(new Request('http://gaute.beer/friends?a=1'));
+  assert.equal(secure.status, 301);
+  assert.equal(secure.headers.get('Location'), 'https://gaute.beer/friends?a=1');
+
   assert.match(await (await visit('/friends')).text(), /app/);
   assert.equal((await visit('/.secret')).status, 404);
   assert.equal((await visit('/.app-template.html')).status, 404);

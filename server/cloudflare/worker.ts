@@ -38,9 +38,12 @@ function backend(request: Request, target: string) {
 }
 export default {
   fetch(request: Request): Response | Promise<Response> {
-    const { hostname, pathname, search } = new URL(request.url);
-    if (hostname.startsWith('www.'))
-      return Response.redirect(`https://${hostname.slice(4)}${pathname}${search}`, 301);
+    const { protocol, hostname, pathname, search } = new URL(request.url);
+    if (hostname.startsWith('www.') || protocol === 'http:')
+      return Response.redirect(
+        `https://${hostname.replace(/^www\./, '')}${pathname}${search}`,
+        301,
+      );
     if (pathname.startsWith('/maps/')) return mapFile(request, env, pathname.slice(6));
     if (needsCatalogue(pathname)) return env.CATALOGUE.getByName('catalogue').fetch(request);
     if (pathname.startsWith('/convex-http/'))

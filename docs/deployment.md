@@ -57,7 +57,7 @@ New pushes cancel superseded validation and artifact generation. Releases are se
 
 The free plan allows 100,000 Worker requests a day, 10 ms of CPU for each, 10 GB in R2 and 25 MiB for each static file. Static assets do not count as requests. The catalogue is parsed inside the Durable Object because a plain request has no CPU time for it. Past a daily limit requests fail until midnight UTC.
 
-The zone `gaute.beer` is registered at Porkbun and uses Cloudflare's name servers. Its `@` and `www` records are proxied, and Worker routes answer every request, so their address is only a placeholder. "Always use HTTPS" redirects plain HTTP. Email obfuscation stays off because it rewrites HTML.
+The zone `gaute.beer` is registered at Porkbun and uses Cloudflare's name servers. The `gaute.beer` and `www` records must stay proxied (orange cloud): Worker routes answer their requests, so the address they contain is only a fallback for when a route is removed. The Worker redirects `www` and plain HTTP.
 
 The Worker secrets `GAUTE_PROXY_SECRET` and `CONVEX_DEPLOY_KEY` were set once with `wrangler secret put --name gaute` and survive releases. Never publish Gaute on a `workers.dev` name or another domain.
 
