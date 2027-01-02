@@ -13,11 +13,11 @@
         "src/app/**/*.{ts,tsx}!",
         "fingerprint.config.js",
         "public/*.js!",
+        // Started by npm run server and the integration tests.
+        "server/hosted/index.ts!",
         "scripts/prepare-web.ts!",
         "scripts/catalogue-contributors.ts!",
         "scripts/catalogue-publisher-service.mjs!",
-        "scripts/review-price-proposals.ts!",
-        "scripts/deploy/backup-price-proposals.mjs!",
         "scripts/with-*.cjs",
         "convex/**/*.{ts,js}!",
         // Separate phase 0 Convex project, loaded by test:social-auth.
