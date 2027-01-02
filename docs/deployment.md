@@ -41,7 +41,7 @@ Each native release resolves its input fingerprint with the installed Expo SDK, 
 5. Deploys Convex functions while preserving the independently curated catalogue and venue index. Transfers the checksummed immutable release, preserves rollback state, switches `/opt/gaute/current`, restarts the service and checks health.
 6. Copies assets before installing manifests. Checks `/android-release` and public health. Native publication is always skipped for a push.
 
-New pushes cancel superseded validation and artifact generation. Deployment activation is serialized under the shared lock with run/version guards; failure restores the prior application, environment and OTA manifests. Convex data and curated catalogues live outside code releases. Daily database exports protect data independently of application rollback.
+New pushes cancel superseded validation and artifact generation. Deployment activation is serialized under the shared lock with run/version guards; failure restores the prior application, environment and OTA manifests. Convex data and curated catalogues live outside code releases. Database exports every third day protect data independently of application rollback.
 
 The supported Android server configuration is `GAUTE_PLAY_RELEASE_FILE=/var/lib/gaute/play-release.json`. `GAUTE_WEB_DIR=/opt/gaute/current/web` selects the web release. There are no APK files or native-current/native-previous pointers. Release cleanup retains the current/previous web releases and a small recent history; it does not traverse catalogues, map data, Convex exports or shared OTA assets.
 
@@ -62,7 +62,7 @@ Required secrets:
 | `PLAY_UPLOAD_KEY_ALIAS`, `PLAY_UPLOAD_KEYSTORE_PASSWORD`, `PLAY_UPLOAD_KEY_PASSWORD` | Play upload signing identity                                              |
 | `PLAY_SERVICE_ACCOUNT_JSON`                                                          | Publisher credentials for the current Gaute listing                       |
 | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_HOST_FINGERPRINT`            | Pinned production SSH/SCP connection                                      |
-| `CONVEX_SELF_HOSTED_ADMIN_KEY`                                                       | Shared backend deployment                                                 |
+| `CONVEX_DEPLOY_KEY`                                                                  | Deploy key for the hosted production Convex deployment                    |
 
 Repository variables include `PLAY_UPLOAD_CERT_SHA256`, optional `PUBLIC_PRIVACY_EMAIL`, and the existing Apple identifiers/runtime. The retired standalone APK signing keys remain private development/recovery material, not a production publication path. `PLAY_TESTING_ENABLED` is not used: every explicitly requested native release targets the current tester programme.
 
@@ -80,9 +80,15 @@ Local signed-update preparation requires the trusted `GAUTE_UPDATE_KEY` and an e
 
 ## Shared Convex backend
 
-The pinned backend container uses `/var/lib/gaute/convex` and the Docker network shared with Caddy. Caddy sends `/api/*` to Convex, except `/api/catalogue` and `/api/price-proposals/*`, which remain on Hono. Price proposals use the persistent SQLite queue documented in [price-proposals.md](price-proposals.md); install the updated managed Caddy snippet alongside this feature. HTTP actions use `/convex-http/*`. The application uses `https://gaute.beer` as its Convex deployment URL.
+The backend runs on the free Convex plan as the production deployment `unique-mongoose-923` in Ireland (project `gaute`, team `stefnef`). Applications keep using `https://gaute.beer` as their Convex deployment URL and `https://gaute.beer/convex-http` for HTTP actions; Caddy passes both on. `/api/catalogue` and `/api/price-proposals/*` remain on Hono. Price proposals use the persistent SQLite queue documented in [price-proposals.md](price-proposals.md).
 
-The serialized production job runs `npx convex deploy --yes` using the `CONVEX_SELF_HOSTED_ADMIN_KEY` GitHub secret before activating web/OTA. Function/schema deployments preserve the venue index and curated catalogue. The catalogue publisher owns both venue-index replacement and catalogue activation under the deployment lock; a code deployment must never re-import an earlier HTTP snapshot over a newer publication. First-time data provisioning uses the same catalogue publisher. Native build selection and Play testing submission use the guarded manual workflow described above.
+`GAUTE_PUBLIC_SITE_URL` tells the backend its public HTTP address, because a hosted deployment cannot change `CONVEX_SITE_URL`. `GAUTE_PROXY_SECRET` must equal the content of `/data/gaute-proxy-secret` in Caddy's data volume. Caddy sends it with the visitor address used for sign-in limits; authentication requests without it are refused, except for the public signing keys.
+
+The free plan stops at 1 million function calls, 1 GB of database traffic and 0.5 GB of storage. Idle timers use about 76,000 calls and 68 MB a month, so keep recovery timers rare and schedule work with a known time directly.
+
+The previous self-hosted container and its data in `/var/lib/gaute/convex` are stopped, not deleted. Never start it beside the hosted deployment: its timers would send real notifications a second time. Returning to it loses everything written since the move unless a current export is imported first.
+
+The serialized production job runs `npx convex deploy --yes` using the `CONVEX_DEPLOY_KEY` GitHub secret before activating web/OTA. Function/schema deployments preserve the venue index and curated catalogue. The catalogue publisher owns both venue-index replacement and catalogue activation under the deployment lock; a code deployment must never re-import an earlier HTTP snapshot over a newer publication. First-time data provisioning uses the same catalogue publisher. Native build selection and Play testing submission use the guarded manual workflow described above.
 
 ## Publishing cities and venue data without an app release
 
@@ -143,7 +149,7 @@ Venue discovery must not wait for a new app build or an individual map archive d
 
 Venue direct-link HTML and `/sitemap.xml` are rendered from the same live catalogue, including city metadata, prices, names, additions and removals. These responses disable caching. A removed venue returns a non-indexable 404 instead of an obsolete built HTML page, including the older `.html` URL form. The Expo bundle/bootstrap template stays tied to the code release; data publication does not rebuild it. The service worker uses network-first navigation and keeps catalogue APIs/map manifests outside its shell cache, so server-only data does not require a service-worker/app update.
 
-The server's protected `/etc/gaute/convex.env` contains the instance identity and root secret; `/etc/gaute/convex-deploy.env` contains local administrative CLI configuration. Neither belongs in Git or client environment variables. Install the pinned Compose definition at `/opt/gaute/convex/compose.yml` and start it with `docker compose -p gaute-convex -f /opt/gaute/convex/compose.yml up -d`. The backup service uses Convex CLI 1.47.0 installed under `/opt/gaute/convex-cli`.
+The server's protected `/etc/gaute/convex-deploy.env` contains a `CONVEX_DEPLOY_KEY` for venue-index imports and backups. It does not belong in Git or client environment variables. The backup and catalogue services use Convex CLI 1.47.0 installed under `/opt/gaute/convex-cli`.
 
 The backend currently uses the Functional Source License with an Apache 2.0 future grant. The JavaScript SDK uses Apache 2.0. See upstream licenses when redistributing infrastructure.
 

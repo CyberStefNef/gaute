@@ -39,10 +39,18 @@ gaute.beer {
  }
  @convex path /api/* /version /instance_name
  handle @convex {
-  reverse_proxy gaute-convex-backend-1:3210
+  reverse_proxy https://unique-mongoose-923.eu-west-1.convex.cloud {
+   header_up Host {upstream_hostport}
+  }
  }
  handle_path /convex-http/* {
-  reverse_proxy gaute-convex-backend-1:3211
+  reverse_proxy https://unique-mongoose-923.eu-west-1.convex.site {
+   header_up Host {upstream_hostport}
+   # The backend believes the visitor address only together with this secret,
+   # kept in Caddy's data volume and equal to its GAUTE_PROXY_SECRET.
+   header_up X-Gaute-Proxy {file./data/gaute-proxy-secret}
+   header_up X-Gaute-Client-IP {remote_host}
+  }
  }
  handle {
   reverse_proxy 172.19.0.1:4790 {
