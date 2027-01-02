@@ -49,4 +49,7 @@ export default {
       return backend(request, env.CONVEX_URL + pathname + search);
     return app.fetch(request);
   },
+  async scheduled() {
+    await env.CATALOGUE.getByName('catalogue').backup();
+  },
 };

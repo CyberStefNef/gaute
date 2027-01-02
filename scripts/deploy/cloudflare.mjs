@@ -1,4 +1,4 @@
-// Publishes releases, maps and Play metadata to Cloudflare. Needs
+// Publishes releases, maps, Play metadata and backups to Cloudflare. Needs
 // CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, or a local wrangler sign-in.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -43,12 +43,12 @@ export function fileBucket(run = wrangler) {
       throw Error('wrangler ' + args.slice(0, 4).join(' ') + ' failed\n' + result.error);
     return result.output;
   }
-  function withFile(content, use) {
+  function withFile(content, action) {
     const directory = mkdtempSync(path.join(tmpdir(), 'gaute-upload-'));
     try {
       const file = path.join(directory, 'content.json');
       writeFileSync(file, content);
-      return use(file);
+      return action(file);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
@@ -178,6 +178,12 @@ export function publishMaps(directory, { run = wrangler } = {}) {
   files.put('maps/manifest.json', manifest);
   console.log('Published maps ' + version);
 }
+/** The bucket's lifecycle rule deletes old copies. */
+export function storeBackup(file, { run = wrangler, now = new Date() } = {}) {
+  const key = `convex/${now.toISOString().slice(0, 19).replaceAll(':', '')}.zip`;
+  fileBucket(run).must(['r2', 'object', 'put', `gaute-backups/${key}`, '--remote', '--file', file]);
+  console.log('Stored ' + key);
+}
 /** Copies the Play records to a directory that play-release-state.mjs works on. */
 export function downloadPlayState(directory, { run = wrangler } = {}) {
   const files = fileBucket(run);
@@ -222,6 +228,7 @@ async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'release' && args.length === 1) await publishRelease(args[0]);
   else if (command === 'maps' && args.length === 1) publishMaps(args[0]);
+  else if (command === 'backup' && args.length === 1) storeBackup(args[0]);
   else if (command === 'play-download' && args.length === 1) downloadPlayState(args[0]);
   else if (command === 'play-upload' && args.length === 2) uploadPlayState(args[0], args[1]);
   else if (command === 'play-published' && args.length === 2)
@@ -231,7 +238,7 @@ async function main() {
     );
   else
     throw Error(
-      'Use release <dir>, maps <dir>, play-download <dir>, play-upload release|candidates <dir> or play-published <dir> <fingerprint>',
+      'Use release <dir>, maps <dir>, backup <file>, play-download <dir>, play-upload release|candidates <dir> or play-published <dir> <fingerprint>',
     );
 }
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))

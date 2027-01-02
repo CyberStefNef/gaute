@@ -50,6 +50,23 @@ export class CatalogueService extends DurableObject {
   fetch(request: Request) {
     return this.app.fetch(request);
   }
+  /** Price suggestions and contributions exist only here; the rest is in the bucket. */
+  async backup(date = new Date()) {
+    const { sql } = this.ctx.storage;
+    // Cloudflare keeps its own bookkeeping in tables that start with _cf_.
+    const names = sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+      .toArray()
+      .map((row) => String(row.name))
+      .filter((name) => !/^(?:_cf_|sqlite_)/.test(name));
+    const tables = Object.fromEntries(
+      names.map((name) => [name, sql.exec(`SELECT * FROM "${name}"`).toArray()]),
+    );
+    await this.env.BACKUPS.put(
+      `service/${date.toISOString().slice(0, 10)}.json`,
+      JSON.stringify(tables),
+    );
+  }
   private store() {
     return (this.contributions ??= new CatalogueContributions(this.database()));
   }

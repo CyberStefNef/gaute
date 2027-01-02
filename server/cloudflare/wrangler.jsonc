@@ -7,6 +7,17 @@
   // Gaute answers only on gaute.beer, never on the account's workers.dev name.
   "workers_dev": false,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "gaute.beer/*", "zone_name": "gaute.beer" },
+    { "pattern": "www.gaute.beer/*", "zone_name": "gaute.beer" },
+  ],
+  // Secrets, set once: GAUTE_PROXY_SECRET and CONVEX_DEPLOY_KEY.
+  "vars": {
+    "CONVEX_URL": "https://unique-mongoose-923.eu-west-1.convex.cloud",
+    "CONVEX_SITE_URL": "https://unique-mongoose-923.eu-west-1.convex.site",
+  },
+  // Copies price suggestions and contributions to the backup bucket.
+  "triggers": { "crons": ["50 2 * * *"] },
   "assets": {
     "directory": "../../artifacts/gaute-release/web",
     "binding": "ASSETS",
@@ -22,7 +33,10 @@
       "/.app-template.html",
     ],
   },
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gaute-files" }],
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "gaute-files" },
+    { "binding": "BACKUPS", "bucket_name": "gaute-backups" },
+  ],
   "durable_objects": {
     "bindings": [{ "name": "CATALOGUE", "class_name": "CatalogueService" }],
   },

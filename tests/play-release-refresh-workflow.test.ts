@@ -13,7 +13,7 @@ test('every main run refreshes Play availability before reading it, with no sepa
   assert.ok(refresh.length > 0, 'The refresh must precede the Play record read in the check job');
   assert.equal(existsSync('.github/workflows/play-release-sync.yml'), false);
   const steps = refresh.match(/^ {6}- name: /gm)!.length;
-  assert.equal(steps, 4);
+  assert.equal(steps, 3);
   assert.equal(refresh.match(/^ {8}if: github\.ref == 'refs\/heads\/main'$/gm)?.length, steps);
   assert.doesNotMatch(workflow, /schedule:|workflow_run:/);
 });
@@ -32,10 +32,9 @@ test('the refresh stages only verified metadata and never builds or uploads an a
     refresh,
     /sync-play-release\.mjs --candidates .* --output artifacts\/gaute-play-sync\/play-release\.json/,
   );
-  assert.match(refresh, /ssh\.mjs upload --source artifacts\/gaute-play-sync\/play-release\.json/);
   assert.match(
     refresh,
-    /flock --wait 60 \/var\/lib\/gaute\/deploy\.lock sudo -n \/usr\/local\/bin\/node \/opt\/gaute\/current\/scripts\/deploy\/play-release-state\.mjs activate /,
+    /play-release-state\.mjs activate artifacts\/gaute-play-sync\/play-release\.json [^\n]+\n[^\n]+ play-upload release /,
   );
   assert.doesNotMatch(
     refresh,

@@ -57,9 +57,14 @@ const web: Record<string, string> = {
   '/.secret': 'hidden',
   '/robots.txt': 'User-agent: *',
 };
-const objects = new Map<string, { fetch(request: Request): Promise<Response> }>();
+const objects = new Map<
+  string,
+  { fetch(request: Request): Promise<Response>; backup(): Promise<void> }
+>();
+const backups = new Map<string, string>();
 const env = {
   FILES: bucket,
+  BACKUPS: { ...bucket, put: async (key: string, text: string) => backups.set(key, text) },
   ASSETS: {
     async fetch(request: Request) {
       const text = web[new URL(request.url).pathname];
@@ -316,4 +321,23 @@ test('applying venue index changes leaves the same rows as replacing the whole i
     JSON.parse(JSON.stringify(after)).sort((a: any, b: any) => a.key.localeCompare(b.key)),
   );
   assert.deepEqual(venueIndexChanges(after, after), { set: [], remove: [] });
+});
+
+test('the scheduled copy holds every price suggestion and contribution record', async () => {
+  const service = (await catalogueService()) as unknown as { database(): any };
+  const { PriceProposals } = await import('../server/hosted/price-proposals');
+  const database = service.database();
+  new PriceProposals(database);
+  database
+    .prepare(
+      "INSERT INTO price_proposals VALUES ('p1','v1','','500',90,'NOK','',1,1,'pending',NULL)",
+    )
+    .all();
+  database.exec('CREATE TABLE _cf_KV (key TEXT)');
+  await (await worker).scheduled();
+  const [[key, text]] = [...backups];
+  assert.match(key!, /^service\/\d{4}-\d{2}-\d{2}\.json$/);
+  const tables = JSON.parse(text!);
+  assert.deepEqual(Object.keys(tables), ['price_check_ins', 'price_proposals']);
+  assert.equal(tables.price_proposals[0].id, 'p1');
 });

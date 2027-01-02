@@ -22,8 +22,10 @@ interface Fetcher {
 interface GauteEnv {
   /** Maps, signed updates, catalogues and Play release metadata. */
   FILES: R2Bucket;
+  /** Private copies of shared data; a lifecycle rule deletes them after 30 days. */
+  BACKUPS: R2Bucket;
   ASSETS: Fetcher;
-  CATALOGUE: { getByName(name: string): Fetcher };
+  CATALOGUE: { getByName(name: string): Fetcher & { backup(): Promise<void> } };
   CONVEX_URL: string;
   CONVEX_SITE_URL: string;
   /** Lets the backend trust the visitor address this Worker reports. */

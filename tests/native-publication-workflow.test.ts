@@ -1,14 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import {
-  nativePublicationAllowed,
-  publishedNativeFromOutput,
-} from '../scripts/native-release-needed.mjs';
+import { nativePublicationAllowed } from '../scripts/native-release-needed.mjs';
 
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 const native = workflow.split('\n  native:\n')[1];
@@ -67,52 +61,9 @@ test('release automation has one Play bundle channel and no standalone APK publi
   assert.match(native, /Register uploaded Play candidate/);
   assert.match(
     native,
-    /flock -w 60 \/var\/lib\/gaute\/deploy\.lock sudo -n \/usr\/local\/bin\/node \/opt\/gaute\/current\/scripts\/deploy\/play-release-state\.mjs register /,
+    /play-release-state\.mjs register artifacts\/gaute-play\/candidate\.json [^\n]+\n[^\n]+ play-upload candidates /,
   );
   assert.doesNotMatch(workflow, /native-current|GAUTE_APK_FILE|GAUTE_FORCE_NATIVE/);
-});
-
-test('both CI reads transport pretty Play records and pending candidates as single JSON lines', (t) => {
-  const root = mkdtempSync(path.join(tmpdir(), 'gaute-play-ssh-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const fingerprint = 'b'.repeat(40);
-  const pending = {
-    ...published,
-    versionCode: 1052,
-    runtimeVersion: fingerprint,
-    buildFingerprint: fingerprint,
-  };
-  const candidate = path.join(root, 'play-candidates', fingerprint + '.json');
-  mkdirSync(path.dirname(candidate));
-  writeFileSync(path.join(root, 'play-release.json'), JSON.stringify(published, null, 2));
-  const scripts = [
-    ...workflow.matchAll(
-      /          \/usr\/local\/bin\/node - "[^\n]+" <<'NODE'\n([\s\S]*?)          NODE/g,
-    ),
-  ];
-  assert.equal(scripts.length, 2, 'Preflight and serialized release checks must both be exercised');
-  for (const [, source] of scripts) {
-    const run = () =>
-      spawnSync(process.execPath, ['-', fingerprint], {
-        encoding: 'utf8',
-        input: source.replace(/^ {10}/gm, '').replaceAll('/var/lib/gaute', root),
-      });
-    writeFileSync(candidate, JSON.stringify(pending, null, 2));
-    const result = run();
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout.trim().split('\n').length, 2);
-    assert.deepEqual(publishedNativeFromOutput(result.stdout + '\nSSH status footer'), published);
-    const emitted = JSON.parse(result.stdout.split('\n')[1].slice('GAUTE_PLAY_CANDIDATE='.length));
-    assert.deepEqual(emitted, pending);
-    assert.equal(
-      nativePublicationAllowed(fingerprint, published, 'workflow_dispatch', 'true', emitted),
-      false,
-    );
-    rmSync(candidate);
-    const empty = run();
-    assert.equal(empty.status, 0, empty.stderr);
-    assert.match(empty.stdout, /GAUTE_PLAY_CANDIDATE=null\n$/);
-  }
 });
 
 test('every native build and publication step respects the serialized fresh decision', () => {

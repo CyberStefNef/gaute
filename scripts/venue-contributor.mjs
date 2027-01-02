@@ -9,7 +9,7 @@ const input = () => JSON.parse(readFileSync(option('file') ?? 0, 'utf8'));
 async function main() {
   if (command === 'help' || !command) {
     console.log(
-      'Gaute venues: me | cities | search [--query TEXT --city ID] | get ID | validate [--file JSON] | submit --key STABLE_KEY [--file JSON] | list [--status STATUS] | status ID | review ID --decision approve|reject --note TEXT | publish ID | credentials | issue --name NAME --role contributor|reviewer --out PRIVATE_FILE | revoke ID | audit',
+      'Gaute venues: me | cities | search [--query TEXT --city ID] | get ID | validate [--file JSON] | submit --key STABLE_KEY [--file JSON] | list [--status STATUS] | status ID | review ID --decision approve|reject --note TEXT | publish ID | proposals | resolve-proposal ID verified|rejected | credentials | issue --name NAME --role contributor|reviewer --out PRIVATE_FILE | revoke ID | audit',
     );
     return;
   }
@@ -55,6 +55,16 @@ async function main() {
         '/submissions/' + encodeURIComponent(args[0]) + '/publish',
         'POST',
         {},
+      );
+      break;
+    case 'proposals':
+      result = await client.request('/price-proposals');
+      break;
+    case 'resolve-proposal':
+      result = await client.request(
+        '/price-proposals/' + encodeURIComponent(args[0]) + '/resolve',
+        'POST',
+        { status: args[1] },
       );
       break;
     case 'credentials':

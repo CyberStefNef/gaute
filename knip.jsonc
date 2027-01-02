@@ -5,6 +5,8 @@
   "ignoreIssues": { "src/lib/game-3d/scene3d-protocol.ts": ["exports", "types"] },
   // Host tools: artwork utilities, fixture certificates and Linux release locks.
   "ignoreBinaries": ["adb", "magick", "rsvg-convert", "openssl", "flock"],
+  // The Workers runtime provides cloudflare:workers; there is no package to list.
+  "ignoreDependencies": ["cloudflare"],
   "workspaces": {
     ".": {
       "entry": [
