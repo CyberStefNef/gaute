@@ -57,7 +57,7 @@ New pushes cancel superseded validation and artifact generation. Releases are se
 
 The free plan allows 100,000 Worker requests a day, 10 ms of CPU for each, 10 GB in R2 and 25 MiB for each static file. Static assets do not count as requests. The catalogue is parsed inside the Durable Object because a plain request has no CPU time for it. Past a daily limit requests fail until midnight UTC.
 
-The zone `gaute.beer` is registered at Porkbun and uses Cloudflare's name servers. The `gaute.beer` and `www` records must stay proxied (orange cloud): Worker routes answer their requests, so the address they contain is only a fallback for when a route is removed. The Worker redirects `www` and plain HTTP.
+The zone `gaute.beer` is registered at Porkbun and uses Cloudflare's name servers. The `gaute.beer` and `www` records must stay proxied (orange cloud): Worker routes answer their requests, so the address they contain is never used and no server stands behind it. The Worker redirects `www` and plain HTTP.
 
 The Worker secrets `GAUTE_PROXY_SECRET` and `CONVEX_DEPLOY_KEY` were set once with `wrangler secret put --name gaute` and survive releases. Never publish Gaute on a `workers.dev` name or another domain.
 
@@ -101,8 +101,6 @@ The backend runs on the free Convex plan as the production deployment `unique-mo
 `GAUTE_PUBLIC_SITE_URL` tells the backend its public HTTP address, because a hosted deployment cannot change `CONVEX_SITE_URL`. `GAUTE_PROXY_SECRET` must equal the Worker secret of the same name. The Worker sends it with the visitor address used for sign-in limits; authentication requests without it are refused, except for the public signing keys.
 
 The free plan stops at 1 million function calls, 1 GB of database traffic and 0.5 GB of storage. Idle timers use about 76,000 calls and 68 MB a month, so keep recovery timers rare and schedule work with a known time directly.
-
-The previous self-hosted container and its data on the old server are stopped, not deleted. Never start it beside the hosted deployment: its timers would send real notifications a second time. Returning to it loses everything written since the move unless a current export is imported first.
 
 The serialized production job runs `npx convex deploy --yes` using the `CONVEX_DEPLOY_KEY` GitHub secret before activating web/OTA. Function/schema deployments preserve the venue index and curated catalogue. The catalogue publisher owns both venue-index replacement and catalogue activation; a code deployment must never re-import an earlier HTTP snapshot over a newer publication. First-time data provisioning uses the same catalogue publisher. Native build selection and Play testing submission use the guarded manual workflow described above.
 

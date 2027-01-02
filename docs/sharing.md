@@ -58,7 +58,7 @@ Content reports allow ten submissions per reporter per day and at most 100 retai
 
 The `backup.yml` workflow exports Convex data and file storage every third day to the private `gaute-backups` bucket, which keeps copies for 30 days. Exports do not include deployed code, environment variables or pending scheduled-function state. Source code is in Git; environment configuration is kept in the deployment itself. Restoring requires redeploying the recorded source version and environment configuration. A Convex cron automatically recreates missing push schedules from durable delivery records while preserving receipt delays. Verify restores in an isolated deployment.
 
-Production uses a hosted Convex deployment; see [deployment.md](deployment.md#shared-convex-backend). Tests and the retired self-hosted backend use the version-pinned image in `scripts/deploy/convex.compose.yml`.
+Production uses a hosted Convex deployment; see [deployment.md](deployment.md#shared-convex-backend). Tests use the version-pinned image in `scripts/deploy/convex.compose.yml`.
 
 ### Repairing oversized legacy group records
 
