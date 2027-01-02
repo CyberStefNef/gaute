@@ -8,11 +8,13 @@ import {
   type Contributor,
 } from './catalogue-contributions';
 import { githubWriter } from './github-contributor';
+import type { PriceProposals } from './price-proposals';
 import type { Catalogue } from '../../src/lib/domain';
 
 export function contributionAPI(options: {
   store: () => CatalogueContributions;
-  catalogue: () => Catalogue;
+  proposals: () => PriceProposals;
+  catalogue: () => Catalogue | Promise<Catalogue>;
   publish?: (id: string, actorId: string) => Promise<unknown>;
   githubFetch?: typeof fetch;
 }) {
@@ -73,17 +75,15 @@ export function contributionAPI(options: {
     await next();
   });
   api.get('/me', (c) => c.json(c.get('actor')));
-  api.get('/cities', (c) => c.json(options.catalogue().cities));
-  api.get('/venues', (c) => {
+  api.get('/cities', async (c) => c.json((await options.catalogue()).cities));
+  api.get('/venues', async (c) => {
     const city = c.req.query('city'),
       q = (c.req.query('q') ?? '').toLowerCase().slice(0, 200);
-    const found = options
-      .catalogue()
-      .venues.filter(
-        (v) =>
-          (!city || v.city === city) &&
-          `${v.name} ${v.address} ${v.aliases?.join(' ') ?? ''}`.toLowerCase().includes(q),
-      );
+    const found = (await options.catalogue()).venues.filter(
+      (v) =>
+        (!city || v.city === city) &&
+        `${v.name} ${v.address} ${v.aliases?.join(' ') ?? ''}`.toLowerCase().includes(q),
+    );
     return c.json({
       venues: found.slice(0, 50).map((v) => ({
         id: v.id,
@@ -98,13 +98,13 @@ export function contributionAPI(options: {
       total: found.length,
     });
   });
-  api.get('/venues/:id', (c) => {
-    const venue = options.catalogue().venues.find((v) => v.id === c.req.param('id'));
+  api.get('/venues/:id', async (c) => {
+    const venue = (await options.catalogue()).venues.find((v) => v.id === c.req.param('id'));
     if (!venue) throw new ContributionError('Venue not found.', 404);
     return c.json({ venue, revision: revision(venue) });
   });
   api.post('/validate', async (c) => {
-    const catalogue = options.catalogue(),
+    const catalogue = await options.catalogue(),
       input = await c.req.json();
     const next = applySubmission(catalogue, input);
     const venue = next.venues.find((v) => v.id === input.venue.id)!;
@@ -119,9 +119,10 @@ export function contributionAPI(options: {
     const user = c.get('actor');
     if (user.role === 'publisher' && !options.publish)
       throw new ContributionError('Publication is not configured on this server.', 503);
+    const [catalogue, input] = await Promise.all([options.catalogue(), c.req.json()]);
     const row = options
       .store()
-      .submit(user, options.catalogue(), await c.req.json(), c.req.header('Idempotency-Key') ?? '');
+      .submit(user, catalogue, input, c.req.header('Idempotency-Key') ?? '');
     if (user.role !== 'publisher') return c.json(row, 201);
     options.store().authorizeGithubPublication(user, row.id);
     return c.json(await publish(row.id, user), 201);
@@ -144,6 +145,20 @@ export function contributionAPI(options: {
     const row = options.store().get(user, c.req.param('id'));
     if (user.role === 'publisher') options.store().authorizeGithubPublication(user, row.id);
     return c.json(await publish(row.id, user));
+  });
+  // Price suggestions from people at a bar. They never change the catalogue themselves.
+  api.get('/price-proposals', (c) => {
+    options.store().publisher(c.get('actor'));
+    return c.json(options.proposals().pending());
+  });
+  api.post('/price-proposals/:id/resolve', async (c) => {
+    options.store().publisher(c.get('actor'));
+    const status = (await c.req.json())?.status;
+    if (status !== 'verified' && status !== 'rejected')
+      throw new ContributionError('Resolve a proposal as verified or rejected.');
+    if (!options.proposals().resolve(c.req.param('id'), status))
+      throw new ContributionError('Pending proposal not found.', 404);
+    return c.json({ id: c.req.param('id'), status });
   });
   api.post('/credentials', async (c) => {
     const user = c.get('actor');

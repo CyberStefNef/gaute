@@ -1,0 +1,35 @@
+name: Back up shared data
+on:
+  schedule:
+    # Every third day: exports count against the database traffic of the free Convex plan.
+    - cron: '20 3 */3 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  convex:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Export Convex data to the private backup bucket
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          umask 077
+          npx convex export --path "$RUNNER_TEMP/convex.zip" --include-file-storage
+          node scripts/deploy/cloudflare.mjs backup "$RUNNER_TEMP/convex.zip"
+          rm "$RUNNER_TEMP/convex.zip"

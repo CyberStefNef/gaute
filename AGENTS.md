@@ -1,4 +1,4 @@
-Gaute is an Expo/React Native app for Android, iOS and web. The hosted Hono server lives in `server/hosted/` and the Convex backend in `convex/`. Every client change must work on all three platforms; platform-specific code goes in `.web.*` or `.native.*` files.
+Gaute is an Expo/React Native app for Android, iOS and web. The Hono server lives in `server/hosted/`, its Cloudflare Worker in `server/cloudflare/` and the Convex backend in `convex/`. Every client change must work on all three platforms; platform-specific code goes in `.web.*` or `.native.*` files.
 
 ## Use the existing stack
 
@@ -54,7 +54,7 @@ Run `npm run check` before declaring code changes done.
 
 ## Releases
 
-Main pushes run `.github/workflows/ci.yml`, which deploys the web/API and signed OTA updates to the hosted server named in `app.config.ts`. OTA updates ship by merging to `main`; this project does not use EAS Update. See `docs/deployment.md`.
+Main pushes run `.github/workflows/ci.yml`, which deploys the web/API and signed OTA updates to Cloudflare for the address in `app.config.ts`. OTA updates ship by merging to `main`; this project does not use EAS Update. See `docs/deployment.md`.
 
 Production Android releases are Google Play AABs for the current tester programme, the release authority. Build one only on an explicit manual workflow request (`build_native=true`) with changed native inputs; inspect the fingerprint differences for actual Android native changes first. GitHub Actions builds and signs approved AABs with standard setup, Gradle and signing actions. Never force a same-runtime release. Do not publish standalone release APKs or restore legacy APK routes or runtime fallbacks.
 

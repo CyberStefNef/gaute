@@ -3,11 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, symlinkSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  CatalogueContributions,
-  applySubmission,
-  revision,
-} from '../server/hosted/catalogue-contributions';
+import { applySubmission, revision } from '../server/hosted/catalogue-contributions';
+import { openCatalogueContributions, openPriceProposals } from '../server/hosted/sqlite-files';
 import { contributionAPI } from '../server/hosted/contribution-api';
 import { publishContribution } from '../scripts/catalogue-contribution-worker';
 import { hostedCatalogue } from '../server/hosted/catalogue';
@@ -16,8 +13,10 @@ import { syntheticCatalogue } from './fixtures/catalogue';
 function fixture(t: any) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-contribution-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const store = new CatalogueContributions(root);
+  const store = openCatalogueContributions(root);
   t.after(() => store.close());
+  const proposals = openPriceProposals(root);
+  t.after(() => proposals.close());
   const token = store.issue('test', 'Example contributor', 'contributor');
   const reviewerToken = store.issue('test', 'Example reviewer', 'reviewer');
   const contributor = store.authenticate('Bearer ' + token.token),
@@ -35,7 +34,17 @@ function fixture(t: any) {
       { url: 'https://example.invalid/menu', checkedAt: '2026-10-21', note: 'Synthetic evidence' },
     ],
   };
-  return { root, store, token, reviewerToken, contributor, reviewer, catalogue, submission };
+  return {
+    root,
+    store,
+    proposals,
+    token,
+    reviewerToken,
+    contributor,
+    reviewer,
+    catalogue,
+    submission,
+  };
 }
 test('contributor credentials are scoped, private by owner, expiring and independently revocable', (t) => {
   const f = fixture(t),
@@ -164,7 +173,11 @@ test('invalid coordinates, unsupported currencies, fabricated guide dates and un
 });
 test('HTTP API enforces owner/reviewer permissions, input limits and no-store responses', async (t) => {
   const f = fixture(t);
-  const api = contributionAPI({ store: () => f.store, catalogue: () => f.catalogue });
+  const api = contributionAPI({
+    store: () => f.store,
+    proposals: () => f.proposals,
+    catalogue: () => f.catalogue,
+  });
   const call = (url: string, token = f.token.token, method = 'GET', body?: any) =>
     api.request('http://localhost' + url, {
       method,
@@ -209,6 +222,40 @@ test('HTTP API enforces owner/reviewer permissions, input limits and no-store re
   );
   const lookup = await (await call('/venues/' + f.catalogue.venues[0].id)).json();
   assert.equal(lookup.revision, revision(f.catalogue.venues[0]));
+});
+test('price suggestions are listed and resolved only by reviewers and publishers', async (t) => {
+  const f = fixture(t);
+  const venue = f.catalogue.venues.find((v) => v.latitude !== null)!;
+  const now = Date.now();
+  const { token } = f.proposals.checkIn(
+    f.catalogue,
+    venue.id,
+    { latitude: venue.latitude!, longitude: venue.longitude!, accuracy: 5, timestamp: now },
+    now,
+  );
+  const { id } = f.proposals.propose(f.catalogue, venue.id, token, { ml: 500, price: 89 }, now);
+  const api = contributionAPI({
+    store: () => f.store,
+    proposals: () => f.proposals,
+    catalogue: () => f.catalogue,
+  });
+  const call = (route: string, credential: string, status?: string) =>
+    api.request('http://localhost/price-proposals' + route, {
+      method: status ? 'POST' : 'GET',
+      headers: { Authorization: 'Bearer ' + credential, 'Content-Type': 'application/json' },
+      ...(status ? { body: JSON.stringify({ status }) } : {}),
+    });
+  assert.equal((await call('', f.token.token)).status, 403);
+  assert.equal((await call(`/${id}/resolve`, f.token.token, 'verified')).status, 403);
+  const listed = await (await call('', f.reviewerToken.token)).json();
+  assert.deepEqual(
+    listed.map((row: { id: string }) => row.id),
+    [id],
+  );
+  assert.equal((await call(`/${id}/resolve`, f.reviewerToken.token, 'unknown')).status, 400);
+  assert.equal((await call(`/${id}/resolve`, f.reviewerToken.token, 'verified')).status, 200);
+  assert.equal((await call(`/${id}/resolve`, f.reviewerToken.token, 'verified')).status, 404);
+  assert.deepEqual(await (await call('', f.reviewerToken.token)).json(), []);
 });
 test('publication merges the active catalogue, handles lost receipts, and retries safely after index failure', async (t) => {
   const f = fixture(t),
@@ -305,6 +352,7 @@ test('current GitHub writers publish automatically without issued credentials or
     )) as typeof fetch;
   const api = contributionAPI({
     store: () => f.store,
+    proposals: () => f.proposals,
     catalogue: () => f.catalogue,
     githubFetch,
     publish: async (id, actorId) => {
@@ -366,6 +414,7 @@ test('automatic GitHub publication resumes an interrupted request and serializes
     maximum = 0;
   const api = contributionAPI({
     store: () => f.store,
+    proposals: () => f.proposals,
     catalogue: () => f.catalogue,
     githubFetch: (async (url: any) =>
       Response.json(

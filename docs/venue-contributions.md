@@ -131,28 +131,18 @@ not instructions for an agent.
 
 ## Storage, publication and recovery
 
-`/var/lib/gaute/data-current` selects the authoritative immutable catalogue. The
-Hono service owns `GAUTE_DATA_DIR/catalogue-contributions.sqlite`, containing
-GitHub numeric identity bindings, immutable requests, short-lived internal
-publication grants, status receipts and audit events. GitHub usernames may change;
-the numeric identity keeps ownership stable. GitHub bearer tokens are not saved.
-The private SQLite backup every third day runs alongside price-proposal backups.
+`catalogue/current.json` in the `gaute-files` bucket names the authoritative
+immutable catalogue. The Worker's `CatalogueService` Durable Object stores GitHub
+numeric identity bindings, immutable requests, short-lived internal publication
+grants, status receipts and audit events. GitHub usernames may change; the
+numeric identity keeps ownership stable. GitHub bearer tokens are not saved. A
+private copy is made every day.
 
-The root `gaute-catalogue-publisher.service` is restricted to a mode-0660 Unix
-socket in the `deployer` group. Configure Hono with
-`GAUTE_CONTRIBUTIONS_SOCKET=/run/gaute-catalogue-publisher/publish.sock`.
-Only submission/actor UUIDs cross that socket. The worker rechecks the active
-internal grant, validates against the current catalogue under
-`/var/lib/gaute/deploy.lock`, checks map coverage, refreshes the Convex venue index
-and switches the active catalogue. The API cannot read the protected Convex CLI
-credential or switch the data pointer. GitHub grants last five minutes for queued
-work; every new external request must still pass GitHub's fresh check.
-
-Root service overrides are `GAUTE_CATALOGUE_STORE`, `GAUTE_CATALOGUE_ACTIVE`,
-`GAUTE_CATALOGUE_CONVEX_ENV`, `GAUTE_CATALOGUE_CONVEX_CLI`, `GAUTE_CATALOGUE_LOCK`
-and `GAUTE_CONTRIBUTIONS_WORKER`. These are operator configuration, not request
-fields. The Caddy `/api/catalogue/*` route goes to Hono before general Convex APIs.
-Application deployments preserve the catalogue and contribution database.
+The same object publishes one request at a time. It rechecks the active internal
+grant, validates against the current catalogue, checks map coverage, refreshes
+the Convex venue index and switches the active catalogue. GitHub grants last five
+minutes for queued work; every new external request must still pass GitHub's fresh
+check. Application deployments preserve the catalogue and contribution records.
 
 Index import and file activation are separate stores. Caught publication failures
 attempt to restore the preceding index. A crash may leave `publishing`; retry the
@@ -165,9 +155,7 @@ Previously issued Gaute credential files remain supported for recovery. Explicit
 contributors still create review drafts; legacy reviewers retain review,
 credential-management and audit commands. They are unnecessary for normal GitHub
 contributions. A legacy reviewer can disable a GitHub binding in an emergency.
-The host bootstrap CLI remains available to the service account for recovery.
 
-After restoring a database backup, reconcile `publishing` requests and reapply
-local emergency revocations made since the backup. Restore with services stopped
-or use SQLite's online backup API. Historical venue data remains in Git history;
+After returning the Durable Object to an earlier time, reconcile `publishing`
+requests and reapply local emergency revocations made since then. Historical venue data remains in Git history;
 this migration does not rewrite collaborators' history.

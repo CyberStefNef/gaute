@@ -66,29 +66,10 @@ jobs:
           appendFileSync(process.env.GITHUB_ENV, `GAUTE_MAP_SOURCE=https://build.protomaps.com/${date}.pmtiles\nGAUTE_MAP_VERSION=${date}-${process.env.GITHUB_RUN_NUMBER}-${process.env.GITHUB_RUN_ATTEMPT}\n`);
           NODE
       - run: npm run maps:prepare
-      - name: Upload maps
+      - name: Publish maps, then the manifest that names them
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-        run: node scripts/deploy/ssh.mjs upload --source data/maps/ --target /opt/gaute/maps/upload-${{ github.run_id }}
-      - name: Publish manifest after uploading immutable files
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          node scripts/deploy/ssh.mjs exec <<'REMOTE'
-          set -eu
-          UPLOAD='/opt/gaute/maps/upload-${{ github.run_id }}'
-          VERSION='${{ env.GAUTE_MAP_VERSION }}'
-          mkdir -p /var/lib/gaute/maps/releases
-          test ! -e "/var/lib/gaute/maps/releases/$VERSION"
-          mv "$UPLOAD/releases/$VERSION" /var/lib/gaute/maps/releases/
-          cp "$UPLOAD/manifest.json" /var/lib/gaute/maps/manifest.tmp
-          mv /var/lib/gaute/maps/manifest.tmp /var/lib/gaute/maps/manifest.json
-          rm -rf "$UPLOAD"
+          node scripts/deploy/cloudflare.mjs maps data/maps
           curl --fail --silent --show-error https://gaute.beer/maps/manifest.json > /dev/null
-          REMOTE

@@ -13,13 +13,8 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  startServer,
-  createHostedApp,
-  hostedConfig,
-  PacketCache,
-  type HostedConfig,
-} from '../server/hosted';
+import { startServer, createHostedApp, hostedConfig, type HostedConfig } from '../server/hosted';
+import { PacketCache } from '../server/hosted/packet-cache';
 import { APP_PATHS } from '../src/lib/navigation';
 import { BOOTSTRAP_CITIES } from '../src/lib/cities';
 import { clientCatalogue } from '../src/lib/client-catalogue';

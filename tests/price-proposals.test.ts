@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { PriceProposals } from '../server/hosted/price-proposals';
+import { openPriceProposals } from '../server/hosted/sqlite-files';
 import {
   CHECK_IN_TTL,
   PRICE_PROPOSAL_CONDITIONS,
@@ -81,7 +81,7 @@ test('proposal validation accepts only canonical IDs and preset conditions', () 
 
 test('durable, venue-bound check-in receipts expire and retries cannot insert twice', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-proposals-'));
-  let store = new PriceProposals(root);
+  let store = openPriceProposals(root);
   try {
     const checkIn = store.checkIn(catalogue, venue.id, position, now);
     assert.throws(() => store.propose(catalogue, 'oslo-other', checkIn.token, proposal, now));
@@ -93,7 +93,7 @@ test('durable, venue-bound check-in receipts expire and retries cannot insert tw
     const receipt = store.propose(catalogue, venue.id, checkIn.token, unnamedProposal, now);
     assert.equal(receipt.status, 'pending');
     store.close();
-    store = new PriceProposals(root);
+    store = openPriceProposals(root);
     assert.deepEqual(
       store.propose(catalogue, venue.id, checkIn.token, unnamedProposal, now + 100),
       receipt,
@@ -120,7 +120,7 @@ test('durable, venue-bound check-in receipts expire and retries cannot insert tw
 
 test('anonymous check-in issuance is bounded per bar and recovers after an hour', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-proposals-'));
-  const store = new PriceProposals(root);
+  const store = openPriceProposals(root);
   try {
     for (let i = 0; i < 30; i++) store.checkIn(catalogue, venue.id, position, now);
     assert.throws(() => store.checkIn(catalogue, venue.id, position, now), /Too many/);
@@ -142,7 +142,7 @@ test('review queue stores canonical IDs and preset conditions, rejects text, and
     status TEXT NOT NULL DEFAULT 'pending'
   )`);
   old.close();
-  const store = new PriceProposals(root);
+  const store = openPriceProposals(root);
   const packet: Catalogue = {
     ...catalogue,
     beerTypes: [{ id: 'known', name: 'Canonical pils', aliases: ['Alternative spelling'] }],
@@ -212,12 +212,12 @@ test('review queue stores canonical IDs and preset conditions, rejects text, and
 
 test('abandoned anonymous check-ins stay bounded across restart and concurrent callers until expired receipts are pruned', async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'gaute-checkin-recovery-'));
-  let store = new PriceProposals(root);
+  let store = openPriceProposals(root);
   let db: DatabaseSync | undefined;
   try {
     const abandoned = store.checkIn(catalogue, venue.id, position, now);
     store.close();
-    store = new PriceProposals(root);
+    store = openPriceProposals(root);
     assert.equal(
       store.propose(catalogue, venue.id, abandoned.token, proposal, now + 1).status,
       'pending',

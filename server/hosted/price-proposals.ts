@@ -1,8 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import type { Catalogue } from '../../src/lib/domain';
+import type { SqlDatabase } from './sql';
 import { cityForVenue } from '../../src/lib/cities';
 import { resolveProposalBeer } from '../../src/lib/proposal-beers';
 import type { Position } from '../../src/lib/location-accuracy';
@@ -15,12 +13,8 @@ import {
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 export class PriceProposals {
-  private db: DatabaseSync;
-  constructor(dataDir: string) {
-    mkdirSync(dataDir, { recursive: true });
-    this.db = new DatabaseSync(path.join(dataDir, 'price-proposals.sqlite'));
+  constructor(private readonly db: SqlDatabase) {
     this.db.exec(`
-      PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS price_check_ins (
         token_hash TEXT PRIMARY KEY, venue_id TEXT NOT NULL, created_at INTEGER NOT NULL,
         expires_at INTEGER NOT NULL, proposal_id TEXT
@@ -72,8 +66,7 @@ export class PriceProposals {
     const value = validatePriceProposal(input);
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token))
       throw Error('Check in at the bar again to propose a price.');
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    return this.db.transaction(() => {
       const checkIn = this.db
         .prepare('SELECT * FROM price_check_ins WHERE token_hash = ? AND venue_id = ?')
         .get(hash(token), venueId);
@@ -81,7 +74,6 @@ export class PriceProposals {
         throw Error('Check in at the bar again to propose a price.');
       // Retry after a lost response returns the original receipt, never duplicates it.
       if (checkIn.proposal_id) {
-        this.db.exec('COMMIT');
         return { id: String(checkIn.proposal_id), status: 'pending' as const };
       }
       const beer = resolveProposalBeer(catalogue.beerTypes ?? [], value);
@@ -109,12 +101,28 @@ export class PriceProposals {
       this.db
         .prepare('UPDATE price_check_ins SET proposal_id = ? WHERE token_hash = ?')
         .run(id, hash(token));
-      this.db.exec('COMMIT');
       return { id, status: 'pending' as const };
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
+  }
+  /** Review queue, oldest first. Private to catalogue reviewers and publishers. */
+  pending() {
+    return this.db
+      .prepare(
+        "SELECT * FROM price_proposals WHERE status = 'pending' ORDER BY created_at LIMIT 500",
+      )
+      .all();
+  }
+  resolve(id: string, status: 'verified' | 'rejected') {
+    return this.db.transaction(() => {
+      if (
+        !this.db
+          .prepare("SELECT id FROM price_proposals WHERE id = ? AND status = 'pending'")
+          .get(id)
+      )
+        return false;
+      this.db.prepare('UPDATE price_proposals SET status = ? WHERE id = ?').run(status, id);
+      return true;
+    });
   }
   close() {
     this.db.close();

@@ -14,7 +14,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash, verify, X509Certificate } from 'node:crypto';
-import { expoUpdate } from '../server/hosted/files';
+import { readContained } from '../server/hosted/files';
+import { expoUpdate as respond } from '../server/hosted/responses';
+
+const expoUpdate = (request: Request, updates: string) =>
+  respond(request, (name) => readContained(updates, name));
 
 const androidRuntime = '0ac4c5310e30e8ff161253299ab56c63f72c8b1e';
 const androidFingerprint = '80c36f6e4ba8009c610a7c345960b9320d5a4615';
@@ -199,7 +203,7 @@ exit 99
     const prefix = platform === 'ios' ? 'updates/ios' : 'updates';
     const file = path.join(root, prefix, 'rollbacks', runtime + '.json');
     const payload = JSON.parse(readFileSync(file, 'utf8'));
-    const response = expoUpdate(request(platform, runtime), path.join(root, 'updates'));
+    const response = await expoUpdate(request(platform, runtime), path.join(root, 'updates'));
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type')!, /^multipart\/mixed/);
     const body = await response.text();
@@ -226,19 +230,19 @@ exit 99
     );
     for (const accept of ['application/expo+json', 'application/json, multipart/mixed;q=0']) {
       assert.equal(
-        expoUpdate(request(platform, runtime, accept), path.join(root, 'updates')).status,
+        (await expoUpdate(request(platform, runtime, accept), path.join(root, 'updates'))).status,
         406,
       );
     }
     const headRequest = new Request(request(platform, runtime), { method: 'HEAD' });
-    assert.equal(await expoUpdate(headRequest, path.join(root, 'updates')).text(), '');
+    assert.equal(await (await expoUpdate(headRequest, path.join(root, 'updates'))).text(), '');
     assert.equal(
-      expoUpdate(request(platform, 'other-runtime'), path.join(root, 'updates')).status,
+      (await expoUpdate(request(platform, 'other-runtime'), path.join(root, 'updates'))).status,
       204,
     );
     const wrongPlatform = platform === 'ios' ? 'android' : 'ios';
     assert.equal(
-      expoUpdate(request(wrongPlatform, runtime), path.join(root, 'updates')).status,
+      (await expoUpdate(request(wrongPlatform, runtime), path.join(root, 'updates'))).status,
       204,
     );
     writeFileSync(
@@ -251,7 +255,10 @@ exit 99
         }),
       }),
     );
-    assert.equal(expoUpdate(request(platform, runtime), path.join(root, 'updates')).status, 503);
+    assert.equal(
+      (await expoUpdate(request(platform, runtime), path.join(root, 'updates'))).status,
+      503,
+    );
     writeFileSync(file, JSON.stringify(payload));
   }
   assert.notEqual(rollback('web', 'ios-runtime').status, 0);

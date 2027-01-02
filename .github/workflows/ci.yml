@@ -180,74 +180,37 @@ jobs:
       # review. Every main run records it before deciding update targets.
       - name: Collect known Play candidates
         if: github.ref == 'refs/heads/main'
-        id: candidates
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-        run: |
-          node scripts/deploy/ssh.mjs exec --output stdout <<'REMOTE'
-          /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs collect
-          REMOTE
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/deploy/cloudflare.mjs play-download "$RUNNER_TEMP/play"
       - name: Verify actual Play testing availability
         if: github.ref == 'refs/heads/main'
         env:
-          GAUTE_PLAY_CANDIDATES_OUTPUT: ${{ steps.candidates.outputs.stdout }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
+          GAUTE_PLAY_CANDIDATES_OUTPUT=$(node scripts/deploy/play-release-state.mjs collect "$RUNNER_TEMP/play/play-candidates")
+          export GAUTE_PLAY_CANDIDATES_OUTPUT
           node scripts/deploy/play-release-state.mjs parse "$RUNNER_TEMP/play-candidates.json"
           mkdir -p artifacts/gaute-play-sync
           node scripts/sync-play-release.mjs --candidates "$RUNNER_TEMP/play-candidates.json" --output artifacts/gaute-play-sync/play-release.json
-      - name: Stage verified availability metadata
-        if: github.ref == 'refs/heads/main'
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-        run: node scripts/deploy/ssh.mjs upload --source artifacts/gaute-play-sync/play-release.json --target /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Activate verified availability metadata
         if: github.ref == 'refs/heads/main'
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          node scripts/deploy/ssh.mjs exec <<'REMOTE'
-          set -eu
-          /usr/bin/flock --wait 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs activate /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
-          rm /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}/play-release.json
-          rmdir /var/lib/gaute/play-sync/github-${{ github.run_id }}-${{ github.run_attempt }}
-          REMOTE
+          node scripts/deploy/play-release-state.mjs activate artifacts/gaute-play-sync/play-release.json "$RUNNER_TEMP/play/play-release.json"
+          node scripts/deploy/cloudflare.mjs play-upload release "$RUNNER_TEMP/play"
       - name: Read verified Play testing release
         if: github.ref == 'refs/heads/main'
         id: published
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-        run: |
-          node scripts/deploy/ssh.mjs exec --output stdout <<'REMOTE'
-          set -eu
-          /usr/local/bin/node - "${{ steps.runtime.outputs.runtime }}" <<'NODE'
-          const { readFileSync, existsSync } = require('node:fs');
-          const fingerprint = process.argv[2];
-          if (!/^[a-f0-9]{40}$/.test(fingerprint)) throw Error('Invalid native fingerprint');
-          const published = JSON.parse(readFileSync('/var/lib/gaute/play-release.json', 'utf8'));
-          const candidateFile = '/var/lib/gaute/play-candidates/' + fingerprint + '.json';
-          const candidate = existsSync(candidateFile) ? JSON.parse(readFileSync(candidateFile, 'utf8')) : null;
-          console.log('GAUTE_PLAY_RELEASE=' + JSON.stringify(published));
-          console.log('GAUTE_PLAY_CANDIDATE=' + JSON.stringify(candidate));
-          NODE
-          REMOTE
+        run: node scripts/deploy/cloudflare.mjs play-published "$RUNNER_TEMP/play" "${{ steps.runtime.outputs.runtime }}"
       - name: Decide whether a binary is needed
         if: github.ref == 'refs/heads/main'
         id: native
         env:
-          GAUTE_PUBLISHED_PLAY: ${{ steps.published.outputs.stdout }}
+          GAUTE_PUBLISHED_PLAY: ${{ steps.published.outputs.records }}
           GAUTE_PUBLISH_NATIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_native == true }}
         run: node scripts/native-release-needed.mjs
       - name: Prepare signed update and web/API release
@@ -255,7 +218,7 @@ jobs:
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           GAUTE_INCLUDE_UPDATES: '1'
-          GAUTE_PUBLISHED_PLAY: ${{ steps.published.outputs.stdout }}
+          GAUTE_PUBLISHED_PLAY: ${{ steps.published.outputs.records }}
         run: |
           umask 077
           printf '%s' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update-key.pem"
@@ -333,23 +296,11 @@ jobs:
         with:
           name: gaute-${{ github.sha }}
           path: artifacts/gaute-release/
-      - name: Upload release to server
+      - name: Publish the website, API and signed app updates
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-        run: node scripts/deploy/ssh.mjs upload --source artifacts/gaute-release/ --target /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
-      - name: Activate and check release
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-        run: |
-          node scripts/deploy/ssh.mjs exec <<'REMOTE'
-          bash /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}/scripts/deploy/install-release.sh /opt/gaute/releases/github-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
-          REMOTE
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/deploy/cloudflare.mjs release artifacts/gaute-release
       - name: Check public website and Play release metadata
         run: |
           curl --fail --retry 5 --retry-delay 2 https://gaute.beer/health
@@ -391,28 +342,15 @@ jobs:
       - name: Read verified Play testing release
         id: published
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          node scripts/deploy/ssh.mjs exec --output stdout <<'REMOTE'
-          set -eu
-          /usr/local/bin/node - "${{ needs.check.outputs.runtime }}" <<'NODE'
-          const { readFileSync, existsSync } = require('node:fs');
-          const fingerprint = process.argv[2];
-          if (!/^[a-f0-9]{40}$/.test(fingerprint)) throw Error('Invalid native fingerprint');
-          const published = JSON.parse(readFileSync('/var/lib/gaute/play-release.json', 'utf8'));
-          const candidateFile = '/var/lib/gaute/play-candidates/' + fingerprint + '.json';
-          const candidate = existsSync(candidateFile) ? JSON.parse(readFileSync(candidateFile, 'utf8')) : null;
-          console.log('GAUTE_PLAY_RELEASE=' + JSON.stringify(published));
-          console.log('GAUTE_PLAY_CANDIDATE=' + JSON.stringify(candidate));
-          NODE
-          REMOTE
+          node scripts/deploy/cloudflare.mjs play-download "$RUNNER_TEMP/play"
+          node scripts/deploy/cloudflare.mjs play-published "$RUNNER_TEMP/play" "${{ needs.check.outputs.runtime }}"
       - name: Decide whether a binary is needed
         id: native
         env:
-          GAUTE_PUBLISHED_PLAY: ${{ steps.published.outputs.stdout }}
+          GAUTE_PUBLISHED_PLAY: ${{ steps.published.outputs.records }}
           GAUTE_PUBLISH_NATIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_native == true }}
         run: node scripts/native-release-needed.mjs
       - name: Make room for Android and Gradle cache
@@ -565,25 +503,16 @@ jobs:
           status: completed
           releaseName: Gaute ${{ steps.app_version.outputs.value }} — GitHub build ${{ github.run_number }}
           changesNotSentForReview: 'false'
-      - name: Stage uploaded Play candidate metadata
-        if: steps.native.outputs.publish == 'true'
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-        run: node scripts/deploy/ssh.mjs upload --source artifacts/gaute-play/candidate.json --target /var/lib/gaute/play-candidate-staging/github-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Register uploaded Play candidate
         if: steps.native.outputs.publish == 'true'
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          node scripts/deploy/ssh.mjs exec <<'REMOTE'
-          flock -w 60 /var/lib/gaute/deploy.lock sudo -n /usr/local/bin/node /opt/gaute/current/scripts/deploy/play-release-state.mjs register /var/lib/gaute/play-candidate-staging/github-${{ github.run_id }}-${{ github.run_attempt }}/candidate.json
-          REMOTE
+          # Read again: the build took long enough for another candidate to appear.
+          node scripts/deploy/cloudflare.mjs play-download "$RUNNER_TEMP/play-register"
+          node scripts/deploy/play-release-state.mjs register artifacts/gaute-play/candidate.json "$RUNNER_TEMP/play-register/play-candidates"
+          node scripts/deploy/cloudflare.mjs play-upload candidates "$RUNNER_TEMP/play-register"
       - name: Remove temporary Firebase configuration
         if: always()
         run: rm -f .expo/google-services.json

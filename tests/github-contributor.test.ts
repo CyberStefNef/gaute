@@ -19,7 +19,7 @@ test('GitHub authorization verifies a personal identity and the exact repository
   );
   assert.ok(
     requests.every(
-      (x) => x.init.redirect === 'error' && x.init.headers.Authorization === 'Bearer ' + token,
+      (x) => x.init.redirect === 'manual' && x.init.headers.Authorization === 'Bearer ' + token,
     ),
   );
 });
@@ -60,6 +60,7 @@ test('GitHub outages and expired credentials fail closed without returning upstr
     [401, 401],
     [403, 403],
     [404, 403],
+    [301, 503],
     [429, 503],
     [500, 503],
   ]) {
